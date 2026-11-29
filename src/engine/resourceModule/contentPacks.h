@@ -9,6 +9,9 @@ struct android_app;
 namespace IKIGAI::RESOURCES {
 class FileSystem;
 
+// Mount the runtime resources shared by standalone games.
+void MountEngineAssets(FileSystem& files, const std::string& root, android_app* androidApp);
+
 // Mount assets/engine, then every assets_packs/<id> directory, then assets/game.
 // Each pack root is mounted at /, so virtual paths stay /shaders, /materials, /models.
 // On Android and Quest the packaged tree lists packs in /content_packs.json and

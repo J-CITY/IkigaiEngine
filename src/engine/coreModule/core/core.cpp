@@ -162,7 +162,12 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 					  << "Run: python3 utils/sync_assets.py ensure. "
 					  << "For Xcode, set scheme Working Directory to mac/build_xcode (with assets symlink).\n";
 		}
-		RESOURCES::MountLooseAssets(*fileSystem, Config::ROOT, androidApp);
+		if (platform.game.mountContent) {
+			RESOURCES::MountEngineAssets(*fileSystem, Config::ROOT, androidApp);
+		}
+		else {
+			RESOURCES::MountLooseAssets(*fileSystem, Config::ROOT, androidApp);
+		}
 	};
 	auto storageRoot = Config::STORAGE_ROOT.empty()
 #if defined(OCULUS) && !defined(USE_SDL)
@@ -207,6 +212,9 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	}
 	else if (!content->restore()) {
 		mountLooseAssets();
+	}
+	if (platform.game.mountContent) {
+		platform.game.mountContent(*fileSystem);
 	}
 	RESOURCES::ServiceManager::Set<RESOURCES::ContentService>(content.get());
 

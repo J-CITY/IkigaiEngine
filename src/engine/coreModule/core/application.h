@@ -34,6 +34,7 @@ struct ApplicationOptions {
 struct PlatformContext {
 	android_app* android = nullptr;
 	CreateEditorFrontend createEditor = nullptr;
+	GameModule game {};
 #if USE_JSON_VIEWS && !defined(OCULUS)
 	CameraEditing cameraEditing {};
 #endif

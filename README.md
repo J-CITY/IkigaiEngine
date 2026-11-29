@@ -51,6 +51,12 @@ The default build and output directories are `build/<platform>/` and `out/<platf
 
 </details>
 
+## External desktop games
+
+Configure a separate build tree with `-DIKIGAI_GAME_PROJECT=/absolute/path/to/game`. CMake loads the game's own project after configuring the engine modules. The game project receives the existing executable target in `IKIGAI_GAME_TARGET` and supplies its own main, module libraries and content staging. With the option empty the engine builds its usual editor application.
+
+In the game's entry point, pass a `CORE::PlatformContext` to `RunApplication`. Its `game.initialScene` sets the default scene, `game.mountContent` mounts the game's resources before the scene pipeline is selected, and `game.update` runs on the main thread with the current scene and frame delta in seconds. A custom content mount starts from the engine's shared resources. Keep game code, content packs and scenario tests in the game repository.
+
 ## Features
 
 Expand any feature for a short description, a source or demo link, and a preview where available. Availability depends on the build options, graphics backend, and device capabilities.

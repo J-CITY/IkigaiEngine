@@ -59,10 +59,21 @@ namespace {
 	}
 }
 
-void MountLooseAssets(FileSystem& files, const std::string& root, android_app* androidApp) {
+void MountEngineAssets(FileSystem& files, const std::string& root, android_app* androidApp) {
 #if defined(OCULUS) || defined(__ANDROID__)
 	(void)root;
 	MountPackPath(files, "engine", androidApp);
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
+	files.addSdlFileSystem(root + "assets/engine/", "/", true);
+#else
+	files.addNativeFileSystem(root + "assets/engine/", "/");
+#endif
+}
+
+void MountLooseAssets(FileSystem& files, const std::string& root, android_app* androidApp) {
+	MountEngineAssets(files, root, androidApp);
+#if defined(OCULUS) || defined(__ANDROID__)
+	(void)root;
 	for (const auto& id : ReadPackagedPacks(files)) {
 		MountPackPath(files, "packs/" + id, androidApp);
 	}
@@ -70,13 +81,11 @@ void MountLooseAssets(FileSystem& files, const std::string& root, android_app* a
 #else
 	(void)androidApp;
 #if defined(__APPLE__) && TARGET_OS_IPHONE
-	files.addSdlFileSystem(root + "assets/engine/", "/", true);
 	for (const auto& pack : ContentPackRoots(root)) {
 		files.addSdlFileSystem(pack.generic_string(), "/", true);
 	}
 	files.addSdlFileSystem(root + "assets/game/", "/", true);
 #else
-	files.addNativeFileSystem(root + "assets/engine/", "/");
 	for (const auto& pack : ContentPackRoots(root)) {
 		files.addNativeFileSystem(pack.generic_string(), "/");
 	}

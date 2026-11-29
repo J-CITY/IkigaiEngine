@@ -6,7 +6,18 @@
 // android_app stays incomplete; only the platform .cpp includes the real header.
 struct android_app;
 
+namespace IKIGAI::SCENE_SYSTEM {
+class Scene;
+}
+namespace IKIGAI::RESOURCES {
+class FileSystem;
+}
 namespace IKIGAI::CORE {
+struct GameModule {
+	const char* initialScene = nullptr;
+	void (*mountContent)(RESOURCES::FileSystem&) = nullptr;
+	void (*update)(SCENE_SYSTEM::Scene&, double) = nullptr;
+};
 class EditorFrontend;
 using CreateEditorFrontend = std::unique_ptr<EditorFrontend> (*)();
 
@@ -14,6 +25,7 @@ struct PlatformStartup {
 	void* nativeInstance = nullptr;
 	android_app* android = nullptr;
 	CreateEditorFrontend createEditor = nullptr;
+	GameModule game {};
 #if USE_JSON_VIEWS && !defined(OCULUS)
 	CameraEditing cameraEditing {};
 #endif

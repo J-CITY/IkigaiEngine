@@ -88,7 +88,8 @@ struct App::RenderTransformStaging {
 };
 
 App::App(const PlatformStartup& platform, const std::string& initialScene)
-	: core(platform, initialScene) {
+	: core(platform, initialScene)
+	, mGame(platform.game) {
 	const bool supportsOverlap = core.render->supportsCpuReplayOverlap();
 	if (Config::RENDER_CPU_OVERLAP.value_or(supportsOverlap)) {
 		if (!supportsOverlap) {
@@ -165,10 +166,13 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 	}
 #endif
 #if USE_JSON_VIEWS && !defined(OCULUS)
-	if (core.viewHost && !core.sceneManager->isEditingLocked()) {
+	if (!mGame.update && core.viewHost && !core.sceneManager->isEditingLocked()) {
 		core.viewHost->draw();
 	}
 #endif
+	if (mGame.update && core.sceneManager->hasCurrentScene() && !core.sceneManager->isEditingLocked()) {
+		mGame.update(core.sceneManager->getCurrentScene(), dt.count());
+	}
 	if (core.editorFrontend && !core.sceneManager->isEditingLocked()) {
 		core.editorFrontend->draw();
 	}

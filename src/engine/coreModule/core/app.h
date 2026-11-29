@@ -21,6 +21,7 @@ namespace CORE {
 
 	protected:
 		Core core;
+		GameModule mGame {};
 		std::chrono::duration<double> m_fixedTimeAccumulator {};
 
 	private:

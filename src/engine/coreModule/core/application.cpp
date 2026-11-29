@@ -108,6 +108,9 @@ namespace {
 int RunApplication(int argc, char* argv[], PlatformContext platform) {
 	try {
 		ApplicationOptions options;
+		if (platform.game.initialScene) {
+			options.scene = platform.game.initialScene;
+		}
 		auto parser = makeParser(options);
 		const auto parsed = parser.parse(argc, argv);
 		if (parsed.status == ap::ArgParse::Status::Help) {
@@ -127,6 +130,7 @@ int RunApplication(int argc, char* argv[], PlatformContext platform) {
 		PlatformStartup startup;
 		startup.android = platform.android;
 		startup.createEditor = platform.createEditor;
+		startup.game = platform.game;
 #if USE_JSON_VIEWS && !defined(OCULUS)
 		startup.cameraEditing = platform.cameraEditing;
 #endif
