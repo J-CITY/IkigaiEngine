@@ -20,12 +20,23 @@ VehicleComponent::VehicleComponent(UTILS::Ref<Object> owner, const ComponentBase
 	__NAME__ = GetComponentName<VehicleComponent>();
 	mSettings.VehicleConfig::validate();
 	mSettings.DriftTuning::validate();
+	mSettings.FrontGrip.validate();
+	mSettings.RearGrip.validate();
+	mSettings.SteeringSpeedRange::validate();
 	setHighSpeedSteering(mSettings.HighSpeedSteering);
 	if (mSettings.Profile != "Casual" && mSettings.Profile != "Simulation") {
 		throw std::invalid_argument("Unknown vehicle profile: " + mSettings.Profile);
 	}
 	setControls(mSettings.Assistance == -1.f ? (mSettings.Profile == "Casual" ? 1.f : 0.f) : mSettings.Assistance, mSettings.Steering,
 		mSettings.Transmission);
+}
+void VehicleComponent::setAxleGrip(PHYSICS::VehicleAxle axle, const GripDescriptor& curve) {
+	curve.validate();
+	(axle == PHYSICS::VehicleAxle::Front ? mSettings.FrontGrip : mSettings.RearGrip) = curve;
+}
+void VehicleComponent::setSteeringSpeedRange(const PHYSICS::SteeringSpeedRange& range) {
+	range.validate();
+	static_cast<PHYSICS::SteeringSpeedRange&>(mSettings) = range;
 }
 void VehicleComponent::setHighSpeedSteering(float multiplier) {
 	if (!(multiplier >= PHYSICS::Vehicle::minHighSpeedSteering && multiplier <= PHYSICS::Vehicle::maxHighSpeedSteering)) {
@@ -107,6 +118,19 @@ void VehicleComponent::onUpdate(std::chrono::duration<double>) {
 		setControls(0, mSettings.Steering, mSettings.Transmission);
 	}
 }
+#ifdef USE_EDITOR
+void VehicleComponent::recordCornerSample(const PHYSICS::VehicleState& state, double dt) {
+	if (dt <= 0.) {
+		return;
+	}
+	const double time = (mCornerHistory.empty() ? 0. : mCornerHistory.back().time) + dt;
+	while (!mCornerHistory.empty() && time - mCornerHistory.front().time > historySeconds) {
+		mCornerHistory.pop_front();
+	}
+	mCornerHistory.push_back({ time, .5f * (state.wheels[0].steer + state.wheels[1].steer), state.axleSlipAngle(PHYSICS::VehicleAxle::Front),
+		state.axleSlipAngle(PHYSICS::VehicleAxle::Rear), state.yawRate });
+}
+#endif
 void VehicleComponent::present(const PHYSICS::Vehicle& vehicle) {
 	const auto h = vehicle.config.chassis == PHYSICS::ChassisStyle::Authored ? vehicle.originalShape.halfSize
 																			 : PHYSICS::chassisDimensions(vehicle.config.chassis).halfSize;
@@ -126,11 +150,8 @@ void VehicleComponent::present(const PHYSICS::Vehicle& vehicle) {
 		}
 	}
 	const float load = std::abs(vehicle.throttle);
-	const float wheelSpeed = .25f
-		* (std::abs(vehicle.state.wheels[0].angularSpeed) + std::abs(vehicle.state.wheels[1].angularSpeed)
-			+ std::abs(vehicle.state.wheels[2].angularSpeed) + std::abs(vehicle.state.wheels[3].angularSpeed));
-	const float gearScale = vehicle.transmission == PHYSICS::TransmissionMode::Manual ? 1.f / std::max(1, vehicle.gear) : .63f;
-	const float revs = std::clamp(.012f * wheelSpeed * gearScale + .23f * load + (vehicle.state.boosting ? .18f : 0.f), 0.f, 1.f);
+	const float rpm = vehicle.state.engineRpm;
+	const float loadBlend = std::clamp((rpm - 1100.f) / 2400.f, 0.f, 1.f);
 	auto mixVoice = [](const std::weak_ptr<Object>& ref, float volume, float pitch) {
 		if (auto source = ref.lock()) {
 			if (auto audio = source->getComponent<AudioComponent>(); audio && audio->res && audio->res->id) {
@@ -139,8 +160,9 @@ void VehicleComponent::present(const PHYSICS::Vehicle& vehicle) {
 			}
 		}
 	};
-	mixVoice(mIdleAudio, .42f - .24f * load, .92f + .85f * revs);
-	mixVoice(mLoadAudio, .48f * load, .72f + .86f * revs);
+	// Reference speeds of the idle and load loops from the JDM V6 bank.
+	mixVoice(mIdleAudio, .42f * (1.f - loadBlend), std::clamp(rpm / 1130.f, .25f, 4.f));
+	mixVoice(mLoadAudio, (.23f + .25f * load) * loadBlend, std::clamp(rpm / 5240.f, .15f, 3.5f));
 	for (size_t i = 0; i < mExhaustEffects.size(); ++i) {
 		if (auto nozzle = mExhaustEffects[i].lock()) {
 			const MATH::Vector3f position { (i == 0 ? -1.f : 1.f) * h.x * .65f, -h.y * .65f, -h.z - .04f };

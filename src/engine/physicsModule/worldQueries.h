@@ -21,6 +21,9 @@ struct Filter {
 		return b.id != ignore && (!staticsOnly || b.type == BodyType::Static) && (b.layer & mask) && (layer & b.mask);
 	}
 };
+// Sweep a sphere by its centre; distance is centre travel and point lies on the collider.
+// minSupportDot filters normals relative to the direction opposite displacement.
+Hit sphereSweep(const PhysicWorld& world, Vec3 centre, float radius, Vec3 delta, Filter filter = {}, float minSupportDot = -1.f);
 // Return the first solid along the finite displacement.
 Hit raycast(const PhysicWorld& world, Vec3 origin, Vec3 delta, Filter filter = {});
 }

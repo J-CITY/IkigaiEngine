@@ -113,7 +113,35 @@ RoadResponse tireResponse(TireStyle tire, RoadSurface surface, float colliderFri
 	const auto& row = responses[static_cast<size_t>(surface)];
 	return { row[static_cast<size_t>(tire)] * (surface == RoadSurface::Collider ? colliderFriction : 1.f), row[4] };
 }
+float VehicleConfig::engineTorqueAt(float rpm) const {
+	const float position = std::clamp((rpm - idleRpm) / (redlineRpm - idleRpm), 0.f, 1.f) * (torqueCurve.size() - 1);
+	const size_t left = static_cast<size_t>(position);
+	return driveTorque / referenceReduction * std::lerp(torqueCurve[left], torqueCurve[std::min(left + 1, torqueCurve.size() - 1)], position - left);
+}
 void VehicleConfig::validate() const {
+	if (wheelContact != WheelContactMode::Raycast && wheelContact != WheelContactMode::SphereSweep) {
+		throw std::invalid_argument("Invalid wheel contact mode");
+	}
+	if (!(differentialLock >= 0.f && differentialLock <= 1.f)) {
+		throw std::invalid_argument("Invalid differential lock");
+	}
+	if (!(idleRpm >= 300 && idleRpm <= 3000 && redlineRpm >= idleRpm + 500 && redlineRpm <= 16000 && shiftSeconds >= 0 && shiftSeconds <= 2
+			&& finalDrive >= 1 && finalDrive <= 8 && reverseRatio >= .25f && reverseRatio <= 8)
+		|| forwardRatios.size() != 5 || torqueCurve.size() != 5) {
+		throw std::invalid_argument("Invalid drivetrain configuration");
+	}
+	float previous = 9.f;
+	for (float ratio : forwardRatios) {
+		if (!(ratio >= .25f && ratio <= 8.f && ratio < previous)) {
+			throw std::invalid_argument("Invalid forward ratios");
+		}
+		previous = ratio;
+	}
+	for (float torque : torqueCurve) {
+		if (!(torque >= 0 && torque <= 1.f)) {
+			throw std::invalid_argument("Invalid torque curve");
+		}
+	}
 	if (chassis < ChassisStyle::Authored || chassis > ChassisStyle::Truck || suspension < SuspensionStyle::Authored
 		|| suspension > SuspensionStyle::HeavyDuty || tires < TireStyle::Road || tires > TireStyle::Winter || brakes < BrakeStyle::Standard
 		|| brakes > BrakeStyle::HeavyDuty || engine < EngineStyle::Authored || engine > EngineStyle::Diesel || drive < DriveLayout::Rear
@@ -138,6 +166,30 @@ Vec3 VehicleConfig::mount(std::size_t wheel) const {
 	return { (wheel % 2 ? -.5f : .5f) * trackWidth, 0, (wheel < 2 ? .5f : -.5f) * wheelBase };
 }
 
+std::optional<float> VehicleState::axleSlipAngle(VehicleAxle axle) const {
+	const size_t first = axle == VehicleAxle::Front ? 0 : 2;
+	const auto& left = wheels[first];
+	const auto& right = wheels[first + 1];
+	const float load = left.normalLoad + right.normalLoad;
+	if (load <= 0.f) {
+		return std::nullopt;
+	}
+	return (left.normalLoad * left.slipAngle + right.normalLoad * right.slipAngle) / load;
+}
+void AxleGripCurve::validate() const {
+	if (!(breakawayDegrees >= minAngleDegrees && breakawayDegrees <= maxAngleDegrees && remainingGrip >= 0 && remainingGrip <= 1.f)) {
+		throw std::invalid_argument("Invalid axle grip curve");
+	}
+}
+float AxleGripCurve::gripAt(float absoluteDegrees) const {
+	const float t = std::clamp((absoluteDegrees - breakawayDegrees) / breakawayDegrees, 0.f, 1.f);
+	return std::lerp(1.f, remainingGrip, t * t * (3.f - 2.f * t));
+}
+void SteeringSpeedRange::validate() const {
+	if (!(startKmh >= 0.f && fullKmh <= maxKmh && fullKmh - startKmh >= 1.f)) {
+		throw std::invalid_argument("Invalid high-speed steering speed range");
+	}
+}
 void DriftTuning::validate() const {
 	if (!(antiSkidStrength >= 0 && antiSkidStrength <= 1 && breakawaySensitivity >= 0 && breakawaySensitivity <= 1 && powerAngleDegrees >= minAngle
 			&& powerAngleDegrees <= maxAngle && recoverySeconds >= minRecovery && recoverySeconds <= maxRecovery)) {
@@ -170,6 +222,66 @@ namespace {
 			engagement += std::clamp(targetEngagement - engagement, -transition, transition);
 		}
 	}
+
+	float advanceDrivetrain(Vehicle& car, float longitudinalSpeed, float dt) {
+		const auto& config = car.config;
+		auto& state = car.state;
+		const bool direct = car.transmission == TransmissionMode::Direct;
+		const float pedal = std::clamp(direct ? std::abs(car.throttle) : car.throttle, 0.f, 1.f);
+		const auto& wheels = state.wheels;
+		const float front = .5f * (wheels[0].angularSpeed + wheels[1].angularSpeed);
+		const float rear = .5f * (wheels[2].angularSpeed + wheels[3].angularSpeed);
+		constexpr float toRpm = 30.f / std::numbers::pi_v<float>;
+		float drivenOmega = .5f * (front + rear);
+		if (config.drive == DriveLayout::Front) {
+			drivenOmega = front;
+		}
+		else if (config.drive == DriveLayout::Rear) {
+			drivenOmega = rear;
+		}
+		const float shaftRpm = std::abs(drivenOmega) * toRpm * config.finalDrive;
+		auto ratioFor = [&](int gear) {
+			if (gear == 0) {
+				return 0.f;
+			}
+			return gear < 0 ? -config.reverseRatio : config.forwardRatios[gear - 1];
+		};
+		int requested = std::clamp(car.gear, -1, 5);
+		if (direct || (car.transmission == TransmissionMode::ForwardReverse && requested > 0)) {
+			const bool reverse = direct && (car.throttle < 0 || (car.throttle == 0 && state.targetGear < 0));
+			requested = reverse ? -1 : std::max(1, state.targetGear);
+			if (requested > 0 && state.shiftRemaining == 0.f) {
+				// Schedule automatic shifts from road speed so wheelspin cannot cycle the gearbox.
+				const float roadRpm = std::abs(longitudinalSpeed) / config.radius * toRpm * config.finalDrive;
+				while (requested < 5 && roadRpm * ratioFor(requested) > .93f * config.redlineRpm) {
+					++requested;
+				}
+				while (requested > 1 && roadRpm * ratioFor(requested - 1) < .68f * config.redlineRpm) {
+					--requested;
+				}
+			}
+		}
+		if (state.engineRpm == 0.f) {
+			state.engineRpm = config.idleRpm;
+			state.targetGear = state.engagedGear = requested;
+		}
+		else if (requested != state.targetGear) {
+			state.targetGear = requested;
+			state.shiftRemaining = config.shiftSeconds;
+		}
+		const float disconnectedTime = std::min(dt, state.shiftRemaining);
+		state.shiftRemaining -= disconnectedTime;
+		state.engagedGear = state.shiftRemaining > 0.f ? 0 : state.targetGear;
+		const float ratio = ratioFor(state.targetGear);
+		const float coupledRpm = shaftRpm * std::abs(ratio);
+		const float targetRpm = ratio == 0.f
+			? std::lerp(config.idleRpm, config.redlineRpm, pedal)
+			: std::clamp(coupledRpm, std::min(config.redlineRpm, config.idleRpm * (1.f + .65f * pedal)), config.redlineRpm);
+		state.engineRpm = std::lerp(state.engineRpm, targetRpm, 1.f - std::exp(-dt * (ratio == 0.f ? 4.f : 12.f)));
+		const float limiter = std::clamp((config.redlineRpm - state.engineRpm) / (.04f * config.redlineRpm), 0.f, 1.f);
+		state.axleDriveTorque = config.engineTorqueAt(state.engineRpm) * ratio * config.finalDrive * pedal * limiter * (1.f - disconnectedTime / dt);
+		return state.axleDriveTorque;
+	}
 }
 void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle, float dt, Vec3& force, Vec3& torque) {
 	const auto& config = vehicle.config;
@@ -177,7 +289,9 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 	const Vec3 up = chassis.getDirectionInWorldSpace({ 0, 1, 0 });
 	const float speed = std::sqrt(chassis.getVelocity().squareMagnitude());
 	vehicle.state.speed = speed;
-	const float speedBlend = std::clamp((speed - 10.f) / 20.f, 0.f, 1.f);
+	vehicle.state.yawRate = chassis.getRotation().dot(up);
+	const auto& range = vehicle.steeringSpeedRange;
+	const float speedBlend = std::clamp((speed * 3.6f - range.startKmh) / (range.fullKmh - range.startKmh), 0.f, 1.f);
 	const float steeringScale = std::lerp(1.f, vehicle.highSpeedSteering, speedBlend);
 	const float steeringLimit = steeringScale * std::lerp(.60f / (1.f + .015f * speed), .74f / (1.f + .047f * speed), assist);
 	const float target = std::clamp(vehicle.steering, -1.f, 1.f) * steeringLimit;
@@ -201,10 +315,18 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 		auto& wheel = vehicle.state.wheels[i];
 		const Vec3 mount = chassis.getPointInWorldSpace(config.mount(i) - chassis.centerOfMass);
 		auto& hit = contacts[i];
-		hit = QUERY::raycast(world, mount, -up * travel, filter);
+		// Start the sphere one radius above the mount so both modes cover full compression.
+		// On level ground its centre travels the same distance as the original ray tip.
+		if (config.wheelContact == WheelContactMode::SphereSweep) {
+			hit = QUERY::sphereSweep(world, mount + up * config.radius, config.radius, -up * travel, filter, .2f);
+		}
+		else {
+			hit = QUERY::raycast(world, mount, -up * travel, filter);
+		}
 		wheel.length = config.restLength + config.maxDroop;
 		wheel.normalLoad = 0;
 		wheel.slipSpeed = 0;
+		wheel.slipAngle = 0;
 		wheel.surface = hit ? world.bodies().at(hit.body).roadSurface : RoadSurface::Collider;
 		const float alignment = up.dot(hit.normal);
 		if (!hit || alignment <= .2f) {
@@ -232,17 +354,12 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 		}
 	}
 	const float drivenWheelCount = config.drive == DriveLayout::All ? 4.f : 2.f;
-	float driveInput = std::clamp(vehicle.throttle, -1.f, 1.f);
-	if (vehicle.transmission != TransmissionMode::Direct) {
-		constexpr std::array ratios { -.90f, 0.f, 1.f, .72f, .52f, .40f, .32f };
-		const int gear = std::clamp(vehicle.gear, -1, 5);
-		const float ratio = vehicle.transmission == TransmissionMode::Manual ? ratios[gear + 1] : (gear < 0 ? -1.f : 1.f);
-		driveInput = std::max(driveInput, 0.f) * ratio;
-	}
-	const bool forwardGear = vehicle.transmission == TransmissionMode::Direct || vehicle.gear > 0;
+	const float longitudinalSpeed = chassis.getVelocity().dot(chassis.getDirectionInWorldSpace({ 0, 0, 1 }));
+	const float axleTorque = advanceDrivetrain(vehicle, longitudinalSpeed, dt);
+	const bool forwardGear = vehicle.state.targetGear > 0;
 	const bool grounded = std::ranges::any_of(vehicle.state.wheels, [](const auto& wheel) { return wheel.normalLoad > 0; });
 	auto& state = vehicle.state;
-	state.boosting = vehicle.nitroRequested && forwardGear && driveInput > 0 && vehicle.brake == 0 && vehicle.handbrake == 0 && grounded
+	state.boosting = vehicle.nitroRequested && forwardGear && axleTorque > 0 && vehicle.brake == 0 && vehicle.handbrake == 0 && grounded
 		&& state.nitroCharge > 0;
 	const float boostFraction = state.boosting ? std::min(1.f, state.nitroCharge * 4.f / dt) : 0.f;
 	if (state.boosting) {
@@ -253,7 +370,6 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 	}
 	// Arcade gearing delivers strong launch torque and progressively trades it for speed.
 	// All acceleration still passes through the selected driven wheels and the contact patch.
-	const float longitudinalSpeed = chassis.getVelocity().dot(chassis.getDirectionInWorldSpace({ 0, 0, 1 }));
 	const Vec3 sideways = chassis.getDirectionInWorldSpace({ 1, 0, 0 });
 	const Vec3 planarVelocity = chassis.getVelocity() - up * chassis.getVelocity().dot(up);
 	const float planarSpeed = planarVelocity.magnitude();
@@ -266,37 +382,44 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 	Vec3 contactForce {};
 	float tireYawTorque = 0;
 	float availableGrip = 0;
-	const bool reverse = driveInput < 0.f;
+	float lateralCapacity = 0;
+	const bool reverse = state.targetGear < 0;
 	const float progress = std::clamp((reverse ? -longitudinalSpeed : longitudinalSpeed) / (reverse ? 15.f : 72.f + 14.f * boostFraction), 0.f, 1.f);
 	const float arcadeDrive = (reverse ? 2.8f : 6.4f) * (1.f - progress * progress);
-	const float drivePerWheel
-		= (1.f - .55f * drift) * config.driveTorque * driveInput * std::lerp(1.f, arcadeDrive, assist) * (1.f + boostFraction) / drivenWheelCount;
+	const float drivePerWheel = (1.f - .35f * drift) * axleTorque * std::lerp(1.f, arcadeDrive, assist) * (1.f + boostFraction) / drivenWheelCount;
 	// Share the extra grip between steering and acceleration. The handbrake can still lock the rear wheels.
 	const float gripMultiplier = 1.f + assist * (1.8f + .65f * boostFraction);
 	constexpr std::array brakeTorques { 1900.f, 3300.f, 5500.f }; // Standard, sport, heavy duty (Nm per front wheel)
 	const float maxFrontBrakeTorque = brakeTorques.at(static_cast<size_t>(config.brakes)) * std::clamp(vehicle.brake, 0.f, 1.f);
+	std::array<float, 2> axleDrive {};
+	std::array<float, 4> roadSpeeds {};
+	for (size_t axle = 0; axle < 2; ++axle) {
+		if ((axle == 0 && config.drive == DriveLayout::Rear) || (axle == 1 && config.drive == DriveLayout::Front)) {
+			continue;
+		}
+		// Apply traction assistance upstream of the differential so an open axle supplies equal torque.
+		float limit[2] {};
+		for (size_t side = 0; side < 2; ++side) {
+			const size_t i = 2 * axle + side;
+			const auto& wheel = state.wheels[i];
+			if (wheel.normalLoad > 0.f) {
+				const auto response = tireResponse(config.tires, wheel.surface, world.bodies().at(contacts[i].body).friction);
+				limit[side] = wheel.normalLoad * response.grip * config.radius * gripMultiplier;
+			}
+		}
+		const float assistedLimit = std::lerp(std::min(limit[0], limit[1]), .5f * (limit[0] + limit[1]), config.differentialLock);
+		axleDrive[axle]
+			= limit[0] + limit[1] > 0.f ? std::lerp(drivePerWheel, std::clamp(drivePerWheel, -assistedLimit, assistedLimit), assist) : drivePerWheel;
+	}
 	for (size_t i = 0; i < contacts.size(); ++i) {
 		auto& wheel = vehicle.state.wheels[i];
 		const auto& hit = contacts[i];
 		const auto localMount = config.mount(i);
 		wheel.steer = i < 2 ? std::atan2(config.wheelBase * std::sin(angle), config.wheelBase * std::cos(angle) - localMount.x * std::sin(angle)) : 0;
 		const bool front = i < 2;
-		const bool driven
-			= config.drive == DriveLayout::All || (front && config.drive == DriveLayout::Front) || (!front && config.drive == DriveLayout::Rear);
-		float drive = driven ? drivePerWheel : 0;
-		if (vehicle.transmission == TransmissionMode::Manual && vehicle.gear != 0) {
-			constexpr std::array redlineSpeed { 13.f, 0.f, 17.f, 24.f, 33.f, 43.f, 54.f }; // tyre speed in m/s
-			const float limit = redlineSpeed[std::clamp(vehicle.gear, -1, 5) + 1];
-			drive *= std::clamp((limit - std::abs(wheel.angularSpeed) * config.radius) / (.12f * limit), 0.f, 1.f);
-		}
+		const float drive = axleDrive[i / 2];
 		const float brakeLimit = maxFrontBrakeTorque * (front ? 1.f : .65f)
 			+ (front ? 0.f : brakeTorques.at(static_cast<size_t>(config.brakes)) * std::clamp(vehicle.handbrake, 0.f, 1.f));
-		if (assist > 0 && driven && wheel.normalLoad > 0) {
-			// Available contact friction bounds the assisted drive torque, including on ice.
-			const auto road = tireResponse(config.tires, wheel.surface, world.bodies().at(hit.body).friction);
-			const float tractionTorque = road.grip * wheel.normalLoad * config.radius * gripMultiplier;
-			drive = std::lerp(drive, std::clamp(drive, -tractionTorque, tractionTorque), assist);
-		}
 		wheel.angularSpeed += drive * dt / wheelInertia;
 		if (wheel.normalLoad > 0) {
 			const Vec3 arm = hit.point - chassis.getPosition();
@@ -305,6 +428,7 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 			const Vec3 side = MATH::Vector3f::Normalize(hit.normal.cross(heading));
 			const Vec3 forward = side.cross(hit.normal);
 			const float longitudinalSpeed = velocity.dot(forward);
+			roadSpeeds[i] = longitudinalSpeed;
 			// Implicit wheel reaction keeps the stiff slip law stable through zero speed.
 			const float stiffness = 80000.f / std::max(1.f, std::abs(longitudinalSpeed));
 			const auto response = tireResponse(config.tires, wheel.surface, world.bodies().at(hit.body).friction);
@@ -316,7 +440,8 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 			float longitudinal = stiffness * (wheel.angularSpeed * config.radius - longitudinalSpeed)
 				/ (1 + stiffness * dt * config.radius * config.radius / wheelInertia);
 			wheel.slipSpeed = std::hypot(wheel.angularSpeed * config.radius - longitudinalSpeed, velocity.dot(side));
-			float lateral = -60000.f * std::atan2(velocity.dot(side), std::max(1.f, std::abs(longitudinalSpeed)));
+			wheel.slipAngle = -std::atan2(velocity.dot(side), std::max(1.f, std::abs(longitudinalSpeed)));
+			float lateral = 60000.f * wheel.slipAngle;
 			// Bound lateral impulse by the supported quarter mass near standstill.
 			const float lateralLimit = std::abs(velocity.dot(side)) * chassis.getMass() / (4 * dt);
 			lateral = std::clamp(lateral, -lateralLimit, lateralLimit);
@@ -329,6 +454,10 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 				longitudinal *= scale;
 				lateral *= scale;
 			}
+			const auto& curve = front ? vehicle.frontGrip : vehicle.rearGrip;
+			const float lateralFraction = curve.gripAt(std::abs(wheel.slipAngle) * 180.f / std::numbers::pi_v<float>);
+			lateral *= lateralFraction;
+			lateralCapacity += grip * lateralFraction;
 			wheel.angularSpeed -= longitudinal * config.radius * dt / wheelInertia;
 			const float rollingDrag = response.rollingResistance * wheel.normalLoad * std::tanh(longitudinalSpeed);
 			const Vec3 support = hit.normal * wheel.normalLoad;
@@ -350,6 +479,24 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 			const float delta = brakeLimit * dt / wheelInertia;
 			wheel.angularSpeed -= std::clamp(wheel.angularSpeed, -delta, delta);
 		}
+	}
+	// Equal and opposite axle impulses conserve angular momentum (equal wheel inertias).
+	// Partial lock damps the speed difference over time; full lock enforces a common speed.
+	const float lock = config.differentialLock;
+	const float coupling = lock >= 1.f ? 1.f : -std::expm1(-20.f * dt * lock / (1.f - lock));
+	for (size_t axle = 0; axle < 2; ++axle) {
+		if ((axle == 0 && config.drive == DriveLayout::Rear) || (axle == 1 && config.drive == DriveLayout::Front)) {
+			continue;
+		}
+		auto& left = state.wheels[2 * axle];
+		auto& right = state.wheels[2 * axle + 1];
+		const float transfer = .5f * (left.angularSpeed - right.angularSpeed) * coupling;
+		left.angularSpeed -= transfer;
+		right.angularSpeed += transfer;
+	}
+	for (size_t i = 0; i < state.wheels.size(); ++i) {
+		auto& wheel = state.wheels[i];
+		wheel.longitudinalSlipSpeed = wheel.normalLoad > 0.f ? wheel.angularSpeed * config.radius - roadSpeeds[i] : 0.f;
 		wheel.rotation = std::remainder(wheel.rotation + wheel.angularSpeed * dt, 2 * std::numbers::pi_v<float>);
 	}
 	// With drift disabled, catch excess yaw relative to the actual curved path.
@@ -357,7 +504,7 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 		&& (state.wheels[0].normalLoad > 0 || state.wheels[1].normalLoad > 0) && (state.wheels[2].normalLoad > 0 || state.wheels[3].normalLoad > 0);
 	if ((drift > 0 || stabilize) && planarSpeed > 1.f) {
 		const float pathYawRate = travelDirection.cross(contactForce).dot(up) / (chassis.getMass() * planarSpeed);
-		const float yawRate = chassis.getRotation().dot(up);
+		const float yawRate = state.yawRate;
 		float wantedYawRate = pathYawRate;
 		float strength = drift;
 		if (stabilize) {
@@ -365,7 +512,9 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 			strength = vehicle.driftTuning.antiSkidStrength * std::clamp((longitudinalSpeed - 2.f) / 4.f, 0.f, 1.f);
 			const Vec3 turnSide = up.cross(travelDirection);
 			const float alongForce = contactForce.dot(travelDirection);
-			const float lateralBudget = steeringScale * std::sqrt(std::max(0.f, availableGrip * availableGrip - alongForce * alongForce));
+			const float lateralFraction = availableGrip > 0.f ? lateralCapacity / availableGrip : 0.f;
+			const float lateralBudget
+				= steeringScale * lateralFraction * std::sqrt(std::max(0.f, availableGrip * availableGrip - alongForce * alongForce));
 			const float massSpeed = chassis.getMass() * planarSpeed;
 			const float steeringYawRate = longitudinalSpeed * std::tan(angle) / config.wheelBase;
 			const float desiredLateral = std::clamp(massSpeed * steeringYawRate, -lateralBudget, lateralBudget);
@@ -392,7 +541,7 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 		const float inverseYawInertia = up.dot(chassis.getInverseInertiaTensorWorld().transform(up));
 		if (inverseYawInertia > 0) {
 			const float wantedTorque = (wantedYawRate - yawRate) * 10.f / inverseYawInertia;
-			const float limit = availableGrip * config.wheelBase * .5f;
+			const float limit = lateralCapacity * config.wheelBase * .5f;
 			torque += up * (std::clamp(wantedTorque - tireYawTorque, -limit, limit) * strength);
 		}
 	}

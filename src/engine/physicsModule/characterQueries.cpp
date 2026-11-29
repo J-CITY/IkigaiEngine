@@ -84,8 +84,8 @@ namespace {
 		return { -depth, g.axes[0] * n.x + g.axes[1] * n.y + g.axes[2] * n.z, g.world(q) };
 	}
 
-	void sweepLeaf(
-		const COLLISION::ShapeView3D& leaf, Id body, Capsule capsule, Vec3 displacement, float travel, float skin, float minNormalY, Hit& closest) {
+	void sweepLeaf(const COLLISION::ShapeView3D& leaf, Id body, Capsule capsule, Vec3 displacement, float travel, float skin, Vec3 normalAxis,
+		float minAlignment, Hit& closest) {
 		// Conservative advancement uses a separating normal from this convex leaf.
 		float fraction = 0;
 		for (int iteration = 0; iteration < 48 && fraction <= closest.fraction; ++iteration) {
@@ -95,7 +95,7 @@ namespace {
 			const float closing = -displacement.dot(contact.normal);
 			if (contact.gap <= skin + 1e-5f) {
 				const bool nearer = fraction < closest.fraction || closest.body != body;
-				if (nearer && contact.normal.y >= minNormalY && (contact.gap < -skin || closing > 1e-7f)) {
+				if (nearer && contact.normal.dot(normalAxis) >= minAlignment && (contact.gap < -skin || closing > 1e-7f)) {
 					closest = { body, fraction, travel * fraction, contact.point, contact.normal };
 				}
 				break;
@@ -121,7 +121,7 @@ Separation separation(const Capsule& capsule, const Body& body) {
 	return nearest;
 }
 
-Hit sweep(const World& world, Capsule capsule, Vec3 displacement, Filter filter, float skin, float minNormalY) {
+static Hit sweepAlongAxis(const World& world, Capsule capsule, Vec3 displacement, Filter filter, float skin, Vec3 normalAxis, float minAlignment) {
 	Hit closest;
 	const float travel = length(displacement);
 	// Enclose both end spheres and their paths, including the contact tolerance.
@@ -145,12 +145,15 @@ Hit sweep(const World& world, Capsule capsule, Vec3 displacement, Filter filter,
 		// A leaf behind or beside the motion can be closest initially. Advance
 		// against each leaf independently to find the first impact along the path.
 		for (std::size_t child = 0; child < leafCount; ++child) {
-			sweepLeaf(COLLISION::compoundLeafView(shape, child), id, capsule, displacement, travel, skin, minNormalY, closest);
+			sweepLeaf(COLLISION::compoundLeafView(shape, child), id, capsule, displacement, travel, skin, normalAxis, minAlignment, closest);
 		}
 	}
 	return closest;
 }
 
+Hit sweep(const World& world, Capsule capsule, Vec3 displacement, Filter filter, float skin, float minNormalY) {
+	return sweepAlongAxis(world, capsule, displacement, filter, skin, { 0, 1, 0 }, minNormalY);
+}
 bool overlaps(const World& world, Capsule c, Filter filter, float tolerance) {
 	for (const auto& [id, b] : world.bodies()) {
 		if (filter.accepts(b) && separation(c, b).gap < -tolerance) {
@@ -162,6 +165,11 @@ bool overlaps(const World& world, Capsule c, Filter filter, float tolerance) {
 }
 
 namespace IKIGAI::PHYSICS::QUERY {
+Hit sphereSweep(const World& world, Vec3 centre, float radius, Vec3 delta, Filter filter, float minSupportDot) {
+	// A capsule of height 2r has coincident segment endpoints: an exact sphere.
+	return CHARACTER::sweepAlongAxis(
+		world, { centre - Vec3 { 0, radius, 0 }, radius, 2.f * radius }, delta, filter, 0, CHARACTER::unit(-delta), minSupportDot);
+}
 Hit raycast(const World& world, Vec3 origin, Vec3 delta, Filter filter) {
 	return CHARACTER::sweep(world, { origin, 0, 0 }, delta, filter, 0);
 }

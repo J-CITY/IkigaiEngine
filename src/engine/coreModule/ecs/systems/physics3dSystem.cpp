@@ -366,6 +366,9 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				car->steering = driver->steering;
 				car->driftTuning = driver->getDescriptor();
 				car->assistance = driver->getDescriptor().Assistance;
+				car->frontGrip = driver->getDescriptor().FrontGrip;
+				car->rearGrip = driver->getDescriptor().RearGrip;
+				car->steeringSpeedRange = driver->getDescriptor();
 				car->highSpeedSteering = driver->getDescriptor().HighSpeedSteering;
 				car->steeringMode = driver->getDescriptor().Steering;
 				car->transmission = driver->getDescriptor().Transmission;
@@ -469,6 +472,11 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				object->tryGetTransform()->setLocalRotation(b->getOrientation());
 				if (auto driver = object->getComponent<VehicleComponent>()) {
 					if (auto* car = mSimulation->vehicle(b->id)) {
+#ifdef USE_EDITOR
+						if (mLastStepSucceeded) {
+							driver->recordCornerSample(car->state, dt.count());
+						}
+#endif
 						driver->present(*car);
 					}
 				}

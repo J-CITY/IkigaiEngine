@@ -1,15 +1,28 @@
 #pragma once
 #if USE_PHYSICS_3D
 #include "component.h"
+#ifdef USE_EDITOR
+#include <deque>
+#endif
 #include "physicsModule/vehicle.h"
 
 namespace IKIGAI::ECS {
 class VehicleComponent : public ComponentBase {
 public:
-	struct Descriptor : ComponentBase::Descriptor, PHYSICS::VehicleConfig, PHYSICS::DriftTuning {
+	struct GripDescriptor : PHYSICS::AxleGripCurve {
+		template <class C> static void serde(C& context, GripDescriptor& value) {
+			const PHYSICS::AxleGripCurve defaults;
+			serde::serde_struct(context, value)
+				.field(&GripDescriptor::breakawayDegrees, "BreakawayDegrees", serde::attribute::default_ { defaults.breakawayDegrees })
+				.field(&GripDescriptor::remainingGrip, "RemainingGrip", serde::attribute::default_ { defaults.remainingGrip });
+		}
+	};
+	struct Descriptor : ComponentBase::Descriptor, PHYSICS::VehicleConfig, PHYSICS::DriftTuning, PHYSICS::SteeringSpeedRange {
 		std::string Type = "VehicleComponent";
 		std::string Profile = "Simulation";
 		float Assistance = -1.f; // Legacy scenes select an endpoint through Profile.
+		GripDescriptor FrontGrip {};
+		GripDescriptor RearGrip {};
 		float HighSpeedSteering = 1.f;
 		PHYSICS::SteeringMode Steering = PHYSICS::SteeringMode::AutoCenter;
 		PHYSICS::TransmissionMode Transmission = PHYSICS::TransmissionMode::Direct;
@@ -17,7 +30,13 @@ public:
 		bool FitProvingGroundMeshes = false;
 		template <class C> static void serde(C& context, Descriptor& value) {
 			const PHYSICS::VehicleConfig defaults;
+			if constexpr (!C::is_serialize) {
+				// serdepp appends sequence elements to the destination.
+				value.forwardRatios.clear();
+				value.torqueCurve.clear();
+			}
 			const PHYSICS::DriftTuning driftDefaults;
+			const PHYSICS::SteeringSpeedRange speedDefaults;
 			serde::serde_struct(context, value)
 				.field(&Descriptor::Type, "VehicleComponentType")
 				.field(&Descriptor::Profile, "Profile", serde::attribute::default_ { std::string("Simulation") })
@@ -29,16 +48,22 @@ public:
 				.field(&Descriptor::powerAngleDegrees, "DriftPowerAngleDegrees", serde::attribute::default_ { driftDefaults.powerAngleDegrees })
 				.field(&Descriptor::recoverySeconds, "DriftRecoverySeconds", serde::attribute::default_ { driftDefaults.recoverySeconds })
 				.field(&Descriptor::Assistance, "Assistance", serde::attribute::default_ { -1.f })
+				.field(&Descriptor::startKmh, "HighSpeedSteeringStartKmh", serde::attribute::default_ { speedDefaults.startKmh })
+				.field(&Descriptor::fullKmh, "HighSpeedSteeringFullKmh", serde::attribute::default_ { speedDefaults.fullKmh })
+				.field(&Descriptor::FrontGrip, "FrontGrip", serde::attribute::default_ { GripDescriptor {} })
+				.field(&Descriptor::RearGrip, "RearGrip", serde::attribute::default_ { GripDescriptor {} })
 				.field(&Descriptor::HighSpeedSteering, "HighSpeedSteering", serde::attribute::default_ { 1.f })
 				.field(&Descriptor::Steering, "Steering", serde::attribute::default_ { PHYSICS::SteeringMode::AutoCenter })
 				.field(&Descriptor::Transmission, "Transmission", serde::attribute::default_ { PHYSICS::TransmissionMode::Direct })
 				.field(&Descriptor::Keyboard, "Keyboard", serde::attribute::default_ { false })
 				.field(&Descriptor::massOverrideKg, "MassOverrideKg", serde::attribute::default_ { defaults.massOverrideKg })
 				.field(&Descriptor::chassis, "Chassis", serde::attribute::default_ { defaults.chassis })
+				.field(&Descriptor::wheelContact, "WheelContact", serde::attribute::default_ { defaults.wheelContact })
 				.field(&Descriptor::suspension, "Suspension", serde::attribute::default_ { defaults.suspension })
 				.field(&Descriptor::tires, "Tires", serde::attribute::default_ { defaults.tires })
 				.field(&Descriptor::brakes, "Brakes", serde::attribute::default_ { defaults.brakes })
 				.field(&Descriptor::engine, "Engine", serde::attribute::default_ { defaults.engine })
+				.field(&Descriptor::differentialLock, "DifferentialLock", serde::attribute::default_ { defaults.differentialLock })
 				.field(&Descriptor::drive, "Drive", serde::attribute::default_ { defaults.drive })
 				.field(&Descriptor::centerOfMass, "CenterOfMass", serde::attribute::default_ { defaults.centerOfMass })
 				.field(&Descriptor::wheelBase, "WheelBase", serde::attribute::default_ { defaults.wheelBase })
@@ -52,6 +77,13 @@ public:
 				.field(&Descriptor::reboundDamping, "ReboundDamping", serde::attribute::default_ { defaults.reboundDamping })
 				.field(&Descriptor::antiRollStiffness, "AntiRollStiffness", serde::attribute::default_ { defaults.antiRollStiffness })
 				.field(&Descriptor::maxSuspensionForce, "MaxSuspensionForce", serde::attribute::default_ { defaults.maxSuspensionForce })
+				.field(&Descriptor::idleRpm, "IdleRpm", serde::attribute::default_ { defaults.idleRpm })
+				.field(&Descriptor::redlineRpm, "RedlineRpm", serde::attribute::default_ { defaults.redlineRpm })
+				.field(&Descriptor::finalDrive, "FinalDrive", serde::attribute::default_ { defaults.finalDrive })
+				.field(&Descriptor::reverseRatio, "ReverseRatio", serde::attribute::default_ { defaults.reverseRatio })
+				.field(&Descriptor::shiftSeconds, "ShiftSeconds", serde::attribute::default_ { defaults.shiftSeconds })
+				.field(&Descriptor::forwardRatios, "ForwardRatios", serde::attribute::default_ { defaults.forwardRatios })
+				.field(&Descriptor::torqueCurve, "TorqueCurve", serde::attribute::default_ { defaults.torqueCurve })
 				.field(&Descriptor::driveTorque, "DriveTorque", serde::attribute::default_ { defaults.driveTorque });
 		}
 	};
@@ -61,8 +93,24 @@ public:
 	void configure(const PHYSICS::VehicleConfig& settings);
 	void onStart() override;
 	void onUpdate(std::chrono::duration<double>) override;
+#ifdef USE_EDITOR
+	struct CornerSample {
+		double time = 0;
+		float steering = 0;
+		std::optional<float> frontSlip {};
+		std::optional<float> rearSlip {};
+		float yawRate = 0;
+	};
+	static constexpr double historySeconds = 5.;
+	void recordCornerSample(const PHYSICS::VehicleState& state, double dt);
+	const std::deque<CornerSample>& cornerHistory() const {
+		return mCornerHistory;
+	}
+#endif
 	void present(const PHYSICS::Vehicle& vehicle);
 	const PHYSICS::VehicleConfig& config() const;
+	void setAxleGrip(PHYSICS::VehicleAxle axle, const GripDescriptor& curve);
+	void setSteeringSpeedRange(const PHYSICS::SteeringSpeedRange& range);
 	void setHighSpeedSteering(float multiplier);
 	void setDriftTuning(const PHYSICS::DriftTuning& tuning);
 	void setControls(float assistance, PHYSICS::SteeringMode steeringMode, PHYSICS::TransmissionMode transmission);
@@ -79,6 +127,9 @@ public:
 	}
 
 private:
+#ifdef USE_EDITOR
+	std::deque<CornerSample> mCornerHistory {};
+#endif
 	Descriptor mSettings {};
 	int mGear = 1;
 	std::weak_ptr<Object> mChassisVisual {};

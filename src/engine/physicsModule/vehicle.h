@@ -3,6 +3,8 @@
 #include "mathModule/math.h"
 #include <array>
 #include <cstddef>
+#include <optional>
+#include <vector>
 
 namespace IKIGAI::PHYSICS {
 class PhysicWorld;
@@ -11,6 +13,7 @@ enum class VehicleProfile { Simulation, Casual };
 enum class SteeringMode { AutoCenter, HoldAngle };
 enum class TransmissionMode { Direct, Manual, ForwardReverse };
 enum class ChassisStyle { Authored, Sport, Crossover, Truck };
+enum class WheelContactMode { Raycast, SphereSweep };
 enum class SuspensionStyle { Authored, Sport, Touring, HeavyDuty };
 enum class TireStyle { Road, Performance, AllTerrain, Winter };
 enum class BrakeStyle { Standard, Sport, HeavyDuty };
@@ -30,11 +33,13 @@ RoadResponse tireResponse(TireStyle tire, RoadSurface surface, float colliderFri
 struct VehicleConfig {
 	ChassisStyle chassis = ChassisStyle::Authored;
 	float massOverrideKg = 0; // Zero uses the selected chassis mass.
+	WheelContactMode wheelContact = WheelContactMode::Raycast;
 	SuspensionStyle suspension = SuspensionStyle::Authored;
 	TireStyle tires = TireStyle::Road;
 	BrakeStyle brakes = BrakeStyle::Standard;
 	EngineStyle engine = EngineStyle::Authored;
 	DriveLayout drive = DriveLayout::Rear;
+	float differentialLock = 0.f;
 	MATH::Vector3f centerOfMass {};
 	bool operator==(const VehicleConfig&) const = default;
 	VehicleConfig resolved() const;
@@ -49,7 +54,17 @@ struct VehicleConfig {
 	float reboundDamping = 4500;
 	float antiRollStiffness = 15000;
 	float maxSuspensionForce = 15000;
-	float driveTorque = 1200; // Total rear axle torque (Nm).
+	float driveTorque = 1200; // Legacy peak axle torque at the reference reduction (10.85:1).
+	static constexpr float referenceReduction = 10.85f;
+	float idleRpm = 850.f;
+	float redlineRpm = 7000.f;
+	float finalDrive = 3.5f;
+	float reverseRatio = 2.85f;
+	float shiftSeconds = .16f;
+	std::vector<float> forwardRatios { 3.1f, 2.15f, 1.58f, 1.17f, .87f };
+	// Equally spaced from idle to redline, as fractions of the rated crankshaft torque.
+	std::vector<float> torqueCurve { .85f, .96f, 1.f, .98f, .82f };
+	float engineTorqueAt(float rpm) const;
 	void validate() const;
 	MATH::Vector3f mount(std::size_t wheel) const;
 };
@@ -58,12 +73,22 @@ struct WheelState {
 	float length = 0;
 	float normalLoad = 0;
 	float slipSpeed = 0;
+	float longitudinalSlipSpeed = 0; // Signed tread speed minus road speed (m/s).
+	float slipAngle = 0; // Wheel heading minus contact velocity direction, radians (forward travel).
 	float angularSpeed = 0;
 	float rotation = 0;
 	float steer = 0;
 	RoadSurface surface = RoadSurface::Collider;
 };
+enum class VehicleAxle { Front, Rear };
 struct VehicleState {
+	std::optional<float> axleSlipAngle(VehicleAxle axle) const;
+	float engineRpm = 0; // Zero until the first drivetrain step.
+	float axleDriveTorque = 0; // Before arcade assists and traction limits.
+	int engagedGear = 1;
+	int targetGear = 1;
+	float shiftRemaining = 0;
+	float yawRate = 0; // Radians per second around the chassis up axis.
 	std::array<WheelState, 4> wheels {};
 	float steeringAngle = 0;
 	float speed = 0;
@@ -84,7 +109,24 @@ struct DriftTuning {
 	static constexpr float maxRecovery = 1.5f;
 	void validate() const;
 };
+struct SteeringSpeedRange {
+	static constexpr float maxKmh = 500.f;
+	float startKmh = 36.f;
+	float fullKmh = 108.f;
+	void validate() const;
+};
+struct AxleGripCurve {
+	static constexpr float minAngleDegrees = .5f;
+	static constexpr float maxAngleDegrees = 35.f;
+	float breakawayDegrees = 8.f;
+	float remainingGrip = 1.f;
+	void validate() const;
+	float gripAt(float absoluteDegrees) const;
+};
 struct Vehicle {
+	AxleGripCurve frontGrip {};
+	AxleGripCurve rearGrip {};
+	SteeringSpeedRange steeringSpeedRange {};
 	DriftTuning driftTuning {};
 	VehicleConfig config {};
 	VehicleConfig authored {};
