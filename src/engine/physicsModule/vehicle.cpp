@@ -283,6 +283,91 @@ namespace {
 		return state.axleDriveTorque;
 	}
 }
+namespace {
+	TrackAction chooseTrick(VehicleState& state, TrackAction action) {
+		if (action == TrackAction::Random) {
+			constexpr std::array tricks { TrackAction::Backflip, TrackAction::Frontflip, TrackAction::RollLeft, TrackAction::RollRight,
+				TrackAction::Spin };
+			do {
+				action = tricks[std::uniform_int_distribution<size_t>(0, tricks.size() - 1)(state.trickRandom)];
+			} while (action == state.lastTrick);
+		}
+		state.lastTrick = action;
+		return action;
+	}
+	Vec3 trickAxis(TrackAction action) {
+		// Local +Z points forward and +X points left as seen from the chase camera.
+		switch (action) {
+		case TrackAction::Backflip:
+			return { -1, 0, 0 };
+		case TrackAction::Frontflip:
+			return { 1, 0, 0 };
+		case TrackAction::RollLeft:
+			return { 0, 0, -1 };
+		case TrackAction::RollRight:
+			return { 0, 0, 1 };
+		case TrackAction::Spin:
+			return { 0, 1, 0 };
+		default:
+			throw std::invalid_argument("Expected a vehicle trick");
+		}
+	}
+}
+void stepTrackPads(Body& chassis, Vehicle& vehicle, float gravity, float dt) {
+	auto& state = vehicle.state;
+	const Vec3 up { 0, 1, 0 };
+	const bool supported = std::ranges::any_of(state.wheels, [](const auto& wheel) { return wheel.normalLoad > 0; });
+	if (state.flipDuration > 0) {
+		state.flipElapsed += dt;
+		if (state.flipElapsed >= state.flipDuration || (supported && chassis.getVelocity().y < 0)) {
+			state.flipDuration = 0;
+			state.flipDegrees = 0;
+		}
+		else {
+			// Leave clearance for the bumpers at takeoff and touchdown.
+			const float t = std::clamp((state.flipElapsed / state.flipDuration - .16f) / .68f, 0.f, 1.f);
+			state.flipDegrees = 360.f * state.flipTurns * t * t * (3.f - 2.f * t);
+			const auto tilt = chassis.getDirectionInWorldSpace(up).cross(up);
+			chassis.setRotation(tilt * 5.f);
+		}
+	}
+	const auto previous = state.occupiedPad;
+	state.occupiedPad = 0;
+	for (size_t i = 0; i < vehicle.pads.size(); ++i) {
+		const auto& pad = vehicle.pads[i];
+		const auto delta = chassis.getPosition() - pad.center;
+		if (std::abs(delta.y) > 1.6f || std::abs(delta.dot(pad.forward)) > pad.halfLength
+			|| std::abs(delta.dot(up.cross(pad.forward))) > pad.halfWidth) {
+			continue;
+		}
+		if (previous == i + 1) {
+			state.occupiedPad = previous;
+			return;
+		}
+		const auto velocity = chassis.getVelocity();
+		const float speed = velocity.dot(pad.forward);
+		if (!supported || speed <= 0 || state.flipDuration > 0) {
+			continue;
+		}
+		state.occupiedPad = i + 1;
+		if (pad.action == TrackAction::Boost) {
+			chassis.setVelocity(velocity + pad.forward * pad.speed);
+		}
+		else if (gravity > 0) {
+			// Keep the scripted jump within the straight even after a nitro run.
+			chassis.setVelocity(pad.forward * std::clamp(speed, 18.f, 42.f) + up * pad.speed);
+			chassis.setRotation({});
+			state.flipDuration = 2.f * pad.speed / gravity;
+			state.flipElapsed = 0;
+			// Only open ramps accept a player override. A banked lip fixes the roll direction.
+			const auto action = pad.action == TrackAction::Random ? vehicle.requestedTrick.value_or(pad.action) : pad.action;
+			state.flipAxis = trickAxis(chooseTrick(state, action));
+			const bool banked = pad.action == TrackAction::RollLeft || pad.action == TrackAction::RollRight;
+			state.flipTurns = banked && state.flipDuration >= 2.f && std::bernoulli_distribution(.3)(state.trickRandom) ? 2 : 1;
+		}
+		return;
+	}
+}
 void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle, float dt, Vec3& force, Vec3& torque) {
 	const auto& config = vehicle.config;
 	const float assist = vehicle.profile == VehicleProfile::Casual ? 1.f : std::clamp(vehicle.assistance, 0.f, 1.f);

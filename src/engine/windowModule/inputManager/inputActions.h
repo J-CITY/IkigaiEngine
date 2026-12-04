@@ -226,6 +226,7 @@ public:
 	[[nodiscard]] std::vector<std::string> getActionNames(const std::string& mapName) const;
 	[[nodiscard]] std::vector<ActionId> getActionIds(const std::string& mapName) const;
 
+	[[nodiscard]] const InputBindingDesc* defaultBinding(const std::string& mapName, const std::string& actionName, std::size_t bindingIndex) const;
 	bool rebindBinding(const std::string& mapName, const std::string& actionName, std::size_t bindingIndex, InputBindingDesc binding);
 	bool resetBinding(const std::string& mapName, const std::string& actionName, std::size_t bindingIndex);
 	void clearBindingOverrides();

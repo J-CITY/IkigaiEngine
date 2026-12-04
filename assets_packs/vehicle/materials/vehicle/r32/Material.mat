@@ -1,0 +1,28 @@
+{
+  "ShaderPath": "/shaders/render/portable/gbuffer.shader",
+  "DepthTest": true,
+  "DepthWriting": true,
+  "BackfaceCulling": false,
+  "Blendable": false,
+  "GpuInstances": 1,
+  "Uniforms": {
+    "data_UBOu_Albedo": {
+      "X": 0.066592,
+      "Y": 0.066592,
+      "Z": 0.066592,
+      "W": 1.0
+    },
+    "data_UBOu_TextureTiling": {
+      "X": 1,
+      "Y": 1
+    },
+    "data_UBOu_TextureOffset": {
+      "X": 0,
+      "Y": 0
+    },
+    "data_UBOu_Metallic": 0.0,
+    "data_UBOu_Roughness": 0.9997540590389249,
+    "data_UBOu_EnableNormalMapping": false,
+    "u_AlbedoMap": "/textures/render-smoke/white.texture"
+  }
+}

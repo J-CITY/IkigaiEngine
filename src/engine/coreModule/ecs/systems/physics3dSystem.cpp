@@ -7,6 +7,7 @@
 #include "sceneModule/scene.h"
 #include "utilsModule/log/logger.h"
 #include <iostream>
+#include <random>
 #include <set>
 
 using namespace IKIGAI;
@@ -299,9 +300,15 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			throw std::invalid_argument("Only one 3D rigid/soft/cloth/fluid component is allowed per object");
 		}
 		if (rigid || soft || cloth || fluid) {
-			auto scale = o.tryGetTransform()->getLocalScale();
-			if (o.hasParent() || std::abs(scale.x - 1) > 1e-4f || std::abs(scale.y - 1) > 1e-4f || std::abs(scale.z - 1) > 1e-4f) {
-				throw std::invalid_argument("3D physics requires root objects with unit scale; size belongs to the descriptor");
+			// Static colliders only read the hierarchy. Simulated objects write their pose back in root space.
+			if (o.hasParent() && (!rigid || rigid->settings.BodyMode != 0)) {
+				throw std::invalid_argument("Only static 3D rigid bodies may have a parent");
+			}
+			for (auto node = object; node; node = node->getParent()) {
+				const auto scale = node->tryGetTransform()->getLocalScale();
+				if (std::abs(scale.x - 1) > 1e-4f || std::abs(scale.y - 1) > 1e-4f || std::abs(scale.z - 1) > 1e-4f) {
+					throw std::invalid_argument("3D physics requires unit scale throughout the hierarchy; size belongs to the descriptor");
+				}
 			}
 		}
 		if (auto field = o.getComponent<ForceField3DComponent>()) {
@@ -333,6 +340,9 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 		if (rigid) {
 			auto& c = *rigid;
 			auto& s = c.settings;
+			const auto* transform = o.tryGetTransform();
+			const auto& position = o.hasParent() ? transform->getWorldPosition() : transform->getLocalPosition();
+			const auto& orientation = o.hasParent() ? transform->getWorldRotation() : transform->getLocalRotation();
 			synchronize(c, mSimulation, Physics3DLease::Kind::Body, [&] {
 				if (s.BodyMode < 0 || s.BodyMode > 1) {
 					throw std::invalid_argument("Invalid 3D body/shape kind");
@@ -340,8 +350,8 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				P::BodyDef d;
 				d.type = s.BodyMode ? P::BodyType::Dynamic : P::BodyType::Static;
 				d.shape = c.colliderShape();
-				d.position = o.tryGetTransform()->getLocalPosition();
-				d.orientation = o.tryGetTransform()->getLocalRotation();
+				d.position = position;
+				d.orientation = orientation;
 				d.mass = s.Mass;
 				d.friction = s.Friction;
 				d.roadSurface = s.Surface;
@@ -358,7 +368,12 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			if (auto driver = o.getComponent<VehicleComponent>()) {
 				auto* car = mSimulation->vehicle(b->id);
 				if (!car) {
+					const auto& pads = driver->trackPads(mScene);
 					car = &mSimulation->attachVehicle(b->id, driver->config());
+					car->pads.assign(pads.begin(), pads.end());
+					if (!pads.empty()) {
+						car->state.trickRandom.seed(std::random_device {}());
+					}
 				}
 				mSimulation->configureVehicle(b->id, driver->config());
 				car->brake = driver->brake;
@@ -375,6 +390,7 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				car->gear = driver->gear();
 				car->handbrake = driver->handbrake;
 				car->nitroRequested = driver->nitroRequested;
+				car->requestedTrick = driver->requestedTrick;
 			}
 			else if (mSimulation->vehicle(b->id)) {
 				mSimulation->detachVehicle(b->id);
@@ -387,12 +403,8 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			}
 			c.pendingForce = {};
 			c.pendingImpulse = {};
-			if (b->type == P::BodyType::Static) {
-				auto p = o.tryGetTransform()->getLocalPosition();
-				auto q = o.tryGetTransform()->getLocalRotation();
-				if (p != b->getPosition() || q != b->getOrientation()) {
-					mSimulation->teleport(b->id, p, q);
-				}
+			if (b->type == P::BodyType::Static && (position != b->getPosition() || orientation != b->getOrientation())) {
+				mSimulation->teleport(b->id, position, orientation);
 			}
 		}
 		if (soft) {
@@ -478,6 +490,9 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 						}
 #endif
 						driver->present(*car);
+						if (mLastStepSucceeded) {
+							driver->updateChaseCamera(b->getVelocity(), static_cast<float>(dt.count()));
+						}
 					}
 				}
 			}

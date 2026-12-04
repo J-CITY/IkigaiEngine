@@ -332,6 +332,19 @@ std::vector<ActionId> InputActions::getActionIds(const std::string& mapName) con
 	return ids;
 }
 
+const InputBindingDesc* InputActions::defaultBinding(const std::string& mapName, const std::string& actionName, std::size_t bindingIndex) const {
+	const auto map = mMaps.find(mapName);
+	if (map == mMaps.end()) {
+		return nullptr;
+	}
+	for (const auto& action : map->second.desc.actions) {
+		if (action.name == actionName && bindingIndex < action.bindings.size()) {
+			return &action.bindings[bindingIndex];
+		}
+	}
+	return nullptr;
+}
+
 bool InputActions::rebindBinding(const std::string& mapName, const std::string& actionName, std::size_t bindingIndex, InputBindingDesc binding) {
 	mBindingOverrides[{ mapName, actionName, bindingIndex }] = std::move(binding);
 	rebuildActions();

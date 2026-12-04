@@ -3,6 +3,10 @@
 #include <optional>
 #include <string>
 
+namespace ap {
+class ArgParse;
+}
+
 namespace IKIGAI::CORE {
 struct ApplicationOptions {
 	std::string assetsDirectory;
@@ -38,6 +42,7 @@ struct PlatformContext {
 #if USE_JSON_VIEWS && !defined(OCULUS)
 	CameraEditing cameraEditing {};
 #endif
+	std::function<void(ap::ArgParse&)> registerArguments;
 };
 int RunApplication(int argc, char* argv[], PlatformContext platform = {});
 }

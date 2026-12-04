@@ -393,6 +393,11 @@ void Window::pollEvent() {
 		case SDL_EVENT_QUIT:
 			mIsClose = true;
 			break;
+		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+			if (event.window.windowID == getId()) {
+				mIsClose = true;
+			}
+			break;
 		case SDL_EVENT_KEY_DOWN:
 #ifdef __EMSCRIPTEN__
 		{

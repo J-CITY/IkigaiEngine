@@ -112,7 +112,16 @@ int RunApplication(int argc, char* argv[], PlatformContext platform) {
 			options.scene = platform.game.initialScene;
 		}
 		auto parser = makeParser(options);
-		const auto parsed = parser.parse(argc, argv);
+		if (platform.registerArguments) {
+			platform.registerArguments(parser);
+		}
+		ap::ArgParse::Result parsed;
+		try {
+			parsed = parser.parse(argc, argv);
+		} catch (const std::invalid_argument& error) {
+			std::cerr << error.what() << '\n';
+			return 2;
+		}
 		if (parsed.status == ap::ArgParse::Status::Help) {
 			return 0;
 		}

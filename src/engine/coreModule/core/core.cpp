@@ -501,6 +501,9 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 #if USE_LUA
 	scriptInterpreter = std::move(startupInterpreter);
 #endif
+	if (platform.game.registerSystems) {
+		platform.game.registerSystems(*sysMgr);
+	}
 }
 
 Core::~Core() {

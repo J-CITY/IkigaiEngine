@@ -734,6 +734,9 @@ void PhysicWorld::advance(float dt) {
 				bool shouldWake = false;
 				if (auto* car = vehicle(id)) {
 					stepVehicle(*this, b, *car, h, generated, torque);
+					if (!car->pads.empty()) {
+						stepTrackPads(b, *car, -settings.gravity.y * b.gravityScale, h);
+					}
 					shouldWake = true;
 				}
 				for (auto& [fid, f] : forces.fields()) {

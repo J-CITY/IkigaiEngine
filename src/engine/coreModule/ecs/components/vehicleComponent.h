@@ -6,6 +6,9 @@
 #endif
 #include "physicsModule/vehicle.h"
 
+namespace IKIGAI::SCENE_SYSTEM {
+class Scene;
+}
 namespace IKIGAI::ECS {
 class VehicleComponent : public ComponentBase {
 public:
@@ -17,7 +20,27 @@ public:
 				.field(&GripDescriptor::remainingGrip, "RemainingGrip", serde::attribute::default_ { defaults.remainingGrip });
 		}
 	};
+	struct PadDescriptor : PHYSICS::TrackPad {
+		template <class C> static void serde(C& context, PadDescriptor& value) {
+			serde::serde_struct(context, value)
+				.field(&PadDescriptor::action, "Action")
+				.field(&PadDescriptor::center, "Center")
+				.field(&PadDescriptor::forward, "Forward")
+				.field(&PadDescriptor::halfWidth, "HalfWidth")
+				.field(&PadDescriptor::halfLength, "HalfLength")
+				.field(&PadDescriptor::speed, "Speed");
+		}
+	};
+	struct CircuitDescriptor {
+		std::string Name {};
+		std::vector<PadDescriptor> Pads {};
+		template <class C> static void serde(C& context, CircuitDescriptor& value) {
+			serde::serde_struct(context, value).field(&CircuitDescriptor::Name, "Name").field(&CircuitDescriptor::Pads, "Pads");
+		}
+	};
 	struct Descriptor : ComponentBase::Descriptor, PHYSICS::VehicleConfig, PHYSICS::DriftTuning, PHYSICS::SteeringSpeedRange {
+		std::vector<CircuitDescriptor> Circuits {};
+		std::vector<PadDescriptor> Pads {};
 		std::string Type = "VehicleComponent";
 		std::string Profile = "Simulation";
 		float Assistance = -1.f; // Legacy scenes select an endpoint through Profile.
@@ -33,12 +56,16 @@ public:
 			if constexpr (!C::is_serialize) {
 				// serdepp appends sequence elements to the destination.
 				value.forwardRatios.clear();
+				value.Pads.clear();
+				value.Circuits.clear();
 				value.torqueCurve.clear();
 			}
 			const PHYSICS::DriftTuning driftDefaults;
 			const PHYSICS::SteeringSpeedRange speedDefaults;
 			serde::serde_struct(context, value)
 				.field(&Descriptor::Type, "VehicleComponentType")
+				.field(&Descriptor::Pads, "Pads", serde::attribute::default_ { std::vector<PadDescriptor> {} })
+				.field(&Descriptor::Circuits, "Circuits", serde::attribute::default_ { std::vector<CircuitDescriptor> {} })
 				.field(&Descriptor::Profile, "Profile", serde::attribute::default_ { std::string("Simulation") })
 				.field(&Descriptor::FitProvingGroundMeshes, "FitProvingGroundMeshes", serde::attribute::default_ { false })
 				.field(&Descriptor::antiSkidStrength, "AntiSkidStrength", serde::attribute::default_ { driftDefaults.antiSkidStrength })
@@ -108,6 +135,10 @@ public:
 	}
 #endif
 	void present(const PHYSICS::Vehicle& vehicle);
+	const std::vector<PadDescriptor>& trackPads(SCENE_SYSTEM::Scene& scene);
+	std::shared_ptr<Object> activeCircuit() const;
+	void selectCircuit(size_t index);
+	void updateChaseCamera(const MATH::Vector3f& velocity, float dt);
 	const PHYSICS::VehicleConfig& config() const;
 	void setAxleGrip(PHYSICS::VehicleAxle axle, const GripDescriptor& curve);
 	void setSteeringSpeedRange(const PHYSICS::SteeringSpeedRange& range);
@@ -118,6 +149,7 @@ public:
 		return mGear;
 	}
 	bool nitroRequested = false;
+	std::optional<PHYSICS::TrackAction> requestedTrick {};
 	float handbrake = 0;
 	float throttle = 0;
 	float brake = 0;
@@ -131,14 +163,23 @@ private:
 	std::deque<CornerSample> mCornerHistory {};
 #endif
 	Descriptor mSettings {};
+	std::vector<std::weak_ptr<Object>> mCircuits {};
+	size_t mActiveCircuit = 0;
 	int mGear = 1;
 	std::weak_ptr<Object> mChassisVisual {};
+	std::weak_ptr<Object> mStuntPivot {};
+	std::weak_ptr<Object> mChaseRig {};
+	std::optional<MATH::Vector3f> mPreviousCameraTarget {};
+	float mCameraHeading = 0;
+	float mCameraYawRate = 0;
+	float mCameraHeight = 0;
 	std::weak_ptr<Object> mCabinVisual {};
 	std::array<std::weak_ptr<Object>, 4> mTireEffects {};
 	std::array<std::weak_ptr<Object>, 2> mExhaustEffects {};
 	std::weak_ptr<Object> mIdleAudio {};
 	std::weak_ptr<Object> mLoadAudio {};
 	std::array<std::weak_ptr<Object>, 4> mWheelVisuals {};
+	std::array<std::weak_ptr<Object>, 4> mRollingVisuals {};
 };
 template <> inline std::string GetType<VehicleComponent>() {
 	return "class IKIGAI::ECS::VehicleComponent";

@@ -166,7 +166,7 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 	}
 #endif
 #if USE_JSON_VIEWS && !defined(OCULUS)
-	if (!mGame.update && core.viewHost && !core.sceneManager->isEditingLocked()) {
+	if (mGame.showDefaultViews && !mGame.update && core.viewHost && !core.sceneManager->isEditingLocked()) {
 		core.viewHost->draw();
 	}
 #endif

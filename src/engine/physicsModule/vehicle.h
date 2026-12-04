@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <random>
 #include <vector>
 
 namespace IKIGAI::PHYSICS {
@@ -81,7 +82,24 @@ struct WheelState {
 	RoadSurface surface = RoadSurface::Collider;
 };
 enum class VehicleAxle { Front, Rear };
+enum class TrackAction { Boost, Backflip, Frontflip, RollLeft, RollRight, Spin, Random };
+struct TrackPad {
+	TrackAction action = TrackAction::Boost;
+	MATH::Vector3f center {};
+	MATH::Vector3f forward { 0, 0, 1 };
+	float halfWidth = 3;
+	float halfLength = 2;
+	float speed = 12;
+};
 struct VehicleState {
+	std::size_t occupiedPad = 0;
+	float flipDuration = 0;
+	float flipElapsed = 0;
+	float flipDegrees = 0;
+	int flipTurns = 1;
+	MATH::Vector3f flipAxis {};
+	std::optional<TrackAction> lastTrick {};
+	std::minstd_rand trickRandom {};
 	std::optional<float> axleSlipAngle(VehicleAxle axle) const;
 	float engineRpm = 0; // Zero until the first drivetrain step.
 	float axleDriveTorque = 0; // Before arcade assists and traction limits.
@@ -124,6 +142,8 @@ struct AxleGripCurve {
 	float gripAt(float absoluteDegrees) const;
 };
 struct Vehicle {
+	std::vector<TrackPad> pads {};
+	std::optional<TrackAction> requestedTrick {};
 	AxleGripCurve frontGrip {};
 	AxleGripCurve rearGrip {};
 	SteeringSpeedRange steeringSpeedRange {};
@@ -149,4 +169,5 @@ struct Vehicle {
 	VehicleState state {};
 };
 void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle, float dt, MATH::Vector3f& force, MATH::Vector3f& torque);
+void stepTrackPads(Body& chassis, Vehicle& vehicle, float gravity, float dt);
 }

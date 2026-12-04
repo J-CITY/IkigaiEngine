@@ -47,6 +47,7 @@
 #include "treeWindow.h"
 #include "windowModule/inputManager/inputActions.h"
 #include "windowModule/inputManager/inputManager.h"
+#include <cstdio>
 #include <cstring>
 #include <list>
 
@@ -71,10 +72,32 @@ template <class E> bool selectVehiclePart(const char* label, E& current) {
 	}
 	return changed;
 }
-void drawCircuitSurface(IKIGAI::SCENE_SYSTEM::Scene& scene) {
+void drawCircuitChoices(IKIGAI::ECS::VehicleComponent& driver) {
+	const auto current = driver.activeCircuit();
+	if (!current) {
+		return;
+	}
+	const auto& circuits = driver.getDescriptor().Circuits;
+	for (size_t i = 0; i < circuits.size(); ++i) {
+		const bool selected = current->getName() == circuits[i].Name;
+		if (ImGui::Selectable(circuits[i].Name.c_str(), selected)) {
+			driver.selectCircuit(i);
+		}
+		if (selected) {
+			ImGui::SetItemDefaultFocus();
+		}
+	}
+}
+void drawCircuitSurface(IKIGAI::SCENE_SYSTEM::Scene& scene, IKIGAI::ECS::VehicleComponent& driver) {
 	using namespace IKIGAI;
 	using PHYSICS::RoadSurface;
-	const auto track = scene.findObjectByName("Circuit road");
+	auto circuit = driver.activeCircuit();
+	if (circuit && ImGui::BeginCombo("Track", circuit->getName().c_str())) {
+		drawCircuitChoices(driver);
+		ImGui::EndCombo();
+		circuit = driver.activeCircuit();
+	}
+	const auto track = circuit ? circuit->findUniqueChild("Circuit road") : scene.findObjectByName("Circuit road");
 	if (!track) {
 		return;
 	}
@@ -110,12 +133,125 @@ void drawCircuitSurface(IKIGAI::SCENE_SYSTEM::Scene& scene) {
 		ImGui::EndCombo();
 	}
 }
+void drawCornerHistory(const IKIGAI::ECS::VehicleComponent& driver) {
+	using Driver = IKIGAI::ECS::VehicleComponent;
+	const auto& samples = driver.cornerHistory();
+	if (samples.empty()) {
+		return;
+	}
+	const ImVec4 steerColor { .95f, .84f, .35f, 1.f };
+	const ImVec4 frontColor { .30f, .78f, 1.f, 1.f };
+	const ImVec4 rearColor { 1.f, .47f, .36f, 1.f };
+	const ImVec4 yawColor { .63f, .9f, .55f, 1.f };
+	ImGui::TextColored(steerColor, "Mean steer");
+	ImGui::SameLine();
+	ImGui::TextColored(frontColor, "Front slip");
+	ImGui::SameLine();
+	ImGui::TextColored(rearColor, "Rear slip");
+	constexpr float degrees = 180.f / std::numbers::pi_v<float>;
+	auto plot = [&](bool rate) {
+		float extent = rate ? 30.f : 10.f;
+		for (const auto& s : samples) {
+			const float magnitude = rate ? std::abs(s.yawRate)
+										 : std::max({ std::abs(s.steering), std::abs(s.frontSlip.value_or(0)), std::abs(s.rearSlip.value_or(0)) });
+			extent = std::max(extent, std::ceil(magnitude * degrees / 10.f) * 10.f);
+		}
+		ImGui::TextDisabled(rate ? "+/-%.0f deg/s" : "+/-%.0f deg", extent);
+		const auto pos = ImGui::GetCursorScreenPos();
+		const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
+		constexpr float height = 64.f;
+		ImGui::Dummy({ width, height });
+		auto* draw = ImGui::GetWindowDrawList();
+		draw->AddRectFilled(pos, { pos.x + width, pos.y + height }, ImGui::GetColorU32(ImGuiCol_FrameBg));
+		const float middle = pos.y + height * .5f;
+		draw->AddLine({ pos.x, middle }, { pos.x + width, middle }, ImGui::GetColorU32(ImGuiCol_Border));
+		auto trace = [&](auto member, ImVec4 color) {
+			std::optional<ImVec2> previous;
+			for (const auto& sample : samples) {
+				const std::optional<float> value = sample.*member;
+				if (!value) {
+					previous.reset();
+					continue;
+				}
+				const auto age = samples.back().time - sample.time;
+				const ImVec2 point { pos.x + width * static_cast<float>(1. - age / Driver::historySeconds),
+					middle - *value * degrees / extent * (height * .5f - 1.f) };
+				if (previous) {
+					draw->AddLine(*previous, point, ImGui::GetColorU32(color));
+				}
+				previous = point;
+			}
+		};
+		if (rate) {
+			trace(&Driver::CornerSample::yawRate, yawColor);
+		}
+		else {
+			trace(&Driver::CornerSample::steering, steerColor);
+			trace(&Driver::CornerSample::frontSlip, frontColor);
+			trace(&Driver::CornerSample::rearSlip, rearColor);
+		}
+	};
+	plot(false);
+	ImGui::TextColored(yawColor, "Body yaw rate");
+	plot(true);
+}
+void drawHandlingPresets(IKIGAI::ECS::VehicleComponent& driver) {
+	using namespace IKIGAI::PHYSICS;
+	if (!ImGui::BeginCombo("Handling preset", "Apply tuning...")) {
+		return;
+	}
+	struct Tune {
+		const char* label;
+		DriveLayout drive;
+		TireStyle tires;
+		SuspensionStyle springs;
+		float torque;
+		float differential;
+		float shift;
+		float assist;
+		float steering;
+		SteeringSpeedRange range;
+		DriftTuning drift;
+		AxleGripCurve front;
+		AxleGripCurve rear;
+	};
+	static constexpr Tune tunes[] { { "Underground 2 / street drift", DriveLayout::Rear, TireStyle::Performance, SuspensionStyle::Sport, 2450, .72f,
+									.11f, .96f, 1.65f, { 45, 135 }, { true, 1, .85f, 32, .39f }, { 13, .94f }, { 10, .78f } },
+		{ "Burnout Paradise / high speed", DriveLayout::All, TireStyle::Performance, SuspensionStyle::Sport, 3400, .48f, .07f, 1, 1.48f, { 65, 190 },
+		{ true, 1, .65f, 20, .24f }, { 16, 1 }, { 14, .95f } },
+		{ "MotorStorm / off-road", DriveLayout::All, TireStyle::AllTerrain, SuspensionStyle::Touring, 2900, .84f, .14f, .82f, 1.32f, { 35, 115 },
+		{ true, 1, .6f, 28, .65f }, { 12, .84f }, { 11, .76f } },
+		{ "Grip / party", DriveLayout::All, TireStyle::Performance, SuspensionStyle::Authored, 2350, .55f, .1f, 1, 1.85f, { 30, 110 },
+		{ false, 1, .5f, 24, .3f }, { 16, 1 }, { 16, 1 } },
+		{ "Proving ground / original", DriveLayout::Rear, TireStyle::Road, SuspensionStyle::Authored, 1200, 0, .16f, .85f, 1, {}, {}, {}, {} } };
+	for (const auto& tune : tunes) {
+		if (!ImGui::Selectable(tune.label)) {
+			continue;
+		}
+		auto parts = driver.config();
+		parts.drive = tune.drive;
+		parts.tires = tune.tires;
+		parts.suspension = tune.springs;
+		parts.engine = EngineStyle::Authored;
+		parts.driveTorque = tune.torque;
+		parts.differentialLock = tune.differential;
+		parts.shiftSeconds = tune.shift;
+		driver.configure(parts);
+		const auto& settings = driver.getDescriptor();
+		driver.setControls(tune.assist, settings.Steering, settings.Transmission);
+		driver.setHighSpeedSteering(tune.steering);
+		driver.setSteeringSpeedRange(tune.range);
+		driver.setDriftTuning(tune.drift);
+		driver.setAxleGrip(VehicleAxle::Front, { tune.front });
+		driver.setAxleGrip(VehicleAxle::Rear, { tune.rear });
+	}
+	ImGui::EndCombo();
+}
 void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 	using namespace IKIGAI;
 	using namespace PHYSICS;
 	ImGui::SetNextWindowSize({ 425, 600 }, ImGuiCond_FirstUseEver);
 	if (ImGui::Begin("Vehicle workshop", &open)) {
-		drawCircuitSurface(scene);
 		bool found = false;
 		for (auto& driver : scene.getWorld().getComponentManager()->getComponentsArray<ECS::VehicleComponent>()) {
 			if (!scene.getObjectIndex(driver.obj.get())) {
@@ -123,7 +259,9 @@ void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 			}
 			found = true;
 			ImGui::PushID(&driver);
+			drawCircuitSurface(scene, driver);
 			ImGui::TextUnformatted(driver.obj->getName().c_str());
+			drawHandlingPresets(driver);
 			const auto& settings = driver.getDescriptor();
 			float assistPercent = settings.Assistance * 100.f;
 			auto steering = settings.Steering;
@@ -142,6 +280,42 @@ void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 			}
 			if (ImGui::IsItemHovered()) {
 				ImGui::SetTooltip("Higher values tighten fast turns. 100%% uses the original steering.");
+			}
+			SteeringSpeedRange range = settings;
+			ImGui::SetNextItemWidth(-150.f);
+			bool rangeEdited
+				= ImGui::SliderFloat("Steering starts at", &range.startKmh, 0.f, range.fullKmh - 1.f, "%.0f km/h", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SetNextItemWidth(-150.f);
+			rangeEdited |= ImGui::SliderFloat(
+				"Full steering at", &range.fullKmh, range.startKmh + 1.f, SteeringSpeedRange::maxKmh, "%.0f km/h", ImGuiSliderFlags_AlwaysClamp);
+			if (rangeEdited) {
+				driver.setSteeringSpeedRange(range);
+			}
+			if (ImGui::TreeNode("Axle grip curves")) {
+				for (auto axle : { VehicleAxle::Front, VehicleAxle::Rear }) {
+					const char* label = axle == VehicleAxle::Front ? "Front axle" : "Rear axle";
+					ImGui::PushID(label);
+					ImGui::TextUnformatted(label);
+					auto curve = axle == VehicleAxle::Front ? settings.FrontGrip : settings.RearGrip;
+					bool edited = ImGui::SliderFloat("Breakaway angle", &curve.breakawayDegrees, AxleGripCurve::minAngleDegrees,
+						AxleGripCurve::maxAngleDegrees, "%.1f deg", ImGuiSliderFlags_AlwaysClamp);
+					float percent = curve.remainingGrip * 100.f;
+					if (ImGui::SliderFloat("Remaining grip", &percent, 0.f, 100.f, "%.0f%%", ImGuiSliderFlags_AlwaysClamp)) {
+						curve.remainingGrip = percent / 100.f;
+						edited = true;
+					}
+					if (edited) {
+						driver.setAxleGrip(axle, curve);
+					}
+					std::array<float, 91> grip {};
+					for (size_t i = 0; i < grip.size(); ++i) {
+						grip[i] = curve.gripAt(static_cast<float>(i)) * 100.f;
+					}
+					ImGui::PlotLines(
+						"##grip", grip.data(), static_cast<int>(grip.size()), 0, "Lateral grip (%) / slip 0-90 deg", 0.f, 100.f, { 0, 48 });
+					ImGui::PopID();
+				}
+				ImGui::TreePop();
 			}
 			DriftTuning tuning = settings;
 			if (ImGui::Checkbox("Arcade drift", &tuning.driftEnabled)) {
@@ -198,6 +372,10 @@ void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 				}
 			}
 			ImGui::TextUnformatted("A/D steer   Space handbrake   LCtrl brake");
+			if (!settings.Pads.empty() || !settings.Circuits.empty()) {
+				ImGui::TextUnformatted("? ramp: random, or hold J left / K spin / L right");
+				ImGui::TextDisabled("Banked ramp: follow the arrow, single or double roll.");
+			}
 			if (tuning.driftEnabled && assistPercent > 0.f) {
 				ImGui::TextDisabled("Drift: tap Space in a turn, then hold W.");
 			}
@@ -205,6 +383,39 @@ void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 				if (auto world = rigidBody->runtime->world.lock()) {
 					if (auto* car = world->vehicle(rigidBody->simulationId())) {
 						ImGui::Text("%.0f km/h    Nitro (LShift + W)   %.0f%%", car->state.speed * 3.6f, car->state.nitroCharge * 100.f);
+						if (ImGui::CollapsingHeader("Corner telemetry", ImGuiTreeNodeFlags_DefaultOpen)) {
+							const auto& state = car->state;
+							constexpr float degrees = 180.f / std::numbers::pi_v<float>;
+							ImGui::Text("Wheel steer   L %+.1f   R %+.1f deg", state.wheels[0].steer * degrees, state.wheels[1].steer * degrees);
+							for (auto axle : { VehicleAxle::Front, VehicleAxle::Rear }) {
+								const char* label = axle == VehicleAxle::Front ? "Front slip" : "Rear slip";
+								if (auto slip = state.axleSlipAngle(axle)) {
+									ImGui::Text("%s   %+.1f deg", label, *slip * degrees);
+								}
+								else {
+									ImGui::Text("%s   No contact", label);
+								}
+							}
+							for (size_t i = 0; i < state.wheels.size(); ++i) {
+								if ((i < 2 && car->config.drive == DriveLayout::Rear) || (i >= 2 && car->config.drive == DriveLayout::Front)) {
+									continue;
+								}
+								constexpr std::array names { "FL", "FR", "RL", "RR" };
+								const auto& wheel = state.wheels[i];
+								const float rpm = wheel.angularSpeed * 30.f / std::numbers::pi_v<float>;
+								if (wheel.normalLoad > 0) {
+									ImGui::Text("%s  %+.0f rpm   slip %+.1f m/s", names[i], rpm, wheel.longitudinalSlipSpeed);
+								}
+								else {
+									ImGui::Text("%s  %+.0f rpm   No contact", names[i], rpm);
+								}
+							}
+							ImGui::Text("Body yaw rate   %+.1f deg/s", state.yawRate * degrees);
+							if (ImGui::TreeNode("History (last 5 s)")) {
+								drawCornerHistory(driver);
+								ImGui::TreePop();
+							}
+						}
 						if (std::abs(car->state.driftEngagement) > .05f) {
 							ImGui::Text("Drift angle   %.0f deg", std::abs(car->state.driftAngle) * 180.f / std::numbers::pi_v<float>);
 						}
@@ -243,11 +454,63 @@ void drawVehicleWorkshop(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 				}
 			}
 			changed |= selectVehiclePart("Suspension", parts.suspension);
+			changed |= selectVehiclePart("Wheel contact", parts.wheelContact);
+			if (ImGui::IsItemHovered()) {
+				ImGui::SetTooltip("Raycast samples under the hub. SphereSweep uses the tire radius at edges and curbs.");
+			}
 			changed |= selectVehiclePart("Tires", parts.tires);
 			changed |= selectVehiclePart("Brakes", parts.brakes);
 			changed |= selectVehiclePart("Engine", parts.engine);
 			changed |= selectVehiclePart("Drive", parts.drive);
+			float lockPercent = parts.differentialLock * 100.f;
+			if (ImGui::SliderFloat("Differential lock", &lockPercent, 0.f, 100.f, "%.0f%%", ImGuiSliderFlags_AlwaysClamp)) {
+				parts.differentialLock = lockPercent / 100.f;
+				changed = true;
+			}
+			if (ImGui::IsItemHovered()) {
+				ImGui::SetTooltip("0%%: open axle. 100%%: driven wheels on each axle rotate together.");
+			}
 			ImGui::Separator();
+			if (ImGui::TreeNode("Engine and gearbox")) {
+				const auto effective = parts.resolved();
+				if (rigid && rigid->runtime) {
+					if (auto world = rigid->runtime->world.lock()) {
+						if (auto* car = world->vehicle(rigid->simulationId())) {
+							ImGui::Text("%.0f RPM   Gear %d%s", car->state.engineRpm, car->state.engagedGear,
+								car->state.shiftRemaining > 0 ? " (shifting)" : "");
+						}
+					}
+				}
+				changed |= ImGui::SliderFloat(
+					"Idle RPM", &parts.idleRpm, 300.f, std::min(3000.f, parts.redlineRpm - 500.f), "%.0f", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGui::SliderFloat("Redline RPM", &parts.redlineRpm, parts.idleRpm + 500.f, 16000.f, "%.0f", ImGuiSliderFlags_AlwaysClamp);
+				ImGui::PlotLines(
+					"Torque curve", parts.torqueCurve.data(), static_cast<int>(parts.torqueCurve.size()), 0, "Idle to redline", 0.f, 1.f, { 0, 48 });
+				for (size_t i = 0; i < parts.torqueCurve.size(); ++i) {
+					char label[48];
+					std::snprintf(label, sizeof(label), "Torque at %.0f RPM",
+						std::lerp(parts.idleRpm, parts.redlineRpm, float(i) / (parts.torqueCurve.size() - 1)));
+					float torque = effective.driveTorque / VehicleConfig::referenceReduction * parts.torqueCurve[i];
+					if (effective.driveTorque > 0
+						&& ImGui::SliderFloat(label, &torque, 0.f, effective.driveTorque / VehicleConfig::referenceReduction, "%.1f Nm",
+							ImGuiSliderFlags_AlwaysClamp)) {
+						parts.torqueCurve[i] = std::clamp(torque * VehicleConfig::referenceReduction / effective.driveTorque, 0.f, 1.f);
+						changed = true;
+					}
+				}
+				changed |= ImGui::SliderFloat("Final drive", &parts.finalDrive, 1.f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGui::SliderFloat("Reverse ratio", &parts.reverseRatio, .25f, 8.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+				for (size_t i = 0; i < parts.forwardRatios.size(); ++i) {
+					const auto label = "Gear " + std::to_string(i + 1) + " ratio";
+					const float low = i + 1 < parts.forwardRatios.size() ? parts.forwardRatios[i + 1] + .01f : .25f;
+					const float high = i > 0 ? parts.forwardRatios[i - 1] - .01f : 8.f;
+					if (high > low) {
+						changed |= ImGui::SliderFloat(label.c_str(), &parts.forwardRatios[i], low, high, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+					}
+				}
+				changed |= ImGui::SliderFloat("Shift time", &parts.shiftSeconds, 0.f, 2.f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+				ImGui::TreePop();
+			}
 			if (ImGui::TreeNode("Fine tuning")) {
 				auto effective = parts.resolved();
 				if (ImGui::SliderFloat("Drive torque", &effective.driveTorque, 200, 6000, "%.0f Nm")) {
@@ -593,6 +856,20 @@ void EditorRender::draw() {
 
 	mData->mMenu->draw();
 	if (ImGui::BeginMainMenuBar()) {
+#if USE_PHYSICS_3D
+		if (vehicleDemo && manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
+			if (ImGui::BeginMenu("Track")) {
+				auto& scene = manager.getCurrentScene();
+				for (auto& driver : scene.getWorld().getComponentManager()->getComponentsArray<IKIGAI::ECS::VehicleComponent>()) {
+					if (scene.getObjectIndex(driver.obj.get())) {
+						drawCircuitChoices(driver);
+					}
+				}
+				ImGui::EndMenu();
+			}
+			ImGui::EndMenu();
+		}
+#endif
 		if (ImGui::BeginMenu("Window")) {
 			ImGui::MenuItem("Scene Editing", nullptr, &mData->mSceneTransform.enabled);
 			ImGui::MenuItem("Object Markers", nullptr, &mData->mSceneTransform.showMarkers);
