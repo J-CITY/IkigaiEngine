@@ -1,4 +1,5 @@
 #include "sceneRenderData.h"
+#include "coreModule/ecs/components/directionalSpriteComponent.h"
 
 #include "coreModule/ecs/componentTypes.h"
 #include "coreModule/ecs/components/cameraComponent.h"
@@ -466,7 +467,7 @@ void AppendGpuLod(ECS::ModelLODRenderer& renderer, ChunkContext& ctx, RENDER::Gp
 }
 
 void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3f& cameraPosition, const RENDER::Frustum* frustum,
-	const std::shared_ptr<RENDER::MaterialInterface>& defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene = nullptr) {
+	const std::shared_ptr<RENDER::MaterialInterface>& defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene = nullptr, bool shadowCasters = false) {
 	auto cm = scene.getWorld().getComponentManager();
 	for (auto& modelRenderer : cm->getComponentsArray<ECS::ModelLODRenderer>()) {
 		if (modelRenderer.obj->isAlive() && modelRenderer.obj->getIsActive() && modelRenderer.obj->getIsVisible()) {
@@ -561,7 +562,7 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 		auto camera = output.camera ? output.camera->obj->getTransform()->getWorldPosition() : cameraPosition;
 		const auto* view = SurfaceView(output, frustum);
 		if constexpr (std::is_same_v<T, ECS::FoliageComponent>) {
-			ECS::SurfaceSystem::append(scene, component, output, camera, view, defaultMaterial);
+			ECS::SurfaceSystem::append(scene, component, output, camera, view, defaultMaterial, shadowCasters);
 		}
 		else {
 			ECS::SurfaceSystem::append(component, output, camera, view, defaultMaterial);
@@ -890,7 +891,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 
 std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(Scene& scene, const MATH::Vector3f& cameraPosition,
 	std::shared_ptr<RENDER::MaterialInterface> defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene,
-	std::shared_ptr<MEMORY::IAllocator> allocationDomain) {
+	std::shared_ptr<MEMORY::IAllocator> allocationDomain, bool shadowCasters) {
 	IKIGAI_PROFILE_SCOPE("Extract and Sort Drawables");
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
@@ -980,7 +981,28 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 		}
 	}
 
-	AppendSurfaceDrawables(scene, ctx, cameraPosition, nullptr, defaultMaterial, gpuScene);
+	if (shadowCasters) {
+		for (auto& sprite : scene.getWorld().getComponentManager()->getComponentsArray<ECS::DirectionalSpriteComponent>()) {
+			auto& object = sprite.obj.get();
+			if (!sprite.getShadowMaterial() || !sprite.getShadowModel() || !object.isAlive() || !object.getIsActive() || !object.getIsVisible()
+				|| !scene.getObjectIndex(object)) {
+				continue;
+			}
+			auto& transform = object.getTransform()->getTransform();
+			auto& chunk = ctx.getChunk(ctx.getChunkIdxForObj(object.getID()));
+			const float distance = MATH::Vector3f::Distance(cameraPosition, transform.getWorldPosition());
+			for (const auto& mesh : sprite.getShadowModel()->getMeshes()) {
+				Drawable caster {};
+				caster.world = transform.getWorldMatrix();
+				caster.prevWorld = ctx.previousWorld(transform);
+				caster.mesh = mesh;
+				caster.material = sprite.getShadowMaterial();
+				caster.OwnerId = static_cast<int>(object.getID().getUniqueId());
+				chunk.opaqueDrawablesDeferred.emplace(distance, std::move(caster));
+			}
+		}
+	}
+	AppendSurfaceDrawables(scene, ctx, cameraPosition, nullptr, defaultMaterial, gpuScene, shadowCasters);
 	return std::move(ctx.chunks);
 }
 

@@ -2,6 +2,7 @@
 #include "renderModule/backends/interface/renderEnums.h"
 #include "renderModule/vertex.h"
 #include "vectorGraphicsModule/text/fontResource.h"
+#include <array>
 #include <map>
 #include <memory>
 
@@ -11,14 +12,35 @@ class ComponentBase;
 }
 namespace IKIGAI::RENDER {
 class Renderer;
+class FrameSubmissionReceipt;
 class TextureInterface;
 class MeshInterface;
 class ShaderInterface;
 class UniformBufferInterface;
+class StorageBufferInterface;
 }
 namespace IKIGAI::VECTOR {
+struct SpriteRegions {
+	MATH::Vector4f first {};
+	MATH::Vector4f second {};
+	bool operator==(const SpriteRegions&) const = default;
+};
+struct SpriteLighting {
+	std::array<std::shared_ptr<RENDER::TextureInterface>, 3> projectionPages {};
+	std::shared_ptr<RENDER::TextureInterface> normal;
+	std::shared_ptr<RENDER::TextureInterface> orm;
+	std::shared_ptr<RENDER::StorageBufferInterface> lights;
+	std::shared_ptr<RENDER::TextureInterface> nextColor;
+	std::shared_ptr<RENDER::TextureInterface> nextNormal;
+	std::shared_ptr<RENDER::TextureInterface> nextOrm;
+	std::shared_ptr<RENDER::TextureInterface> selfShadow;
+	std::shared_ptr<RENDER::TextureInterface> nextSelfShadow;
+	SpriteRegions regions {};
+	bool streamVertices = false;
+	bool operator==(const SpriteLighting&) const = default;
+};
 struct SdfEffects {
-	MATH::Vector4f metrics { }, outline { }, shadow { };
+	MATH::Vector4f metrics {}, outline {}, shadow {};
 	bool operator==(const SdfEffects& b) const {
 		return metrics == b.metrics && outline == b.outline && shadow == b.shadow;
 	}
@@ -42,11 +64,11 @@ public:
 	std::vector<PreparedDraw> prepare(ECS::Object&, float pixelsPerUnit, RENDER::Renderer&);
 	void enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::vector<unsigned>& indices, std::shared_ptr<RENDER::TextureInterface> texture,
 		std::shared_ptr<RENDER::ShaderInterface> shader, const MATH::Matrix4f& projection, RENDER::Blending blend, RENDER::Depth depth,
-		const RENDER::Scissor& clip, bool clipped, bool sdf = false, SdfEffects effects = { });
+		const RENDER::Scissor& clip, bool clipped, bool sdf = false, SdfEffects effects = {}, SpriteLighting lighting = {});
 	void flush(RENDER::Renderer&);
 	void flushPending(RENDER::Renderer& renderer) {
 		if (!mBatches.empty()) {
-			flush(renderer);
+			flushBatches(renderer, false);
 			mBatches.clear();
 		}
 	}
@@ -85,18 +107,29 @@ private:
 		RENDER::Scissor clip;
 		bool clipped = false, sdf = false;
 		SdfEffects effects;
+		SpriteLighting lighting;
 	};
 
+	struct StreamSlot {
+		std::vector<unsigned> indices {};
+		std::shared_ptr<RENDER::MeshInterface> mesh {};
+		std::shared_ptr<const RENDER::FrameSubmissionReceipt> receipt {};
+	};
 	struct BatchCache {
 		uint64_t hash = 0;
+		std::vector<StreamSlot> streams {};
+		MATH::Matrix4f streamProjection {};
 		std::shared_ptr<RENDER::MeshInterface> mesh;
 		std::shared_ptr<RENDER::UniformBufferInterface> projection, effects;
+		std::shared_ptr<RENDER::UniformBufferInterface> regions;
 	};
 
 	std::shared_ptr<RENDER::TextureInterface> pageTexture(const std::shared_ptr<FontResource>&, unsigned, RENDER::Renderer&);
 	std::map<const ECS::ComponentBase*, ComponentCache> mComponents;
 	std::map<const FontResource*, FontCache> mFonts;
 	std::vector<Batch> mBatches;
+	size_t mBatchOffset = 0;
+	void flushBatches(RENDER::Renderer&, bool last);
 	std::array<std::vector<BatchCache>, 2> mBatchCaches;
 	bool mWorld = false;
 	std::shared_ptr<RENDER::TextureInterface> mWhite;

@@ -22,6 +22,6 @@ public:
 	static void append(ChunkModelRenderer& component, RENDER::RenderChunk& output, MATH::Vector3f camera, const RENDER::Frustum* frustum,
 		std::shared_ptr<RENDER::MaterialInterface> fallback);
 	static void append(SCENE_SYSTEM::Scene& scene, FoliageComponent& component, RENDER::RenderChunk& output, MATH::Vector3f camera,
-		const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback);
+		const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback, bool shadowCasters = false);
 };
 }

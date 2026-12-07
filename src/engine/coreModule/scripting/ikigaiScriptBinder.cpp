@@ -4,11 +4,15 @@
 #include "coreModule/ecs/components/ambientSphereLight.h"
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/components/directionalLight.h"
+#include "coreModule/ecs/components/directionalSpriteAnimationComponent.h"
 #include "coreModule/ecs/components/materialRenderer.h"
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "coreModule/ecs/components/pointLight.h"
 #include "coreModule/ecs/components/spotLight.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/gui/components/guiComboBoxComponent.h"
+#include "coreModule/gui/components/guiWidgetComponents.h"
+#include "coreModule/gui/components/spriteComponent.h"
 #include "resourceModule/materialManager.h"
 #include "resourceModule/modelManager.h"
 #include "sceneModule/sceneManager.h"
@@ -35,12 +39,14 @@ IkigaiScriptBinder::IkigaiScriptBinder(IkigaiScriptInterpreter& interpreter, boo
 }
 IkigaiScriptBinder::V IkigaiScriptBinder::object(Object& owner) {
 	auto ref = owner.weak_from_this();
-	for (auto& h : handles)
+	for (auto& h : handles) {
 		if (h.type == typeid(Object)) {
 			auto& previous = std::any_cast<std::weak_ptr<Object>&>(h.value);
-			if (!previous.owner_before(ref) && !ref.owner_before(previous))
+			if (!previous.owner_before(ref) && !ref.owner_before(previous)) {
 				return h.script;
+			}
 		}
+	}
 	auto c = std::make_shared<C>(vm.resolveScope("Object"));
 	c->variables["__handle"] = value(handles.size());
 	auto result = classValue(c);
@@ -65,8 +71,9 @@ void IkigaiScriptBinder::bindActor() {
 	});
 	method<Object>("GetChildren", [this](Object& o, const Args&) {
 		List list;
-		for (auto& child : o.getChildren())
+		for (auto& child : o.getChildren()) {
 			list.push_back(object(*child));
+		}
 		return vm.makeValue(list);
 	});
 	method<Object>("SetParent", [this](Object& o, const Args& a) {
@@ -74,6 +81,10 @@ void IkigaiScriptBinder::bindActor() {
 		return vm.makeValue();
 	});
 #define GET_COMPONENT(Name, T) method<Object>("Get" Name, [this](Object& o, const Args&) { return component<T>(o.getWorld(), o.getID()); })
+	GET_COMPONENT("DirectionalSpriteAnimation", DirectionalSpriteAnimationComponent);
+	GET_COMPONENT("Spine", SpineComponent);
+	GET_COMPONENT("ComboBox", GuiComboBoxComponent);
+	GET_COMPONENT("Slider", SliderComponent);
 	GET_COMPONENT("Transform", TransformComponent);
 	GET_COMPONENT("Camera", CameraComponent);
 	GET_COMPONENT("PointLight", PointLight);
@@ -97,6 +108,31 @@ void IkigaiScriptBinder::bindActor() {
 	method<Object>("AddTransform", [this](Object& o, const Args&) { return component(o.addComponent<TransformComponent>()); });
 }
 void IkigaiScriptBinder::bindComponents() {
+	type<GuiComboBoxComponent>("ComboBox");
+	method<GuiComboBoxComponent>(
+		"GetSelectedText", [this](GuiComboBoxComponent& combo, const Args&) { return value(std::string(combo.getSelectedText())); });
+	type<SliderComponent>("Slider");
+	member("GetValue", &SliderComponent::value);
+	type<SpineComponent>("Spine");
+	method<SpineComponent>("Play", [this](SpineComponent& component, const Args& args) {
+		const auto clip = read<std::string>(args.at(0));
+		const bool loop = read<bool>(args.at(1));
+		const float mixSeconds = read<float>(args.at(2));
+		if (!component.spine || !component.spine->_drawable || !std::isfinite(mixSeconds) || mixSeconds < 0.f) {
+			return value(false);
+		}
+		component.spine->setDefaultMix(mixSeconds);
+		return value(component.spine->setAnimation(clip, loop));
+	});
+	method<SpineComponent>("Advance", [this](SpineComponent& component, const Args& args) {
+		if (component.spine) {
+			component.spine->update(read<float>(args.at(0)));
+		}
+		return vm.makeValue();
+	});
+	type<DirectionalSpriteAnimationComponent>("DirectionalSpriteAnimation");
+	method<DirectionalSpriteAnimationComponent>("Play",
+		[this](DirectionalSpriteAnimationComponent& animation, const Args& args) { return value(animation.play(read<std::string>(args.at(0)))); });
 	type<TransformComponent>("Transform");
 	type<CameraComponent>("Camera");
 	type<ModelRenderer>("ModelRenderer");
@@ -175,6 +211,10 @@ void IkigaiScriptBinder::bindComponents() {
 	member("SetRadius", &AmbientSphereLight::setRadius);
 }
 void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
+	function("Window", "GetPixelSize", [this](const Args&) {
+		const auto size = ServiceManager::Get<WINDOW::Window>().getPixelSize();
+		return value(Vector2f(static_cast<float>(size.x), static_cast<float>(size.y)));
+	});
 	function("Math", "AsinDegrees",
 		[this](const Args& a) { return value(std::asin(std::clamp(read<float>(a.at(0)), -1.0f, 1.0f)) * float(180.0 / 3.141592653589793)); });
 	type<Scene>("Scene");
@@ -182,18 +222,19 @@ void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
 	type<RENDER::MaterialInterface>("Material");
 	auto enumScope = [this](const char* name, auto sample, const std::string& prefix) {
 		using E = decltype(sample);
-		auto scope = vm.newModule(name, 0, { });
+		auto scope = vm.newModule(name, 0, {});
 		for (const auto& [label, e] : UTILS::enumEntries<E>()) {
 			auto key = std::string(label);
-			if (key.starts_with(prefix))
+			if (key.starts_with(prefix)) {
 				key.erase(0, prefix.size());
+			}
 			scope->insertVar(key, value(e));
 		}
 	};
-	enumScope("Key", EKey { }, "KEY_");
-	enumScope("MouseButton", EMouseButton { }, "MOUSE_");
+	enumScope("Key", EKey {}, "KEY_");
+	enumScope("MouseButton", EMouseButton {}, "MOUSE_");
 	enumScope("ProjectionMode", RENDER::Camera::ProjectionMode {}, "");
-	enumScope("FrustumBehaviour", EFrustumBehaviour { }, "");
+	enumScope("FrustumBehaviour", EFrustumBehaviour {}, "");
 	function("Inputs", "GetKeyDown", [this](const Args& a) { return value(ServiceManager::Get<InputManager>().isKeyPressed(read<EKey>(a.at(0)))); });
 	function("Inputs", "GetKeyUp", [this](const Args& a) { return value(ServiceManager::Get<InputManager>().isKeyReleased(read<EKey>(a.at(0)))); });
 	function("Inputs", "GetMouseButtonDown",
@@ -203,6 +244,12 @@ void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
 	function("Inputs", "GetMousePos", [this](const Args&) {
 		auto p = ServiceManager::Get<InputManager>().getMousePosition();
 		return value(Vector2f(float(p.x), float(p.y)));
+	});
+	function("Inputs", "GetMouseDelta", [this](const Args&) { return value(ServiceManager::Get<InputManager>().getMouseDelta()); });
+	function("Inputs", "GetMouseWheelDelta", [this](const Args&) { return value(ServiceManager::Get<InputManager>().getMouseWheelDelta()); });
+	function("Inputs", "CanUseMouse", [this](const Args&) {
+		const auto& input = ServiceManager::Get<InputManager>();
+		return value(input.hasWindowFocus() && !input.getUiCapture().mouse);
 	});
 	function("Inputs", "HasFocus", [this](const Args&) { return value(ServiceManager::Get<WINDOW::Window>().hasFocus()); });
 	function("Inputs", "CanControlCamera", [this, cameraControlAllowed](const Args&) { return value(cameraControlAllowed()); });
@@ -218,20 +265,23 @@ void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
 		auto& actions = ServiceManager::Get<InputActions>();
 		auto action = read<std::string>(a.at(0));
 		auto v = actions.readValue2(action);
-		if (v.x != 0 || v.y != 0)
+		if (v.x != 0 || v.y != 0) {
 			return value(v);
+		}
 		return value(actions.readValue(action));
 	});
 	function("Scenes", "GetCurrentScene", [this](const Args&) {
 		auto& manager = ServiceManager::Get<SceneManager>();
-		if (!manager.hasCurrentScene())
+		if (!manager.hasCurrentScene()) {
 			return vm.makeValue();
+		}
 		auto* scene = &manager.getCurrentScene();
 		auto result = owned(std::shared_ptr<Scene>(scene, [](Scene*) { }));
 		auto id = read<size_t>(result->getClass()->variables.at("__handle"));
 		handles.at(id).alive = [scene] {
-			if (!ServiceManager::Check<SceneManager>())
+			if (!ServiceManager::Check<SceneManager>()) {
 				return false;
+			}
 			auto& m = ServiceManager::Get<SceneManager>();
 			return m.hasCurrentScene() && &m.getCurrentScene() == scene;
 		};
@@ -247,14 +297,16 @@ void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
 	});
 	method<Scene>("FindActorsByName", [this](Scene& s, const Args& a) {
 		List v;
-		for (auto& o : s.findObjectsByName(read<std::string>(a.at(0))))
+		for (auto& o : s.findObjectsByName(read<std::string>(a.at(0)))) {
 			v.push_back(object(*o));
+		}
 		return vm.makeValue(v);
 	});
 	method<Scene>("FindActorsByTag", [this](Scene& s, const Args& a) {
 		List v;
-		for (auto& o : s.findObjectsByTag(read<std::string>(a.at(0))))
+		for (auto& o : s.findObjectsByTag(read<std::string>(a.at(0)))) {
 			v.push_back(object(*o));
+		}
 		return vm.makeValue(v);
 	});
 	function("Resources", "GetModel", [this](const Args& a) {
@@ -263,8 +315,9 @@ void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
 	function("Resources", "GetMaterial",
 		[this](const Args& a) { return owned(ServiceManager::Get<MaterialLoader>().Create(read<std::string>(a.at(0)))); });
 	function("Debug", "Assert", [this](const Args& a) {
-		if (!read<bool>(a.at(0)))
+		if (!read<bool>(a.at(0))) {
 			throw std::runtime_error(read<std::string>(a.at(1)));
+		}
 		return vm.makeValue();
 	});
 	function("Debug", "LogInfo", [this](const Args& a) {

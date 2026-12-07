@@ -30,6 +30,10 @@ InputManager::InputManager(IKIGAI::WINDOW::Window& _window)
 	mGamepadAddListener = mWindow.gamepadAddEvent.add(std::bind(&InputManager::addGamepad, this, std::placeholders::_1));
 	mGamepadRemoveListener = mWindow.gamepadRemoveEvent.add(std::bind(&InputManager::removeGamepad, this, std::placeholders::_1));
 #ifdef USE_SDL
+	mMouseWheelListener = mWindow.mouseWheelEvent.add([this](float x, float y) {
+		mMouseWheelDelta.x += x;
+		mMouseWheelDelta.y += y;
+	});
 	mTouchFingerListener = mWindow.touchFingerEvent.add(std::bind(&InputManager::onTouchFinger, this, std::placeholders::_1));
 	mTextCommittedListener = mWindow.textCommittedEvent.add([this](std::string_view text) {
 		if (mTextInputEnabled) {
@@ -57,6 +61,7 @@ InputManager::~InputManager() {
 	mWindow.gamepadAddEvent.removeListener(mGamepadAddListener);
 	mWindow.gamepadRemoveEvent.removeListener(mGamepadRemoveListener);
 #ifdef USE_SDL
+	mWindow.mouseWheelEvent.removeListener(mMouseWheelListener);
 	mWindow.touchFingerEvent.removeListener(mTouchFingerListener);
 	mWindow.textCommittedEvent.removeListener(mTextCommittedListener);
 	mWindow.textCompositionEvent.removeListener(mTextCompositionListener);
@@ -251,6 +256,10 @@ IKIGAI::MATH::Vector2f InputManager::getMouseDelta() const {
 	return mMouseDelta;
 }
 
+IKIGAI::MATH::Vector2f InputManager::getMouseWheelDelta() const {
+	return mMouseWheelDelta;
+}
+
 const IKIGAI::INPUT::Gamepad* InputManager::getFirstGamepad() const {
 	return mGamepads.empty() ? nullptr : &mGamepads.front();
 }
@@ -269,6 +278,7 @@ void InputManager::endFrame() {
 	mGamepadPressedThisFrame.clear();
 	mGamepadReleasedThisFrame.clear();
 	mMouseDelta = {};
+	mMouseWheelDelta = {};
 	mPointerEvents.clear();
 	mTextInputEvents.clear();
 }

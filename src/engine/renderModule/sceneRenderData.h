@@ -47,7 +47,7 @@ public:
 
 	std::vector<IKIGAI::RENDER::RenderChunk> findAndSortDrawables(SCENE_SYSTEM::Scene& scene, const MATH::Vector3f& cameraPosition,
 		std::shared_ptr<RENDER::MaterialInterface> defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene = nullptr,
-		std::shared_ptr<MEMORY::IAllocator> allocationDomain = {});
+		std::shared_ptr<MEMORY::IAllocator> allocationDomain = {}, bool shadowCasters = false);
 
 	static std::vector<RENDER::LightOGL> findLightData(const SCENE_SYSTEM::Scene& scene, std::vector<int>* objectIds = nullptr);
 	static std::vector<RENDER::LightOGL> findLightDataInFrustum(

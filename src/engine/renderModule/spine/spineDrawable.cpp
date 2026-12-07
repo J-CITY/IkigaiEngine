@@ -4,6 +4,10 @@
 #include "renderModule/render.h"
 #include "utilsModule/serviceManager.h"
 #include <map>
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <mutex>
 #include <utility>
 
 using namespace IKIGAI;
@@ -225,12 +229,148 @@ void SkeletonDrawable::update(float deltaTime) {
 	skeleton->updateWorldTransform(spine::Physics_Update);
 }
 
+namespace {
+struct ImageRect {
+	float left = 0.f;
+	float bottom = 0.f;
+	float right = 0.f;
+	float top = 0.f;
+};
+ImageRect imageRect(RegionAttachment& image) {
+	// Undo the baked bone rotation. All trimmed images now share a plane
+	// centered on the joint, even when their atlas rectangles differ.
+	const float angle = -image.getRotation() * std::numbers::pi_v<float> / 180.f;
+	const float c = std::cos(angle), s = std::sin(angle);
+	const auto& p = image.getOffset();
+	return { c * p[0] - s * p[1], s * p[0] + c * p[1], c * p[4] - s * p[5], s * p[4] + c * p[5] };
+}
+struct ImagePlane {
+	float x, y, a, b, c, d;
+	ImagePlane(Bone& bone, float angle) {
+		const float t = -angle * std::numbers::pi_v<float> / 180.f;
+		const float co = std::cos(t), si = std::sin(t);
+		x = bone.getWorldX();
+		y = bone.getWorldY();
+		a = bone.getA() * co + bone.getB() * si;
+		b = bone.getB() * co - bone.getA() * si;
+		c = bone.getC() * co + bone.getD() * si;
+		d = bone.getD() * co - bone.getC() * si;
+	}
+	void transform(const float* input, float* output) const {
+		for (int i = 0; i < 8; i += 2) {
+			output[i] = x + a * input[i] + b * input[i + 1];
+			output[i + 1] = y + c * input[i] + d * input[i + 1];
+		}
+	}
+};
+}
+void ProjectionBlend::corners(Slot& slot, int image, float* output) const {
+	auto r = imageRect(*images[image].attachment);
+	const float points[] = { r.left, r.bottom, r.left, r.top, r.right, r.top, r.right, r.bottom };
+	ImagePlane(slot.getBone(), angle).transform(points, output);
+}
+void SkeletonDrawable::drawProjection(Slot& slot, const ProjectionBlend& blend, SpineVertex color) {
+	// Split the union at trim edges. A cell has a constant set of contributing
+	// images, so the shader never samples a neighboring packed region. Slots
+	// sharing pages can still batch without per-slot uniforms.
+	ImagePlane plane(slot.getBone(), blend.angle);
+	std::array<ImageRect, 4> rects {};
+	std::array<float, 8> xs {}, ys {};
+	for (int i = 0; i < blend.count; ++i) {
+		auto& image = *blend.images[i].attachment;
+		auto r = imageRect(image);
+		rects[i] = r;
+		xs[2 * i] = r.left;
+		xs[2 * i + 1] = r.right;
+		ys[2 * i] = r.bottom;
+		ys[2 * i + 1] = r.top;
+		auto* page = static_cast<AtlasRegion*>(image.getRegion())->page;
+		auto* texture = static_cast<RENDER::TextureInterface*>(page->texture);
+		if (i == 0) {
+			_states.texture = texture;
+		}
+		else {
+			_states.otherPages[i - 1] = texture;
+		}
+		if (i < 3) {
+			color.weights[i] = blend.images[i].weight;
+		}
+	}
+	auto sortEdges = [&](auto& edges) {
+		auto end = edges.begin() + 2 * blend.count;
+		std::sort(edges.begin(), end);
+		return std::unique(edges.begin(), end) - edges.begin();
+	};
+	const auto nx = sortEdges(xs), ny = sortEdges(ys);
+	for (int ix = 1; ix < nx; ++ix) {
+		for (int iy = 1; iy < ny; ++iy) {
+			float l = xs[ix - 1], r = xs[ix], b = ys[iy - 1], t = ys[iy];
+			unsigned mask = 0;
+			for (int i = 0; i < blend.count; ++i) {
+				const auto& box = rects[i];
+				if (l >= box.left && r <= box.right && b >= box.bottom && t <= box.top) {
+					mask |= 1u << i;
+				}
+			}
+			if (!mask) {
+				continue;
+			}
+			float local[] = { r, b, l, b, l, t, r, t };
+			float world[8] {};
+			plane.transform(local, world);
+			const float* points = world;
+			const float* coordinates = local;
+			const unsigned short* indices = quadIndices.buffer();
+			size_t count = quadIndices.size();
+			if (clipper.isClipping()) {
+				clipper.clipTriangles(world, quadIndices.buffer(), quadIndices.size(), local, 2);
+				points = clipper.getClippedVertices().buffer();
+				coordinates = clipper.getClippedUVs().buffer();
+				indices = clipper.getClippedTriangles().buffer();
+				count = clipper.getClippedTriangles().size();
+			}
+			for (size_t k = 0; k < count; ++k) {
+				int index = 2 * indices[k];
+				auto v = color;
+				v.x = points[index];
+				v.y = points[index + 1];
+				v.u = -1.f;
+				v.otherU.fill(-1.f);
+				for (int i = 0; i < blend.count; ++i) {
+					if (!(mask & (1u << i))) {
+						continue;
+					}
+					auto& box = rects[i];
+					const float fx = (coordinates[index] - box.left) / (box.right - box.left);
+					const float fy = (coordinates[index + 1] - box.bottom) / (box.top - box.bottom);
+					// Spine orders UVs bottom right, bottom left, top left, top right.
+					const auto& uv = blend.images[i].attachment->getUVs();
+					const float u = uv[2] + fx * (uv[0] - uv[2]) + fy * (uv[4] - uv[2]);
+					const float w = 1.f - (uv[3] + fx * (uv[1] - uv[3]) + fy * (uv[5] - uv[3]));
+					if (i == 0) {
+						v.u = u;
+						v.v = w;
+					}
+					else {
+						v.otherU[i - 1] = u;
+						v.otherV[i - 1] = w;
+					}
+				}
+				vertexArray.push_back(v);
+			}
+		}
+	}
+	drawOpengl();
+	vertexArray.clear();
+}
+
 void SkeletonDrawable::draw() {
 	vertexArray.clear();
 
 	// Early out if skeleton is invisible
-	if (skeleton->getColor().a == 0)
+	if (skeleton->getColor().a == 0) {
 		return;
+	}
 
 	SpineVertex vertex;
 	RENDER::TextureInterface* texture = nullptr;
@@ -352,6 +492,13 @@ void SkeletonDrawable::draw() {
 		_states.texture = texture;
 		_states.blendSrc = _blendMode.src;
 		_states.blendDst = _blendMode.dst;
+		_states.otherPages = {};
+		const auto slotIndex = slot.getData().getIndex();
+		if (slotIndex < projections.size() && projections[slotIndex].count > 1) {
+			drawProjection(slot, projections[slotIndex], vertex);
+			clipper.clipEnd(slot);
+			continue;
+		}
 
 		if (clipper.isClipping()) {
 			clipper.clipTriangles(worldVertices, *indices, *uvs, 2);
@@ -382,41 +529,69 @@ void SkeletonDrawable::drawOpengl() {
 		submit(vertexArray, _states);
 }
 
-std::map<RENDER::TextureInterface*, std::shared_ptr<RENDER::TextureInterface>> textures;
+namespace {
+struct SpinePageTexture {
+	std::string path {};
+	std::shared_ptr<RENDER::TextureInterface> texture {};
+	size_t pages = 0;
+};
+std::mutex pageMutex;
+std::map<RENDER::TextureInterface*, SpinePageTexture> textures;
+bool attachPage(AtlasPage& page, const std::string& path) {
+	for (auto& [key, entry] : textures) {
+		if (entry.path != path) {
+			continue;
+		}
+		++entry.pages;
+		page.texture = key;
+		page.width = entry.texture->getWidth();
+		page.height = entry.texture->getHeight();
+		return true;
+	}
+	return false;
+}
+}
 
 void SpineTextureLoader::load(AtlasPage& page, const String& path) {
-	auto pathStr = std::string(path.buffer(), path.length());
-	auto texture = RESOURCES::ServiceManager::Get<RENDER::Renderer>().createTexture(pathStr, true);
-	if (texture) {
-		// texture->textureId = texture->textureId;
-		//
-		// texture->minFilter = cvtTextureFilter(page.minFilter);
-		// texture->magFilter = cvtTextureFilter(page.magFilter);
-		// texture->uWrap = cvtTextureWrap(page.uWrap);
-		// texture->vWrap = cvtTextureWrap(page.vWrap);
-
-		page.texture = texture.get();
-		page.width = texture->getWidth();
-		page.height = texture->getHeight();
-
-		textures[texture.get()] = texture;
+	const std::string name(path.buffer(), path.length());
+	{
+		std::lock_guard lock(pageMutex);
+		if (attachPage(page, name)) {
+			return;
+		}
 	}
-	else {
-		// LOG_ERROR("load texture failed: ", path.buffer());
+	// Do not hold the registry lock during a GPU upload.
+	auto texture = RESOURCES::ServiceManager::Get<RENDER::Renderer>().createTexture(name, true);
+	if (!texture) {
+		return;
 	}
+	std::lock_guard lock(pageMutex);
+	if (attachPage(page, name)) {
+		return;
+	}
+	page.texture = texture.get();
+	page.width = texture->getWidth();
+	page.height = texture->getHeight();
+	auto& entry = textures[texture.get()];
+	entry.path = name;
+	entry.texture = texture;
+	++entry.pages;
 }
 
 void SpineTextureLoader::unload(void* texture) {
-	if (!texture)
-		return;
-	auto* tex = (RENDER::TextureInterface*)texture;
-
-	textures.erase(tex);
-	// SpineRender::GLBatchRender::releaseTexture(tex);
-	// SAFE_DELETE(tex)
+	std::shared_ptr<RENDER::TextureInterface> released;
+	{
+		std::lock_guard lock(pageMutex);
+		auto it = textures.find(static_cast<RENDER::TextureInterface*>(texture));
+		if (it != textures.end() && --it->second.pages == 0) {
+			released = std::move(it->second.texture);
+			textures.erase(it);
+		}
+	}
 }
 
 std::shared_ptr<RENDER::TextureInterface> SpineTextureLoader::getTexture(RENDER::TextureInterface* texture) {
+	std::lock_guard lock(pageMutex);
 	const auto found = textures.find(texture);
-	return found == textures.end() ? nullptr : found->second;
+	return found == textures.end() ? nullptr : found->second.texture;
 }

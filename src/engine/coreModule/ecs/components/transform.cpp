@@ -392,20 +392,10 @@ void Transform::preDecomposeWorldMatrix() {
 	worldScale.y = Vector3f::Length(columns[1]);
 	worldScale.z = Vector3f::Length(columns[2]);
 
-	if (worldScale.x) {
-		columns[0] /= worldScale.x;
-	}
-	if (worldScale.y) {
-		columns[1] /= worldScale.y;
-	}
-	if (worldScale.z) {
-		columns[2] /= worldScale.z;
-	}
-
-	Matrix3 rotationMatrix(
-		columns[0].x, columns[1].x, columns[2].x, columns[0].y, columns[1].y, columns[2].y, columns[0].z, columns[1].z, columns[2].z);
-
-	worldRotation = QuaternionF(rotationMatrix);
+	// A reflected or sheared basis cannot be converted to a rotation by
+	// normalizing its columns. Keep scale in the matrix and compose rotations
+	// directly, including when a scale axis is zero.
+	worldRotation = QuaternionF::Normalize(parent ? parent->worldRotation * localRotation : localRotation);
 }
 
 void Transform::preDecomposeLocalMatrix() {

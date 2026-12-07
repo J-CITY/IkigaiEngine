@@ -14,12 +14,14 @@ struct FoliageLod {
 	std::string Model = {};
 	std::string Material = {};
 	bool Billboard = false;
+	std::string ImpostorAtlas = {};
 	template <class C> static void serde(C& context, FoliageLod& value) {
 		using namespace serde::attribute;
 		serde::serde_struct(context, value)
 			.field(&FoliageLod::Distance, "Distance", default_ { 50.0f })
 			.field(&FoliageLod::Model, "Model")
 			.field(&FoliageLod::Material, "Material", default_ { std::string {} })
+			.field(&FoliageLod::ImpostorAtlas, "ImpostorAtlas", default_ { std::string {} })
 			.field(&FoliageLod::Billboard, "Billboard", default_ { false });
 	}
 };

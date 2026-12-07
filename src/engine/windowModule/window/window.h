@@ -77,6 +77,7 @@ public:
 	EVENT::Event<int> mouseButtonPressedEvent;
 	EVENT::Event<int> mouseButtonReleasedEvent;
 	EVENT::Event<float, float> mouseMovedEvent;
+	EVENT::Event<float, float> mouseWheelEvent;
 	EVENT::Event<TouchFingerEvent> touchFingerEvent;
 
 	EVENT::Event<int, INPUT::Gamepad::GAMEPAD_BUTTON> gamepadButtonPressedEvent;

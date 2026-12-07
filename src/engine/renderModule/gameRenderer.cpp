@@ -41,6 +41,9 @@
 
 #include "backends/driverFactory.h"
 #include "backends/meshFactory.h"
+#include "coreModule/ecs/components/directionalSpriteAnimationComponent.h"
+#include "coreModule/ecs/components/directionalSpriteComponent.h"
+#include "coreModule/ecs/components/spineDirectionalComponent.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "coreModule/gui/components/vectorComponents.h"
 #include "guiModule/font.h"
@@ -780,7 +783,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		mGpuScene.reset();
 	}
 #endif
-	auto shadowChunks = mSceneRenderData.findAndSortDrawables(scene, cameraPosition, mEmptyMaterial, gpuSnapshot, drawableDomain);
+	auto shadowChunks = mSceneRenderData.findAndSortDrawables(scene, cameraPosition, mEmptyMaterial, gpuSnapshot, drawableDomain, true);
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 	if (gpuSnapshot) {
 		IKIGAI_PROFILE_SCOPE("Prepare GPU Scene Draws");
@@ -1007,6 +1010,16 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			mContext.render->updateUniformBuffer(mFrameUbo, mFrameData);
 		}
 	};
+	// Submit once, even when a pipeline has both world vectors and a geometry pass.
+	PipelineStage* spriteStage = nullptr;
+	for (const auto draw : { DrawContent::TRANSPARENT_GEOMETRY, DrawContent::FORWARD, DrawContent::VECTOR_WORLD }) {
+		const auto found = std::ranges::find_if(
+			mRenderPipeline->mStages, [draw](const auto& stage) { return stage->mDescriptor.Enabled && stage->mDrawContent == draw; });
+		if (found != mRenderPipeline->mStages.end()) {
+			spriteStage = found->get();
+			break;
+		}
+	}
 	std::function<void(PipelineStage*, bool)> runStage;
 	runStage = [&](PipelineStage* stage, bool graphManaged) {
 		if (!stage->mDescriptor.Enabled || (upscaleEnabled && (stage->mName == "TAA" || stage->mName == "fxaa"))) {
@@ -1456,6 +1469,9 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 				mParticleRenderer = std::make_shared<ParticleRenderer>();
 			}
 			mParticleRenderer->drawWorld(scene, render, uboData.View, uboData.View * uboData.Projection);
+		}
+		if (stage == spriteStage) {
+			renderDirectionalSprites(scene, cameraComponent.getProjectionMode() == Camera::ProjectionMode::ORTHOGRAPHIC);
 		}
 		mOverrideMaterial.reset();
 		mActiveStage = nullptr;
@@ -3333,6 +3349,130 @@ void GameRenderer::bindStage(PipelineStage& stage) {
 	bindEnvironment(renderer, reflection);
 }
 
+void GameRenderer::renderDirectionalSprites(SCENE_SYSTEM::Scene& scene, bool orthographic) {
+	using MATH::Vector3f;
+	struct Item {
+		ECS::DirectionalSpriteSample sample {};
+		Vector3f position {};
+		float scaleX = 1;
+		float scaleY = 1;
+		float depth = 0;
+		float modelYaw = 0;
+		bool selfShadow = false;
+		ECS::SpriteShading shading = ECS::SpriteShading::Lit;
+		float roughnessOverride = -1.f;
+		float metallicOverride = -1.f;
+	};
+	auto camera = MATH::Matrix4f::Inverse(MATH::Matrix4f::Transpose(uboData.View));
+	const Vector3f right { camera(0, 0), camera(1, 0), camera(2, 0) };
+	const Vector3f up { camera(0, 1), camera(1, 1), camera(2, 1) };
+	const Vector3f back { camera(0, 2), camera(1, 2), camera(2, 2) };
+	std::vector<Item> items;
+	auto& components = *scene.getWorld().getComponentManager();
+	components.forEach<ECS::DirectionalSpriteComponent>([&](ECS::Entity entity, const ECS::DirectionalSpriteComponent& sprite) {
+		const auto& object = sprite.obj.get();
+		if (!scene.getObjectIndex(object) || !object.getIsActive() || !object.getIsVisible()) {
+			return;
+		}
+		const auto transform = object.getTransform();
+		const auto position = transform->getWorldPosition();
+		const auto delta = uboData.ViewPos - position;
+		auto view = orthographic ? back : delta;
+		if (!orthographic && sprite.getShadowModel()) {
+			// A foot pivot stays planted, but the capture direction points at the crown's center.
+			const auto center = sprite.getShadowModel()->getBoundingSphere().position;
+			const auto offset = transform->getWorldMatrix() * MATH::Vector4f { center.x, center.y, center.z, 0.f };
+			view -= Vector3f { offset.x, offset.y, offset.z };
+		}
+		const auto forward = transform->getWorldForward();
+		const float heading = std::atan2(forward.x, forward.z);
+		const float yaw = std::atan2(view.x, view.z) - heading;
+		const float elevation = std::atan2(view.y, std::hypot(view.x, view.z));
+		const auto* animation = components.tryGetComponent<ECS::DirectionalSpriteAnimationComponent>(entity);
+		const auto sample = sprite.sampleViews(animation ? animation->clipIndex() : 0, animation ? animation->time() : 0., yaw, elevation);
+		if (!sample.first) {
+			return;
+		}
+		const auto scale = transform->getWorldScale();
+		items.push_back({ sample, position, scale.x / sprite.pixelsPerUnit(), scale.y / sprite.pixelsPerUnit(), Vector3f::Dot(delta, back),
+			sprite.modelYaw(heading), bool(sample.first->selfShadow) && sprite.selfShadowEnabled, sprite.shading,
+			sprite.roughnessOverride.value_or(-1.f), sprite.metallicOverride.value_or(-1.f) });
+	});
+	if (items.empty()) {
+		return;
+	}
+	std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return a.depth > b.depth; });
+	if (!mDirectionalSprites) {
+		mDirectionalSprites = std::make_shared<VECTOR::VectorRenderer>();
+	}
+	if (!mGuiSpriteMaterial) {
+		mGuiSpriteMaterial = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource("/materials/render/portable/gui.mat");
+	}
+	mDirectionalSprites->beginFrame(true);
+	for (const auto& item : items) {
+		const auto& frame = *item.sample.first;
+		const auto* next = item.sample.second;
+		// World vector canvases display sRGB directly. Forward geometry feeds the
+		// scene lighting target and goes through the pipeline's tonemapper.
+		const bool sceneLighting = mActiveStage && mActiveStage->mDrawContent != DrawContent::VECTOR_WORLD;
+		const bool useSpriteShader = frame.normal || next || sceneLighting;
+		if (useSpriteShader && !mLitSpriteMaterial) {
+			mLitSpriteMaterial = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource("/materials/render/portable/litSprite.mat");
+		}
+		const auto& material = useSpriteShader ? mLitSpriteMaterial : mGuiSpriteMaterial;
+		const MATH::Vector4f surface { std::cos(item.modelYaw), std::sin(item.modelYaw), float(item.shading), sceneLighting ? 1.f : 0.f };
+		// Both trimmed rectangles are relative to their own projected pivot.
+		// Draw their union once so overlapping opaque pixels remain opaque.
+		float left = frame.left;
+		float top = frame.top;
+		float rightEdge = left + frame.width;
+		float bottom = top - frame.height;
+		VECTOR::SpriteLighting lighting {};
+		if (useSpriteShader) {
+			lighting.normal = frame.normal;
+			lighting.selfShadow = frame.selfShadow;
+			lighting.orm = frame.orm;
+			lighting.lights = mLightSSBO;
+		}
+		if (next) {
+			left = std::min(left, next->left);
+			top = std::max(top, next->top);
+			rightEdge = std::max(rightEdge, next->left + next->width);
+			bottom = std::min(bottom, next->top - next->height);
+			lighting.nextColor = next->texture;
+			lighting.nextNormal = next->normal;
+			lighting.nextSelfShadow = next->selfShadow;
+			lighting.nextOrm = next->orm;
+			const auto bounds = [](const ECS::DirectionalSpriteFrame& f) { return MATH::Vector4f { f.u, f.v + f.dv, f.u + f.du, f.v }; };
+			lighting.regions = { bounds(frame), bounds(*next) };
+		}
+		auto corner = [&](float x, float y) {
+			const auto position = item.position + right * (x * item.scaleX) + up * (y * item.scaleY);
+			const auto uv = [&](const ECS::DirectionalSpriteFrame& f) {
+				return MATH::Vector2f { f.u + (x - f.left) * f.du / f.width, f.v + (f.top - y) * f.dv / f.height };
+			};
+			Vertex vertex(position, uv(frame));
+			if (useSpriteShader) {
+				// The shared quad layout carries the unnormalized view vector and material controls.
+				vertex.normal = orthographic ? back : uboData.ViewPos - position;
+				vertex.tangent = { item.roughnessOverride, item.metallicOverride,
+					(frame.orm ? 1.f : (frame.normal ? 0.f : -1.f)) + (item.selfShadow ? 2.f : 0.f) };
+				if (next) {
+					const auto other = uv(*next);
+					vertex.bitangent = { other.x, other.y, item.sample.weight };
+				}
+			}
+			vertex.m_Weights = useSpriteShader ? surface : MATH::Vector4f { 1, 1, 1, 1 };
+			return vertex;
+		};
+		mDirectionalSprites->enqueue({ corner(left, top), corner(rightEdge, top), corner(rightEdge, bottom), corner(left, bottom) },
+			{ 0, 1, 2, 2, 3, 0 }, frame.texture, material->getShader(), uboData.View * uboData.Projection,
+			Blending(BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA),
+			{ DepthFunction::LESS_EQUAL, false }, {}, false, false, {}, std::move(lighting));
+	}
+	mDirectionalSprites->flush(*mContext.render);
+}
+
 void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 	auto& renderer = *mContext.render;
 	auto& loader = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>();
@@ -3361,22 +3501,21 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 	mVectorRenderer->beginFrame(worldVectors);
 	Scissor guiClip;
 	bool guiClipped = false;
-	auto submit
-		= [&](const std::vector<Vertex>& vertices, const std::vector<unsigned>& indices, const std::shared_ptr<TextureInterface>& texture,
-			  const std::shared_ptr<MaterialInterface>& material, const MATH::Matrix4f& transform, bool is3D,
-			  Blending blend = Blending(BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA)) {
-			  if (!texture || vertices.empty()) {
-				  return;
-			  }
-			  auto transformed = vertices;
-			  for (auto& v : transformed) {
-				  auto p = transform * MATH::Vector4f(v.position.x, v.position.y, v.position.z, 1);
-				  v.position = { p.x, p.y, p.z };
-			  }
-			  mVectorRenderer->enqueue(std::move(transformed), indices, texture, material->getShader(),
-				  is3D ? uboData.View * uboData.Projection : MATH::Matrix4f::Transpose(projection), blend, { DepthFunction::ALWAYS, false }, guiClip,
-				  guiClipped);
-		  };
+	auto submit = [&](std::vector<Vertex> vertices, const std::vector<unsigned>& indices, const std::shared_ptr<TextureInterface>& texture,
+					  const std::shared_ptr<MaterialInterface>& material, const MATH::Matrix4f& transform, bool is3D,
+					  Blending blend = Blending(BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA),
+					  VECTOR::SpriteLighting sampling = {}) {
+		if (!texture || vertices.empty()) {
+			return;
+		}
+		for (auto& v : vertices) {
+			auto p = transform * MATH::Vector4f(v.position.x, v.position.y, v.position.z, 1);
+			v.position = { p.x, p.y, p.z };
+		}
+		mVectorRenderer->enqueue(std::move(vertices), indices, texture, material->getShader(),
+			is3D ? uboData.View * uboData.Projection : MATH::Matrix4f::Transpose(projection), blend, { DepthFunction::ALWAYS, false }, guiClip,
+			guiClipped, false, {}, std::move(sampling));
+	};
 	auto quad = [](float x, float y, float w, float h, AtlasRect uv, MATH::Vector4f color) {
 		std::vector<Vertex> vertices = { Vertex({ x, y, 0 }, { uv.mX, uv.mY }), Vertex({ x + w, y, 0 }, { uv.mX + uv.mW, uv.mY }),
 			Vertex({ x + w, y + h, 0 }, { uv.mX + uv.mW, uv.mY + uv.mH }), Vertex({ x, y + h, 0 }, { uv.mX, uv.mY + uv.mH }) };
@@ -3468,18 +3607,47 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 		if (auto component = object->getComponent<ECS::SpineComponent>();
 			!worldVectors && component && component->spine && component->spine->_drawable) {
 			auto* skeleton = component->spine->_drawable;
+			auto spineMatrix = component->mIs3D ? transform.getWorldMatrix() : matrix;
+			if (auto directional = object->getComponent<ECS::SpineDirectionalComponent>()) {
+				if (directional->enabled && directional->bind(component->spine)) {
+					spineMatrix = directional->prepareView(
+						MATH::Matrix4f::Transpose(uboData.View), uboData.Projection(3, 3) != 0.f, component->mIs3D, spineMatrix);
+					skeleton = directional->project(component->spine);
+				}
+			}
 			skeleton->submit = [&](const std::vector<SPINE::SpineVertex>& source, const SPINE::SpineRenderState& state) {
 				std::vector<Vertex> vertices;
 				std::vector<unsigned> indices;
+				vertices.reserve(source.size());
+				indices.reserve(source.size());
+				VECTOR::SpriteLighting sampling {};
+				sampling.streamVertices = true;
+				const bool mixed = state.otherPages[0] != nullptr;
+				if (mixed) {
+					if (!mSpineBlendMaterial) {
+						mSpineBlendMaterial = loader.loadResource("/materials/render/portable/spineBlend.mat");
+					}
+					for (size_t i = 0; i < state.otherPages.size(); ++i) {
+						if (state.otherPages[i]) {
+							sampling.projectionPages[i] = SPINE::SpineTextureLoader::getTexture(state.otherPages[i]);
+						}
+					}
+				}
 				for (const auto& v : source) {
 					Vertex vertex({ v.x, -v.y, 0 }, { v.u, v.v });
+					if (mixed) {
+						vertex.normal = { v.otherU[0], v.otherV[0], v.weights[0] };
+						vertex.tangent = { v.otherU[1], v.otherV[1], v.weights[1] };
+						vertex.bitangent = { v.otherU[2], v.otherV[2], v.weights[2] };
+					}
 					const float alpha = skeleton->getUsePremultipliedAlpha() ? v.a : 1.0f;
 					vertex.m_Weights = { v.r * alpha, v.g * alpha, v.b * alpha, v.a };
 					indices.push_back(static_cast<unsigned>(vertices.size()));
 					vertices.push_back(vertex);
 				}
-				submit(vertices, indices, SPINE::SpineTextureLoader::getTexture(state.texture), mGuiSpriteMaterial,
-					component->mIs3D ? transform.getWorldMatrix() : matrix, component->mIs3D, { state.blendSrc, state.blendDst });
+				submit(std::move(vertices), indices, SPINE::SpineTextureLoader::getTexture(state.texture),
+					mixed ? mSpineBlendMaterial : mGuiSpriteMaterial, spineMatrix, component->mIs3D, { state.blendSrc, state.blendDst },
+					std::move(sampling));
 			};
 			skeleton->draw();
 			skeleton->submit = {};

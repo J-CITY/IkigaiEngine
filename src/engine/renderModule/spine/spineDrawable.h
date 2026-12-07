@@ -1,6 +1,7 @@
 #pragma once
 
 #include "renderModule/backends/interface/renderEnums.h"
+#include <array>
 #include <functional>
 #include <memory>
 #include <spine/spine.h>
@@ -28,10 +29,21 @@ struct SpineTexture {
 	unsigned int uWrap = 0;
 	unsigned int vWrap = 0;
 };
+struct ProjectionImage {
+	spine::RegionAttachment* attachment = nullptr;
+	float weight = 0.f;
+};
+struct ProjectionBlend {
+	std::array<ProjectionImage, 4> images {};
+	int count = 0;
+	float angle = 0.f;
+	void corners(spine::Slot& slot, int image, float* output) const;
+};
 struct SpineRenderState {
 	BlendMode blendSrc = BlendMode::SRC_ALPHA;
 	BlendMode blendDst = BlendMode::ONE_MINUS_SRC_ALPHA;
 	RENDER::TextureInterface* texture = nullptr;
+	std::array<RENDER::TextureInterface*, 3> otherPages {};
 };
 struct SpineBlendMode {
 	SpineBlendMode() = default;
@@ -51,6 +63,9 @@ struct SpineVertex {
 	float a = 0.0f;
 	float u = 0.0f;
 	float v = 0.0f;
+	std::array<float, 3> otherU {};
+	std::array<float, 3> otherV {};
+	std::array<float, 3> weights {};
 };
 
 class SpineController {
@@ -150,6 +165,8 @@ public:
 	spine::AnimationState* state;
 	float timeScale;
 	std::vector<SpineVertex> vertexArray;
+	std::vector<ProjectionBlend> projections;
+	void drawProjection(spine::Slot& slot, const ProjectionBlend& blend, SpineVertex color);
 	std::function<void(const std::vector<SpineVertex>&, const SpineRenderState&)> submit;
 
 	SpineRenderState _states;

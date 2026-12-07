@@ -37,6 +37,7 @@
 
 #include "../config.h"
 #include "../ecs/systems/audioSystem.h"
+#include "../ecs/systems/directionalSpriteAnimationSystem.h"
 #include "../ecs/systems/inputSystem.h"
 #include "../ecs/systems/propertyAnimationSystem.h"
 #include "../ecs/systems/scriptSystem.h"
@@ -389,6 +390,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		sysMgr->registerSystem<ECS::GuiWidgetSystem>();
 		sysMgr->registerSystem<ECS::GuiFieldSystem>();
 		sysMgr->registerSystem<ECS::GuiAnimationSystem>();
+		sysMgr->registerSystem<ECS::DirectionalSpriteAnimationSystem>();
 		sysMgr->registerSystem<ECS::PropertyAnimationSystem>();
 		sysMgr->registerSystem<ECS::InputSystem>();
 		ECS::registerAudioSystems(*sysMgr);

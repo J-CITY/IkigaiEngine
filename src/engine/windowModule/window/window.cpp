@@ -438,6 +438,12 @@ void Window::pollEvent() {
 				mContext->mMouseEventPosition.reset();
 			}
 			break;
+		case SDL_EVENT_MOUSE_WHEEL:
+			if (event.wheel.windowID == getId()) {
+				const float sign = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.f : 1.f;
+				mouseWheelEvent.run(sign * event.wheel.x, sign * event.wheel.y);
+			}
+			break;
 		case SDL_EVENT_MOUSE_MOTION:
 			if (event.motion.which != SDL_TOUCH_MOUSEID) {
 				mContext->mMouseEventPosition = MATH::Vector2f { event.motion.x, event.motion.y };

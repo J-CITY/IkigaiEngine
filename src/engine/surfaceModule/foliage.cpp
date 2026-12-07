@@ -30,6 +30,9 @@ void FoliageSpecies::validate() const {
 	}
 	std::vector<float> distances;
 	for (const auto& lod : Lods) {
+		if (lod.Billboard && !lod.ImpostorAtlas.empty()) {
+			throw std::invalid_argument("Choose a billboard or a multi-view impostor: " + Name);
+		}
 		if (lod.Model.empty()) {
 			throw std::invalid_argument("Foliage LOD requires a model: " + Name);
 		}

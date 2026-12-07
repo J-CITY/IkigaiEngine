@@ -200,6 +200,9 @@ namespace {
 	}
 
 	bool screenSpace(const ECS::Object& object) {
+		if (auto spine = object.getComponent<ECS::SpineComponent>()) {
+			return !spine->mIs3D;
+		}
 		const bool gui = screenEmitter(object) || object.getComponent<ECS::InteractionComponent>() || object.getComponent<ECS::SdfTextComponent>()
 			|| object.getComponent<ECS::VectorShapeComponent>() || object.getComponent<ECS::VectorPathComponent>()
 			|| object.getComponent<ECS::VectorCanvasComponent>() || object.getComponent<ECS::SpriteComponent>()

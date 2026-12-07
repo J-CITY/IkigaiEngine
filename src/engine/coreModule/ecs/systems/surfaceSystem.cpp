@@ -4,6 +4,7 @@
 #include "coreModule/ecs/components/materialRenderer.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/ecs/surface/foliageImpostor.h"
 #include "coreModule/ecs/surface/surfaceRuntime.h"
 #include "renderModule/backends/interface/meshInterface.h"
 #include "renderModule/backends/interface/modelInterface.h"
@@ -217,7 +218,7 @@ void SurfaceSystem::append(ChunkModelRenderer& component, RENDER::RenderChunk& o
 	}
 }
 void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& component, RENDER::RenderChunk& output, MATH::Vector3f camera,
-	const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback) {
+	const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback, bool shadowCasters) {
 	auto& owner = component.obj.get();
 	if (!owner.isAlive() || !owner.getIsActive() || !owner.getIsVisible()) {
 		return;
@@ -231,7 +232,15 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 	const auto& transform = surface->obj->getTransform()->getTransform();
 	const auto& world = transform.getWorldMatrix();
 	const auto& previous = surface->frame.previous(world);
-	const auto localCamera = point(MATH::Matrix4f::Inverse(world), camera);
+	const auto worldToSurface = MATH::Matrix4f::Inverse(world);
+	const auto localCamera = point(worldToSurface, camera);
+	const auto viewCamera = output.camera ? output.camera : scene.findMainCamera();
+	std::optional<MATH::Vector3f> parallelView;
+	if (viewCamera && viewCamera->getProjectionMode() == RENDER::Camera::ProjectionMode::ORTHOGRAPHIC) {
+		const auto forward = viewCamera->obj->getTransform()->getWorldForward();
+		const auto direction = worldToSurface * MATH::Vector4f { -forward.x, -forward.y, -forward.z, 0 };
+		parallelView = { direction.x, direction.y, direction.z };
+	}
 	const auto& settings = surface->terrain().settings();
 	std::vector<std::optional<unsigned>> terrainLods;
 	for (unsigned z = 0; z < settings.TilesZ; ++z) {
@@ -271,8 +280,23 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 			const auto local
 				= MATH::Matrix4f::Translation(localPosition) * rotation * MATH::Matrix4f::Scaling({ instance.Scale, instance.Scale, instance.Scale });
 			const float fade = species.FadeDistance > 0 ? std::clamp((species.ViewDistance - distance) / species.FadeDistance, 0.0f, 1.0f) : 1.0f;
-			emit(owner, output, runtime.Models[lod], runtime.ModelMaterials[lod], runtime.LodMaterials[lod], fallback, world * local,
-				previous * local, camera, frustum, species.ViewDistance, species.Instancing ? &batches : nullptr, instance.TileId,
+			auto model = runtime.Models[lod];
+			auto material = runtime.LodMaterials[lod];
+			if (runtime.Impostors[lod] && !shadowCasters && component.gpuImpostorViews && runtime.Impostors[lod]->gpuView().model) {
+				const auto& frame = runtime.Impostors[lod]->gpuView();
+				model = frame.model;
+				material = frame.material;
+			}
+			else if (runtime.Impostors[lod] && !shadowCasters) {
+				const auto direction
+					= parallelView ? *parallelView : localCamera - (model ? point(local, model->getBoundingSphere().position) : localPosition);
+				const auto view = MATH::Matrix4f::Transpose(rotation) * MATH::Vector4f { direction.x, direction.y, direction.z, 0 };
+				const auto& frame = runtime.Impostors[lod]->select({ view.x, view.y, view.z });
+				model = frame.model;
+				material = frame.material;
+			}
+			emit(owner, output, model, runtime.ModelMaterials[lod], material, fallback, world * local, previous * local, camera, frustum,
+				species.ViewDistance, species.Instancing ? &batches : nullptr, instance.TileId,
 				{ instance.Tint.x, instance.Tint.y, instance.Tint.z, fade });
 		}
 		for (auto& [key, batch] : batches) {

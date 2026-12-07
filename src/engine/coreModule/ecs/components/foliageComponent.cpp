@@ -1,5 +1,6 @@
 #include "foliageComponent.h"
 #include "coreModule/ecs/componentReference.inl"
+#include "coreModule/ecs/surface/foliageImpostor.h"
 #include "coreModule/ecs/surface/surfaceJob.h"
 #include "coreModule/ecs/surface/surfaceRuntime.h"
 #include "renderModule/backends/interface/modelInterface.h"
@@ -41,10 +42,13 @@ void FoliageComponent::apply(const Descriptor& descriptor) {
 			if (!current.Models.back()) {
 				throw std::runtime_error("Cannot load foliage model: " + lod.Model);
 			}
+			current.Impostors.push_back(
+				lod.ImpostorAtlas.empty() ? nullptr : loadFoliageImpostor(lod.ImpostorAtlas, current.Models.back()->getBoundingSphere().position));
+			const auto material = !lod.ImpostorAtlas.empty() && lod.Material.empty() ? ImpostorShadowMaterial : lod.Material;
 			current.LodMaterials.push_back(
-				lod.Material.empty() ? nullptr : RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource(lod.Material));
-			if (!lod.Material.empty() && !current.LodMaterials.back()) {
-				throw std::runtime_error("Cannot load foliage LOD material: " + lod.Material);
+				material.empty() ? nullptr : RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource(material));
+			if (!material.empty() && !current.LodMaterials.back()) {
+				throw std::runtime_error("Cannot load foliage LOD material: " + material);
 			}
 		}
 		for (const auto& material : species.Materials) {
@@ -55,6 +59,11 @@ void FoliageComponent::apply(const Descriptor& descriptor) {
 			}
 		}
 		for (const auto& model : current.Models) {
+			// The shadow proxy can have different slots from the visible mesh.
+			if (current.Impostors[current.ModelMaterials.size()]) {
+				current.ModelMaterials.emplace_back();
+				continue;
+			}
 			auto materials = current.Materials;
 			const auto& materialNames = model->getMaterialsNames();
 			materials.resize(std::max(materials.size(), materialNames.size()));

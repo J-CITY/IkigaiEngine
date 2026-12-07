@@ -345,6 +345,7 @@ public:
 	[[nodiscard]] bool isGamepadExist(int id) const;
 	[[nodiscard]] MATH::Vector2i getMousePosition() const;
 	[[nodiscard]] MATH::Vector2f getMouseDelta() const;
+	[[nodiscard]] MATH::Vector2f getMouseWheelDelta() const;
 	[[nodiscard]] const INPUT::Gamepad* getFirstGamepad() const;
 	void clearEvents();
 	void endFrame();
@@ -396,6 +397,9 @@ private:
 	EVENT::Event<>::ID mMouseButtonPressedListener = EVENT::Event<>::ID(0);
 	EVENT::Event<>::ID mMouseButtonReleasedListener = EVENT::Event<>::ID(0);
 	EVENT::Event<>::ID mMouseMovedListener = EVENT::Event<>::ID(0);
+#ifdef USE_SDL
+	EVENT::Event<>::ID mMouseWheelListener = EVENT::Event<>::ID(0);
+#endif
 
 	EVENT::Event<>::ID mGamepadButtonPressedListener = EVENT::Event<>::ID(0);
 	EVENT::Event<>::ID mGamepadButtonReleasedListener = EVENT::Event<>::ID(0);
@@ -417,6 +421,7 @@ private:
 	std::unordered_set<uint64_t> mGamepadPressedThisFrame;
 	std::unordered_set<uint64_t> mGamepadReleasedThisFrame;
 	MATH::Vector2f mMouseDelta;
+	MATH::Vector2f mMouseWheelDelta {};
 	std::vector<INPUT::Gamepad> mGamepads;
 	std::vector<PointerEvent> mPointerEvents;
 	std::vector<TextInputEvent> mTextInputEvents;

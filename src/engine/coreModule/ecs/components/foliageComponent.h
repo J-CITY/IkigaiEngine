@@ -13,6 +13,7 @@ class BackgroundJob;
 }
 
 namespace IKIGAI::ECS {
+class FoliageImpostor;
 class FoliageComponent : public ComponentBase {
 public:
 	struct Descriptor : ComponentBase::Descriptor {
@@ -28,6 +29,7 @@ public:
 		}
 	};
 	struct SpeciesRuntime {
+		std::vector<std::shared_ptr<FoliageImpostor>> Impostors = {};
 		std::vector<std::shared_ptr<RENDER::ModelInterface>> Models = {};
 		std::vector<std::shared_ptr<RENDER::MaterialInterface>> Materials = {};
 		std::vector<std::vector<std::shared_ptr<RENDER::MaterialInterface>>> ModelMaterials = {};
@@ -37,6 +39,7 @@ public:
 	explicit FoliageComponent(UTILS::Ref<Object> object);
 	FoliageComponent(UTILS::Ref<Object> object, const ComponentBase::Descriptor& descriptor);
 	Descriptor getDescriptor() const;
+	bool gpuImpostorViews = true;
 	void apply(const Descriptor& descriptor);
 	void bind(SCENE_SYSTEM::Scene& scene);
 	UTILS::WeakPtr<SurfaceComponent> surface() const;

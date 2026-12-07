@@ -71,6 +71,15 @@ void MenuBar::draw() {
 				demo("Particles - 2D and 3D", "/scenes/particles-demo.json");
 				demo("Particles - Events", ParticleEventPath);
 				const auto& content = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
+				constexpr auto spruceScene = "/scenes/spruce-impostor.json";
+				constexpr auto forestScene = "/scenes/spruce-forest.json";
+				demo("Spruce Impostor", spruceScene, USE_IKIGAI_SCRIPT && content.isFileExist(spruceScene));
+				demo("Spruce Forest LOD", forestScene, content.isFileExist(forestScene));
+				demo("Directional Sprite", DirectionalSpritePath, USE_IKIGAI_SCRIPT && content.isFileExist(DirectionalSpritePath));
+				demo("Layered Spine", LayeredSpinePath, content.isFileExist(LayeredSpinePath));
+				demo("Spineboy - Animation Mixer", SpineboyMixerPath, USE_IKIGAI_SCRIPT && content.isFileExist(SpineboyMixerPath));
+				demo("Directional Rig", DirectionalRigPath, content.isFileExist(DirectionalRigPath));
+				demo("Directional Spine", DirectionalSpinePath, content.isFileExist(DirectionalSpinePath));
 				demo("Lumen-style - Screen Probe GI", ScreenProbeRoomPath, content.isFileExist(ScreenProbeRoomPath));
 				demo("Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath, content.isFileExist(VirtualGeometryGalleryPath));
 				demo("Fur - Rabbit", FurRabbitPath, content.isFileExist(FurRabbitPath));

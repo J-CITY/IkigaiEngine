@@ -264,7 +264,8 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 			for (size_t lod = 0; lod < species.Lods.size(); ++lod) {
 				ImGui::PushID(int(lod));
 				auto& model = species.Lods[lod];
-				ImGui::InputText("Model asset", &model.Model);
+				ImGui::InputText(model.ImpostorAtlas.empty() ? "Model asset" : "Shadow model", &model.Model);
+				ImGui::InputText("Impostor atlas", &model.ImpostorAtlas);
 				ImGui::InputText("Material override", &model.Material);
 				ImGui::DragFloat("Switch distance", &model.Distance, 1, 1, 10000);
 				ImGui::Checkbox("Billboard / authored impostor", &model.Billboard);

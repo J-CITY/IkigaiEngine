@@ -599,9 +599,12 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	std::map<std::tuple<ShaderInterface::Id, uint64_t, unsigned>, std::shared_ptr<MaterialInterface>> mPbrPassMaterials;
 	PipelineStage* mActiveStage = nullptr;
 	std::shared_ptr<MaterialInterface> mGuiSpriteMaterial;
+	std::shared_ptr<MaterialInterface> mSpineBlendMaterial;
+	std::shared_ptr<MaterialInterface> mLitSpriteMaterial;
 	std::shared_ptr<MaterialInterface> mGuiTextMaterial;
 	std::shared_ptr<MaterialInterface> mVectorMaterial, mSdfMaterial;
 	std::shared_ptr<VECTOR::VectorRenderer> mVectorRenderer;
+	std::shared_ptr<VECTOR::VectorRenderer> mDirectionalSprites;
 	PrimitiveRender mPrimitives;
 	std::shared_ptr<ParticleRenderer> mParticleRenderer;
 	std::shared_ptr<VG::VirtualGeometryRenderer> mVirtualGeometry;
@@ -627,6 +630,7 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	void captureShadows(PipelineStage& stage, const std::vector<RenderChunk>& casters, const MATH::Vector3f& cameraPosition,
 		const MATH::Vector2f& size, GpuScene* gpuScene);
 	void renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors = false);
+	void renderDirectionalSprites(SCENE_SYSTEM::Scene& scene, bool orthographic);
 
 	EngineUBO uboData;
 	struct FrameUBO {

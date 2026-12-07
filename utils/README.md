@@ -24,6 +24,7 @@ run.cmd --tests python -c "import jsonschema, numpy"
 | `setup_env.py` | Первый запуск и смена платформы. Его же вызывает `run_vs.py`, если окружение ещё не готово. |
 | `assets.source.json` | Указатель на публичную папку Google Drive с игровым контентом. Его коммитят, байты ассетов — нет. |
 | `assets/` | Скачивание контента и сборка каталога, который уезжает в билд. |
+| [`sprite_baker/`](sprite_baker/README.md) | Запекание 3D-моделей и анимаций в PNG, сетку кадров, атлас Ikigai или Spine 4.2. [Directional Spine](sprite_baker/README.md#directional-spine) совмещает костную анимацию с независимым выбором ракурса каждой части. |
 | `environment/` | Python, системные пакеты, GLEW, Spine, Emscripten, OpenXR loader, DLSS/FSR/Streamline. |
 | `build/` | Reflection, Gradle-проекты Android и Quest, проверка слоёв `#include`, патч FSR под Vulkan. |
 | `tools/` | Форматирование, граф модулей, картинки бенчмарков. В конфигурацию CMake не входят. |

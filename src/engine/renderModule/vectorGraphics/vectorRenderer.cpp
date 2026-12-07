@@ -44,6 +44,7 @@ namespace {
 void VectorRenderer::beginFrame(bool world) {
 	++mFrame;
 	mWorld = world;
+	mBatchOffset = 0;
 	mBatches.clear();
 	mStatistics = {};
 }
@@ -245,7 +246,7 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 
 void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::vector<unsigned>& indices,
 	std::shared_ptr<RENDER::TextureInterface> texture, std::shared_ptr<RENDER::ShaderInterface> shader, const MATH::Matrix4f& projection,
-	RENDER::Blending blend, RENDER::Depth depth, const RENDER::Scissor& clip, bool clipped, bool sdf, SdfEffects effects) {
+	RENDER::Blending blend, RENDER::Depth depth, const RENDER::Scissor& clip, bool clipped, bool sdf, SdfEffects effects, SpriteLighting lighting) {
 	if (vertices.empty() || indices.empty() || !texture || !shader) {
 		return;
 	}
@@ -254,7 +255,8 @@ void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::
 		auto& b = mBatches.back();
 		if (b.texture == texture && b.shader == shader && b.projection == projection && sameBlend(b.blend, blend) && b.depth.mFunc == depth.mFunc
 			&& b.depth.mWriteMask == depth.mWriteMask && b.clipped == clipped
-			&& (!clipped || (b.clip.mPosition == clip.mPosition && b.clip.mSize == clip.mSize)) && b.sdf == sdf && b.effects == effects) {
+			&& (!clipped || (b.clip.mPosition == clip.mPosition && b.clip.mSize == clip.mSize)) && b.sdf == sdf && b.effects == effects
+			&& b.lighting == lighting) {
 			batch = &b;
 		}
 	}
@@ -270,6 +272,10 @@ void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::
 		batch->clipped = clipped;
 		batch->sdf = sdf;
 		batch->effects = effects;
+		batch->lighting = std::move(lighting);
+		batch->vertices = std::move(vertices);
+		batch->indices = indices;
+		return;
 	}
 	unsigned base = static_cast<unsigned>(batch->vertices.size());
 	batch->vertices.insert(batch->vertices.end(), vertices.begin(), vertices.end());
@@ -279,30 +285,107 @@ void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::
 }
 
 void VectorRenderer::flush(RENDER::Renderer& renderer) {
+	flushBatches(renderer, true);
+}
+
+void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 	auto& mBatchCache = mBatchCaches[mWorld ? 1 : 0];
-	mBatchCache.resize(mBatches.size());
+	const auto end = mBatchOffset + mBatches.size();
+	if (last || mBatchCache.size() < end) {
+		mBatchCache.resize(end);
+	}
 	for (size_t i = 0; i < mBatches.size(); ++i) {
 		auto& b = mBatches[i];
-		auto& c = mBatchCache[i];
-		uint64_t h = 1469598103934665603ull;
-		for (auto& v : b.vertices) {
-			hash(h, &v.position, sizeof(v.position));
-			hash(h, &v.texCoord, sizeof(v.texCoord));
-			hash(h, &v.m_Weights, sizeof(v.m_Weights));
-			hash(h, &v.normal, sizeof(v.normal));
-			hash(h, &v.tangent, sizeof(v.tangent));
-		}
-		hash(h, b.indices.data(), b.indices.size() * sizeof(unsigned));
-		hash(h, &b.projection, sizeof(b.projection));
-		hash(h, &b.effects, sizeof(b.effects));
-		if (!c.mesh || c.hash != h) {
-			c.mesh = RENDER::CreateMesh(b.vertices, b.indices);
-			c.projection = renderer.createUniformBuffer<MATH::Matrix4f>(b.projection);
-			if (b.sdf) {
-				c.effects = renderer.createUniformBuffer<SdfEffects>(b.effects);
+		auto& c = mBatchCache[mBatchOffset + i];
+		const bool gl = RENDER::DriverInterface::settings.backend == RENDER::RenderSettings::Backend::OPENGL;
+		const bool vk = RENDER::DriverInterface::settings.backend == RENDER::RenderSettings::Backend::VULKAN && renderer.hasActiveFrame();
+		if (b.lighting.streamVertices && (gl || vk)) {
+			const bool wasStream = !c.streams.empty();
+			// GL replaces the VBO store. Vulkan can reuse an allocation only
+			// after the submission that last referenced it has completed.
+			StreamSlot temporary;
+			StreamSlot* slot = nullptr;
+			if (gl && wasStream) {
+				slot = &c.streams.front();
 			}
-			c.hash = h;
+			else if (vk && wasStream) {
+				const auto& completion = renderer.getDriver()->completion();
+				for (auto& candidate : c.streams) {
+					const auto token = candidate.receipt->token();
+					if (token.Value && completion.isComplete(token)) {
+						slot = &candidate;
+						break;
+					}
+				}
+			}
+			if (!slot) {
+				slot = c.streams.size() < 4 ? &c.streams.emplace_back() : &temporary;
+			}
+			const bool mixed = bool(b.lighting.projectionPages[0]);
+			if (slot->mesh && slot->mesh->vertexLayout()->attributes.size() == (mixed ? 6u : 3u) && slot->mesh->getVertexCount() == b.vertices.size()
+				&& slot->indices == b.indices) {
+				slot->mesh->updateVertexStream(0, std::as_bytes(std::span(b.vertices)), b.vertices.size());
+			}
+			else {
+				using namespace RENDER;
+				MeshData data {};
+				data.layout = { { { 0, sizeof(::IKIGAI::Vertex) } },
+					{ { 0, 0, VertexFormat::Float3, offsetof(::IKIGAI::Vertex, position) },
+					{ 1, 0, VertexFormat::Float2, offsetof(::IKIGAI::Vertex, texCoord) },
+					{ 2, 0, VertexFormat::Float3, offsetof(::IKIGAI::Vertex, normal) },
+					{ 3, 0, VertexFormat::Float3, offsetof(::IKIGAI::Vertex, tangent) },
+					{ 4, 0, VertexFormat::Float3, offsetof(::IKIGAI::Vertex, bitangent) },
+					{ 6, 0, VertexFormat::Float4, offsetof(::IKIGAI::Vertex, m_Weights) } } };
+				if (!mixed) {
+					std::erase_if(data.layout.attributes, [](const auto& attribute) { return attribute.location >= 2 && attribute.location <= 4; });
+				}
+				data.vertexCount = b.vertices.size();
+				data.streams = { VertexStreamData::From(0, b.vertices) };
+				data.indices = b.indices;
+				slot->mesh = CreateMesh(data);
+				slot->indices = b.indices;
+			}
+			if (vk) {
+				slot->receipt = renderer.submissionReceipt();
+			}
+			c.mesh = slot->mesh;
+			if (!wasStream || !MATH::Matrix4f::AreEquals(c.streamProjection, b.projection)) {
+				c.projection = renderer.createUniformBuffer<MATH::Matrix4f>(b.projection);
+				c.streamProjection = b.projection;
+			}
 			++mStatistics.meshUploads;
+		}
+		else {
+			uint64_t h = 1469598103934665603ull;
+			for (auto& v : b.vertices) {
+				hash(h, &v.position, sizeof(v.position));
+				hash(h, &v.texCoord, sizeof(v.texCoord));
+				hash(h, &v.m_Weights, sizeof(v.m_Weights));
+				hash(h, &v.normal, sizeof(v.normal));
+				hash(h, &v.tangent, sizeof(v.tangent));
+				if (b.lighting.lights || b.lighting.projectionPages[0]) {
+					hash(h, &v.bitangent, sizeof(v.bitangent));
+				}
+			}
+			hash(h, b.indices.data(), b.indices.size() * sizeof(unsigned));
+			hash(h, &b.projection, sizeof(b.projection));
+			hash(h, &b.effects, sizeof(b.effects));
+			if (b.lighting.lights) {
+				hash(h, &b.lighting.regions, sizeof(b.lighting.regions));
+			}
+			if (!c.mesh || c.hash != h || !c.streams.empty()) {
+				c.streams.clear();
+				c.mesh = RENDER::CreateMesh(b.vertices, b.indices);
+				c.projection = renderer.createUniformBuffer<MATH::Matrix4f>(b.projection);
+				if (b.sdf) {
+					c.effects = renderer.createUniformBuffer<SdfEffects>(b.effects);
+				}
+				if (b.lighting.lights) {
+					c.regions = renderer.createUniformBuffer<SpriteRegions>(b.lighting.regions);
+				}
+				c.hash = h;
+				++mStatistics.meshUploads;
+			}
 		}
 		if (!c.mesh) {
 			throw std::runtime_error("Vector GUI mesh upload unavailable for active backend");
@@ -319,22 +402,41 @@ void VectorRenderer::flush(RENDER::Renderer& renderer) {
 		}
 		renderer.setUniformBuffer("engine_Gui", c.projection);
 		renderer.setTexture("Image", b.texture);
+		if (b.lighting.projectionPages[0]) {
+			constexpr const char* names[] = { "ImageB", "ImageC", "ImageD" };
+			for (size_t page = 0; page < 3; ++page) {
+				auto& texture = b.lighting.projectionPages[page];
+				renderer.setTexture(names[page], texture ? texture : b.texture);
+			}
+		}
+		if (b.lighting.lights) {
+			// Keep a valid sampler on backends requiring every descriptor to be bound.
+			renderer.setUniformBuffer("engine_SpriteRegions", c.regions);
+			renderer.setTexture("NormalMap", b.lighting.normal ? b.lighting.normal : b.texture);
+			renderer.setTexture("OrmMap", b.lighting.orm ? b.lighting.orm : b.texture);
+			renderer.setTexture("NextImage", b.lighting.nextColor ? b.lighting.nextColor : b.texture);
+			renderer.setTexture("NextNormal", b.lighting.nextNormal ? b.lighting.nextNormal : b.texture);
+			renderer.setTexture("NextOrm", b.lighting.nextOrm ? b.lighting.nextOrm : b.texture);
+			renderer.setTexture("SelfShadow", b.lighting.selfShadow ? b.lighting.selfShadow : b.texture);
+			renderer.setTexture("NextSelfShadow", b.lighting.nextSelfShadow ? b.lighting.nextSelfShadow : b.texture);
+			renderer.setStorageBuffer("engine_Lights", b.lighting.lights);
+		}
 		if (b.sdf) {
 			renderer.setUniformBuffer("engine_Sdf", c.effects);
 		}
 		renderer.draw(c.mesh, RENDER::PrimitiveMode::TRIANGLES, 1);
 	}
 	renderer.resetScissor();
+	mBatchOffset = end;
 	renderer.resetBlending();
 	renderer.resetDepth();
 	std::erase_if(mComponents, [&](auto& entry) { return entry.second.seen + 2 < mFrame; });
 	std::erase_if(mFonts, [&](auto& entry) { return entry.second.seen + 2 < mFrame; });
 	mStatistics.batches = mBatches.size();
 	if (std::getenv("IKIGAI_VECTOR_STATS")) {
-		std::cout << "VECTOR_STATS pass=" << (mWorld ? "world" : "screen") << " frame=" << mFrame
-			<< " geometry=" << mStatistics.geometryBuilds << " layout=" << mStatistics.textLayouts
-			<< " atlas=" << mStatistics.atlasUploads << " mesh=" << mStatistics.meshUploads
-			<< " batches=" << mStatistics.batches << '\n';
+		std::cout << "VECTOR_STATS pass=" << (mWorld ? "world" : "screen") << " frame=" << mFrame << " geometry=" << mStatistics.geometryBuilds
+				  << " layout=" << mStatistics.textLayouts << " atlas=" << mStatistics.atlasUploads << " mesh=" << mStatistics.meshUploads
+				  << " batches=" << mStatistics.batches << '\n';
 	}
 }
 }

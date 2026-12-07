@@ -42,6 +42,8 @@
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/sceneManager.h"
 #include "sceneTransformTool.h"
+#include "spineInspector.h"
+#include "spineShowcase.h"
 #include "statWindow.h"
 #include "textureWatcher.h"
 #include "treeWindow.h"
@@ -703,6 +705,9 @@ struct EditorRender::Internal {
 	EnvironmentWindow mEnvironment;
 	SceneTransformTool mSceneTransform;
 	ScreenProbeRoomControls mScreenProbeRoom;
+	LayeredSpineControls mLayeredSpine;
+	SpineInspector mSpineInspector;
+	SpineShowcase mSpineShowcase;
 	bool mWaterOpen = false;
 	bool mVehicleOpen = false;
 	bool mWorkspaceVisible = true;
@@ -818,12 +823,16 @@ void EditorRender::draw() {
 	const bool cloth3D = path == std::string_view(Cloth3DPath).substr(1);
 	const bool softBody = path == std::string_view(SoftBodyPath).substr(1);
 	const bool particleEvents = path == std::string_view(ParticleEventPath).substr(1);
+	const bool directionalSprite = path == std::string_view(DirectionalSpritePath).substr(1);
+	const bool directionalRig = path == std::string_view(DirectionalRigPath).substr(1);
+	const bool layeredSpine
+		= directionalRig || path == std::string_view(LayeredSpinePath).substr(1) || path == std::string_view(DirectionalSpinePath).substr(1);
 	const bool weatherDemo = path == "scenes/environment-demo.json";
 	const bool rocketLander = path == "scenes/rocket-lander.json";
 	const bool vehicleDemo = path == "scenes/vehicle-proving-ground.json";
 	const bool boatDemo = path == "scenes/drifting-boat.json";
 	const bool focusedDemo = screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D || cloth3D || softBody || particleEvents || weatherDemo
-		|| boatDemo || vehicleDemo || rocketLander;
+		|| boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine || path == std::string_view(SpineboyMixerPath).substr(1);
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
 		GlobalState.mSelectObject.reset();
@@ -844,6 +853,10 @@ void EditorRender::draw() {
 		GlobalState.mSelectObject.reset();
 	}
 	PREFABS::CompletePending();
+	if (path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene() && mData->mSpineShowcase.clean()) {
+		mData->mSpineShowcase.draw(manager.getCurrentScene(), false);
+		return;
+	}
 	if (!mData->mSceneTransform.active() && !mData->mSurfaceBrushes.isPainting() && ImGui::IsKeyPressed(ImGuiKey_Z, false) && ImGui::GetIO().KeyCtrl
 		&& !ImGui::GetIO().KeyShift) {
 		PREFABS::Try([] { GlobalState.mCommandHistory.undo(); });
@@ -856,9 +869,10 @@ void EditorRender::draw() {
 
 	mData->mMenu->draw();
 	if (ImGui::BeginMainMenuBar()) {
+		if (manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
+			mData->mSpineInspector.menu();
 #if USE_PHYSICS_3D
-		if (vehicleDemo && manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
-			if (ImGui::BeginMenu("Track")) {
+			if (vehicleDemo && ImGui::BeginMenu("Track")) {
 				auto& scene = manager.getCurrentScene();
 				for (auto& driver : scene.getWorld().getComponentManager()->getComponentsArray<IKIGAI::ECS::VehicleComponent>()) {
 					if (scene.getObjectIndex(driver.obj.get())) {
@@ -867,9 +881,9 @@ void EditorRender::draw() {
 				}
 				ImGui::EndMenu();
 			}
+#endif
 			ImGui::EndMenu();
 		}
-#endif
 		if (ImGui::BeginMenu("Window")) {
 			ImGui::MenuItem("Scene Editing", nullptr, &mData->mSceneTransform.enabled);
 			ImGui::MenuItem("Object Markers", nullptr, &mData->mSceneTransform.showMarkers);
@@ -952,6 +966,15 @@ void EditorRender::draw() {
 		if (particleEvents) {
 			DrawParticleEvents(manager.getCurrentScene());
 		}
+		if (directionalSprite) {
+			DrawDirectionalSprite(manager.getCurrentScene());
+		}
+		const bool showcase = path == std::string_view(DirectionalSpinePath).substr(1);
+		if (layeredSpine && (!showcase || !mData->mSpineShowcase.draw(manager.getCurrentScene(), mData->mSpineInspector.open))) {
+			mData->mLayeredSpine.draw(manager.getCurrentScene(), directionalRig, showcase && mData->mSpineInspector.open,
+				showcase ? mData->mSpineShowcase.studioActor() : "Actor");
+		}
+		mData->mSpineInspector.draw(manager.getCurrentScene());
 	}
 	GlobalState.mSceneEditing = mData->mSceneTransform.capturesMouse();
 
