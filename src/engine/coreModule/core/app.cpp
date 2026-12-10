@@ -119,6 +119,10 @@ bool App::runMainLoop() {
 	if (!isRunning()) {
 		return false;
 	}
+	if (mToggleEditorViewportMode) {
+		mEditorViewportMode = !mEditorViewportMode;
+		mToggleEditorViewportMode = false;
+	}
 	auto& timer = TIME::Timer::GetInstance();
 	timer.update();
 	const auto frameDt = timer.getDeltaTime();
@@ -128,6 +132,11 @@ bool App::runMainLoop() {
 	}
 
 	core.window->pollEvent();
+#ifdef USE_EDITOR
+	if (core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F10)) {
+		mToggleEditorViewportMode = true;
+	}
+#endif
 	CAPTURE::ScreenshotService::Get().status();
 #if defined(USE_SDL) || defined(OCULUS)
 	if (core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F12)) {
@@ -165,6 +174,9 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 		core.imguiBackend->newFrame();
 	}
 #endif
+	if (core.editorFrontend) {
+		core.editorFrontend->beginFrame(mEditorViewportMode);
+	}
 #if USE_JSON_VIEWS && !defined(OCULUS)
 	if (mGame.showDefaultViews && !mGame.update && core.viewHost && !core.sceneManager->isEditingLocked()) {
 		core.viewHost->draw();
@@ -173,8 +185,13 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 	if (mGame.update && core.sceneManager->hasCurrentScene() && !core.sceneManager->isEditingLocked()) {
 		mGame.update(core.sceneManager->getCurrentScene(), dt.count());
 	}
-	if (core.editorFrontend && !core.sceneManager->isEditingLocked()) {
-		core.editorFrontend->draw();
+	if (core.editorFrontend) {
+		const EditorFrame frame { mEditorViewportMode, mEditorViewportMode ? core.renderer->getEditorViewportTexture() : nullptr };
+		const auto result = core.editorFrontend->draw(frame);
+		if (mEditorViewportMode && result.viewportSize.x > 0 && result.viewportSize.y > 0) {
+			mEditorViewportSize = result.viewportSize;
+		}
+		mToggleEditorViewportMode |= result.toggleMode;
 	}
 }
 
@@ -230,7 +247,8 @@ void App::update(std::chrono::duration<double> dt) {
 		input.beginInputFrame(dt);
 		auto& actions = RESOURCES::ServiceManager::Get<INPUT_SYSTEM::InputActions>();
 		std::vector<std::reference_wrapper<const std::string>> activeMapNames;
-		if (auto* components = RESOURCES::ServiceManager::Get<ECS::World>().getComponentManager()) {
+		auto* components = RESOURCES::ServiceManager::Get<ECS::World>().getComponentManager();
+		if (components && (!mEditorViewportMode || !input.getUiCapture().keyboard)) {
 			for (const auto& component : components->getComponentsArray<ECS::InputComponent>()) {
 				if (component.getActive() && !component.getMapName().empty()) {
 					activeMapNames.emplace_back(component.getMapName());
@@ -278,7 +296,16 @@ void App::update(std::chrono::duration<double> dt) {
 
 	if (presentationAllowed) {
 		core.render->beginFrame();
+		core.renderer->setPresentationMode(
+			mEditorViewportMode ? RENDER::PresentationMode::EditorViewport : RENDER::PresentationMode::Window, mEditorViewportSize);
 		core.renderer->renderScene();
+		if (mEditorViewportMode) {
+			core.render->setFrameBuffer(nullptr);
+			core.render->resetViewport();
+			core.render->resetScissor();
+			core.render->setClearColor(0.10f, 0.10f, 0.12f, 1.0f);
+			core.render->clear(true, true, false);
+		}
 	}
 
 #endif

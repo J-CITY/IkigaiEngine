@@ -1,6 +1,7 @@
 #include "fracturePreparation.h"
 #include "collisionModule/compoundCollider.h"
 #include <cmath>
+#include <limits>
 #include <map>
 #include <stdexcept>
 
@@ -65,6 +66,7 @@ PreparedFracture prepareFracture(const FractureSnapshot& snapshot, const std::at
 	try {
 		std::vector<FractureMesh> meshes {};
 		std::vector<bool> positiveSide {};
+		std::size_t firstEjected = std::numeric_limits<std::size_t>::max();
 		if (snapshot.concave) {
 			ConcaveResult cut {};
 			if (snapshot.cutout) {
@@ -89,6 +91,12 @@ PreparedFracture prepareFracture(const FractureSnapshot& snapshot, const std::at
 			result.status = cut.status;
 			result.error = std::move(cut.error);
 			meshes = std::move(cut.remaining);
+			if (snapshot.cutout && snapshot.cutout->ejectMaterial) {
+				firstEjected = meshes.size();
+				for (auto& chip : cut.removed) {
+					meshes.push_back(std::move(chip));
+				}
+			}
 			positiveSide = std::move(cut.positiveSide);
 		}
 		else if (snapshot.cutout) {
@@ -129,6 +137,7 @@ PreparedFracture prepareFracture(const FractureSnapshot& snapshot, const std::at
 				PreparedPiece piece {};
 				piece.mesh = std::move(meshes[index]);
 				piece.positiveSide = !snapshot.cutout && positiveSide[index];
+				piece.ejected = index >= firstEjected;
 				if (concave) {
 					if (!remainingChildTriangles) {
 						throw std::length_error("Fracture exceeds aggregate convex child geometry budget");

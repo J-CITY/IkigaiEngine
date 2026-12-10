@@ -186,8 +186,8 @@ void GuiInputSystem::updateScene(SCENE_SYSTEM::Scene& scene, std::chrono::durati
 	}
 	auto& input = RESOURCES::ServiceManager::Get<InputManager>();
 	auto& window = RESOURCES::ServiceManager::Get<WINDOW::Window>();
-	const auto display = window.getPixelSize();
-	const auto logical = window.getSize();
+	const auto display = input.getGamePixelSize();
+	const auto logical = input.getGameLogicalSize();
 	const auto candidates = collectCandidates(scene, { float(display.x), float(display.y) });
 	auto listed = [&](const Target& target) {
 		return available(target) && std::any_of(candidates.begin(), candidates.end(), [&](const Candidate& c) { return c.target == target; });

@@ -45,7 +45,9 @@ public:
 	std::uint64_t slicePiece(std::uint64_t piece, MATH::Vector3f point, MATH::Vector3f normal, MATH::Vector3f impulse = {},
 		DESTRUCTION::StaticCutMode mode = DESTRUCTION::StaticCutMode::BothDynamic);
 	// World-space pose. An explicit live piece of a Concave definition is required.
-	std::uint64_t cutoutBox(std::uint64_t piece, MATH::Vector3f center, MATH::Vector3f halfExtents, MATH::QuaternionF orientation = { 0, 0, 0, 1 });
+	// Supplying an impulse retains the removed material as dynamic debris and distributes the impulse by mass fraction.
+	std::uint64_t cutoutBox(std::uint64_t piece, MATH::Vector3f center, MATH::Vector3f halfExtents, MATH::QuaternionF orientation = { 0, 0, 0, 1 },
+		std::optional<MATH::Vector3f> debrisImpulse = std::nullopt);
 	std::uint64_t applyDamage(float amount, MATH::Vector3f point, MATH::Vector3f cuttingNormal);
 	std::uint64_t applyDamagePiece(std::uint64_t piece, float amount, MATH::Vector3f point, MATH::Vector3f cuttingNormal);
 	// Deferred until the scene's next available physics safe point.

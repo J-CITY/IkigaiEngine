@@ -276,6 +276,7 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 	std::vector<Vec3> torques(count);
 	std::vector<PHYSICS::Id> handles {};
 	const bool hasImpulse = request.impulse != Vec3 {};
+	const bool ejectingMaterial = request.cutout && request.cutout->ejectMaterial;
 	const bool anchored = mDefinition->support == SupportPolicy::Anchored;
 	try {
 		const auto worldPoint = source.getPointInWorldSpace(request.point);
@@ -293,8 +294,8 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 			piece.depth = found->depth + 1;
 			piece.mesh = std::move(preparedPiece.mesh);
 			piece.topologyBytes = pieceBytes(piece.mesh, geometry.shape);
-			piece.lifetimeLimited = !request.cutout || found->lifetimeLimited;
-			piece.age = request.cutout ? found->age : 0.f;
+			piece.lifetimeLimited = preparedPiece.ejected || !request.cutout || found->lifetimeLimited;
+			piece.age = request.cutout && !preparedPiece.ejected ? found->age : 0.f;
 			piece.volume = geometry.volume;
 			piece.mass = found->mass * static_cast<float>(piece.volume / found->volume);
 			if (geometry.shape.kind == PHYSICS::Shape::Kind::Compound) {
@@ -305,7 +306,7 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 			body.shape = geometry.shape;
 			body.position = source.getPosition() + body.orientation * geometry.center;
 			body.velocity += body.angularVelocity.cross(body.position - source.getPosition());
-			if (!anchored && source.type == PHYSICS::BodyType::Static
+			if (!anchored && !preparedPiece.ejected && source.type == PHYSICS::BodyType::Static
 				&& (request.cutout || (!preparedPiece.positiveSide && request.mode == StaticCutMode::KeepNegativeStatic)
 					|| (preparedPiece.positiveSide && request.mode == StaticCutMode::KeepPositiveStatic))) {
 				body.type = PHYSICS::BodyType::Static;
@@ -321,7 +322,9 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 			std::vector<SupportMaterial> materials {};
 			materials.reserve(count);
 			for (std::size_t index = 0; index < count; ++index) {
-				materials.push_back({ candidates[index].id, supportGeometry(definitions[index]) });
+				if (!prepared.pieces[index].ejected) {
+					materials.push_back({ candidates[index].id, supportGeometry(definitions[index]) });
+				}
 			}
 			const auto supported = supportedPieces(materials, mSupportAnchors);
 			for (std::size_t index = 0; index < count; ++index) {
@@ -357,9 +360,10 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 			body->force = forces[index];
 			body->torque = torques[index];
 			// Reuse the physics world's validated tensor, including compound inversion and pose.
-			if (body->type == PHYSICS::BodyType::Dynamic && hasImpulse) {
+			if (body->type == PHYSICS::BodyType::Dynamic && hasImpulse && (!ejectingMaterial || prepared.pieces[index].ejected)) {
 				const auto impulse = request.impulse * (piece.mass / found->mass);
-				const auto angularImpulse = (worldPoint - body->getPosition()).cross(impulse);
+				// Chips start flush with the cavity. Eject through their COM so an artificial initial spin cannot jam the plug.
+				const auto angularImpulse = prepared.pieces[index].ejected ? Vec3 {} : (worldPoint - body->getPosition()).cross(impulse);
 				world->setVelocity(piece.body, body->getVelocity() + impulse * body->getInverseMass(),
 					body->getRotation() + body->getInverseInertiaTensorWorld().transform(angularImpulse));
 			}

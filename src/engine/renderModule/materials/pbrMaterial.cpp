@@ -241,6 +241,9 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 		if (layer.NormalMode == PbrNormalMode::Detail) {
 			flags |= 64;
 		}
+		if (layer.BlendMode == PbrBlendMode::Coat) {
+			flags |= 128;
+		}
 		put(member + "Color", layer.Color);
 		put(member + "Factors", MATH::Vector4f { layer.Metallic, layer.Roughness, layer.AmbientOcclusion, layer.NormalStrength });
 		put(member + "UV", MATH::Vector4f { layer.Tiling.x, layer.Tiling.y, layer.Offset.x, layer.Offset.y });
@@ -251,6 +254,21 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 		put(member + "Height", MATH::Vector4f { layer.HeightScale, layer.HeightBias, static_cast<float>(flags), 0.0f });
 	}
 	return result;
+}
+
+void MaterialInterface::setPbrLayerStrength(size_t index, bool enabled, float weight) {
+	auto& layer = mPbrLayers.Layers.at(index);
+	if (!std::isfinite(weight) || weight < 0.f || weight > 1.f) {
+		throw std::invalid_argument("PBR layer weight must be between zero and one");
+	}
+	const auto key = "pbr_LayersLayer" + std::to_string(index) + "Blend";
+	if (const auto* uniform = findUniform(key)) {
+		auto blend = std::get<MATH::Vector4f>(*uniform);
+		blend.x = enabled ? weight : 0.f;
+		set(key, blend);
+	}
+	layer.Enabled = enabled;
+	layer.Weight = weight;
 }
 
 void MaterialInterface::applyMaterialState(const MaterialResource& resource) {

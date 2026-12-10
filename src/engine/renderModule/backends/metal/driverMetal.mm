@@ -755,6 +755,18 @@ namespace IKIGAI::RENDER {
 		[mCurrentEncoder setDepthStencilState:mDepthStates[depthName]];
 	}
 
+	id<MTLBuffer> DriverMetal::boundShaderBuffer(const ShaderReflection::Uniform& uniform) const {
+		if (uniform.mType == ShaderReflection::UniformType::UNIFORM_BUFFER) {
+			auto it = mUniformBuffers.find(uniform.mBind);
+			return it != mUniformBuffers.end() && it->second ? it->second->getBuffer() : nil;
+		}
+		if (uniform.mType == ShaderReflection::UniformType::STORAGE_BUFFER) {
+			auto it = mStorageBuffers.find(uniform.mBind);
+			return it != mStorageBuffers.end() && it->second ? it->second->getBuffer() : nil;
+		}
+		return nil;
+	}
+
 	void DriverMetal::bindResources() {
 		if (!mCurrentEncoder) {
 			return;
@@ -789,31 +801,29 @@ namespace IKIGAI::RENDER {
 					[mCurrentEncoder setFragmentSamplerState:texture->getSampler() atIndex:*slot];
 			}
 		}
-		auto bindBuffer = [&](size_t binding, id<MTLBuffer> buffer, NSUInteger offset) {
+		for (const auto& uniform : mCurrentState.mShader->getReflection().mUniforms) {
+			id<MTLBuffer> buffer = boundShaderBuffer(uniform);
 			if (!buffer) {
-				return;
-			}
-			const NSUInteger index = MetalBufferIndexForBinding(static_cast<uint32_t>(binding));
-            uint32_t stages=0;
-            for (const auto& uniform : mCurrentState.mShader->getReflection().mUniforms)
-                if (uniform.mBind==binding && (uniform.mType==ShaderReflection::UniformType::UNIFORM_BUFFER || uniform.mType==ShaderReflection::UniformType::STORAGE_BUFFER)) stages|=uniform.mShaderMask;
-            if (stages & static_cast<uint32_t>(ShaderType::VERTEX)) {
-                if (mVertexLayout) for (const auto& stream : mVertexLayout->streams)
-                    if (MetalVertexStreamIndex(stream.binding)==index) throw std::runtime_error("Metal vertex stream aliases a shader resource buffer slot");
-                [mCurrentEncoder setVertexBuffer:buffer offset:offset atIndex:index];
-            }
-            if (stages & static_cast<uint32_t>(ShaderType::FRAGMENT)) [mCurrentEncoder setFragmentBuffer:buffer offset:offset atIndex:index];
-		};
-		for (const auto& [binding, buffer] : mUniformBuffers) {
-			if (!buffer || !buffer->getBuffer()) {
 				continue;
 			}
 			NSUInteger offset = 0;
-			id<MTLBuffer> snapshot = snapshotUniform(buffer->getBuffer(), offset);
-			bindBuffer(binding, snapshot, offset);
-		}
-		for (const auto& [binding, buffer] : mStorageBuffers) {
-			bindBuffer(binding, buffer ? buffer->getBuffer() : nil, 0);
+			if (uniform.mType == ShaderReflection::UniformType::UNIFORM_BUFFER) {
+				buffer = snapshotUniform(buffer, offset);
+			}
+			const NSUInteger index = MetalBufferIndexForBinding(uniform.mBind);
+			if (uniform.mShaderMask & static_cast<size_t>(ShaderType::VERTEX)) {
+				if (mVertexLayout) {
+					for (const auto& stream : mVertexLayout->streams) {
+						if (MetalVertexStreamIndex(stream.binding) == index) {
+							throw std::runtime_error("Metal vertex stream aliases a shader resource buffer slot");
+						}
+					}
+				}
+				[mCurrentEncoder setVertexBuffer:buffer offset:offset atIndex:index];
+			}
+			if (uniform.mShaderMask & static_cast<size_t>(ShaderType::FRAGMENT)) {
+				[mCurrentEncoder setFragmentBuffer:buffer offset:offset atIndex:index];
+			}
 		}
 		if (mPushBytes > 0) {
 			const NSUInteger length = std::max<NSUInteger>((mPushBytes + 3u) & ~3u, 4u);
@@ -907,15 +917,7 @@ namespace IKIGAI::RENDER {
 					[mCurrentEncoder setFragmentBytes:mPushConstants.data() length:needed atIndex:kMetalPushConstantBufferIndex];
 				}
 			} else if (isBuffer) {
-				id<MTLBuffer> bound = nil;
-				if (auto it = mUniformBuffers.find(uniform.mBind); it != mUniformBuffers.end() && it->second) {
-					bound = it->second->getBuffer();
-				}
-				if (!bound) {
-					if (auto it = mStorageBuffers.find(uniform.mBind); it != mStorageBuffers.end() && it->second) {
-						bound = it->second->getBuffer();
-					}
-				}
+				id<MTLBuffer> bound = boundShaderBuffer(uniform);
 				const NSUInteger needed = std::max<NSUInteger>(uniform.mSize, 16);
 				if (!bound || bound.length < needed) {
 					const NSUInteger index = MetalBufferIndexForBinding(static_cast<uint32_t>(uniform.mBind));
@@ -1037,17 +1039,19 @@ namespace IKIGAI::RENDER {
 					[encoder setSamplerState:texture->getSampler() atIndex:*slot];
 			}
 		}
-		for (const auto& [binding, buffer] : mUniformBuffers) {
-			if (buffer && buffer->getBuffer()) {
-				NSUInteger offset = 0;
-				id<MTLBuffer> snapshot = snapshotUniform(buffer->getBuffer(), offset);
-				[encoder setBuffer:snapshot offset:offset atIndex:MetalBufferIndexForBinding(static_cast<uint32_t>(binding))];
+		for (const auto& uniform : mCurrentState.mShader->getReflection().mUniforms) {
+			if (!(uniform.mShaderMask & static_cast<size_t>(stage))) {
+				continue;
 			}
-		}
-		for (const auto& [binding, buffer] : mStorageBuffers) {
-			if (buffer && buffer->getBuffer()) {
-				[encoder setBuffer:buffer->getBuffer() offset:0 atIndex:MetalBufferIndexForBinding(static_cast<uint32_t>(binding))];
+			id<MTLBuffer> buffer = boundShaderBuffer(uniform);
+			if (!buffer) {
+				continue;
 			}
+			NSUInteger offset = 0;
+			if (uniform.mType == ShaderReflection::UniformType::UNIFORM_BUFFER) {
+				buffer = snapshotUniform(buffer, offset);
+			}
+			[encoder setBuffer:buffer offset:offset atIndex:MetalBufferIndexForBinding(uniform.mBind)];
 		}
 		bindBufferSizeConstants(encoder);
 		if (mPushBytes > 0) {

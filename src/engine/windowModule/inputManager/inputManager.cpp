@@ -1,7 +1,9 @@
 #include "inputManager.h"
 
 #include "utilsModule/log/loggerDefine.h"
+#include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 uint64_t GamepadButtonKey(int id, IKIGAI::INPUT::Gamepad::GAMEPAD_BUTTON btn) {
@@ -71,6 +73,40 @@ InputManager::~InputManager() {
 
 void InputManager::setUiCaptureProvider(UiCaptureProvider provider) {
 	mUiCaptureProvider = provider;
+}
+
+void InputManager::setMousePositionTransform(MousePositionTransform transform) {
+	mMousePositionTransform = std::move(transform);
+}
+
+void InputManager::setGameViewport(MATH::Vector2f logicalSize, MATH::Vector2i pixelSize) {
+	mGameViewportLogicalSize = logicalSize;
+	mGameViewportPixelSize = pixelSize;
+	mGameViewportActive = logicalSize.x > 0 && logicalSize.y > 0 && pixelSize.x > 0 && pixelSize.y > 0;
+}
+
+void InputManager::clearGameViewport() {
+	mGameViewportActive = false;
+}
+
+MATH::Vector2f InputManager::getGameLogicalSize() const {
+	if (mGameViewportActive) {
+		return mGameViewportLogicalSize;
+	}
+	const auto size = mWindow.getSize();
+	return { float(size.x), float(size.y) };
+}
+
+MATH::Vector2i InputManager::getGamePixelSize() const {
+	if (mGameViewportActive) {
+		return mGameViewportPixelSize;
+	}
+	const auto size = mWindow.getPixelSize();
+	return { int(size.x), int(size.y) };
+}
+
+bool InputManager::hasGameViewport() const {
+	return mGameViewportActive;
 }
 
 InputManager::UiCapture InputManager::getUiCapture() const {
@@ -249,7 +285,8 @@ bool InputManager::isGamepadExist(int id) const {
 }
 
 IKIGAI::MATH::Vector2i InputManager::getMousePosition() const {
-	return mWindow.getMousePos();
+	const auto raw = mWindow.getMousePos();
+	return mMousePositionTransform ? mMousePositionTransform(raw) : raw;
 }
 
 IKIGAI::MATH::Vector2f InputManager::getMouseDelta() const {
@@ -302,7 +339,12 @@ void InputManager::onKeyReleased(int p_key) {
 
 MATH::Vector2f InputManager::getMouseEventPosition() const {
 #ifdef USE_SDL
-	return mWindow.getMouseEventPosition();
+	const auto position = mWindow.getMouseEventPosition();
+	if (mMousePositionTransform) {
+		const auto transformed = mMousePositionTransform({ int(std::lround(position.x)), int(std::lround(position.y)) });
+		return { float(transformed.x), float(transformed.y) };
+	}
+	return position;
 #else
 	const auto position = getMousePosition();
 	return { static_cast<float>(position.x), static_cast<float>(position.y) };

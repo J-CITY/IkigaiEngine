@@ -14,6 +14,7 @@ inline constexpr std::size_t FractureUploadVertexBytes = 88;
 struct BoxCutout {
 	MATH::Vector3f halfExtents {};
 	MATH::QuaternionF orientation { 0, 0, 0, 1 };
+	bool ejectMaterial = false;
 };
 bool validBoxCutout(const BoxCutout& box);
 struct FractureSnapshot {
@@ -36,6 +37,7 @@ struct PreparedPiece {
 	FractureMesh mesh {};
 	PieceGeometry geometry {};
 	bool positiveSide = false;
+	bool ejected = false;
 	struct UploadBatch {
 		unsigned material = 0;
 		std::vector<FractureVertex> vertices {};

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <unordered_set>
 #include <nlohmann/json.hpp>
 
 using namespace IKIGAI;
@@ -119,7 +120,22 @@ nlohmann::json SceneManager::serializeScene() const {
 	if (!m_currentScene) {
 		throw std::runtime_error("No current scene");
 	}
-	auto document = DOCUMENT::Compact(m_currentScene->serializeObjects(), m_currentScene->prefabInstances);
+	auto objects = m_currentScene->serializeObjects();
+	const auto& instances = m_currentScene->prefabInstances;
+	std::vector<DOCUMENT::Instance> retained;
+	if (mSceneSaveFilter) {
+		mSceneSaveFilter(*m_currentScene, objects);
+		std::unordered_set<int> ids;
+		for (const auto& object : objects) {
+			ids.insert(DOCUMENT::Id(object.at("Id")));
+		}
+		for (const auto& instance : instances) {
+			if (ids.contains(DOCUMENT::Id(instance.entry.at("Id")))) {
+				retained.push_back(instance);
+			}
+		}
+	}
+	auto document = DOCUMENT::Compact(objects, mSceneSaveFilter ? retained : instances);
 	DOCUMENT::WriteRenderPipeline(document, m_currentScene->renderPipelineAsset);
 #if USE_PHYSICS_3D
 	if (const auto* simulation = m_currentScene->simulation()) {

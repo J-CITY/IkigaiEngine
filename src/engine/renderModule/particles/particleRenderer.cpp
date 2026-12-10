@@ -1,5 +1,6 @@
 #include "particleRenderer.h"
 #include "coreModule/ecs/components/environmentComponent.h"
+#include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "renderModule/backends/interface/materialInterface.h"
@@ -157,6 +158,13 @@ void ParticleRenderer::drawScreen(
 	}
 	draw(items, renderer, projection, clip, clipped);
 }
+void ParticleRenderer::prepareGpuBursts(SCENE_SYSTEM::Scene& scene, Renderer& renderer) {
+	scene.getWorld().getComponentManager()->forEach<ECS::GpuParticleSystem3DComponent>([&](ECS::Entity, auto& component) {
+		if (component.gpu() && component.obj->getIsActive() && component.obj->getIsVisible() && scene.getObjectIndex(component.obj.get())) {
+			component.gpu()->prepare(renderer);
+		}
+	});
+}
 void ParticleRenderer::drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer, const Matrix4f& view, const Matrix4f& projection) {
 	std::vector<Item> items;
 	for (const auto& object : scene.getObjects()) {
@@ -164,6 +172,21 @@ void ParticleRenderer::drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer,
 			const auto transform = object->getTransform()->getTransform().getWorldMatrix();
 			if (auto c = object->getComponent<ECS::ParticleSystem2DComponent>()) {
 				gather<2>(*c, items, false, transform, view);
+			}
+			if (auto c = object->getComponent<ECS::GpuParticleSystem3DComponent>()) {
+				if (auto* gpu = c->gpu(); gpu && gpu->isAlive()) {
+					const auto& emitter = c->asset()->definition->emitters.front();
+					Item item;
+					item.gpuComponent = c.get();
+					item.layer = emitter.renderer.layer;
+					item.order = emitter.renderer.order;
+					const auto origin = gpu->origin();
+					item.depth = -(Matrix4f::Transpose(view) * Vector4f(origin.x, origin.y, origin.z, 1)).z;
+					items.push_back(std::move(item));
+				}
+				else if (c->runtime()) {
+					gather<3>(*c, items, false, transform, view);
+				}
 			}
 			if (auto c = object->getComponent<ECS::ParticleSystem3DComponent>()) {
 				gather<3>(*c, items, false, transform, view);
@@ -173,7 +196,7 @@ void ParticleRenderer::drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer,
 			}
 		}
 	}
-	draw(items, renderer, projection, {}, false);
+	draw(items, renderer, projection, {}, false, {}, view);
 }
 void ParticleRenderer::drawWeather(ECS::EnvironmentComponent& environment, Renderer& renderer, const Matrix4f& view, const Matrix4f& projection,
 	std::shared_ptr<TextureInterface> fallback, std::shared_ptr<TextureInterface> sceneDepth) {
@@ -225,7 +248,7 @@ void ParticleRenderer::drawWeather(ECS::EnvironmentComponent& environment, Rende
 	draw(items, renderer, projection, {}, false, sceneDepth);
 }
 void ParticleRenderer::draw(std::vector<Item>& items, Renderer& renderer, const Matrix4f& projection, const Scissor& clip, bool clipped,
-	std::shared_ptr<TextureInterface> sceneDepth) {
+	std::shared_ptr<TextureInterface> sceneDepth, const Matrix4f& view) {
 	mStatistics = {};
 	if (items.empty()) {
 		return;
@@ -244,6 +267,13 @@ void ParticleRenderer::draw(std::vector<Item>& items, Renderer& renderer, const 
 	const auto ubo = renderer.createUniformBuffer<Matrix4f>(projection);
 	for (size_t i = 0; i < items.size();) {
 		const auto& first = items[i];
+		if (first.gpuComponent) {
+			const auto& resources = first.gpuComponent->asset()->renderers.front();
+			first.gpuComponent->gpu()->draw(renderer, view, projection, resources.texture, resources.piece);
+			++mStatistics.draws;
+			++i;
+			continue;
+		}
 		size_t end = i + 1;
 		while (end < items.size() && items[end].texture == first.texture && items[end].material == first.material && items[end].blend == first.blend
 			&& items[end].depthTest == first.depthTest && items[end].mesh == first.mesh) {

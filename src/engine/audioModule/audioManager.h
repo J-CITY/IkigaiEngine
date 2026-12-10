@@ -124,6 +124,7 @@ namespace AUDIO {
 		void stop(SoundResource& source);
 		void pause(SoundResource& source);
 		void play(SoundResource& source);
+		std::optional<double> playbackPosition(const SoundResource& source) const;
 		void unpause(SoundResource& source);
 		void setVolume(SoundResource& source, float vol);
 		void setPlaybackSpeed(const SoundResource& source, float speed);

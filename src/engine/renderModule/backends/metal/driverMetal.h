@@ -203,6 +203,7 @@ private:
 	std::vector<id<MTLBuffer>> mBindlessArgumentBuffers;
 	NSUInteger mArgumentPageOffset = 0;
 	void bindBufferSizeConstants(id<MTLComputeCommandEncoder> compute = nil);
+	id<MTLBuffer> boundShaderBuffer(const ShaderReflection::Uniform& uniform) const;
 	id<MTLBuffer> snapshotUniform(id<MTLBuffer> source, NSUInteger& outOffset);
 	void bindMissingShaderResources();
 	void ensureFallbackTexture();

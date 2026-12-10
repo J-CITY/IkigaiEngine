@@ -7,6 +7,7 @@
 #include <coreModule/ecs/components/ambientSphereLight.h>
 #include <coreModule/ecs/components/cameraComponent.h>
 #include <coreModule/ecs/components/directionalLight.h>
+#include <coreModule/ecs/components/gpuParticleSystem3DComponent.h>
 #include <coreModule/ecs/components/materialRenderer.h>
 #include <coreModule/ecs/components/modelRenderer.h>
 #include <coreModule/ecs/components/particleSystemComponent.h>
@@ -29,7 +30,8 @@ void IKIGAI::SCRIPTING::LuaActorBinder::BindActor(sol::state& p_luaState) {
 		&Object::detachFromParent, "Destroy", &Object::markAsDestroy, "IsSelfActive", &Object::getIsSelfActive, "IsActive", &Object::getIsActive,
 		"SetActive", &Object::setActive,
 
-		"GetParticleSystem3D", [](Object& object) { return object.getComponent<ParticleSystem3DComponent>().get(); },
+		"GetParticleSystem3D", [](Object& object) { return object.getComponent<ParticleSystem3DComponent>().get(); }, "GetGpuParticleSystem3D",
+		[](Object& object) { return object.getComponent<GpuParticleSystem3DComponent>().get(); },
 		/* Components Getters */
 		"GetTransform", [](Object& p_this) -> TransformComponent* { return p_this.getComponent<TransformComponent>().get(); }, "GetCamera",
 		[](Object& p_this) -> CameraComponent* { return p_this.getComponent<CameraComponent>().get(); },

@@ -1,5 +1,6 @@
 #include "particleSimulationSystem.h"
 
+#include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
 #include "coreModule/ecs/components/transform.h"
 #include "coreModule/gui/components/spriteComponent.h"
@@ -121,6 +122,11 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 			ticks.push_back({ *index, &component });
 		}
 	};
+	components.forEach<GpuParticleSystem3DComponent>([&](Entity, auto& component) {
+		if (component.obj->getIsActive() && scene.getObjectIndex(component.obj.get())) {
+			component.tick(dt);
+		}
+	});
 	components.forEach<ParticleSystem2DComponent>(gather);
 	components.forEach<ParticleSystem3DComponent>(gather);
 	components.forEach<SpriteParticleComponent>(gather);

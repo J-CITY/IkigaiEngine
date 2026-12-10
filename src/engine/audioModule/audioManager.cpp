@@ -324,3 +324,10 @@ void IKIGAI::AUDIO::AudioManagerAL::setLoop(SoundResource& source, bool isLooped
 void IKIGAI::AUDIO::AudioManagerAL::play(SoundResource& source) {
 	addSource(source);
 }
+
+std::optional<double> IKIGAI::AUDIO::AudioManagerAL::playbackPosition(const SoundResource& source) const {
+	if (!isReady() || !source.id || !audioEngine->isValidVoiceHandle(*source.id)) {
+		return std::nullopt;
+	}
+	return audioEngine->getStreamPosition(*source.id);
+}

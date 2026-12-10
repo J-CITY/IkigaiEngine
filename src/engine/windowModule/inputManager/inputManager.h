@@ -4,6 +4,7 @@
 #include "inputGestures.h"
 #include "utilsModule/enum.h"
 #include <chrono>
+#include <functional>
 #include <unordered_set>
 #include <utilsModule/event.h>
 #include <vector>
@@ -308,6 +309,7 @@ public:
 		bool mouse = false;
 	};
 	using UiCaptureProvider = UiCapture (*)();
+	using MousePositionTransform = std::function<MATH::Vector2i(MATH::Vector2i)>;
 	struct TextInputEvent {
 		enum class Type { Commit, Composition, KeyPress };
 		Type type = Type::Commit;
@@ -319,6 +321,12 @@ public:
 	};
 
 	void setUiCaptureProvider(UiCaptureProvider provider);
+	void setMousePositionTransform(MousePositionTransform transform);
+	void setGameViewport(MATH::Vector2f logicalSize, MATH::Vector2i pixelSize);
+	void clearGameViewport();
+	[[nodiscard]] MATH::Vector2f getGameLogicalSize() const;
+	[[nodiscard]] MATH::Vector2i getGamePixelSize() const;
+	[[nodiscard]] bool hasGameViewport() const;
 	[[nodiscard]] UiCapture getUiCapture() const;
 	[[nodiscard]] bool hasWindowFocus() const;
 	void setTextInputEnabled(bool enabled);
@@ -391,6 +399,10 @@ private:
 
 	WINDOW::Window& mWindow;
 	UiCaptureProvider mUiCaptureProvider = nullptr;
+	MousePositionTransform mMousePositionTransform {};
+	MATH::Vector2f mGameViewportLogicalSize {};
+	MATH::Vector2i mGameViewportPixelSize {};
+	bool mGameViewportActive = false;
 
 	EVENT::Event<>::ID mKeyPressedListener = EVENT::Event<>::ID(0);
 	EVENT::Event<>::ID mKeyReleasedListener = EVENT::Event<>::ID(0);

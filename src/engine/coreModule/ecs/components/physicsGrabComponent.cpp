@@ -56,7 +56,7 @@ void PhysicsGrabComponent::onUpdate(std::chrono::duration<double>) {
 	}
 	auto& scene = RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().getCurrentScene();
 	const auto camera = scene.findMainCamera();
-	const auto size = window.getSize();
+	const auto size = input.getGameLogicalSize();
 	if (!camera || &camera->obj.get() != &obj.get() || !size.x || !size.y) {
 		onDisable();
 		return;
@@ -77,7 +77,7 @@ void PhysicsGrabComponent::onUpdate(std::chrono::duration<double>) {
 	MATH::Vector2f mouse { float(position.x), float(position.y) };
 #if defined(_WIN32)
 	// SDL_GetMouseState follows the focused viewport. A held grab stays in game-window coordinates across editor panels.
-	if (mBody && SDL_GetMouseFocus() != window.getSDLWindow()) {
+	if (mBody && !input.hasGameViewport() && SDL_GetMouseFocus() != window.getSDLWindow()) {
 		float screenX = 0;
 		float screenY = 0;
 		int windowX = 0;

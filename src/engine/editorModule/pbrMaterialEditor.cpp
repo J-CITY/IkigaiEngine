@@ -11,6 +11,7 @@
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/scene.h"
 #include <algorithm>
+#include <array>
 #include <future>
 
 namespace IKIGAI::EDITOR {
@@ -38,7 +39,7 @@ namespace {
 		}
 		ImGui::Checkbox("Invert mask", &layer.InvertMask);
 		int mode = static_cast<int>(layer.BlendMode);
-		if (ImGui::Combo("Blend mode", &mode, "Linear\0Height\0")) {
+		if (ImGui::Combo("Blend mode", &mode, "Linear\0Height\0Coat\0")) {
 			layer.BlendMode = static_cast<RENDER::PbrBlendMode>(mode);
 		}
 		int normals = static_cast<int>(layer.NormalMode);
@@ -137,6 +138,39 @@ void DrawLayeredMaterialPlayground(SCENE_SYSTEM::Scene& scene) {
 		ImGui::TextWrapped("%s", state.error.c_str());
 	}
 	ImGui::End();
+}
+
+void DrawCarLayerCheats(SCENE_SYSTEM::Scene& scene) {
+	const auto car = scene.findObjectByName("Strada");
+	const auto renderer = car ? car->getComponent<ECS::MaterialRenderer>() : UTILS::WeakPtr<ECS::MaterialRenderer> {};
+	auto paint = renderer ? renderer->GetMaterialAtIndex(0) : nullptr;
+	constexpr std::array labels { "Rust", "Dust", "Wetness" };
+	if (!paint || paint->pbrLayers().Layers.size() != labels.size()) {
+		ImGui::TextDisabled("Car paint unavailable");
+		return;
+	}
+	static std::weak_ptr<RENDER::MaterialInterface> preview;
+	for (size_t index = 0; index < labels.size(); ++index) {
+		const auto& layer = paint->pbrLayers().Layers[index];
+		bool enabled = layer.Enabled;
+		float strength = layer.Weight;
+		ImGui::PushID(labels[index]);
+		bool changed = ImGui::Checkbox(labels[index], &enabled);
+		ImGui::BeginDisabled(!enabled);
+		ImGui::SetNextItemWidth(180.f);
+		changed |= ImGui::SliderFloat("Strength", &strength, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::EndDisabled();
+		ImGui::PopID();
+		if (changed) {
+			// MaterialLoader shares assets. Give this car its own instance on first edit.
+			if (paint != preview.lock()) {
+				paint = RENDER::DriverInterface::Get()->createMaterial(paint->getDescriptor());
+				renderer->setMaterial(0, paint);
+				preview = paint;
+			}
+			paint->setPbrLayerStrength(index, enabled, strength);
+		}
+	}
 }
 
 void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {

@@ -45,6 +45,7 @@ struct FoliageSpecies {
 	bool AlignToNormal = false;
 	bool AllowUnderwater = false;
 	bool Instancing = true;
+	bool CastShadows = true;
 	MATH::Vector3f MinTint = { 1, 1, 1 };
 	MATH::Vector3f MaxTint = { 1, 1, 1 };
 	float FadeDistance = 0;
@@ -71,6 +72,7 @@ struct FoliageSpecies {
 			.field(&FoliageSpecies::AlignToNormal, "AlignToNormal", default_ { false })
 			.field(&FoliageSpecies::AllowUnderwater, "AllowUnderwater", default_ { false })
 			.field(&FoliageSpecies::Instancing, "Instancing", default_ { true })
+			.field(&FoliageSpecies::CastShadows, "CastShadows", default_ { true })
 			.field(&FoliageSpecies::MinTint, "MinTint", default_ { MATH::Vector3f { 1, 1, 1 } })
 			.field(&FoliageSpecies::MaxTint, "MaxTint", default_ { MATH::Vector3f { 1, 1, 1 } })
 			.field(&FoliageSpecies::FadeDistance, "FadeDistance", default_ { 0.0f });

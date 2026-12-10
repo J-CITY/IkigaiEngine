@@ -23,7 +23,14 @@ struct SceneLocalTransform {
 
 class SceneTransformTool {
 public:
-	void draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick);
+	struct Viewport {
+		ImVec2 origin {};
+		ImVec2 size {};
+		MATH::Vector2i pixels {};
+		bool hovered = false;
+		ImGuiViewport* platformViewport = nullptr;
+	};
+	void draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick, const Viewport* editorViewport = nullptr);
 	bool active() const;
 	bool capturesMouse() const;
 	bool enabled = false;

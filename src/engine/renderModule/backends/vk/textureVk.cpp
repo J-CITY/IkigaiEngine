@@ -413,15 +413,13 @@ void* IKIGAI::RENDER::TextureVk::getImguiId() {
 	if (auto* imgui = IKIGAI::IMGUI::Get()) {
 		imgui->registerGpuTexture(*this);
 	}
-	auto* driver = UtilityVk::GetDriver();
-	if (!isInState(vk::ImageLayout::eGeneral)) {
-		driver->deactivateRenderPass();
-	}
-	setState(driver->getCurrentFrame().mCommandBuffer, vk::ImageLayout::eGeneral);
+	// ImGui records widgets before the render frame begins. The backend
+	// transitions sampled textures when it consumes the draw data.
 	return (void*)mDescriptorSet;
 }
 
-std::shared_ptr<IKIGAI::RENDER::TextureVk> IKIGAI::RENDER::TextureVk::Create(const std::string& path, UTILS::IAllocator* allocator, TextureDeleter deleter) {
+std::shared_ptr<IKIGAI::RENDER::TextureVk> IKIGAI::RENDER::TextureVk::Create(
+	const std::string& path, UTILS::IAllocator* allocator, TextureDeleter deleter) {
 	IKIGAI::RENDER::TextureResource res;
 	res.useMipmap = true;
 	res.pathTexture.push_back(path);

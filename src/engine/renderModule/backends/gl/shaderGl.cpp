@@ -294,6 +294,16 @@ void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
   force_flattened_io_blocks = true;
 #endif
 
+#if !defined(USING_GLES) && !defined(__APPLE__)
+  if (!GLEW_VERSION_4_5) {
+	  GLint major = 0;
+	  GLint minor = 0;
+	  glGetIntegerv(GL_MAJOR_VERSION, &major);
+	  glGetIntegerv(GL_MINOR_VERSION, &minor);
+	  version = major * 100 + minor * 10;
+	  enable_420pack_extension = version >= 420;
+  }
+#endif
   std::map<ShaderType, std::string> sources;
   for (auto &[type, source] : res.spirvSources) {
     try { sources[type] =
@@ -347,11 +357,17 @@ void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
     const auto program = static_cast<GLuint>(mId);
     glUseProgram(program);
     for (const auto &uniform : mReflection.mUniforms) {
-      if (uniform.mType != ShaderReflection::UniformType::UNIFORM_BUFFER &&
-          uniform.mType != ShaderReflection::UniformType::STORAGE_BUFFER) {
-        continue;
-      }
-      auto blockIndex =
+		using Type = ShaderReflection::UniformType;
+		if (uniform.mDescriptorCount == 1
+			&& (uniform.mType == Type::SAMPLER_2D || uniform.mType == Type::SAMPLER_CUBE || uniform.mType == Type::SAMPLER_3D
+				|| uniform.mType == Type::SAMPLER_2D_ARRAY)) {
+			glUniform1i(glGetUniformLocation(program, uniform.mName.c_str()), static_cast<GLint>(uniform.mBind));
+			continue;
+		}
+		if (uniform.mType != ShaderReflection::UniformType::UNIFORM_BUFFER && uniform.mType != ShaderReflection::UniformType::STORAGE_BUFFER) {
+			continue;
+		}
+	  auto blockIndex =
           glGetUniformBlockIndex(program, uniform.mName.c_str());
       if (blockIndex == GL_INVALID_INDEX) {
         GLint blockCount = 0;

@@ -76,16 +76,18 @@ std::uint64_t DestructibleMeshComponent::slicePiece(
 	}
 	return enqueue({ piece, point, normal, impulse, mode });
 }
-std::uint64_t DestructibleMeshComponent::cutoutBox(
-	std::uint64_t piece, MATH::Vector3f center, MATH::Vector3f halfExtents, MATH::QuaternionF orientation) {
-	const DESTRUCTION::BoxCutout box { halfExtents, orientation };
-	if (!piece || !PHYSICS_COMMON::finite(center) || !DESTRUCTION::validBoxCutout(box)) {
+std::uint64_t DestructibleMeshComponent::cutoutBox(std::uint64_t piece, MATH::Vector3f center, MATH::Vector3f halfExtents,
+	MATH::QuaternionF orientation, std::optional<MATH::Vector3f> debrisImpulse) {
+	const DESTRUCTION::BoxCutout box { halfExtents, orientation, debrisImpulse.has_value() };
+	if (!piece || !PHYSICS_COMMON::finite(center) || (debrisImpulse && !PHYSICS_COMMON::finite(*debrisImpulse))
+		|| !DESTRUCTION::validBoxCutout(box)) {
 		throw std::invalid_argument("Box cutout requires a piece ID, finite center, bounded half extents and unit orientation");
 	}
 	DESTRUCTION::SliceRequest request {};
 	request.piece = piece;
 	request.point = center;
 	request.cutout = box;
+	request.impulse = debrisImpulse.value_or(MATH::Vector3f {});
 	return enqueue(request);
 }
 std::uint64_t DestructibleMeshComponent::setSupportAnchorEnabled(DESTRUCTION::SupportId anchor, bool enabled) {

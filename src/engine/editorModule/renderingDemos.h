@@ -11,6 +11,7 @@ namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
 }
 namespace IKIGAI::EDITOR {
+inline constexpr char SponzaLightShaftsPath[] = "/scenes/sponza-light-shafts.json";
 inline constexpr char ScreenProbeRoomPath[] = "/scenes/screen-probe-room.json";
 inline constexpr char VirtualGeometryGalleryPath[] = "/scenes/virtual-geometry-gallery.json";
 inline constexpr char FurRabbitPath[] = "/scenes/fur-rabbit.json";

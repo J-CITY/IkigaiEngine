@@ -1,9 +1,13 @@
 #pragma once
 #include "mathModule/math.h"
 #include <cstddef>
+#include <memory>
 
 namespace IKIGAI::RENDER {
 struct RenderGraphPipeline;
+class TextureInterface;
+
+enum class PresentationMode { Window, EditorViewport };
 
 struct EngineUBO {
 	MATH::Matrix4f View;
@@ -38,6 +42,8 @@ public:
 	virtual void renderScene() = 0;
 	virtual void resize() { }; // TODO: make pure virtual=
 	virtual const RenderGraphPipeline& getCurrentPipeline() const = 0;
+	virtual void setPresentationMode(PresentationMode mode, MATH::Vector2i viewportSize) = 0;
+	virtual std::shared_ptr<TextureInterface> getEditorViewportTexture() const = 0;
 };
 
 }

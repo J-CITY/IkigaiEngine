@@ -3,6 +3,7 @@
 #include "coreModule/ecs/componentCatalog.h"
 #include "coreModule/ecs/components/audioComponent.h"
 #include "coreModule/ecs/components/foliageComponent.h"
+#include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/materialRenderer.h"
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
@@ -51,7 +52,11 @@ Task<> HoldResource(ResourceRequest<T> request, std::shared_ptr<SceneLoadState> 
 }
 template <class D>
 Task<> PrepareComponent(const D& descriptor, std::shared_ptr<SceneLoadState> state, std::vector<std::shared_ptr<void>>& resources) {
-	if constexpr (std::is_same_v<D, ECS::ParticleSystem2DComponent::Descriptor> || std::is_same_v<D, ECS::ParticleSystem3DComponent::Descriptor>) {
+	if constexpr (std::is_same_v<D, ECS::ParticleSystem2DComponent::Descriptor> || std::is_same_v<D, ECS::ParticleSystem3DComponent::Descriptor>
+		|| std::is_same_v<D, ECS::GpuParticleSystem3DComponent::Descriptor>) {
+		if (descriptor.EffectPath.empty()) {
+			co_return;
+		}
 		co_await HoldResource(ServiceManager::Get<ParticleLoader>().requestResource(descriptor.EffectPath), state, resources);
 	}
 	else if constexpr (std::is_same_v<D, ECS::ModelRenderer::Descriptor>) {
@@ -174,6 +179,7 @@ void EnsureComponentPreparers() {
 	static const bool ready = [] {
 		RegisterComponentPreparer<ECS::ParticleSystem2DComponent>();
 		RegisterComponentPreparer<ECS::ParticleSystem3DComponent>();
+		RegisterComponentPreparer<ECS::GpuParticleSystem3DComponent>();
 		RegisterComponentPreparer<ECS::ModelRenderer>();
 		RegisterComponentPreparer<ECS::ModelLODRenderer>();
 		RegisterComponentPreparer<ECS::SurfaceComponent>();

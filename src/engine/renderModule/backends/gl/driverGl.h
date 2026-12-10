@@ -85,6 +85,15 @@ namespace RENDER {
 #endif
 		std::vector<float> readTexture(std::shared_ptr<TextureInterface> texture, unsigned mip, unsigned layer) override;
 		void dispatch(uint32_t x, uint32_t y, uint32_t z) override;
+#if !defined(USING_GLES) && !defined(__APPLE__)
+		GpuFeatures gpuFeatures() const override;
+		std::shared_ptr<StorageBufferInterface> createStorageBuffer(const void* data, size_t count, size_t stride, BufferUsage usage) override;
+		void fillBuffer(const std::shared_ptr<StorageBufferInterface>& buffer, size_t offset, size_t size, uint32_t value) override;
+		void copyBuffer(const std::shared_ptr<StorageBufferInterface>& source, size_t sourceOffset,
+			const std::shared_ptr<StorageBufferInterface>& destination, size_t destinationOffset, size_t size) override;
+		void drawIndexedIndirect(
+			const std::shared_ptr<StorageBufferInterface>& arguments, size_t offset, uint32_t drawCount, uint32_t stride) override;
+#endif
 		BindlessCapabilities bindlessCapabilities() const override;
 		uint32_t maxFragmentSampledTextures() const override;
 		bool supportsVertexPulling() const override;
@@ -194,6 +203,10 @@ namespace RENDER {
 
 	private:
 		void init() override;
+#if !defined(USING_GLES) && !defined(__APPLE__)
+		GpuFeatures mGpuFeatures = {};
+		bool mVertexStorage = false;
+#endif
 
 		FrameInfo mFrameInfo;
 		uint8_t mState = 0;

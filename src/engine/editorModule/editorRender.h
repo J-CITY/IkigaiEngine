@@ -10,6 +10,8 @@
 #include <memory>
 #include <string>
 
+struct ImGuiViewport;
+
 namespace IKIGAI {
 namespace RENDER {
 	class TextureInterface;
@@ -29,6 +31,13 @@ public:
 	struct GlobalState {
 		std::shared_ptr<ECS::Object> mSelectObject;
 		bool mSceneEditing = false;
+		bool mViewportMode = false;
+		bool mViewportHovered = false;
+		bool mViewportFocused = false;
+		MATH::Vector2f mViewportOrigin {};
+		MATH::Vector2f mViewportExtent {};
+		MATH::Vector2i mViewportPixels {};
+		ImGuiViewport* mViewportPlatform = nullptr;
 		std::shared_ptr<RENDER::MaterialInterface> mSelectMaterial;
 
 		std::string mDndStringPayload;
@@ -52,7 +61,10 @@ public:
 	std::unique_ptr<Internal> mData;
 
 	~EditorRender() override;
-	void draw() override;
+	void beginFrame(bool viewportMode) override;
+	CORE::EditorFrameResult draw(const CORE::EditorFrame& frame) override;
+	void drawGameViewport(const CORE::EditorFrame& frame, CORE::EditorFrameResult& result);
+	void drawToolbar(bool viewportMode, CORE::EditorFrameResult& result);
 	void openSurfaceBrushes();
 	void drawPopup();
 };

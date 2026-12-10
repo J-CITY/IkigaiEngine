@@ -501,6 +501,14 @@ class GameRenderer : public RENDER::GameRendererInterface {
 		bool profileLoading;
 	};
 	RenderContext mContext;
+	PresentationMode mPresentationMode = PresentationMode::Window;
+	MATH::Vector2i mPresentationSize {};
+	std::shared_ptr<TextureInterface> mEditorViewportTexture {};
+	std::shared_ptr<TextureInterface> mEditorViewportDepth {};
+	std::shared_ptr<FrameBufferInterface> mEditorViewportFrameBuffer {};
+	std::vector<std::shared_ptr<TextureInterface>> mRetiredEditorViewportTextures {};
+	void prepareEditorViewport();
+	[[nodiscard]] MATH::Vector2i presentationSize() const;
 	std::unique_ptr<RenderGraphPipeline> mRenderPipeline;
 	HistoryCounters mRetiredHistoryCounters;
 	HistoryCounters mLoggedHistoryCounters;
@@ -684,6 +692,8 @@ public:
 	[[nodiscard]] const VG::VirtualGeometryShadowStatistics& virtualGeometryShadowStatistics() const;
 	void Init();
 	void renderScene() override;
+	void setPresentationMode(PresentationMode mode, MATH::Vector2i viewportSize) override;
+	std::shared_ptr<TextureInterface> getEditorViewportTexture() const override;
 	void renderLoadingScene(SCENE_SYSTEM::Scene* scene);
 	void drawDrawable(const Drawable& p_toDraw);
 

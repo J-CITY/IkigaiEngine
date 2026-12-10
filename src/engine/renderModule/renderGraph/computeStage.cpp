@@ -295,11 +295,9 @@ BufferUsage ResolveBufferUsage(const std::vector<PipelineBufferUsage>& usage) {
 }
 
 bool SupportsReflectedComputePrograms(DriverInterface& driver) {
-	if (driver.gpuFeatures().Compute) {
-		return true;
-	}
 	const auto backend = DriverInterface::settings.backend;
-	return backend == RenderSettings::Backend::VULKAN || backend == RenderSettings::Backend::DIRECTX12;
+	return backend == RenderSettings::Backend::VULKAN || backend == RenderSettings::Backend::DIRECTX12
+		|| (backend == RenderSettings::Backend::METAL && driver.gpuFeatures().Compute);
 }
 
 void CreatePipelineBuffers(RenderGraphPipeline& pipeline, Renderer& renderer) {

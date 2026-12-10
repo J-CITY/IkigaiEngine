@@ -1,3 +1,4 @@
+#define IMGUI_DEFINE_MATH_OPERATORS
 #include "editorRender.h"
 #include "coreModule/ecs/components/environmentComponent.h"
 #include "coreModule/ecs/components/waterComponent.h"
@@ -19,10 +20,14 @@
 #include "coreModule/ecs/components/facialAnimationComponent.h"
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "destructionEditor.h"
+#include "editorLayout.h"
 #include "editorModule/imguiHelper/ImGuiFileBrowser.h"
+#include "editorTheme.h"
+#include "facialSpeech.h"
 #include "fileBrowser.h"
 #include "guiAnimationGraphEditor.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "menuBar.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "pbrMaterialEditor.h"
@@ -36,7 +41,9 @@
 #include <numbers>
 #endif
 #include "profillerWindow.h"
+#include "renderModule/backends/interface/driverInterface.h"
 #include "renderModule/backends/interface/resourceStruct.h"
+#include "renderModule/backends/interface/textureInterface.h"
 #include "renderingDemos.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
@@ -49,6 +56,7 @@
 #include "treeWindow.h"
 #include "windowModule/inputManager/inputActions.h"
 #include "windowModule/inputManager/inputManager.h"
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <list>
@@ -656,40 +664,114 @@ void drawWaterWindow(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 	}
 	ImGui::End();
 }
-void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene) {
+struct FaceControls {
+	std::unique_ptr<FacialSpeech> speech {};
+	char text[1024] = "Hello! It is good to see you.";
+	std::string error {};
+};
+
+void drawHeadPad(IKIGAI::ECS::TransformComponent& transform) {
+	const ImVec2 origin = ImGui::GetCursorScreenPos();
+	const float size = ImGui::GetFrameHeight() * 3.5f;
+	auto rotation = transform.getLocalRotationDeg();
+	ImGui::InvisibleButton("Head direction", { size, size });
+	if (ImGui::IsItemActive()) {
+		const auto mouse = ImGui::GetMousePos();
+		rotation.y = -35.f * std::clamp(2.f * (mouse.x - origin.x) / size - 1.f, -1.f, 1.f);
+		rotation.x = -22.f * std::clamp(2.f * (mouse.y - origin.y) / size - 1.f, -1.f, 1.f);
+		transform.setLocalRotationDeg(rotation);
+	}
+	const ImVec2 center { origin.x + size / 2, origin.y + size / 2 };
+	auto* draw = ImGui::GetWindowDrawList();
+	draw->AddRectFilled(origin, { origin.x + size, origin.y + size }, ImGui::GetColorU32(ImGuiCol_FrameBg), 4);
+	const auto guide = ImGui::GetColorU32(ImGuiCol_Border);
+	draw->AddLine({ origin.x, center.y }, { origin.x + size, center.y }, guide);
+	draw->AddLine({ center.x, origin.y }, { center.x, origin.y + size }, guide);
+	draw->AddCircleFilled(
+		{ center.x - rotation.y / 35.f * size / 2, center.y - rotation.x / 22.f * size / 2 }, 4.f, ImGui::GetColorU32(ImGuiCol_SliderGrabActive));
+	ImGui::SetItemTooltip("Drag to turn the head");
+}
+
+void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& controls) {
 	using namespace IKIGAI;
 	const auto object = scene.findObjectByName("Ceramic face");
 	if (!object) {
+		controls.speech.reset();
 		return;
 	}
 	const auto facial = object->getComponent<ECS::FacialAnimationComponent>();
 	const auto renderer = object->getComponent<ECS::ModelRenderer>();
 	if (!facial || !renderer || !renderer->getModel()) {
+		controls.speech.reset();
 		return;
 	}
 	const auto* viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos({ viewport->Pos.x + 12, viewport->Pos.y + ImGui::GetFrameHeight() + 8 }, ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("Facial Expressions", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
-		ImGui::End();
-		return;
-	}
+	ImGui::SetNextWindowPos(
+		{ viewport->WorkPos.x + viewport->WorkSize.x - 12, viewport->WorkPos.y + ImGui::GetFrameHeight() + 8 }, ImGuiCond_FirstUseEver, { 1.f, 0.f });
+	const bool expanded = ImGui::Begin("Facial Expressions", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
 	try {
 		facial->bind(*renderer->getModel());
-		if (ImGui::Button("Neutral")) {
-			facial->clearWeights();
-		}
-		for (const auto& clip : facial->availableClips()) {
+		const bool hadSpeech = static_cast<bool>(controls.speech);
+		if (expanded) {
+			ImGui::TextUnformatted("Phrase");
+			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 17);
+			const bool submit = ImGui::InputText("##Phrase", controls.text, sizeof(controls.text), ImGuiInputTextFlags_EnterReturnsTrue);
+			ImGui::BeginDisabled(controls.text[0] == '\0');
+			if (ImGui::Button(controls.speech ? "Restart" : "Speak") || submit) {
+				controls.error.clear();
+				try {
+					controls.speech = std::make_unique<FacialSpeech>(controls.text);
+				} catch (const std::exception& error) {
+					controls.error = error.what();
+				}
+			}
+			ImGui::EndDisabled();
 			ImGui::SameLine();
-			if (ImGui::Button(clip.c_str())) {
+			ImGui::BeginDisabled(!controls.speech);
+			if (ImGui::Button("Stop")) {
+				controls.speech.reset();
+			}
+			ImGui::EndDisabled();
+			if (!controls.error.empty()) {
+				ImGui::TextWrapped("%s", controls.error.c_str());
+			}
+			ImGui::SeparatorText("Expression");
+			if (ImGui::Button("Neutral")) {
 				facial->clearWeights();
-				facial->play(clip);
+			}
+			for (const auto& clip : facial->availableClips()) {
+				ImGui::SameLine();
+				if (ImGui::Button(clip.c_str())) {
+					facial->clearWeights();
+					facial->play(clip);
+				}
+			}
+			drawHeadPad(*object->getTransform());
+			ImGui::SameLine();
+			ImGui::BeginGroup();
+			ImGui::PushItemWidth(ImGui::GetFontSize() * 6);
+			for (const auto& target : facial->availableTargets()) {
+				float value = facial->weight(target);
+				if (ImGui::SliderFloat(target.c_str(), &value, 0.f, 1.f)) {
+					facial->setWeight(target, value);
+				}
+			}
+			ImGui::PopItemWidth();
+			ImGui::EndGroup();
+		}
+		if (controls.speech) {
+			const auto pose = controls.speech->sample();
+			if (pose) {
+				facial->setWeightOverride("Jaw open", pose->jaw);
+				facial->setWeightOverride("Lip round", pose->round);
+			}
+			else {
+				controls.speech.reset();
 			}
 		}
-		for (const auto& target : facial->availableTargets()) {
-			float value = facial->weight(target);
-			if (ImGui::SliderFloat(target.c_str(), &value, 0.f, 1.f)) {
-				facial->setWeight(target, value);
-			}
+		if (hadSpeech && !controls.speech) {
+			facial->setWeightOverride("Jaw open", std::nullopt);
+			facial->setWeightOverride("Lip round", std::nullopt);
 		}
 	} catch (const std::exception& error) {
 		ImGui::TextWrapped("%s", error.what());
@@ -708,9 +790,13 @@ struct EditorRender::Internal {
 	LayeredSpineControls mLayeredSpine;
 	SpineInspector mSpineInspector;
 	SpineShowcase mSpineShowcase;
+	FaceControls mFaceControls {};
 	bool mWaterOpen = false;
 	bool mVehicleOpen = false;
 	bool mWorkspaceVisible = true;
+	bool mLayoutInitialized = false;
+	bool mResetLayout = false;
+	ImGuiID mDockspaceId = 0;
 	TimelineAnimationWindow* mTimelineAnimation = nullptr;
 
 	std::list<std::unique_ptr<EditorWindow>> mWindows;
@@ -740,7 +826,10 @@ struct EditorRender::Internal {
 
 EditorRender::~EditorRender() {
 	if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
-		IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>().setUiCaptureProvider(nullptr);
+		auto& input = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>();
+		input.setUiCaptureProvider(nullptr);
+		input.setMousePositionTransform({});
+		input.clearGameViewport();
 	}
 }
 void EditorRender::openSurfaceBrushes() {
@@ -749,18 +838,19 @@ void EditorRender::openSurfaceBrushes() {
 
 EditorRender::EditorRender() {
 	mData = std::make_unique<Internal>();
+	ApplyEditorTheme();
 
 	// Init imgui style
 
 	ImGuiIO& io = ImGui::GetIO();
 	(void)io;
 
-	const float baseFontSize = 14.0f;
+	const float baseFontSize = 15.0f;
 	ImFontConfig config;
 	config.SizePixels = baseFontSize;
 	io.Fonts->AddFontDefault(&config);
 
-	const float iconFontSize = baseFontSize * 2.0f / 3.0f;
+	const float iconFontSize = baseFontSize;
 
 	// merge in icons from Font Awesome
 	static const ImWchar icons_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
@@ -771,6 +861,17 @@ EditorRender::EditorRender() {
 
 	const std::string fontPath = std::string("/fonts/") + FONT_ICON_FILE_NAME_FAS;
 	auto& fs = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::RESOURCES::FileSystem>();
+	if (auto cyrillic = fs.getFile("/fonts/a_AlternaSw.TTF", IKIGAI::RESOURCES::FileMode::READ); cyrillic && cyrillic->isValid()) {
+		auto bytes = cyrillic->read();
+		if (!bytes.empty()) {
+			ImFontConfig merge {};
+			merge.MergeMode = true;
+			static constexpr ImWchar range[] { 0x0400, 0x04FF, 0 };
+			void* data = IM_ALLOC(bytes.size());
+			std::memcpy(data, bytes.data(), bytes.size());
+			io.Fonts->AddFontFromMemoryTTF(data, static_cast<int>(bytes.size()), baseFontSize, &merge, range);
+		}
+	}
 	auto fontFile = fs.getFile(fontPath, IKIGAI::RESOURCES::FileMode::READ);
 	if (!fontFile || !fontFile->isValid()) {
 		LOG_ERROR << "Icon font not found: " << fontPath;
@@ -798,23 +899,157 @@ EditorRender::EditorRender() {
 	//	auto& render =
 	// reinterpret_cast<IKIGAI::RENDER::GameRendererDx12&>(IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::RENDER::GameRendererInterface>()); #endif
 	if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
-		IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>().setUiCaptureProvider([] {
+		auto& input = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>();
+		input.setUiCaptureProvider([] {
 			if (ImGui::GetCurrentContext()) {
 				const auto& io = ImGui::GetIO();
+				if (GlobalState.mViewportMode) {
+					return IKIGAI::INPUT_SYSTEM::InputManager::UiCapture { !GlobalState.mViewportFocused || io.WantTextInput,
+						!GlobalState.mViewportHovered || GlobalState.mSceneEditing };
+				}
 				return IKIGAI::INPUT_SYSTEM::InputManager::UiCapture { io.WantCaptureKeyboard, io.WantCaptureMouse || GlobalState.mSceneEditing };
 			}
 			return IKIGAI::INPUT_SYSTEM::InputManager::UiCapture {};
 		});
+		input.setMousePositionTransform([](IKIGAI::MATH::Vector2i raw) {
+			if (!GlobalState.mViewportMode || !ImGui::GetCurrentContext() || GlobalState.mViewportExtent.x <= 0
+				|| GlobalState.mViewportExtent.y <= 0) {
+				return raw;
+			}
+			const auto mainViewport = ImGui::GetMainViewport();
+			const IKIGAI::MATH::Vector2f mouse { float(raw.x) + mainViewport->Pos.x, float(raw.y) + mainViewport->Pos.y };
+			return IKIGAI::MATH::Vector2i { std::clamp(
+												int(mouse.x - GlobalState.mViewportOrigin.x), 0, std::max(0, int(GlobalState.mViewportExtent.x) - 1)),
+				std::clamp(int(mouse.y - GlobalState.mViewportOrigin.y), 0, std::max(0, int(GlobalState.mViewportExtent.y) - 1)) };
+		});
 	}
 }
 
-void EditorRender::draw() {
+void EditorRender::beginFrame(bool viewportMode) {
+	(void)viewportMode;
+	mData->mDockspaceId = 0;
+}
+
+void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResult& result) {
+	constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 12.0f, 5.0f });
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(32, 37, 44, 255));
+	if (ImGui::BeginViewportSideBar("##EditorToolbar", ImGui::GetMainViewport(), ImGuiDir_Up, 42.0f, flags)) {
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextColored({ 0.39f, 0.71f, 1.0f, 1.0f }, "IKIGAI");
+		ImGui::SameLine(0.0f, 20.0f);
+
+		auto& manager = PREFABS::Manager();
+		ImGui::BeginDisabled(!manager.hasCurrentScene());
+		if (ImGui::Button(ICON_FA_SAVE "  Save")) {
+			PREFABS::Try([] { PREFABS::Manager().saveToFile(); });
+		}
+		ImGui::SetItemTooltip("Save current scene");
+		ImGui::EndDisabled();
+		ImGui::SameLine(0.0f, 12.0f);
+
+		auto& history = GlobalState.mCommandHistory;
+		ImGui::BeginDisabled(history.getCurrentIndex() < 0 || mData->mSceneTransform.active() || mData->mSurfaceBrushes.isPainting());
+		if (ImGui::Button(ICON_FA_UNDO "  Undo")) {
+			PREFABS::Try([] { GlobalState.mCommandHistory.undo(); });
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		ImGui::BeginDisabled(history.getCurrentIndex() + 1 >= static_cast<int>(history.getCommands().size()) || mData->mSceneTransform.active()
+			|| mData->mSurfaceBrushes.isPainting());
+		if (ImGui::Button(ICON_FA_REDO "  Redo")) {
+			PREFABS::Try([] { GlobalState.mCommandHistory.redo(); });
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine(0.0f, 20.0f);
+
+		const auto toggleButton = [](const char* label, bool active) {
+			if (active) {
+				ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(36, 104, 161, 255));
+				ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(48, 126, 190, 255));
+			}
+			const bool pressed = ImGui::Button(label);
+			if (active) {
+				ImGui::PopStyleColor(2);
+			}
+			return pressed;
+		};
+		if (toggleButton(ICON_FA_MOUSE_POINTER "  Edit scene", mData->mSceneTransform.enabled)) {
+			mData->mSceneTransform.enabled = !mData->mSceneTransform.enabled;
+		}
+		ImGui::SameLine();
+		if (toggleButton(ICON_FA_BARS "  Panels", mData->mWorkspaceVisible)) {
+			mData->mWorkspaceVisible = !mData->mWorkspaceVisible;
+		}
+		ImGui::SameLine();
+		if (toggleButton(ICON_FA_EYE "  Viewport", viewportMode)) {
+			result.toggleMode = true;
+		}
+		ImGui::SetItemTooltip("Toggle editor viewport  F10");
+	}
+	ImGui::End();
+	ImGui::PopStyleColor();
+	ImGui::PopStyleVar();
+}
+
+void EditorRender::drawGameViewport(const IKIGAI::CORE::EditorFrame& frame, IKIGAI::CORE::EditorFrameResult& result) {
+	if (!frame.viewportMode) {
+		return;
+	}
+	if (mData->mDockspaceId != 0) {
+		ImGui::SetNextWindowDockID(mData->mDockspaceId, ImGuiCond_FirstUseEver);
+	}
+	const bool visible = ImGui::Begin("Game", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+	if (visible) {
+		const ImVec2 available = ImGui::GetContentRegionAvail();
+		const ImVec2 imageSize { std::max(1.0f, available.x), std::max(1.0f, available.y) };
+		const auto& scale = ImGui::GetIO().DisplayFramebufferScale;
+		result.viewportSize = { std::max(1, int(std::lround(imageSize.x * scale.x))), std::max(1, int(std::lround(imageSize.y * scale.y))) };
+		if (frame.viewportTexture) {
+			const bool flipY = IKIGAI::RENDER::DriverInterface::settings.backend == IKIGAI::RENDER::RenderSettings::Backend::OPENGL;
+			ImGui::Image(reinterpret_cast<ImTextureID>(frame.viewportTexture->getImguiId()), imageSize, flipY ? ImVec2 { 0, 1 } : ImVec2 { 0, 0 },
+				flipY ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
+		}
+		else {
+			ImGui::Dummy(imageSize);
+		}
+		const auto minimum = ImGui::GetItemRectMin();
+		const auto maximum = ImGui::GetItemRectMax();
+		GlobalState.mViewportOrigin = { minimum.x, minimum.y };
+		GlobalState.mViewportExtent = { maximum.x - minimum.x, maximum.y - minimum.y };
+		GlobalState.mViewportPixels = result.viewportSize;
+		GlobalState.mViewportHovered = ImGui::IsItemHovered();
+		GlobalState.mViewportFocused = ImGui::IsWindowFocused();
+		GlobalState.mViewportPlatform = ImGui::GetWindowViewport();
+		if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
+			IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>().setGameViewport(
+				{ imageSize.x, imageSize.y }, result.viewportSize);
+		}
+	}
+	ImGui::End();
+}
+
+IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFrame& frame) {
+	IKIGAI::CORE::EditorFrameResult frameResult {};
+	GlobalState.mViewportMode = frame.viewportMode;
+	GlobalState.mViewportHovered = false;
+	GlobalState.mViewportFocused = false;
+	if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
+		IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>().clearGameViewport();
+	}
 	static std::weak_ptr<void> historyScene;
 	auto& manager = PREFABS::Manager();
+	if (manager.isEditingLocked()) {
+		mData->mDockspaceId
+			= frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
+		drawGameViewport(frame, frameResult);
+		return frameResult;
+	}
 	const auto sourcePath = manager.getCurrentSceneSourcePath();
 	const std::string_view path = sourcePath.starts_with('/') ? std::string_view(sourcePath).substr(1) : std::string_view(sourcePath);
 	const bool destructionPlayground = path == "scenes/destruction-playground.json";
 	const bool layeredPlayground = path == "scenes/layered-materials.json";
+	const bool weatheredCar = path == "scenes/weathered-car.json";
 	const bool facialPlayground = path == "scenes/facial-expressions.json";
 	const bool screenProbeRoom = path == std::string_view(ScreenProbeRoomPath).substr(1);
 	const bool virtualGeometryGallery = path == std::string_view(VirtualGeometryGalleryPath).substr(1);
@@ -831,18 +1066,20 @@ void EditorRender::draw() {
 	const bool rocketLander = path == "scenes/rocket-lander.json";
 	const bool vehicleDemo = path == "scenes/vehicle-proving-ground.json";
 	const bool boatDemo = path == "scenes/drifting-boat.json";
-	const bool focusedDemo = screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D || cloth3D || softBody || particleEvents || weatherDemo
-		|| boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine || path == std::string_view(SpineboyMixerPath).substr(1);
+	const bool focusedDemo = facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D || cloth3D
+		|| softBody || particleEvents || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine
+		|| path == std::string_view(SpineboyMixerPath).substr(1) || path == std::string_view(SponzaLightShaftsPath).substr(1);
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
 		GlobalState.mSelectObject.reset();
 		historyScene = manager.getCurrentScene().lifetime;
 		mData->mScreenProbeRoom.reset();
+		mData->mFaceControls.speech.reset();
+		mData->mFaceControls.error.clear();
 		mData->mWaterOpen = boatDemo;
 		mData->mVehicleOpen = vehicleDemo;
-		mData->mWorkspaceVisible
-			= path != "scenes/gui-widgets.json" && !destructionPlayground && !layeredPlayground && !facialPlayground && !focusedDemo;
-		if (focusedDemo) {
+		mData->mWorkspaceVisible = path != "scenes/gui-widgets.json" && !destructionPlayground && !layeredPlayground && !focusedDemo;
+		if (focusedDemo || destructionPlayground) {
 			ImGui::SetWindowCollapsed("Camera Tools###json-view/camera_tools", true);
 		}
 		if (!mData->mWorkspaceVisible) {
@@ -853,9 +1090,9 @@ void EditorRender::draw() {
 		GlobalState.mSelectObject.reset();
 	}
 	PREFABS::CompletePending();
-	if (path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene() && mData->mSpineShowcase.clean()) {
+	if (!frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene() && mData->mSpineShowcase.clean()) {
 		mData->mSpineShowcase.draw(manager.getCurrentScene(), false);
-		return;
+		return frameResult;
 	}
 	if (!mData->mSceneTransform.active() && !mData->mSurfaceBrushes.isPainting() && ImGui::IsKeyPressed(ImGuiKey_Z, false) && ImGui::GetIO().KeyCtrl
 		&& !ImGui::GetIO().KeyShift) {
@@ -871,6 +1108,10 @@ void EditorRender::draw() {
 	if (ImGui::BeginMainMenuBar()) {
 		if (manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
 			mData->mSpineInspector.menu();
+			if (weatheredCar && ImGui::BeginMenu("Car layers")) {
+				DrawCarLayerCheats(manager.getCurrentScene());
+				ImGui::EndMenu();
+			}
 #if USE_PHYSICS_3D
 			if (vehicleDemo && ImGui::BeginMenu("Track")) {
 				auto& scene = manager.getCurrentScene();
@@ -885,6 +1126,13 @@ void EditorRender::draw() {
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Window")) {
+			if (ImGui::MenuItem("Editor Viewport", "F10", frame.viewportMode)) {
+				frameResult.toggleMode = true;
+			}
+			if (ImGui::MenuItem("Reset editor layout", nullptr, false, frame.viewportMode)) {
+				mData->mResetLayout = true;
+			}
+			ImGui::Separator();
 			ImGui::MenuItem("Scene Editing", nullptr, &mData->mSceneTransform.enabled);
 			ImGui::MenuItem("Object Markers", nullptr, &mData->mSceneTransform.showMarkers);
 			ImGui::MenuItem("Editor Panels", nullptr, &mData->mWorkspaceVisible);
@@ -911,6 +1159,17 @@ void EditorRender::draw() {
 		ImGui::Text("%.1f FPS | %.1f ms", fps, fps > 0 ? 1000.0f / fps : 0.0f);
 		ImGui::EndMainMenuBar();
 	}
+	drawToolbar(frame.viewportMode, frameResult);
+	mData->mDockspaceId = frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
+	if (mData->mDockspaceId != 0 && (mData->mWorkspaceVisible || mData->mResetLayout) && (!mData->mLayoutInitialized || mData->mResetLayout)) {
+		auto* dockNode = ImGui::DockBuilderGetNode(mData->mDockspaceId);
+		if (mData->mResetLayout || (dockNode && !dockNode->IsSplitNode() && dockNode->Windows.Size <= 1)) {
+			ApplyDefaultEditorLayout(mData->mDockspaceId, ImGui::GetMainViewport()->WorkSize);
+		}
+		mData->mLayoutInitialized = true;
+		mData->mResetLayout = false;
+	}
+	drawGameViewport(frame, frameResult);
 	if ((mData->mWorkspaceVisible || cloth2D) && manager.hasCurrentScene()) {
 		DrawPhysicsDebug(manager.getCurrentScene(), cloth2D);
 	}
@@ -934,8 +1193,15 @@ void EditorRender::draw() {
 		drawGuiAnimationGraphEditor();
 	}
 	if (manager.hasCurrentScene()) {
-		if (!rocketLander || mData->mWorkspaceVisible || mData->mSceneTransform.enabled) {
-			mData->mSceneTransform.draw(manager.getCurrentScene(), destructionPlayground);
+		if ((!rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar) || mData->mWorkspaceVisible
+			|| mData->mSceneTransform.enabled) {
+			SceneTransformTool::Viewport viewport {
+				{ GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
+				{ GlobalState.mViewportExtent.x, GlobalState.mViewportExtent.y }, GlobalState.mViewportPixels, GlobalState.mViewportHovered,
+				GlobalState.mViewportPlatform };
+			if (!frame.viewportMode || (viewport.size.x > 0 && viewport.size.y > 0)) {
+				mData->mSceneTransform.draw(manager.getCurrentScene(), destructionPlayground, frame.viewportMode ? &viewport : nullptr);
+			}
 		}
 #if USE_PHYSICS_3D
 		if (destructionPlayground) {
@@ -946,7 +1212,7 @@ void EditorRender::draw() {
 			DrawLayeredMaterialPlayground(manager.getCurrentScene());
 		}
 		if (facialPlayground) {
-			drawFacialExpressions(manager.getCurrentScene());
+			drawFacialExpressions(manager.getCurrentScene(), mData->mFaceControls);
 		}
 		if (screenProbeRoom) {
 			mData->mScreenProbeRoom.draw(manager.getCurrentScene());
@@ -1057,6 +1323,7 @@ void EditorRender::draw() {
 	}
 
 	drawPopup();
+	return frameResult;
 }
 
 imgui_addons::ImGuiFileBrowser file_dialog;

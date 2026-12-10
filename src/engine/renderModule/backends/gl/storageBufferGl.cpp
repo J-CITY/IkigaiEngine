@@ -2,9 +2,10 @@
 #ifdef OPENGL_BACKEND
 #include <renderModule/backends/graphicsWrapper.hpp>
 
-namespace {
-GLenum StorageBufferTarget() {
-#if defined(IKIGAI_GL_HAS_SSBO)
+unsigned IKIGAI::RENDER::StorageBufferGl::bindingTarget() {
+#if !defined(USING_GLES) && !defined(__APPLE__)
+	return GLEW_VERSION_4_3 ? GL_SHADER_STORAGE_BUFFER : GL_UNIFORM_BUFFER;
+#elif defined(IKIGAI_GL_HAS_SSBO)
 	return GL_SHADER_STORAGE_BUFFER;
 #elif defined(GL_UNIFORM_BUFFER)
 	return GL_UNIFORM_BUFFER;
@@ -12,10 +13,11 @@ GLenum StorageBufferTarget() {
 	return 0;
 #endif
 }
-}
 
-IKIGAI::RENDER::StorageBufferGl::StorageBufferGl(const void* data, size_t sz, size_t stride) : StorageBufferInterface(sz, stride) {
-	const auto target = StorageBufferTarget();
+IKIGAI::RENDER::StorageBufferGl::StorageBufferGl(const void* data, size_t sz, size_t stride, BufferUsage usage)
+	: StorageBufferInterface(sz, stride)
+	, mUsage(usage) {
+	const auto target = bindingTarget();
 	if (!target) {
 		return;
 	}
@@ -33,21 +35,24 @@ IKIGAI::RENDER::StorageBufferGl::~StorageBufferGl() {
 
 void IKIGAI::RENDER::StorageBufferGl::setData(const void* data, size_t sz, size_t stride) {
 	requireOwnerThread();
-	const auto target = StorageBufferTarget();
+	const auto target = bindingTarget();
 	if (!target || !mId) {
 		return;
 	}
 	glBindBuffer(target, mId);
-	glBufferData(target, static_cast<GLsizeiptr>(sz * stride), data, GL_DYNAMIC_DRAW);
+	mSize = sz;
+	mStride = stride;
+	mSizeByte = sz * stride;
+	glBufferData(target, static_cast<GLsizeiptr>(mSizeByte), data, GL_DYNAMIC_DRAW);
 #if IKIGAI_ENABLE_MEMORY_TRACKING
-    TrackBufferMemoryGl(mMemory, target, mId, PROFILER::GpuResourceKind::StorageBuffer);
+	TrackBufferMemoryGl(mMemory, target, mId, PROFILER::GpuResourceKind::StorageBuffer);
 #endif
 	glBindBuffer(target, 0);
 }
 
 void IKIGAI::RENDER::StorageBufferGl::setSubData(const void* data, size_t sz, size_t offset) {
 	requireOwnerThread();
-	const auto target = StorageBufferTarget();
+	const auto target = bindingTarget();
 	if (!target || !mId) {
 		return;
 	}

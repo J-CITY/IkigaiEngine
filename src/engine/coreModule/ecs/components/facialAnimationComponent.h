@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -74,6 +75,8 @@ public:
 	}
 	void bind(const RENDER::ModelInterface& model);
 	void setWeight(const std::string& name, float value);
+	// Temporary presentation layer over the authored weights and active clip.
+	void setWeightOverride(const std::string& name, std::optional<float> value);
 	float weight(const std::string& name) const;
 	void clearWeights();
 	void play(const std::string& name);
@@ -87,6 +90,9 @@ public:
 
 private:
 	using TargetSlot = std::pair<std::size_t, std::size_t>;
+	void composeWeights();
+	std::vector<std::pair<TargetSlot, float>> mOverrides {};
+	std::vector<std::array<float, 64>> mComposed {};
 	struct ResolvedTrack {
 		std::vector<TargetSlot> Slots {};
 		std::vector<Key> Keys {};

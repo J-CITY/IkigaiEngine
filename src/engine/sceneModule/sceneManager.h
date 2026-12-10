@@ -34,6 +34,11 @@ public:
 	SceneLoadHandle instantiatePrefabAsync(std::string path, int parentId = -1);
 	void createPrefab(int rootId, const std::string& path);
 	nlohmann::json serializeScene() const;
+	// Filter expanded object descriptors before compacting retained prefab instances for a scene save.
+	using SceneSaveFilter = std::function<void(const Scene&, nlohmann::json&)>;
+	void setSceneSaveFilter(SceneSaveFilter filter) {
+		mSceneSaveFilter = std::move(filter);
+	}
 	bool isPrefabLoading() const {
 		return mPrefabLoad && !mPrefabLoad->done();
 	}
@@ -78,6 +83,7 @@ private:
 	bool mProfileLoading = false;
 	SceneSimulationFactory mSimulationFactory = nullptr;
 	std::unique_ptr<SceneSimulation> makeSimulation(const nlohmann::json* document = nullptr) const;
+	SceneSaveFilter mSceneSaveFilter;
 	LoadingSceneWarmup mLoadingSceneWarmup;
 	ECS::SystemBatchExecutor mLoadingSceneBatchExecutor;
 	struct LoadContext;

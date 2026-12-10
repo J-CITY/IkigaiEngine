@@ -15,7 +15,7 @@ namespace {
 		}
 		value = static_cast<Enum>(std::distance(names.begin(), found));
 	}
-	constexpr std::array<std::string_view, 2> blendNames { "Linear", "Height" };
+	constexpr std::array<std::string_view, 3> blendNames { "Linear", "Height", "Coat" };
 	constexpr std::array<std::string_view, 4> channelNames { "R", "G", "B", "A" };
 	constexpr std::array<std::string_view, 2> normalNames { "Replace", "Detail" };
 	constexpr std::array<std::string_view, 3> alphaNames { "Opaque", "Masked", "Blend" };

@@ -113,6 +113,8 @@ void FacialAnimationComponent::bind(const RENDER::ModelInterface& model) {
 	mMeshes = std::move(resolvedMeshes);
 	mTargets = std::move(resolvedTargets);
 	mCurrent = std::move(current);
+	mOverrides.clear();
+	mComposed.clear();
 	mPrevious = mCurrent;
 	mClipNames = std::move(clipNames);
 	mClips = std::move(clips);
@@ -142,6 +144,35 @@ void FacialAnimationComponent::setWeight(const std::string& name, float value) {
 	for (const auto [meshIndex, targetIndex] : found->second) {
 		mCurrent[meshIndex][targetIndex] = value;
 	}
+	composeWeights();
+}
+void FacialAnimationComponent::setWeightOverride(const std::string& name, std::optional<float> value) {
+	if (value && (!std::isfinite(*value) || *value < 0 || *value > 1)) {
+		throw std::invalid_argument("Facial override must be in [0, 1]");
+	}
+	for (const auto& slot : mTargets.at(name)) {
+		const auto entry = std::find_if(mOverrides.begin(), mOverrides.end(), [&](const auto& item) { return item.first == slot; });
+		if (entry != mOverrides.end()) {
+			if (value) {
+				entry->second = *value;
+			}
+			else {
+				mOverrides.erase(entry);
+			}
+		}
+		else if (value) {
+			mOverrides.emplace_back(slot, *value);
+		}
+	}
+	composeWeights();
+}
+void FacialAnimationComponent::composeWeights() {
+	if (!mOverrides.empty()) {
+		mComposed = mCurrent;
+		for (const auto& [slot, value] : mOverrides) {
+			mComposed[slot.first][slot.second] = value;
+		}
+	}
 }
 float FacialAnimationComponent::weight(const std::string& name) const {
 	const auto found = mTargets.find(name);
@@ -161,6 +192,7 @@ void FacialAnimationComponent::clearWeights() {
 			mCurrent[meshIndex][targetIndex] = targets[targetIndex].DefaultWeight;
 		}
 	}
+	composeWeights();
 }
 void FacialAnimationComponent::play(const std::string& name) {
 	if (const auto model = obj->getComponent<ModelRenderer>(); model && model->getModel()) {
@@ -198,7 +230,8 @@ std::vector<std::string> FacialAnimationComponent::availableClips() const {
 }
 const std::array<float, 64>* FacialAnimationComponent::weightsFor(const RENDER::MeshInterface& mesh) const {
 	const auto found = std::find(mMeshes.begin(), mMeshes.end(), &mesh);
-	return found == mMeshes.end() ? nullptr : &mCurrent[std::size_t(found - mMeshes.begin())];
+	const auto& presented = mOverrides.empty() ? mCurrent : mComposed;
+	return found == mMeshes.end() ? nullptr : &presented[std::size_t(found - mMeshes.begin())];
 }
 const std::array<float, 64>* FacialAnimationComponent::previousWeightsFor(const RENDER::MeshInterface& mesh) const {
 	const auto found = std::find(mMeshes.begin(), mMeshes.end(), &mesh);
@@ -208,7 +241,7 @@ void FacialAnimationComponent::onUpdate(std::chrono::duration<double> elapsed) {
 	if (const auto model = obj->getComponent<ModelRenderer>(); model && model->getModel()) {
 		bind(*model->getModel());
 	}
-	mPrevious = mCurrent;
+	mPrevious = mOverrides.empty() ? mCurrent : mComposed;
 	if (mActiveClip == SIZE_MAX || mActiveClip >= mClips.size()) {
 		return;
 	}
@@ -232,9 +265,11 @@ void FacialAnimationComponent::onUpdate(std::chrono::duration<double> elapsed) {
 			mCurrent[meshIndex][targetIndex] = value;
 		}
 	}
+	composeWeights();
 }
 void FacialAnimationComponent::onDisable() {
 	mActiveClip = SIZE_MAX;
+	mOverrides.clear();
 }
 }
 

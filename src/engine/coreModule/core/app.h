@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "core.h"
+#include "mathModule/math.h"
 #include <utilsModule/ref.h>
 
 namespace IKIGAI {
@@ -23,6 +24,9 @@ namespace CORE {
 		Core core;
 		GameModule mGame {};
 		std::chrono::duration<double> m_fixedTimeAccumulator {};
+		bool mEditorViewportMode = false;
+		bool mToggleEditorViewportMode = false;
+		MATH::Vector2i mEditorViewportSize { 800, 600 };
 
 	private:
 		struct RenderTransformStaging;

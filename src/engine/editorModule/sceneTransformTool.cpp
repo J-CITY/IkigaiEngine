@@ -5,6 +5,7 @@
 #include "coreModule/ecs/components/ambientSphereLight.h"
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/components/directionalLight.h"
+#include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
 #include "coreModule/ecs/components/pointLight.h"
 #include "coreModule/ecs/components/spotLight.h"
@@ -161,7 +162,8 @@ namespace {
 			|| object.getComponent<ECS::AmbientLight>() || object.getComponent<ECS::AmbientSphereLight>()) {
 			return Marker::Light;
 		}
-		if (screenEmitter(object) || object.getComponent<ECS::ParticleSystem3DComponent>()) {
+		if (screenEmitter(object) || object.getComponent<ECS::ParticleSystem3DComponent>()
+			|| object.getComponent<ECS::GpuParticleSystem3DComponent>()) {
 			return Marker::Emitter;
 		}
 		return object.getComponent<ECS::CameraComponent>() ? Marker::Camera : Marker::Pivot;
@@ -424,7 +426,7 @@ void SceneTransformTool::finish(bool cancel) {
 	mGesture = Gesture::None;
 }
 
-void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick) {
+void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick, const Viewport* editorViewport) {
 	auto& io = ImGui::GetIO();
 	bool down = ImGui::IsMouseDown(ImGuiMouseButton_Left);
 	bool focusLost = io.AppFocusLost;
@@ -477,8 +479,10 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick)
 	if (!camera) {
 		return;
 	}
-	auto* viewport = ImGui::GetMainViewport();
-	if (viewport->Size.x <= 0 || viewport->Size.y <= 0) {
+	auto* viewport = editorViewport && editorViewport->platformViewport ? editorViewport->platformViewport : ImGui::GetMainViewport();
+	const ImVec2 viewOrigin = editorViewport ? editorViewport->origin : viewport->Pos;
+	const ImVec2 viewSize = editorViewport ? editorViewport->size : viewport->Size;
+	if (viewSize.x <= 0 || viewSize.y <= 0) {
 		return;
 	}
 	const auto& cameraView = camera->getCamera().getViewMatrix();
@@ -487,8 +491,9 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick)
 	if (std::abs(Matrix::Determinant(viewProjection)) < 1e-12f) {
 		return;
 	}
-	const View view { viewport->Pos, viewport->Size, viewProjection, Matrix::Inverse(viewProjection) };
-	const auto pixels = RESOURCES::ServiceManager::Get<WINDOW::Window>().getPixelSize();
+	const View view { viewOrigin, viewSize, viewProjection, Matrix::Inverse(viewProjection) };
+	const auto windowPixels = RESOURCES::ServiceManager::Get<WINDOW::Window>().getPixelSize();
+	const MATH::Vector2i pixels = editorViewport ? editorViewport->pixels : MATH::Vector2i { int(windowPixels.x), int(windowPixels.y) };
 	if (!pixels.x || !pixels.y) {
 		return;
 	}
@@ -498,7 +503,7 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick)
 	const auto guiProjection = Matrix::CreateOrthographic(0, pixelExtent.x, pixelExtent.y, 0, .1f, 2000);
 	const auto guiViewProjection = guiProjection * guiCamera;
 	const View guiView { view.origin, view.size, guiViewProjection, Matrix::Inverse(guiViewProjection) };
-	const bool onScene = !ImGui::GetIO().WantCaptureMouse
+	const bool onScene = (editorViewport ? editorViewport->hovered : !ImGui::GetIO().WantCaptureMouse)
 		&& ImGui::IsMouseHoveringRect(view.origin, { view.origin.x + view.size.x, view.origin.y + view.size.y }, false);
 	const bool clicked = onScene && !mWaitForRelease && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
 
@@ -507,7 +512,9 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick)
 		mOperation = ImGuizmo::TRANSLATE;
 	}
 	if (enabled || selected) {
-		ImGui::SetNextWindowPos({ viewport->WorkPos.x + 12, viewport->WorkPos.y + 8 }, ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowPos(
+			{ (editorViewport ? view.origin.x : viewport->WorkPos.x) + 12, (editorViewport ? view.origin.y : viewport->WorkPos.y) + 8 },
+			ImGuiCond_FirstUseEver);
 		bool showPanel = true;
 		ImGui::Begin("Scene Editing", &showPanel, ImGuiWindowFlags_AlwaysAutoResize);
 		ImGui::BeginDisabled(active());
@@ -589,7 +596,7 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick)
 		finish(false);
 	}
 	const bool pickPressed = clicked && !active() && !overGizmo;
-	auto* markers = showMarkers ? ImGui::GetBackgroundDrawList(viewport) : nullptr;
+	auto* markers = showMarkers ? (editorViewport ? ImGui::GetForegroundDrawList(viewport) : ImGui::GetBackgroundDrawList(viewport)) : nullptr;
 	auto guiHit = pickGui(scene, guiView, pixelExtent, markers, pickPressed, enabled);
 	auto hit = pick(scene, camera->obj.get(), view, markers, pickPressed && !guiHit.object, physicsPicking && !enabled, previewOwnsClick && !enabled);
 	if (guiHit.object) {

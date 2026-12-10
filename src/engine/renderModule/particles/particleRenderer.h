@@ -6,6 +6,7 @@
 namespace IKIGAI::ECS {
 class Object;
 class EnvironmentComponent;
+class GpuParticleSystem3DComponent;
 }
 namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
@@ -23,6 +24,7 @@ public:
 	Statistics statistics() const {
 		return mStatistics;
 	}
+	static void prepareGpuBursts(SCENE_SYSTEM::Scene& scene, Renderer& renderer);
 	void drawScreen(ECS::Object& object, Renderer& renderer, const MATH::Matrix4f& projection, const Scissor& clip, bool clipped,
 		const MATH::Matrix4f& correction);
 	void drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer, const MATH::Matrix4f& view, const MATH::Matrix4f& projection);
@@ -39,6 +41,7 @@ private:
 	};
 	struct Item {
 		Instance instance;
+		ECS::GpuParticleSystem3DComponent* gpuComponent = nullptr;
 		std::shared_ptr<TextureInterface> texture;
 		std::shared_ptr<MaterialInterface> material;
 		std::shared_ptr<MeshInterface> mesh;
@@ -52,6 +55,6 @@ private:
 	void gather(const C& component, std::vector<Item>& items, bool screen, MATH::Matrix4f transform, MATH::Matrix4f view,
 		const MATH::Matrix4f& correction = MATH::Matrix4f::Identity);
 	void draw(std::vector<Item>& items, Renderer& renderer, const MATH::Matrix4f& projection, const Scissor& clip, bool clipped,
-		std::shared_ptr<TextureInterface> sceneDepth = {});
+		std::shared_ptr<TextureInterface> sceneDepth = {}, const MATH::Matrix4f& view = MATH::Matrix4f::Identity);
 };
 }

@@ -152,7 +152,7 @@ void VehicleComponent::selectCircuit(size_t index) {
 	auto resetEffects = [](const auto& effects) {
 		for (const auto& ref : effects) {
 			if (auto emitter = ref.lock()) {
-				if (auto fx = emitter->getComponent<ParticleSystem3DComponent>()) {
+				if (auto fx = emitter->template getComponent<ParticleSystem3DComponent>()) {
 					fx->restart(fx->getDescriptor().Seed);
 				}
 			}

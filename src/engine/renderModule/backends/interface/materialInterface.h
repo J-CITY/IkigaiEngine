@@ -55,6 +55,7 @@ public:
 	const PbrLayersDescriptor& pbrLayers() const {
 		return mPbrLayers;
 	}
+	void setPbrLayerStrength(size_t index, bool enabled, float weight);
 	const PbrEmissiveDescriptor& emissive() const {
 		return mEmissive;
 	}

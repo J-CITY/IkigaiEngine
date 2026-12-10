@@ -250,8 +250,11 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 		}
 	}
 	for (size_t speciesId = 0; speciesId < component.instances().size(); ++speciesId) {
-		DrawBatches batches;
 		const auto& species = component.species()[speciesId];
+		if (shadowCasters && !species.CastShadows) {
+			continue;
+		}
+		DrawBatches batches;
 		const auto& runtime = component.instances()[speciesId];
 		for (const auto& instance : runtime.Placements) {
 			if (!terrainLods[instance.TileId]) {

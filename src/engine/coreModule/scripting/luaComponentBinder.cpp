@@ -7,6 +7,7 @@
 #include <coreModule/ecs/components/ambientSphereLight.h>
 #include <coreModule/ecs/components/cameraComponent.h>
 #include <coreModule/ecs/components/directionalLight.h>
+#include <coreModule/ecs/components/gpuParticleSystem3DComponent.h>
 #include <coreModule/ecs/components/materialRenderer.h>
 #include <coreModule/ecs/components/modelRenderer.h>
 #include <coreModule/ecs/components/particleSystemComponent.h>
@@ -25,6 +26,9 @@ void LuaComponentBinder::BindComponent(sol::state& p_luaState) {
 
 	p_luaState.new_usertype<ParticleSystem3DComponent>(
 		"ParticleSystem3D", "Restart", &ParticleSystem3DComponent::restart, "Stop", &ParticleSystem3DComponent::stop);
+	p_luaState.new_usertype<GpuParticleSystem3DComponent>("GpuParticleSystem3D", "Play", &GpuParticleSystem3DComponent::play, "Pause",
+		&GpuParticleSystem3DComponent::pause, "Resume", &GpuParticleSystem3DComponent::resume, "Restart", &GpuParticleSystem3DComponent::restart,
+		"Stop", &GpuParticleSystem3DComponent::stop, "IsComplete", &GpuParticleSystem3DComponent::isComplete);
 
 	p_luaState.new_usertype<TransformComponent>(
 		"Transform", sol::base_classes, sol::bases<ComponentBase>(),

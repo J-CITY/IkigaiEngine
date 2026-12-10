@@ -20,6 +20,7 @@
 #ifndef USING_GLES
 #include "captureModule/screenshot.h"
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #endif
 
@@ -160,6 +161,25 @@ void IKIGAI::RENDER::DriverGl::initGlew() {
 
 void IKIGAI::RENDER::DriverGl::init() {
 	initGlew();
+#if !defined(USING_GLES) && !defined(__APPLE__)
+	if (GLEW_VERSION_4_3) {
+		GLint vertexStorageBlocks = 0;
+		glGetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &vertexStorageBlocks);
+		mGpuFeatures.Compute = true;
+		mGpuFeatures.BufferTransfer = true;
+		mGpuFeatures.BufferUsageFlags = true;
+		mGpuFeatures.DrawIndirect = true;
+		mGpuFeatures.MaxDrawIndirectCount = std::numeric_limits<GLsizei>::max();
+		GLint groups[3] = {};
+		for (GLuint axis = 0; axis < 3; ++axis) {
+			glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_COUNT, axis, &groups[axis]);
+		}
+		mGpuFeatures.MaxComputeWorkGroupCountX = groups[0];
+		mGpuFeatures.MaxComputeWorkGroupCountY = groups[1];
+		mGpuFeatures.MaxComputeWorkGroupCountZ = groups[2];
+		mVertexStorage = vertexStorageBlocks > 0;
+	}
+#endif
 #ifndef USING_GLES
 	glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
@@ -418,11 +438,90 @@ void IKIGAI::RENDER::DriverGl::dispatch(uint32_t x, uint32_t y, uint32_t z) {
 		}
 	}
 	glDispatchCompute(x, y, z);
-	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
+	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT
+		| GL_BUFFER_UPDATE_BARRIER_BIT | GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL_ELEMENT_ARRAY_BARRIER_BIT);
 #else
 	throw std::runtime_error("Compute pipeline requires desktop OpenGL 4.3+");
 #endif
 }
+
+#if !defined(USING_GLES) && !defined(__APPLE__)
+namespace IKIGAI::RENDER {
+namespace {
+	const StorageBufferGl& checkedBuffer(const std::shared_ptr<StorageBufferInterface>& buffer, BufferUsage usage, size_t offset, size_t size) {
+		auto* glBuffer = dynamic_cast<const StorageBufferGl*>(buffer.get());
+		if (!glBuffer || !HasBufferUsage(glBuffer->usage(), usage) || offset > glBuffer->getSizeByte() || size > glBuffer->getSizeByte() - offset) {
+			throw std::invalid_argument("Invalid OpenGL buffer usage or range");
+		}
+		return *glBuffer;
+	}
+}
+GpuFeatures DriverGl::gpuFeatures() const {
+	return mGpuFeatures;
+}
+std::shared_ptr<StorageBufferInterface> DriverGl::createStorageBuffer(const void* data, size_t count, size_t stride, BufferUsage usage) {
+	requireOwnerThread();
+	if (!mGpuFeatures.BufferUsageFlags || HasBufferUsage(usage, BufferUsage::READBACK)) {
+		throw UnsupportedGpuFeature("Unsupported OpenGL buffer usage");
+	}
+	if (!stride || count > size_t(std::numeric_limits<GLsizeiptr>::max()) / stride) {
+		throw std::invalid_argument("Invalid OpenGL buffer size");
+	}
+	return std::make_shared<StorageBufferGl>(data, count, stride, usage);
+}
+void DriverGl::fillBuffer(const std::shared_ptr<StorageBufferInterface>& buffer, size_t offset, size_t size, uint32_t value) {
+	requireOwnerThread();
+	const auto& target = checkedBuffer(buffer, BufferUsage::TRANSFER_DST, offset, size);
+	if ((offset | size) % sizeof(value)) {
+		throw std::invalid_argument("OpenGL buffer fill requires aligned words");
+	}
+	if (size) {
+		glBindBuffer(GL_COPY_WRITE_BUFFER, target.getId());
+		glClearBufferSubData(GL_COPY_WRITE_BUFFER, GL_R32UI, offset, size, GL_RED_INTEGER, GL_UNSIGNED_INT, &value);
+		glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+	}
+}
+void DriverGl::copyBuffer(const std::shared_ptr<StorageBufferInterface>& source, size_t sourceOffset,
+	const std::shared_ptr<StorageBufferInterface>& destination, size_t destinationOffset, size_t size) {
+	requireOwnerThread();
+	const auto& from = checkedBuffer(source, BufferUsage::TRANSFER_SRC, sourceOffset, size);
+	const auto& to = checkedBuffer(destination, BufferUsage::TRANSFER_DST, destinationOffset, size);
+	if (&from == &to && sourceOffset < destinationOffset + size && destinationOffset < sourceOffset + size) {
+		throw std::invalid_argument("Overlapping OpenGL buffer copy");
+	}
+	if (size) {
+		glBindBuffer(GL_COPY_READ_BUFFER, from.getId());
+		glBindBuffer(GL_COPY_WRITE_BUFFER, to.getId());
+		glCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, sourceOffset, destinationOffset, size);
+		glBindBuffer(GL_COPY_READ_BUFFER, 0);
+		glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+	}
+}
+void DriverGl::drawIndexedIndirect(const std::shared_ptr<StorageBufferInterface>& arguments, size_t offset, uint32_t drawCount, uint32_t stride) {
+	requireOwnerThread();
+	if (!drawCount) {
+		return;
+	}
+	if (!mShader || !mIndexBuffer || offset % 4 || stride % 4 || stride < sizeof(DrawIndexedIndirectCommand)
+		|| stride > std::numeric_limits<GLsizei>::max() || drawCount > mGpuFeatures.MaxDrawIndirectCount) {
+		throw std::invalid_argument("Invalid OpenGL indexed indirect draw");
+	}
+	const uint64_t size = uint64_t(drawCount - 1) * stride + sizeof(DrawIndexedIndirectCommand);
+	if (size > std::numeric_limits<size_t>::max()) {
+		throw std::invalid_argument("OpenGL indirect draw range overflow");
+	}
+	const auto& commands = checkedBuffer(arguments, BufferUsage::INDIRECT, offset, static_cast<size_t>(size));
+	validateVertexInputs(*mShader);
+	validateVertexDraw({ 1, 0, 1, 0, 0, true });
+	applyState();
+	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, commands.getId());
+	const auto indexType = mIndexBuffer->getStride() == 2 ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
+	glMultiDrawElementsIndirect(
+		PrimitiveModeTable[static_cast<size_t>(mPrimitiveMode)], indexType, reinterpret_cast<const void*>(offset), drawCount, stride);
+	glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0);
+}
+}
+#endif
 
 void IKIGAI::RENDER::DriverGl::draw(uint32_t vertex_count, uint32_t vertex_offset, uint32_t instance_count) {
 	if (!vertex_count || !instance_count) {
@@ -594,9 +693,19 @@ void IKIGAI::RENDER::DriverGl::applyState() {
 		mShader->bind();
 		bindBindlessResources();
 	}
-	// Bind only resources declared by this shader; stale storage bindings are not sampled.
+	// On WebGL 2 and GL 4.1, emulated storage buffers share binding points with uniform buffers.
 	if (mShader) {
 		for (const auto& u : mShader->getReflection().mUniforms) {
+			if (u.mType == ShaderReflection::UniformType::UNIFORM_BUFFER) {
+				if (auto it = mUniformBuffers.find(u.mBind); it != mUniformBuffers.end() && it->second) {
+					glBindBufferBase(GL_UNIFORM_BUFFER, u.mBind, it->second->getId());
+				}
+			}
+			if (u.mType == ShaderReflection::UniformType::STORAGE_BUFFER) {
+				if (auto it = mStorageBuffers.find(u.mBind); it != mStorageBuffers.end() && it->second) {
+					glBindBufferBase(StorageBufferGl::bindingTarget(), u.mBind, it->second->getId());
+				}
+			}
 			if (!mShader->isBindlessResource(u)
 				&& (u.mType == ShaderReflection::UniformType::SAMPLER_2D || u.mType == ShaderReflection::UniformType::SAMPLER_CUBE
 					|| u.mType == ShaderReflection::UniformType::SAMPLER_3D || u.mType == ShaderReflection::UniformType::SAMPLER_2D_ARRAY)) {
@@ -701,16 +810,6 @@ void IKIGAI::RENDER::DriverGl::applyState() {
 		}
 	}
 
-	for (auto& [bind, uniform] : mUniformBuffers) {
-		glBindBufferBase(GL_UNIFORM_BUFFER, bind, uniform->getId());
-	}
-	for (auto& [bind, storage] : mStorageBuffers) {
-#if defined(IKIGAI_GL_HAS_SSBO)
-		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, bind, storage->getId());
-#elif defined(GL_UNIFORM_BUFFER)
-		glBindBufferBase(GL_UNIFORM_BUFFER, bind, storage->getId());
-#endif
-	}
 }
 
 void IKIGAI::RENDER::DriverGl::submit() {
@@ -907,7 +1006,7 @@ bool IKIGAI::RENDER::DriverGl::supportsVertexPulling() const {
 #if defined(USING_GLES)
 	return true;
 #else
-	return GLEW_VERSION_4_3;
+	return mVertexStorage;
 #endif
 #else
 	return false;

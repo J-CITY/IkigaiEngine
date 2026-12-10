@@ -7,8 +7,76 @@
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/sceneManager.h"
+#include "taskModule/taskSystem.h"
 
 using namespace IKIGAI::EDITOR;
+
+namespace {
+struct OptionalDemo {
+	const char* label;
+	const char* scene;
+	const char* requiredAsset = nullptr;
+	bool enabled = true;
+};
+constexpr OptionalDemo optionalDemos[] {
+	{ "Spruce Impostor", "/scenes/spruce-impostor.json", nullptr, USE_IKIGAI_SCRIPT },
+	{ "Spruce Forest LOD", "/scenes/spruce-forest.json" },
+	{ "Summer Meadow", "/scenes/summer-meadow.json", "/textures/meadow/birch/birch.frames.json" },
+	{ "Sponza - Light Shafts", SponzaLightShaftsPath, "/models/sponza/sponza.obj", USE_IKIGAI_SCRIPT },
+	{ "Directional Sprite", DirectionalSpritePath, nullptr, USE_IKIGAI_SCRIPT },
+	{ "Layered Spine", LayeredSpinePath },
+	{ "Spineboy - Animation Mixer", SpineboyMixerPath, nullptr, USE_IKIGAI_SCRIPT },
+	{ "Directional Rig", DirectionalRigPath },
+	{ "Directional Spine", DirectionalSpinePath },
+	{ "Lumen-style - Screen Probe GI", ScreenProbeRoomPath },
+	{ "Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath },
+	{ "Fur - Rabbit", FurRabbitPath },
+};
+}
+
+void MenuBar::updateDemoAvailability(bool opened) {
+	const auto& content = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
+	const auto generation = content.generation();
+	if (mContentGeneration != generation) {
+		mAvailable.clear();
+	}
+	if (mScan) {
+		if (!mScan->ready()) {
+			return;
+		}
+		if (mScan->get().Outcome == TASK::BackgroundOutcome::Succeeded && mContentGeneration == generation) {
+			mAvailable = std::move(*mPending);
+		}
+		mScan.reset();
+		mPending.reset();
+	}
+	if (!opened && mContentGeneration == generation) {
+		return;
+	}
+	auto result = std::make_shared<std::vector<bool>>(std::size(optionalDemos), false);
+	auto scan = [&content, result](std::stop_token stop) {
+		for (size_t i = 0; i < std::size(optionalDemos) && !stop.stop_requested(); ++i) {
+			const auto& demo = optionalDemos[i];
+			(*result)[i] = demo.enabled && content.isFileExist(demo.scene) && (!demo.requiredAsset || content.isFileExist(demo.requiredAsset));
+		}
+	};
+	auto& tasks = RESOURCES::ServiceManager::Get<TASK::TaskSystem>();
+	if (tasks.isIoReady()) {
+		auto ticket = tasks.dispatchIo("Check optional demo scenes", scan);
+		if (!ticket.accepted()) {
+			mContentGeneration.reset();
+			return;
+		}
+		mScan = std::move(ticket);
+		mPending = std::move(result);
+	}
+	else {
+		// Single-threaded builds refresh once when the menu opens.
+		scan({});
+		mAvailable = std::move(*result);
+	}
+	mContentGeneration = generation;
+}
 
 void MenuBar::draw() {
 
@@ -43,11 +111,15 @@ void MenuBar::draw() {
 			if (ImGui::MenuItem("Create new scene")) {
 				// popupStates["create_new_scene"] = true;
 			}
+			// Keep long menus inside the editor. ImGui adds a scrollbar when needed.
+			ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
 			if (ImGui::BeginMenu("Scenes")) {
 				auto& manager = RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>();
+				const auto current = manager.getCurrentSceneSourcePath();
+				const bool canLoad = !manager.isEditingLocked();
+				updateDemoAvailability(ImGui::IsWindowAppearing());
 				const auto demo = [&](const char* label, const char* path, bool available = true) {
-					const auto& current = manager.getCurrentSceneSourcePath();
-					if (ImGui::MenuItem(label, nullptr, current == path || current == path + 1, available && !manager.isEditingLocked())) {
+					if (ImGui::MenuItem(label, nullptr, current == path || current == path + 1, available && canLoad)) {
 						PREFABS::Try([&] { manager.loadFromFileAsync(path); });
 					}
 				};
@@ -60,6 +132,7 @@ void MenuBar::draw() {
 				demo("3D Physics", "/scenes/physics-3d-demo.json", USE_PHYSICS_3D);
 				demo("Destruction Playground", "/scenes/destruction-playground.json", USE_PHYSICS_3D);
 				demo("Layered Materials", "/scenes/layered-materials.json");
+				demo("Layered Materials - Weathered Car", "/scenes/weathered-car.json");
 				demo("Facial Expressions", "/scenes/facial-expressions.json");
 				demo("2D Physics", "/scenes/physics-2d-demo.json", USE_PHYSICS_2D);
 				demo("2D Cloth - Wind", Cloth2DPath, USE_PHYSICS_2D);
@@ -70,32 +143,15 @@ void MenuBar::draw() {
 				demo("GUI - Widgets and Curves", "/scenes/gui-demo.json");
 				demo("Particles - 2D and 3D", "/scenes/particles-demo.json");
 				demo("Particles - Events", ParticleEventPath);
-				const auto& content = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
-				constexpr auto spruceScene = "/scenes/spruce-impostor.json";
-				constexpr auto forestScene = "/scenes/spruce-forest.json";
-				demo("Spruce Impostor", spruceScene, USE_IKIGAI_SCRIPT && content.isFileExist(spruceScene));
-				demo("Spruce Forest LOD", forestScene, content.isFileExist(forestScene));
-				demo("Directional Sprite", DirectionalSpritePath, USE_IKIGAI_SCRIPT && content.isFileExist(DirectionalSpritePath));
-				demo("Layered Spine", LayeredSpinePath, content.isFileExist(LayeredSpinePath));
-				demo("Spineboy - Animation Mixer", SpineboyMixerPath, USE_IKIGAI_SCRIPT && content.isFileExist(SpineboyMixerPath));
-				demo("Directional Rig", DirectionalRigPath, content.isFileExist(DirectionalRigPath));
-				demo("Directional Spine", DirectionalSpinePath, content.isFileExist(DirectionalSpinePath));
-				demo("Lumen-style - Screen Probe GI", ScreenProbeRoomPath, content.isFileExist(ScreenProbeRoomPath));
-				demo("Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath, content.isFileExist(VirtualGeometryGalleryPath));
-				demo("Fur - Rabbit", FurRabbitPath, content.isFileExist(FurRabbitPath));
+				for (size_t i = 0; i < std::size(optionalDemos); ++i) {
+					const auto& entry = optionalDemos[i];
+					demo(entry.label, entry.scene, !mAvailable.empty() && mAvailable[i]);
+				}
 				ImGui::Separator();
 #if USE_PHYSICS_3D
-				if (ImGui::MenuItem("Third Person - Parkour Playground", nullptr,
-						manager.getCurrentSceneSourcePath() == "/third-person-traversal-demo.json"
-							|| manager.getCurrentSceneSourcePath() == "third-person-traversal-demo.json",
-						!manager.isEditingLocked())) {
-					PREFABS::Try([&] { manager.loadFromFileAsync("/third-person-traversal-demo.json"); });
-				}
+				demo("Third Person - Parkour Playground", "/third-person-traversal-demo.json");
 #endif
-				if (ImGui::MenuItem("Pica Pica - Hybrid PBR", nullptr, manager.getCurrentSceneSourcePath() == "/scenes/pica-pica-demo.json",
-						!manager.isEditingLocked())) {
-					PREFABS::Try([&] { manager.loadFromFileAsync("/scenes/pica-pica-demo.json"); });
-				}
+				demo("Pica Pica - Hybrid PBR", "/scenes/pica-pica-demo.json");
 				ImGui::EndMenu();
 			}
 			ImGui::EndMenu();

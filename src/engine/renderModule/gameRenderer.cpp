@@ -204,8 +204,70 @@ void GameRenderer::Init() {
 	mStartupPipelineAsset = mActivePipelineAsset = DriverInterface::settings.pipeline;
 }
 
+void GameRenderer::setPresentationMode(PresentationMode mode, MATH::Vector2i viewportSize) {
+	viewportSize.x = std::max(1, viewportSize.x);
+	viewportSize.y = std::max(1, viewportSize.y);
+	if (mode != mPresentationMode || (mode == PresentationMode::EditorViewport && viewportSize != mPresentationSize)) {
+		resetTemporalHistory(HistoryReason::CameraCut);
+	}
+	mPresentationMode = mode;
+	mPresentationSize = viewportSize;
+}
+
+std::shared_ptr<TextureInterface> GameRenderer::getEditorViewportTexture() const {
+	return mEditorViewportTexture;
+}
+
+MATH::Vector2i GameRenderer::presentationSize() const {
+	if (mPresentationMode == PresentationMode::EditorViewport) {
+		return mPresentationSize;
+	}
+	const auto windowSize = mContext.window->getPixelSize();
+	return { int(windowSize.x), int(windowSize.y) };
+}
+
+void GameRenderer::prepareEditorViewport() {
+	if (mPresentationMode != PresentationMode::EditorViewport) {
+		return;
+	}
+	const auto size = presentationSize();
+	if (mEditorViewportTexture && mEditorViewportTexture->getWidth() == static_cast<size_t>(size.x)
+		&& mEditorViewportTexture->getHeight() == static_cast<size_t>(size.y)) {
+		return;
+	}
+	TextureResource color {};
+	color.width = size.x;
+	color.height = size.y;
+	color.channels = 4;
+	color.useMipmap = false;
+	auto texture = mContext.render->createTexture(color);
+	TextureResource depth {};
+	depth.width = size.x;
+	depth.height = size.y;
+	depth.channels = 1;
+	depth.texType = TextureType::DEPTH;
+	depth.pixelType = PixelFormat::DEPTH32_FLOAT;
+	depth.isFloat = true;
+	depth.minFilter = MinMagFilter::NEAREST;
+	depth.magFilter = MinMagFilter::NEAREST;
+	depth.useMipmap = false;
+	auto depthTexture = mContext.render->createTexture(depth);
+	auto frameBuffer = mContext.render->createFrameBuffer({ texture }, depthTexture);
+	if (mEditorViewportTexture) {
+		mRetiredEditorViewportTextures.push_back(std::move(mEditorViewportTexture));
+		const auto limit = static_cast<size_t>(DriverInterface::settings.framesInFlight) + 2;
+		if (mRetiredEditorViewportTextures.size() > limit) {
+			mRetiredEditorViewportTextures.erase(mRetiredEditorViewportTextures.begin());
+		}
+	}
+	mEditorViewportTexture = std::move(texture);
+	mEditorViewportDepth = std::move(depthTexture);
+	mEditorViewportFrameBuffer = std::move(frameBuffer);
+}
+
 void GameRenderer::renderScene() {
 	IKIGAI_PROFILE_SCOPE("Record Scene Frame");
+	prepareEditorViewport();
 	const auto input = mContext.sceneInput();
 	if (input.loading || !input.scene) {
 #if defined(IKIGAI_USE_GPU_DRIVEN)
@@ -264,11 +326,12 @@ void GameRenderer::renderScene() {
 
 	if (auto mainCameraComponent = scene.findMainCamera()) {
 
-		auto sz = mContext.window->getPixelSize();
+		auto sz = presentationSize();
 		auto winWidth = sz.x;
 		auto winHeight = sz.y;
-		if (winWidth > 0 && winHeight > 0) {
-			render->getDriver()->resize(winWidth, winHeight);
+		const auto windowSize = mContext.window->getPixelSize();
+		if (windowSize.x > 0 && windowSize.y > 0) {
+			render->getDriver()->resize(windowSize.x, windowSize.y);
 		}
 
 		const auto& transform = mainCameraComponent->obj->getTransform();
@@ -285,8 +348,13 @@ void GameRenderer::renderScene() {
 		if (screenshot.pending() && !screenshot.textureName().empty()) {
 			render->getDriver()->screenshotReadback().fail("Screenshot pipeline texture was not produced: " + screenshot.textureName());
 		}
+		render->setFrameBuffer(mPresentationMode == PresentationMode::EditorViewport ? mEditorViewportFrameBuffer : nullptr);
+		const auto size = presentationSize();
+		render->setViewport({ { 0, 0 }, { float(size.x), float(size.y) } });
+		render->resetScissor();
 		render->setClearColor(1.0f, 0.0f, 0.0f, 1.0f);
 		render->clear(true, true, false);
+		render->setFrameBuffer(nullptr);
 	}
 	mPrimitives.clear();
 	mFrameCount++;
@@ -294,11 +362,12 @@ void GameRenderer::renderScene() {
 
 void GameRenderer::renderLoadingScene(SCENE_SYSTEM::Scene* scene) {
 	auto& render = *mContext.render;
-	const auto size = mContext.window->getPixelSize();
+	const auto size = presentationSize();
 	if (size.x <= 0 || size.y <= 0) {
 		return;
 	}
-	render.getDriver()->resize(size.x, size.y);
+	const auto windowSize = mContext.window->getPixelSize();
+	render.getDriver()->resize(windowSize.x, windowSize.y);
 	resetTemporalHistory(HistoryReason::SceneLoading);
 	mPreviousCamera = nullptr;
 	mSkinningPoses.clear();
@@ -307,8 +376,8 @@ void GameRenderer::renderLoadingScene(SCENE_SYSTEM::Scene* scene) {
 		driver.mFrameGeneration->suspend();
 		driver.mFrameGenerationStatus = driver.mFrameGeneration->status();
 	}
-	render.resetFrameBuffer();
-	render.resetViewport();
+	render.setFrameBuffer(mPresentationMode == PresentationMode::EditorViewport ? mEditorViewportFrameBuffer : nullptr);
+	render.setViewport({ { 0, 0 }, { float(size.x), float(size.y) } });
 	render.resetScissor();
 	render.resetBlending();
 	render.resetDepth();
@@ -323,6 +392,7 @@ void GameRenderer::renderLoadingScene(SCENE_SYSTEM::Scene* scene) {
 		mContext.render->updateUniformBuffer(mEngineUbo, uboData);
 		renderGui(*scene);
 	}
+	render.setFrameBuffer(nullptr);
 }
 
 const GameRenderer::SkinningPose* GameRenderer::skinningPose(const Drawable& drawable) {
@@ -635,6 +705,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	mGpuProfiler.beginFrame();
 	auto frameProfile = mGpuProfiler.measure("Frame");
 	RenderStatistics::Get().beginFrame();
+	ParticleRenderer::prepareGpuBursts(scene, *mContext.render);
 	auto renderSceneCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("GameRenderer::renderScene") : nullptr;
 #if USE_PHYSICS_3D
 	if (!mDeformableRenderer) {
@@ -663,7 +734,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	updateEnvironment(scene);
 	const float previousTime = uboData.Time;
 	uboData.Time = static_cast<float>(TIME::Timer::GetInstance().getTimeSinceStart().count());
-	auto sz = mContext.window->getPixelSize();
+	auto sz = presentationSize();
 	const MATH::Vector2i displaySize { int(sz.x), int(sz.y) };
 	uboData.ViewportSize = MATH::Vector2f(sz.x, sz.y);
 	uboData.FPS = static_cast<float>(TIME::Timer::GetInstance().getFPS());
@@ -678,7 +749,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	if (fgStages > 1) {
 		throw std::runtime_error("A pipeline can have only one active FRAME_GENERATION stage");
 	}
-	presentationDriver->prepareFrameGeneration(fgStages == 1, mRenderPipeline->mRenderSize, { int(sz.x), int(sz.y) });
+	presentationDriver->prepareFrameGeneration(
+		fgStages == 1 && mPresentationMode == PresentationMode::Window, mRenderPipeline->mRenderSize, { int(sz.x), int(sz.y) });
 	mRenderPipeline->resize(*mContext.render, sz.x, sz.y);
 	mRenderPipeline->pollResourceUpdates();
 	const bool upscaleEnabled = bool(mRenderPipeline->mUpscaler);
@@ -1264,6 +1336,10 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			return;
 		}
 		if (stage->mDrawContent == DrawContent::FRAME_GENERATION) {
+			if (mPresentationMode == PresentationMode::EditorViewport) {
+				stage->mExecuted = true;
+				return;
+			}
 			if (DriverInterface::settings.frameGeneration.technology != FrameGenerationType::OFF
 				&& !presentationDriver->mFrameGenerationStatus.Supported && stage->mDescriptor.Unsupported == "ERROR") {
 				throw UnsupportedFrameGeneration(presentationDriver->mFrameGenerationStatus.Reason);
@@ -1367,9 +1443,12 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			}
 		}
 		auto& render = *mContext.render;
-		render.setFrameBuffer(stage->mFrameBuffer);
-		const auto size = stage->mFrameBuffer ? MATH::Vector2f(stage->mFrameBuffer->getWidth(), stage->mFrameBuffer->getHeight())
-											  : MATH::Vector2f(float(sz.x), float(sz.y));
+		const auto outputFrameBuffer = stage->mFrameBuffer
+			? stage->mFrameBuffer
+			: (mPresentationMode == PresentationMode::EditorViewport ? mEditorViewportFrameBuffer : nullptr);
+		render.setFrameBuffer(outputFrameBuffer);
+		const auto size = outputFrameBuffer ? MATH::Vector2f(outputFrameBuffer->getWidth(), outputFrameBuffer->getHeight())
+											: MATH::Vector2f(float(sz.x), float(sz.y));
 		uboData.ViewportSize = size;
 		mContext.render->updateUniformBuffer(mEngineUbo, uboData);
 		render.setViewport({ { 0, 0 }, size });
@@ -1406,7 +1485,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		}
 		else if (stage->mDrawContent == DrawContent::GUI) {
 			renderGui(scene);
-			if (stage->mDescriptor.IncludeEditorUI) {
+			if (stage->mDescriptor.IncludeEditorUI && mPresentationMode == PresentationMode::Window) {
 				render.flush();
 				presentationDriver->renderPresentationUI(stage->mFrameBuffer);
 			}
@@ -3482,7 +3561,7 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 	if (!mGuiTextMaterial) {
 		mGuiTextMaterial = loader.loadResource("/materials/render/portable/text.mat");
 	}
-	const auto displaySize = mContext.window->getPixelSize();
+	const auto displaySize = presentationSize();
 	const MATH::Vector2f guiSize = worldVectors ? uboData.ViewportSize : MATH::Vector2f(float(displaySize.x), float(displaySize.y));
 	if (guiSize.x <= 0 || guiSize.y <= 0) {
 		return;
