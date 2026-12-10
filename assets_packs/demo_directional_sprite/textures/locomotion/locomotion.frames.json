@@ -1,0 +1,7117 @@
+{
+  "version": 1,
+  "format": "ikigai",
+  "size": [
+    240,
+    240
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 22.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 67.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 112.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 157.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 8,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 202.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 9,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 10,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 247.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 11,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 12,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 292.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 13,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 14,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    },
+    {
+      "yaw": 337.5,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 15,
+      "pivot": [
+        120.0,
+        207.95905356120267
+      ]
+    }
+  ],
+  "mode": "clips",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "idle_v000_f0000",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        51
+      ],
+      "rect": [
+        1454,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "idle_v000_f0001",
+      "clip": "idle",
+      "view": 0,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        52
+      ],
+      "rect": [
+        816,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v000_f0002",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        54
+      ],
+      "rect": [
+        1542,
+        2,
+        109,
+        157
+      ]
+    },
+    {
+      "name": "idle_v000_f0003",
+      "clip": "idle",
+      "view": 0,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        52
+      ],
+      "rect": [
+        929,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v000_f0004",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        51
+      ],
+      "rect": [
+        1454,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "idle_v000_f0005",
+      "clip": "idle",
+      "view": 0,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        52
+      ],
+      "rect": [
+        1042,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v000_f0006",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        54
+      ],
+      "rect": [
+        1655,
+        2,
+        109,
+        157
+      ]
+    },
+    {
+      "name": "idle_v000_f0007",
+      "clip": "idle",
+      "view": 0,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        53
+      ],
+      "rect": [
+        463,
+        1829,
+        109,
+        158
+      ]
+    },
+    {
+      "name": "idle_v001_f0000",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        52
+      ],
+      "rect": [
+        450,
+        1010,
+        107,
+        161
+      ]
+    },
+    {
+      "name": "idle_v001_f0001",
+      "clip": "idle",
+      "view": 1,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        54
+      ],
+      "rect": [
+        1940,
+        1503,
+        106,
+        159
+      ]
+    },
+    {
+      "name": "idle_v001_f0002",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        55
+      ],
+      "rect": [
+        1252,
+        1829,
+        106,
+        158
+      ]
+    },
+    {
+      "name": "idle_v001_f0003",
+      "clip": "idle",
+      "view": 1,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        53
+      ],
+      "rect": [
+        672,
+        1339,
+        106,
+        160
+      ]
+    },
+    {
+      "name": "idle_v001_f0004",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        52
+      ],
+      "rect": [
+        450,
+        1010,
+        107,
+        161
+      ]
+    },
+    {
+      "name": "idle_v001_f0005",
+      "clip": "idle",
+      "view": 1,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        53
+      ],
+      "rect": [
+        782,
+        1339,
+        106,
+        160
+      ]
+    },
+    {
+      "name": "idle_v001_f0006",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        54
+      ],
+      "rect": [
+        1607,
+        1503,
+        107,
+        159
+      ]
+    },
+    {
+      "name": "idle_v001_f0007",
+      "clip": "idle",
+      "view": 1,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        53
+      ],
+      "rect": [
+        450,
+        1339,
+        107,
+        160
+      ]
+    },
+    {
+      "name": "idle_v002_f0000",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        51
+      ],
+      "rect": [
+        1037,
+        174,
+        108,
+        164
+      ]
+    },
+    {
+      "name": "idle_v002_f0001",
+      "clip": "idle",
+      "view": 2,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        53
+      ],
+      "rect": [
+        811,
+        678,
+        108,
+        162
+      ]
+    },
+    {
+      "name": "idle_v002_f0002",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        54
+      ],
+      "rect": [
+        1867,
+        844,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "idle_v002_f0003",
+      "clip": "idle",
+      "view": 2,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        54
+      ],
+      "rect": [
+        2,
+        1010,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "idle_v002_f0004",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        51
+      ],
+      "rect": [
+        1037,
+        174,
+        108,
+        164
+      ]
+    },
+    {
+      "name": "idle_v002_f0005",
+      "clip": "idle",
+      "view": 2,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        53
+      ],
+      "rect": [
+        923,
+        678,
+        108,
+        162
+      ]
+    },
+    {
+      "name": "idle_v002_f0006",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        54
+      ],
+      "rect": [
+        114,
+        1010,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "idle_v002_f0007",
+      "clip": "idle",
+      "view": 2,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        53
+      ],
+      "rect": [
+        1035,
+        678,
+        108,
+        162
+      ]
+    },
+    {
+      "name": "idle_v003_f0000",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        51
+      ],
+      "rect": [
+        1809,
+        174,
+        103,
+        164
+      ]
+    },
+    {
+      "name": "idle_v003_f0001",
+      "clip": "idle",
+      "view": 3,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        53
+      ],
+      "rect": [
+        2,
+        844,
+        103,
+        162
+      ]
+    },
+    {
+      "name": "idle_v003_f0002",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        54
+      ],
+      "rect": [
+        1222,
+        1010,
+        105,
+        161
+      ]
+    },
+    {
+      "name": "idle_v003_f0003",
+      "clip": "idle",
+      "view": 3,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        53
+      ],
+      "rect": [
+        109,
+        844,
+        103,
+        162
+      ]
+    },
+    {
+      "name": "idle_v003_f0004",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        51
+      ],
+      "rect": [
+        1809,
+        174,
+        103,
+        164
+      ]
+    },
+    {
+      "name": "idle_v003_f0005",
+      "clip": "idle",
+      "view": 3,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        53
+      ],
+      "rect": [
+        216,
+        844,
+        103,
+        162
+      ]
+    },
+    {
+      "name": "idle_v003_f0006",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        55
+      ],
+      "rect": [
+        1002,
+        1339,
+        104,
+        160
+      ]
+    },
+    {
+      "name": "idle_v003_f0007",
+      "clip": "idle",
+      "view": 3,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        54
+      ],
+      "rect": [
+        1440,
+        1010,
+        104,
+        161
+      ]
+    },
+    {
+      "name": "idle_v004_f0000",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        50
+      ],
+      "rect": [
+        1288,
+        511,
+        93,
+        163
+      ]
+    },
+    {
+      "name": "idle_v004_f0001",
+      "clip": "idle",
+      "view": 4,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        69,
+        50
+      ],
+      "rect": [
+        1189,
+        511,
+        95,
+        163
+      ]
+    },
+    {
+      "name": "idle_v004_f0002",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        69,
+        51
+      ],
+      "rect": [
+        629,
+        844,
+        95,
+        162
+      ]
+    },
+    {
+      "name": "idle_v004_f0003",
+      "clip": "idle",
+      "view": 4,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        51
+      ],
+      "rect": [
+        728,
+        844,
+        93,
+        162
+      ]
+    },
+    {
+      "name": "idle_v004_f0004",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        50
+      ],
+      "rect": [
+        1288,
+        511,
+        93,
+        163
+      ]
+    },
+    {
+      "name": "idle_v004_f0005",
+      "clip": "idle",
+      "view": 4,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        51
+      ],
+      "rect": [
+        825,
+        844,
+        93,
+        162
+      ]
+    },
+    {
+      "name": "idle_v004_f0006",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        67,
+        54
+      ],
+      "rect": [
+        837,
+        1666,
+        96,
+        159
+      ]
+    },
+    {
+      "name": "idle_v004_f0007",
+      "clip": "idle",
+      "view": 4,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        66,
+        53
+      ],
+      "rect": [
+        1324,
+        1339,
+        98,
+        160
+      ]
+    },
+    {
+      "name": "idle_v005_f0000",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        58,
+        47
+      ],
+      "rect": [
+        1626,
+        2,
+        107,
+        165
+      ]
+    },
+    {
+      "name": "idle_v005_f0001",
+      "clip": "idle",
+      "view": 5,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        49
+      ],
+      "rect": [
+        114,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v005_f0002",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        58,
+        50
+      ],
+      "rect": [
+        1259,
+        678,
+        107,
+        162
+      ]
+    },
+    {
+      "name": "idle_v005_f0003",
+      "clip": "idle",
+      "view": 5,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        49
+      ],
+      "rect": [
+        224,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v005_f0004",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        58,
+        47
+      ],
+      "rect": [
+        1626,
+        2,
+        107,
+        165
+      ]
+    },
+    {
+      "name": "idle_v005_f0005",
+      "clip": "idle",
+      "view": 5,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        49
+      ],
+      "rect": [
+        334,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v005_f0006",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        58,
+        52
+      ],
+      "rect": [
+        892,
+        1339,
+        106,
+        160
+      ]
+    },
+    {
+      "name": "idle_v005_f0007",
+      "clip": "idle",
+      "view": 5,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        53
+      ],
+      "rect": [
+        2,
+        1666,
+        105,
+        159
+      ]
+    },
+    {
+      "name": "idle_v006_f0000",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        47
+      ],
+      "rect": [
+        1043,
+        343,
+        112,
+        163
+      ]
+    },
+    {
+      "name": "idle_v006_f0001",
+      "clip": "idle",
+      "view": 6,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        48
+      ],
+      "rect": [
+        2,
+        678,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "idle_v006_f0002",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        50
+      ],
+      "rect": [
+        763,
+        1175,
+        112,
+        160
+      ]
+    },
+    {
+      "name": "idle_v006_f0003",
+      "clip": "idle",
+      "view": 6,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        48
+      ],
+      "rect": [
+        118,
+        678,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "idle_v006_f0004",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        47
+      ],
+      "rect": [
+        1043,
+        343,
+        112,
+        163
+      ]
+    },
+    {
+      "name": "idle_v006_f0005",
+      "clip": "idle",
+      "view": 6,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        48
+      ],
+      "rect": [
+        234,
+        678,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "idle_v006_f0006",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        50
+      ],
+      "rect": [
+        879,
+        1175,
+        112,
+        160
+      ]
+    },
+    {
+      "name": "idle_v006_f0007",
+      "clip": "idle",
+      "view": 6,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        50
+      ],
+      "rect": [
+        1111,
+        1175,
+        111,
+        160
+      ]
+    },
+    {
+      "name": "idle_v007_f0000",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        47
+      ],
+      "rect": [
+        226,
+        1010,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "idle_v007_f0001",
+      "clip": "idle",
+      "view": 7,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        49
+      ],
+      "rect": [
+        588,
+        1503,
+        110,
+        159
+      ]
+    },
+    {
+      "name": "idle_v007_f0002",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        50
+      ],
+      "rect": [
+        349,
+        1829,
+        110,
+        158
+      ]
+    },
+    {
+      "name": "idle_v007_f0003",
+      "clip": "idle",
+      "view": 7,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        48
+      ],
+      "rect": [
+        1906,
+        1175,
+        108,
+        160
+      ]
+    },
+    {
+      "name": "idle_v007_f0004",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        47
+      ],
+      "rect": [
+        226,
+        1010,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "idle_v007_f0005",
+      "clip": "idle",
+      "view": 7,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        48
+      ],
+      "rect": [
+        2,
+        1339,
+        108,
+        160
+      ]
+    },
+    {
+      "name": "idle_v007_f0006",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        50
+      ],
+      "rect": [
+        576,
+        1829,
+        109,
+        158
+      ]
+    },
+    {
+      "name": "idle_v007_f0007",
+      "clip": "idle",
+      "view": 7,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        48
+      ],
+      "rect": [
+        114,
+        1339,
+        108,
+        160
+      ]
+    },
+    {
+      "name": "idle_v008_f0000",
+      "clip": "idle",
+      "view": 8,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        46
+      ],
+      "rect": [
+        1567,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "idle_v008_f0001",
+      "clip": "idle",
+      "view": 8,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        47
+      ],
+      "rect": [
+        1155,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v008_f0002",
+      "clip": "idle",
+      "view": 8,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        48
+      ],
+      "rect": [
+        689,
+        1829,
+        109,
+        158
+      ]
+    },
+    {
+      "name": "idle_v008_f0003",
+      "clip": "idle",
+      "view": 8,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        47
+      ],
+      "rect": [
+        1268,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v008_f0004",
+      "clip": "idle",
+      "view": 8,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        46
+      ],
+      "rect": [
+        1567,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "idle_v008_f0005",
+      "clip": "idle",
+      "view": 8,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        47
+      ],
+      "rect": [
+        1381,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "idle_v008_f0006",
+      "clip": "idle",
+      "view": 8,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        49
+      ],
+      "rect": [
+        1768,
+        2,
+        109,
+        157
+      ]
+    },
+    {
+      "name": "idle_v008_f0007",
+      "clip": "idle",
+      "view": 8,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        48
+      ],
+      "rect": [
+        802,
+        1829,
+        109,
+        158
+      ]
+    },
+    {
+      "name": "idle_v009_f0000",
+      "clip": "idle",
+      "view": 9,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        444,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v009_f0001",
+      "clip": "idle",
+      "view": 9,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        46
+      ],
+      "rect": [
+        1370,
+        678,
+        106,
+        162
+      ]
+    },
+    {
+      "name": "idle_v009_f0002",
+      "clip": "idle",
+      "view": 9,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        47
+      ],
+      "rect": [
+        672,
+        1010,
+        106,
+        161
+      ]
+    },
+    {
+      "name": "idle_v009_f0003",
+      "clip": "idle",
+      "view": 9,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        47
+      ],
+      "rect": [
+        782,
+        1010,
+        106,
+        161
+      ]
+    },
+    {
+      "name": "idle_v009_f0004",
+      "clip": "idle",
+      "view": 9,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        444,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v009_f0005",
+      "clip": "idle",
+      "view": 9,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        47
+      ],
+      "rect": [
+        892,
+        1010,
+        106,
+        161
+      ]
+    },
+    {
+      "name": "idle_v009_f0006",
+      "clip": "idle",
+      "view": 9,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        73,
+        49
+      ],
+      "rect": [
+        1718,
+        1503,
+        107,
+        159
+      ]
+    },
+    {
+      "name": "idle_v009_f0007",
+      "clip": "idle",
+      "view": 9,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        73,
+        47
+      ],
+      "rect": [
+        561,
+        1010,
+        107,
+        161
+      ]
+    },
+    {
+      "name": "idle_v010_f0000",
+      "clip": "idle",
+      "view": 10,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        44
+      ],
+      "rect": [
+        566,
+        2,
+        109,
+        166
+      ]
+    },
+    {
+      "name": "idle_v010_f0001",
+      "clip": "idle",
+      "view": 10,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        46
+      ],
+      "rect": [
+        1149,
+        174,
+        108,
+        164
+      ]
+    },
+    {
+      "name": "idle_v010_f0002",
+      "clip": "idle",
+      "view": 10,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        47
+      ],
+      "rect": [
+        1621,
+        343,
+        108,
+        163
+      ]
+    },
+    {
+      "name": "idle_v010_f0003",
+      "clip": "idle",
+      "view": 10,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        46
+      ],
+      "rect": [
+        924,
+        174,
+        109,
+        164
+      ]
+    },
+    {
+      "name": "idle_v010_f0004",
+      "clip": "idle",
+      "view": 10,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        44
+      ],
+      "rect": [
+        566,
+        2,
+        109,
+        166
+      ]
+    },
+    {
+      "name": "idle_v010_f0005",
+      "clip": "idle",
+      "view": 10,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        1513,
+        2,
+        109,
+        165
+      ]
+    },
+    {
+      "name": "idle_v010_f0006",
+      "clip": "idle",
+      "view": 10,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        47
+      ],
+      "rect": [
+        1733,
+        343,
+        108,
+        163
+      ]
+    },
+    {
+      "name": "idle_v010_f0007",
+      "clip": "idle",
+      "view": 10,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        47
+      ],
+      "rect": [
+        1845,
+        343,
+        108,
+        163
+      ]
+    },
+    {
+      "name": "idle_v011_f0000",
+      "clip": "idle",
+      "view": 11,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        45
+      ],
+      "rect": [
+        106,
+        2,
+        104,
+        167
+      ]
+    },
+    {
+      "name": "idle_v011_f0001",
+      "clip": "idle",
+      "view": 11,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        48
+      ],
+      "rect": [
+        1593,
+        174,
+        104,
+        164
+      ]
+    },
+    {
+      "name": "idle_v011_f0002",
+      "clip": "idle",
+      "view": 11,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        664,
+        511,
+        104,
+        163
+      ]
+    },
+    {
+      "name": "idle_v011_f0003",
+      "clip": "idle",
+      "view": 11,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        46
+      ],
+      "rect": [
+        788,
+        2,
+        103,
+        166
+      ]
+    },
+    {
+      "name": "idle_v011_f0004",
+      "clip": "idle",
+      "view": 11,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        45
+      ],
+      "rect": [
+        106,
+        2,
+        104,
+        167
+      ]
+    },
+    {
+      "name": "idle_v011_f0005",
+      "clip": "idle",
+      "view": 11,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        46
+      ],
+      "rect": [
+        895,
+        2,
+        103,
+        166
+      ]
+    },
+    {
+      "name": "idle_v011_f0006",
+      "clip": "idle",
+      "view": 11,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        47
+      ],
+      "rect": [
+        2,
+        174,
+        103,
+        165
+      ]
+    },
+    {
+      "name": "idle_v011_f0007",
+      "clip": "idle",
+      "view": 11,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        46
+      ],
+      "rect": [
+        679,
+        2,
+        105,
+        166
+      ]
+    },
+    {
+      "name": "idle_v012_f0000",
+      "clip": "idle",
+      "view": 12,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        48
+      ],
+      "rect": [
+        407,
+        343,
+        93,
+        164
+      ]
+    },
+    {
+      "name": "idle_v012_f0001",
+      "clip": "idle",
+      "view": 12,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1526,
+        1339,
+        95,
+        160
+      ]
+    },
+    {
+      "name": "idle_v012_f0002",
+      "clip": "idle",
+      "view": 12,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        53
+      ],
+      "rect": [
+        937,
+        1666,
+        95,
+        159
+      ]
+    },
+    {
+      "name": "idle_v012_f0003",
+      "clip": "idle",
+      "view": 12,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        1385,
+        511,
+        92,
+        163
+      ]
+    },
+    {
+      "name": "idle_v012_f0004",
+      "clip": "idle",
+      "view": 12,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        48
+      ],
+      "rect": [
+        407,
+        343,
+        93,
+        164
+      ]
+    },
+    {
+      "name": "idle_v012_f0005",
+      "clip": "idle",
+      "view": 12,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        1481,
+        511,
+        92,
+        163
+      ]
+    },
+    {
+      "name": "idle_v012_f0006",
+      "clip": "idle",
+      "view": 12,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        48
+      ],
+      "rect": [
+        207,
+        343,
+        96,
+        164
+      ]
+    },
+    {
+      "name": "idle_v012_f0007",
+      "clip": "idle",
+      "view": 12,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        46
+      ],
+      "rect": [
+        1002,
+        2,
+        98,
+        166
+      ]
+    },
+    {
+      "name": "idle_v013_f0000",
+      "clip": "idle",
+      "view": 13,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        50
+      ],
+      "rect": [
+        1373,
+        174,
+        106,
+        164
+      ]
+    },
+    {
+      "name": "idle_v013_f0001",
+      "clip": "idle",
+      "view": 13,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        52
+      ],
+      "rect": [
+        1480,
+        678,
+        106,
+        162
+      ]
+    },
+    {
+      "name": "idle_v013_f0002",
+      "clip": "idle",
+      "view": 13,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        54
+      ],
+      "rect": [
+        561,
+        1339,
+        107,
+        160
+      ]
+    },
+    {
+      "name": "idle_v013_f0003",
+      "clip": "idle",
+      "view": 13,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        52
+      ],
+      "rect": [
+        1590,
+        678,
+        106,
+        162
+      ]
+    },
+    {
+      "name": "idle_v013_f0004",
+      "clip": "idle",
+      "view": 13,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        50
+      ],
+      "rect": [
+        1373,
+        174,
+        106,
+        164
+      ]
+    },
+    {
+      "name": "idle_v013_f0005",
+      "clip": "idle",
+      "view": 13,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        52
+      ],
+      "rect": [
+        1700,
+        678,
+        106,
+        162
+      ]
+    },
+    {
+      "name": "idle_v013_f0006",
+      "clip": "idle",
+      "view": 13,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        51
+      ],
+      "rect": [
+        554,
+        511,
+        106,
+        163
+      ]
+    },
+    {
+      "name": "idle_v013_f0007",
+      "clip": "idle",
+      "view": 13,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        49
+      ],
+      "rect": [
+        1848,
+        2,
+        105,
+        165
+      ]
+    },
+    {
+      "name": "idle_v014_f0000",
+      "clip": "idle",
+      "view": 14,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        51
+      ],
+      "rect": [
+        464,
+        174,
+        112,
+        164
+      ]
+    },
+    {
+      "name": "idle_v014_f0001",
+      "clip": "idle",
+      "view": 14,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        53
+      ],
+      "rect": [
+        350,
+        678,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "idle_v014_f0002",
+      "clip": "idle",
+      "view": 14,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        54
+      ],
+      "rect": [
+        1297,
+        844,
+        112,
+        161
+      ]
+    },
+    {
+      "name": "idle_v014_f0003",
+      "clip": "idle",
+      "view": 14,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        52
+      ],
+      "rect": [
+        1159,
+        343,
+        112,
+        163
+      ]
+    },
+    {
+      "name": "idle_v014_f0004",
+      "clip": "idle",
+      "view": 14,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        51
+      ],
+      "rect": [
+        464,
+        174,
+        112,
+        164
+      ]
+    },
+    {
+      "name": "idle_v014_f0005",
+      "clip": "idle",
+      "view": 14,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        52
+      ],
+      "rect": [
+        1275,
+        343,
+        112,
+        163
+      ]
+    },
+    {
+      "name": "idle_v014_f0006",
+      "clip": "idle",
+      "view": 14,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        53
+      ],
+      "rect": [
+        466,
+        678,
+        112,
+        162
+      ]
+    },
+    {
+      "name": "idle_v014_f0007",
+      "clip": "idle",
+      "view": 14,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1391,
+        343,
+        111,
+        163
+      ]
+    },
+    {
+      "name": "idle_v015_f0000",
+      "clip": "idle",
+      "view": 15,
+      "frame": 0,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        51
+      ],
+      "rect": [
+        1147,
+        678,
+        108,
+        162
+      ]
+    },
+    {
+      "name": "idle_v015_f0001",
+      "clip": "idle",
+      "view": 15,
+      "frame": 10,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        53
+      ],
+      "rect": [
+        1226,
+        1175,
+        110,
+        160
+      ]
+    },
+    {
+      "name": "idle_v015_f0002",
+      "clip": "idle",
+      "view": 15,
+      "frame": 20,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        54
+      ],
+      "rect": [
+        243,
+        1503,
+        111,
+        159
+      ]
+    },
+    {
+      "name": "idle_v015_f0003",
+      "clip": "idle",
+      "view": 15,
+      "frame": 30,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        53
+      ],
+      "rect": [
+        1680,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "idle_v015_f0004",
+      "clip": "idle",
+      "view": 15,
+      "frame": 40,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        51
+      ],
+      "rect": [
+        1147,
+        678,
+        108,
+        162
+      ]
+    },
+    {
+      "name": "idle_v015_f0005",
+      "clip": "idle",
+      "view": 15,
+      "frame": 50,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1528,
+        844,
+        109,
+        161
+      ]
+    },
+    {
+      "name": "idle_v015_f0006",
+      "clip": "idle",
+      "view": 15,
+      "frame": 60,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        54
+      ],
+      "rect": [
+        702,
+        1503,
+        110,
+        159
+      ]
+    },
+    {
+      "name": "idle_v015_f0007",
+      "clip": "idle",
+      "view": 15,
+      "frame": 70,
+      "duration": 0.4166666666666667,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1641,
+        844,
+        109,
+        161
+      ]
+    },
+    {
+      "name": "walk_v000_f0000",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        71,
+        55
+      ],
+      "rect": [
+        1152,
+        485,
+        108,
+        154
+      ]
+    },
+    {
+      "name": "walk_v000_f0001",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        71,
+        59
+      ],
+      "rect": [
+        1028,
+        1829,
+        108,
+        158
+      ]
+    },
+    {
+      "name": "walk_v000_f0002",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        67,
+        50
+      ],
+      "rect": [
+        582,
+        678,
+        111,
+        162
+      ]
+    },
+    {
+      "name": "walk_v000_f0003",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        54
+      ],
+      "rect": [
+        1039,
+        485,
+        109,
+        154
+      ]
+    },
+    {
+      "name": "walk_v000_f0004",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        58
+      ],
+      "rect": [
+        1109,
+        325,
+        109,
+        155
+      ]
+    },
+    {
+      "name": "walk_v000_f0005",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        53
+      ],
+      "rect": [
+        697,
+        678,
+        110,
+        162
+      ]
+    },
+    {
+      "name": "walk_v000_f0006",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        67,
+        50
+      ],
+      "rect": [
+        119,
+        1829,
+        111,
+        158
+      ]
+    },
+    {
+      "name": "walk_v000_f0007",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        54
+      ],
+      "rect": [
+        926,
+        644,
+        109,
+        153
+      ]
+    },
+    {
+      "name": "walk_v001_f0000",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        56
+      ],
+      "rect": [
+        1448,
+        325,
+        108,
+        155
+      ]
+    },
+    {
+      "name": "walk_v001_f0001",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        60
+      ],
+      "rect": [
+        1494,
+        1503,
+        109,
+        159
+      ]
+    },
+    {
+      "name": "walk_v001_f0002",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        51
+      ],
+      "rect": [
+        2,
+        511,
+        108,
+        163
+      ]
+    },
+    {
+      "name": "walk_v001_f0003",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        54
+      ],
+      "rect": [
+        1682,
+        644,
+        99,
+        153
+      ]
+    },
+    {
+      "name": "walk_v001_f0004",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        58
+      ],
+      "rect": [
+        324,
+        802,
+        98,
+        152
+      ]
+    },
+    {
+      "name": "walk_v001_f0005",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        53
+      ],
+      "rect": [
+        2,
+        2,
+        97,
+        158
+      ]
+    },
+    {
+      "name": "walk_v001_f0006",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        51
+      ],
+      "rect": [
+        1894,
+        164,
+        101,
+        156
+      ]
+    },
+    {
+      "name": "walk_v001_f0007",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        54
+      ],
+      "rect": [
+        1672,
+        325,
+        107,
+        155
+      ]
+    },
+    {
+      "name": "walk_v002_f0000",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        56,
+        57
+      ],
+      "rect": [
+        1229,
+        164,
+        111,
+        156
+      ]
+    },
+    {
+      "name": "walk_v002_f0001",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        54,
+        61
+      ],
+      "rect": [
+        1310,
+        2,
+        113,
+        157
+      ]
+    },
+    {
+      "name": "walk_v002_f0002",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        51
+      ],
+      "rect": [
+        1261,
+        174,
+        108,
+        164
+      ]
+    },
+    {
+      "name": "walk_v002_f0003",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        55
+      ],
+      "rect": [
+        221,
+        485,
+        100,
+        155
+      ]
+    },
+    {
+      "name": "walk_v002_f0004",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        59
+      ],
+      "rect": [
+        1371,
+        644,
+        100,
+        153
+      ]
+    },
+    {
+      "name": "walk_v002_f0005",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        54
+      ],
+      "rect": [
+        212,
+        644,
+        99,
+        154
+      ]
+    },
+    {
+      "name": "walk_v002_f0006",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        66,
+        51
+      ],
+      "rect": [
+        115,
+        164,
+        99,
+        157
+      ]
+    },
+    {
+      "name": "walk_v002_f0007",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        59,
+        55
+      ],
+      "rect": [
+        1783,
+        325,
+        107,
+        155
+      ]
+    },
+    {
+      "name": "walk_v003_f0000",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        56,
+        56
+      ],
+      "rect": [
+        1459,
+        164,
+        110,
+        156
+      ]
+    },
+    {
+      "name": "walk_v003_f0001",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        54,
+        60
+      ],
+      "rect": [
+        1344,
+        164,
+        111,
+        156
+      ]
+    },
+    {
+      "name": "walk_v003_f0002",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        51
+      ],
+      "rect": [
+        772,
+        511,
+        103,
+        163
+      ]
+    },
+    {
+      "name": "walk_v003_f0003",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        54
+      ],
+      "rect": [
+        319,
+        164,
+        96,
+        157
+      ]
+    },
+    {
+      "name": "walk_v003_f0004",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        58
+      ],
+      "rect": [
+        1683,
+        164,
+        102,
+        156
+      ]
+    },
+    {
+      "name": "walk_v003_f0005",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        69,
+        52
+      ],
+      "rect": [
+        419,
+        164,
+        95,
+        157
+      ]
+    },
+    {
+      "name": "walk_v003_f0006",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        50
+      ],
+      "rect": [
+        103,
+        2,
+        96,
+        158
+      ]
+    },
+    {
+      "name": "walk_v003_f0007",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        55
+      ],
+      "rect": [
+        1263,
+        644,
+        104,
+        153
+      ]
+    },
+    {
+      "name": "walk_v004_f0000",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        55
+      ],
+      "rect": [
+        325,
+        485,
+        100,
+        155
+      ]
+    },
+    {
+      "name": "walk_v004_f0001",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        59
+      ],
+      "rect": [
+        2,
+        644,
+        101,
+        154
+      ]
+    },
+    {
+      "name": "walk_v004_f0002",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        50
+      ],
+      "rect": [
+        1954,
+        511,
+        92,
+        162
+      ]
+    },
+    {
+      "name": "walk_v004_f0003",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        62,
+        54
+      ],
+      "rect": [
+        111,
+        1666,
+        103,
+        159
+      ]
+    },
+    {
+      "name": "walk_v004_f0004",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        59,
+        57
+      ],
+      "rect": [
+        1472,
+        1829,
+        106,
+        158
+      ]
+    },
+    {
+      "name": "walk_v004_f0005",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        51
+      ],
+      "rect": [
+        1582,
+        1829,
+        104,
+        158
+      ]
+    },
+    {
+      "name": "walk_v004_f0006",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        49
+      ],
+      "rect": [
+        207,
+        325,
+        96,
+        156
+      ]
+    },
+    {
+      "name": "walk_v004_f0007",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        72,
+        54
+      ],
+      "rect": [
+        1950,
+        802,
+        92,
+        151
+      ]
+    },
+    {
+      "name": "walk_v005_f0000",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        64,
+        52
+      ],
+      "rect": [
+        1894,
+        325,
+        106,
+        155
+      ]
+    },
+    {
+      "name": "walk_v005_f0001",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        66,
+        56
+      ],
+      "rect": [
+        1475,
+        644,
+        100,
+        153
+      ]
+    },
+    {
+      "name": "walk_v005_f0002",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        58,
+        47
+      ],
+      "rect": [
+        1483,
+        174,
+        106,
+        164
+      ]
+    },
+    {
+      "name": "walk_v005_f0003",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        49,
+        51
+      ],
+      "rect": [
+        799,
+        343,
+        118,
+        163
+      ]
+    },
+    {
+      "name": "walk_v005_f0004",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        46,
+        55
+      ],
+      "rect": [
+        147,
+        1175,
+        122,
+        160
+      ]
+    },
+    {
+      "name": "walk_v005_f0005",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        48,
+        49
+      ],
+      "rect": [
+        1740,
+        1666,
+        118,
+        158
+      ]
+    },
+    {
+      "name": "walk_v005_f0006",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        54,
+        47
+      ],
+      "rect": [
+        994,
+        325,
+        111,
+        155
+      ]
+    },
+    {
+      "name": "walk_v005_f0007",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        51
+      ],
+      "rect": [
+        2,
+        958,
+        102,
+        151
+      ]
+    },
+    {
+      "name": "walk_v006_f0000",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        58,
+        51
+      ],
+      "rect": [
+        762,
+        325,
+        112,
+        155
+      ]
+    },
+    {
+      "name": "walk_v006_f0001",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        55
+      ],
+      "rect": [
+        728,
+        958,
+        110,
+        150
+      ]
+    },
+    {
+      "name": "walk_v006_f0002",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        52,
+        47
+      ],
+      "rect": [
+        1837,
+        511,
+        113,
+        162
+      ]
+    },
+    {
+      "name": "walk_v006_f0003",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        46,
+        51
+      ],
+      "rect": [
+        213,
+        174,
+        122,
+        164
+      ]
+    },
+    {
+      "name": "walk_v006_f0004",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        44,
+        56
+      ],
+      "rect": [
+        433,
+        2,
+        125,
+        157
+      ]
+    },
+    {
+      "name": "walk_v006_f0005",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        48
+      ],
+      "rect": [
+        941,
+        2,
+        121,
+        157
+      ]
+    },
+    {
+      "name": "walk_v006_f0006",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        48,
+        46
+      ],
+      "rect": [
+        987,
+        164,
+        117,
+        156
+      ]
+    },
+    {
+      "name": "walk_v006_f0007",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        54,
+        50
+      ],
+      "rect": [
+        1039,
+        644,
+        109,
+        153
+      ]
+    },
+    {
+      "name": "walk_v007_f0000",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        56,
+        51
+      ],
+      "rect": [
+        1829,
+        1503,
+        107,
+        159
+      ]
+    },
+    {
+      "name": "walk_v007_f0001",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        56
+      ],
+      "rect": [
+        1629,
+        802,
+        105,
+        151
+      ]
+    },
+    {
+      "name": "walk_v007_f0002",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        54,
+        46
+      ],
+      "rect": [
+        995,
+        1175,
+        112,
+        160
+      ]
+    },
+    {
+      "name": "walk_v007_f0003",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        51,
+        52
+      ],
+      "rect": [
+        1176,
+        844,
+        117,
+        161
+      ]
+    },
+    {
+      "name": "walk_v007_f0004",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        50,
+        55
+      ],
+      "rect": [
+        616,
+        164,
+        120,
+        156
+      ]
+    },
+    {
+      "name": "walk_v007_f0005",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        50,
+        48
+      ],
+      "rect": [
+        564,
+        485,
+        123,
+        154
+      ]
+    },
+    {
+      "name": "walk_v007_f0006",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        53,
+        46
+      ],
+      "rect": [
+        124,
+        1503,
+        115,
+        159
+      ]
+    },
+    {
+      "name": "walk_v007_f0007",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        54,
+        51
+      ],
+      "rect": [
+        1222,
+        325,
+        109,
+        155
+      ]
+    },
+    {
+      "name": "walk_v008_f0000",
+      "clip": "walk",
+      "view": 8,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        52
+      ],
+      "rect": [
+        338,
+        1339,
+        108,
+        160
+      ]
+    },
+    {
+      "name": "walk_v008_f0001",
+      "clip": "walk",
+      "view": 8,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        55
+      ],
+      "rect": [
+        1560,
+        325,
+        108,
+        155
+      ]
+    },
+    {
+      "name": "walk_v008_f0002",
+      "clip": "walk",
+      "view": 8,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        46
+      ],
+      "rect": [
+        1427,
+        2,
+        111,
+        157
+      ]
+    },
+    {
+      "name": "walk_v008_f0003",
+      "clip": "walk",
+      "view": 8,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        51
+      ],
+      "rect": [
+        1793,
+        1175,
+        109,
+        160
+      ]
+    },
+    {
+      "name": "walk_v008_f0004",
+      "clip": "walk",
+      "view": 8,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        54
+      ],
+      "rect": [
+        1264,
+        485,
+        108,
+        154
+      ]
+    },
+    {
+      "name": "walk_v008_f0005",
+      "clip": "walk",
+      "view": 8,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        49
+      ],
+      "rect": [
+        812,
+        644,
+        110,
+        153
+      ]
+    },
+    {
+      "name": "walk_v008_f0006",
+      "clip": "walk",
+      "view": 8,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        62,
+        46
+      ],
+      "rect": [
+        1413,
+        844,
+        111,
+        161
+      ]
+    },
+    {
+      "name": "walk_v008_f0007",
+      "clip": "walk",
+      "view": 8,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        51
+      ],
+      "rect": [
+        1881,
+        2,
+        109,
+        157
+      ]
+    },
+    {
+      "name": "walk_v009_f0000",
+      "clip": "walk",
+      "view": 9,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        70,
+        51
+      ],
+      "rect": [
+        696,
+        174,
+        110,
+        164
+      ]
+    },
+    {
+      "name": "walk_v009_f0001",
+      "clip": "walk",
+      "view": 9,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        71,
+        55
+      ],
+      "rect": [
+        2,
+        164,
+        109,
+        157
+      ]
+    },
+    {
+      "name": "walk_v009_f0002",
+      "clip": "walk",
+      "view": 9,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        73,
+        46
+      ],
+      "rect": [
+        1140,
+        1829,
+        108,
+        158
+      ]
+    },
+    {
+      "name": "walk_v009_f0003",
+      "clip": "walk",
+      "view": 9,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        49
+      ],
+      "rect": [
+        532,
+        1666,
+        99,
+        159
+      ]
+    },
+    {
+      "name": "walk_v009_f0004",
+      "clip": "walk",
+      "view": 9,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        53
+      ],
+      "rect": [
+        1898,
+        1829,
+        98,
+        158
+      ]
+    },
+    {
+      "name": "walk_v009_f0005",
+      "clip": "walk",
+      "view": 9,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        47
+      ],
+      "rect": [
+        736,
+        1666,
+        97,
+        159
+      ]
+    },
+    {
+      "name": "walk_v009_f0006",
+      "clip": "walk",
+      "view": 9,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        1916,
+        174,
+        101,
+        164
+      ]
+    },
+    {
+      "name": "walk_v009_f0007",
+      "clip": "walk",
+      "view": 9,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        50
+      ],
+      "rect": [
+        1112,
+        1010,
+        106,
+        161
+      ]
+    },
+    {
+      "name": "walk_v010_f0000",
+      "clip": "walk",
+      "view": 10,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        51
+      ],
+      "rect": [
+        580,
+        174,
+        112,
+        164
+      ]
+    },
+    {
+      "name": "walk_v010_f0001",
+      "clip": "walk",
+      "view": 10,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        73,
+        55
+      ],
+      "rect": [
+        2,
+        1829,
+        113,
+        158
+      ]
+    },
+    {
+      "name": "walk_v010_f0002",
+      "clip": "walk",
+      "view": 10,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        1754,
+        844,
+        109,
+        161
+      ]
+    },
+    {
+      "name": "walk_v010_f0003",
+      "clip": "walk",
+      "view": 10,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        48
+      ],
+      "rect": [
+        324,
+        1666,
+        100,
+        159
+      ]
+    },
+    {
+      "name": "walk_v010_f0004",
+      "clip": "walk",
+      "view": 10,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        52
+      ],
+      "rect": [
+        323,
+        844,
+        100,
+        162
+      ]
+    },
+    {
+      "name": "walk_v010_f0005",
+      "clip": "walk",
+      "view": 10,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        47
+      ],
+      "rect": [
+        985,
+        511,
+        99,
+        163
+      ]
+    },
+    {
+      "name": "walk_v010_f0006",
+      "clip": "walk",
+      "view": 10,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        44
+      ],
+      "rect": [
+        2,
+        2,
+        100,
+        168
+      ]
+    },
+    {
+      "name": "walk_v010_f0007",
+      "clip": "walk",
+      "view": 10,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        48
+      ],
+      "rect": [
+        1737,
+        2,
+        107,
+        165
+      ]
+    },
+    {
+      "name": "walk_v011_f0000",
+      "clip": "walk",
+      "view": 11,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        51
+      ],
+      "rect": [
+        810,
+        174,
+        110,
+        164
+      ]
+    },
+    {
+      "name": "walk_v011_f0001",
+      "clip": "walk",
+      "view": 11,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        55
+      ],
+      "rect": [
+        473,
+        1503,
+        111,
+        159
+      ]
+    },
+    {
+      "name": "walk_v011_f0002",
+      "clip": "walk",
+      "view": 11,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        46
+      ],
+      "rect": [
+        1810,
+        678,
+        105,
+        162
+      ]
+    },
+    {
+      "name": "walk_v011_f0003",
+      "clip": "walk",
+      "view": 11,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        51
+      ],
+      "rect": [
+        1426,
+        1339,
+        96,
+        160
+      ]
+    },
+    {
+      "name": "walk_v011_f0004",
+      "clip": "walk",
+      "view": 11,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        54
+      ],
+      "rect": [
+        879,
+        511,
+        102,
+        163
+      ]
+    },
+    {
+      "name": "walk_v011_f0005",
+      "clip": "walk",
+      "view": 11,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        48
+      ],
+      "rect": [
+        307,
+        343,
+        96,
+        164
+      ]
+    },
+    {
+      "name": "walk_v011_f0006",
+      "clip": "walk",
+      "view": 11,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        45
+      ],
+      "rect": [
+        214,
+        2,
+        98,
+        167
+      ]
+    },
+    {
+      "name": "walk_v011_f0007",
+      "clip": "walk",
+      "view": 11,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        1701,
+        174,
+        104,
+        164
+      ]
+    },
+    {
+      "name": "walk_v012_f0000",
+      "clip": "walk",
+      "view": 12,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        54
+      ],
+      "rect": [
+        428,
+        1666,
+        100,
+        159
+      ]
+    },
+    {
+      "name": "walk_v012_f0001",
+      "clip": "walk",
+      "view": 12,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        76,
+        57
+      ],
+      "rect": [
+        107,
+        644,
+        101,
+        154
+      ]
+    },
+    {
+      "name": "walk_v012_f0002",
+      "clip": "walk",
+      "view": 12,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        1952,
+        1010,
+        93,
+        158
+      ]
+    },
+    {
+      "name": "walk_v012_f0003",
+      "clip": "walk",
+      "view": 12,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        54
+      ],
+      "rect": [
+        1217,
+        1339,
+        103,
+        160
+      ]
+    },
+    {
+      "name": "walk_v012_f0004",
+      "clip": "walk",
+      "view": 12,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        58
+      ],
+      "rect": [
+        338,
+        1010,
+        108,
+        161
+      ]
+    },
+    {
+      "name": "walk_v012_f0005",
+      "clip": "walk",
+      "view": 12,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        51
+      ],
+      "rect": [
+        1919,
+        678,
+        104,
+        162
+      ]
+    },
+    {
+      "name": "walk_v012_f0006",
+      "clip": "walk",
+      "view": 12,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        48
+      ],
+      "rect": [
+        106,
+        343,
+        97,
+        164
+      ]
+    },
+    {
+      "name": "walk_v012_f0007",
+      "clip": "walk",
+      "view": 12,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1856,
+        1010,
+        92,
+        161
+      ]
+    },
+    {
+      "name": "walk_v013_f0000",
+      "clip": "walk",
+      "view": 13,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        54
+      ],
+      "rect": [
+        2,
+        485,
+        106,
+        155
+      ]
+    },
+    {
+      "name": "walk_v013_f0001",
+      "clip": "walk",
+      "view": 13,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        73,
+        58
+      ],
+      "rect": [
+        108,
+        958,
+        101,
+        151
+      ]
+    },
+    {
+      "name": "walk_v013_f0002",
+      "clip": "walk",
+      "view": 13,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        76,
+        50
+      ],
+      "rect": [
+        1573,
+        164,
+        106,
+        156
+      ]
+    },
+    {
+      "name": "walk_v013_f0003",
+      "clip": "walk",
+      "view": 13,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        73,
+        55
+      ],
+      "rect": [
+        521,
+        1175,
+        118,
+        160
+      ]
+    },
+    {
+      "name": "walk_v013_f0004",
+      "clip": "walk",
+      "view": 13,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        59
+      ],
+      "rect": [
+        273,
+        1175,
+        122,
+        160
+      ]
+    },
+    {
+      "name": "walk_v013_f0005",
+      "clip": "walk",
+      "view": 13,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        52
+      ],
+      "rect": [
+        921,
+        343,
+        118,
+        163
+      ]
+    },
+    {
+      "name": "walk_v013_f0006",
+      "clip": "walk",
+      "view": 13,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        49
+      ],
+      "rect": [
+        1506,
+        343,
+        111,
+        163
+      ]
+    },
+    {
+      "name": "walk_v013_f0007",
+      "clip": "walk",
+      "view": 13,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        53
+      ],
+      "rect": [
+        218,
+        1666,
+        102,
+        159
+      ]
+    },
+    {
+      "name": "walk_v014_f0000",
+      "clip": "walk",
+      "view": 14,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        56
+      ],
+      "rect": [
+        612,
+        958,
+        112,
+        150
+      ]
+    },
+    {
+      "name": "walk_v014_f0001",
+      "clip": "walk",
+      "view": 14,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        73,
+        60
+      ],
+      "rect": [
+        1191,
+        958,
+        110,
+        149
+      ]
+    },
+    {
+      "name": "walk_v014_f0002",
+      "clip": "walk",
+      "view": 14,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        76,
+        51
+      ],
+      "rect": [
+        878,
+        325,
+        112,
+        155
+      ]
+    },
+    {
+      "name": "walk_v014_f0003",
+      "clip": "walk",
+      "view": 14,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        72,
+        55
+      ],
+      "rect": [
+        1491,
+        1666,
+        122,
+        158
+      ]
+    },
+    {
+      "name": "walk_v014_f0004",
+      "clip": "walk",
+      "view": 14,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        71,
+        60
+      ],
+      "rect": [
+        562,
+        2,
+        125,
+        157
+      ]
+    },
+    {
+      "name": "walk_v014_f0005",
+      "clip": "walk",
+      "view": 14,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        53
+      ],
+      "rect": [
+        339,
+        174,
+        121,
+        164
+      ]
+    },
+    {
+      "name": "walk_v014_f0006",
+      "clip": "walk",
+      "view": 14,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        50
+      ],
+      "rect": [
+        1718,
+        511,
+        115,
+        162
+      ]
+    },
+    {
+      "name": "walk_v014_f0007",
+      "clip": "walk",
+      "view": 14,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        77,
+        54
+      ],
+      "rect": [
+        1335,
+        325,
+        109,
+        155
+      ]
+    },
+    {
+      "name": "walk_v015_f0000",
+      "clip": "walk",
+      "view": 15,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        77,
+        55
+      ],
+      "rect": [
+        1518,
+        802,
+        107,
+        151
+      ]
+    },
+    {
+      "name": "walk_v015_f0001",
+      "clip": "walk",
+      "view": 15,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        78,
+        59
+      ],
+      "rect": [
+        1488,
+        485,
+        107,
+        154
+      ]
+    },
+    {
+      "name": "walk_v015_f0002",
+      "clip": "walk",
+      "view": 15,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        51
+      ],
+      "rect": [
+        234,
+        1829,
+        111,
+        158
+      ]
+    },
+    {
+      "name": "walk_v015_f0003",
+      "clip": "walk",
+      "view": 15,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        72,
+        55
+      ],
+      "rect": [
+        1108,
+        164,
+        117,
+        156
+      ]
+    },
+    {
+      "name": "walk_v015_f0004",
+      "clip": "walk",
+      "view": 15,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        59
+      ],
+      "rect": [
+        740,
+        164,
+        120,
+        156
+      ]
+    },
+    {
+      "name": "walk_v015_f0005",
+      "clip": "walk",
+      "view": 15,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        68,
+        53
+      ],
+      "rect": [
+        673,
+        343,
+        122,
+        163
+      ]
+    },
+    {
+      "name": "walk_v015_f0006",
+      "clip": "walk",
+      "view": 15,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        71,
+        50
+      ],
+      "rect": [
+        643,
+        1175,
+        116,
+        160
+      ]
+    },
+    {
+      "name": "walk_v015_f0007",
+      "clip": "walk",
+      "view": 15,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        77,
+        54
+      ],
+      "rect": [
+        1376,
+        485,
+        108,
+        154
+      ]
+    },
+    {
+      "name": "run_v000_f0000",
+      "clip": "run",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        79,
+        34
+      ],
+      "rect": [
+        1305,
+        958,
+        93,
+        149
+      ]
+    },
+    {
+      "name": "run_v000_f0001",
+      "clip": "run",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        79,
+        41
+      ],
+      "rect": [
+        700,
+        1265,
+        94,
+        143
+      ]
+    },
+    {
+      "name": "run_v000_f0002",
+      "clip": "run",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        56
+      ],
+      "rect": [
+        1152,
+        644,
+        107,
+        153
+      ]
+    },
+    {
+      "name": "run_v000_f0003",
+      "clip": "run",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        72,
+        54
+      ],
+      "rect": [
+        1738,
+        802,
+        102,
+        151
+      ]
+    },
+    {
+      "name": "run_v000_f0004",
+      "clip": "run",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        35
+      ],
+      "rect": [
+        954,
+        958,
+        98,
+        150
+      ]
+    },
+    {
+      "name": "run_v000_f0005",
+      "clip": "run",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        72,
+        47
+      ],
+      "rect": [
+        495,
+        1265,
+        99,
+        143
+      ]
+    },
+    {
+      "name": "run_v000_f0006",
+      "clip": "run",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        73,
+        58
+      ],
+      "rect": [
+        113,
+        802,
+        103,
+        152
+      ]
+    },
+    {
+      "name": "run_v000_f0007",
+      "clip": "run",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        77,
+        52
+      ],
+      "rect": [
+        598,
+        1265,
+        98,
+        143
+      ]
+    },
+    {
+      "name": "run_v001_f0000",
+      "clip": "run",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        71,
+        34
+      ],
+      "rect": [
+        1405,
+        802,
+        109,
+        151
+      ]
+    },
+    {
+      "name": "run_v001_f0001",
+      "clip": "run",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        42
+      ],
+      "rect": [
+        1920,
+        1113,
+        113,
+        144
+      ]
+    },
+    {
+      "name": "run_v001_f0002",
+      "clip": "run",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        56,
+        57
+      ],
+      "rect": [
+        691,
+        485,
+        114,
+        154
+      ]
+    },
+    {
+      "name": "run_v001_f0003",
+      "clip": "run",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        55
+      ],
+      "rect": [
+        315,
+        644,
+        98,
+        154
+      ]
+    },
+    {
+      "name": "run_v001_f0004",
+      "clip": "run",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        64,
+        34
+      ],
+      "rect": [
+        2,
+        1113,
+        108,
+        148
+      ]
+    },
+    {
+      "name": "run_v001_f0005",
+      "clip": "run",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        66,
+        47
+      ],
+      "rect": [
+        1354,
+        1265,
+        99,
+        140
+      ]
+    },
+    {
+      "name": "run_v001_f0006",
+      "clip": "run",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        69,
+        59
+      ],
+      "rect": [
+        1785,
+        644,
+        96,
+        153
+      ]
+    },
+    {
+      "name": "run_v001_f0007",
+      "clip": "run",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        53
+      ],
+      "rect": [
+        804,
+        1113,
+        109,
+        147
+      ]
+    },
+    {
+      "name": "run_v002_f0000",
+      "clip": "run",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        55,
+        36
+      ],
+      "rect": [
+        355,
+        958,
+        129,
+        150
+      ]
+    },
+    {
+      "name": "run_v002_f0001",
+      "clip": "run",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        52,
+        43
+      ],
+      "rect": [
+        1786,
+        1113,
+        130,
+        144
+      ]
+    },
+    {
+      "name": "run_v002_f0002",
+      "clip": "run",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        47,
+        57
+      ],
+      "rect": [
+        864,
+        164,
+        119,
+        156
+      ]
+    },
+    {
+      "name": "run_v002_f0003",
+      "clip": "run",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        55
+      ],
+      "rect": [
+        2,
+        325,
+        100,
+        156
+      ]
+    },
+    {
+      "name": "run_v002_f0004",
+      "clip": "run",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        34
+      ],
+      "rect": [
+        366,
+        1265,
+        125,
+        143
+      ]
+    },
+    {
+      "name": "run_v002_f0005",
+      "clip": "run",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        64,
+        47
+      ],
+      "rect": [
+        2,
+        1265,
+        106,
+        144
+      ]
+    },
+    {
+      "name": "run_v002_f0006",
+      "clip": "run",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        60
+      ],
+      "rect": [
+        1579,
+        644,
+        99,
+        153
+      ]
+    },
+    {
+      "name": "run_v002_f0007",
+      "clip": "run",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        53,
+        54
+      ],
+      "rect": [
+        488,
+        958,
+        120,
+        150
+      ]
+    },
+    {
+      "name": "run_v003_f0000",
+      "clip": "run",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        35
+      ],
+      "rect": [
+        213,
+        958,
+        138,
+        150
+      ]
+    },
+    {
+      "name": "run_v003_f0001",
+      "clip": "run",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        43,
+        42
+      ],
+      "rect": [
+        1718,
+        958,
+        136,
+        148
+      ]
+    },
+    {
+      "name": "run_v003_f0002",
+      "clip": "run",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        46,
+        57
+      ],
+      "rect": [
+        1617,
+        1666,
+        119,
+        158
+      ]
+    },
+    {
+      "name": "run_v003_f0003",
+      "clip": "run",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        65,
+        54
+      ],
+      "rect": [
+        635,
+        1666,
+        97,
+        159
+      ]
+    },
+    {
+      "name": "run_v003_f0004",
+      "clip": "run",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        59,
+        34
+      ],
+      "rect": [
+        1457,
+        1265,
+        132,
+        139
+      ]
+    },
+    {
+      "name": "run_v003_f0005",
+      "clip": "run",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        62,
+        46
+      ],
+      "rect": [
+        1165,
+        802,
+        119,
+        151
+      ]
+    },
+    {
+      "name": "run_v003_f0006",
+      "clip": "run",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        59
+      ],
+      "rect": [
+        417,
+        644,
+        97,
+        154
+      ]
+    },
+    {
+      "name": "run_v003_f0007",
+      "clip": "run",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        54
+      ],
+      "rect": [
+        403,
+        325,
+        120,
+        155
+      ]
+    },
+    {
+      "name": "run_v004_f0000",
+      "clip": "run",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        43,
+        34
+      ],
+      "rect": [
+        750,
+        802,
+        152,
+        151
+      ]
+    },
+    {
+      "name": "run_v004_f0001",
+      "clip": "run",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        42,
+        41
+      ],
+      "rect": [
+        518,
+        644,
+        149,
+        153
+      ]
+    },
+    {
+      "name": "run_v004_f0002",
+      "clip": "run",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        55,
+        55
+      ],
+      "rect": [
+        915,
+        1829,
+        109,
+        158
+      ]
+    },
+    {
+      "name": "run_v004_f0003",
+      "clip": "run",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        45,
+        54
+      ],
+      "rect": [
+        1883,
+        1339,
+        118,
+        159
+      ]
+    },
+    {
+      "name": "run_v004_f0004",
+      "clip": "run",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        33
+      ],
+      "rect": [
+        933,
+        1265,
+        153,
+        140
+      ]
+    },
+    {
+      "name": "run_v004_f0005",
+      "clip": "run",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        43,
+        44
+      ],
+      "rect": [
+        1036,
+        1666,
+        152,
+        158
+      ]
+    },
+    {
+      "name": "run_v004_f0006",
+      "clip": "run",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        60,
+        58
+      ],
+      "rect": [
+        112,
+        485,
+        105,
+        155
+      ]
+    },
+    {
+      "name": "run_v004_f0007",
+      "clip": "run",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        47,
+        53
+      ],
+      "rect": [
+        1862,
+        1666,
+        117,
+        158
+      ]
+    },
+    {
+      "name": "run_v005_f0000",
+      "clip": "run",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        51,
+        30
+      ],
+      "rect": [
+        1192,
+        1666,
+        148,
+        158
+      ]
+    },
+    {
+      "name": "run_v005_f0001",
+      "clip": "run",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        52,
+        38
+      ],
+      "rect": [
+        1344,
+        1666,
+        143,
+        158
+      ]
+    },
+    {
+      "name": "run_v005_f0002",
+      "clip": "run",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        53
+      ],
+      "rect": [
+        106,
+        325,
+        97,
+        156
+      ]
+    },
+    {
+      "name": "run_v005_f0003",
+      "clip": "run",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        35,
+        51
+      ],
+      "rect": [
+        1577,
+        511,
+        137,
+        162
+      ]
+    },
+    {
+      "name": "run_v005_f0004",
+      "clip": "run",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        37,
+        32
+      ],
+      "rect": [
+        220,
+        1113,
+        166,
+        147
+      ]
+    },
+    {
+      "name": "run_v005_f0005",
+      "clip": "run",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        34,
+        43
+      ],
+      "rect": [
+        504,
+        343,
+        165,
+        163
+      ]
+    },
+    {
+      "name": "run_v005_f0006",
+      "clip": "run",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        48,
+        56
+      ],
+      "rect": [
+        1066,
+        2,
+        118,
+        157
+      ]
+    },
+    {
+      "name": "run_v005_f0007",
+      "clip": "run",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        57,
+        51
+      ],
+      "rect": [
+        1002,
+        1010,
+        106,
+        161
+      ]
+    },
+    {
+      "name": "run_v006_f0000",
+      "clip": "run",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        60,
+        29
+      ],
+      "rect": [
+        1625,
+        1339,
+        131,
+        159
+      ]
+    },
+    {
+      "name": "run_v006_f0001",
+      "clip": "run",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        61,
+        36
+      ],
+      "rect": [
+        922,
+        844,
+        127,
+        161
+      ]
+    },
+    {
+      "name": "run_v006_f0002",
+      "clip": "run",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        52
+      ],
+      "rect": [
+        1815,
+        485,
+        101,
+        154
+      ]
+    },
+    {
+      "name": "run_v006_f0003",
+      "clip": "run",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        36,
+        51
+      ],
+      "rect": [
+        2,
+        1175,
+        141,
+        160
+      ]
+    },
+    {
+      "name": "run_v006_f0004",
+      "clip": "run",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        40,
+        32
+      ],
+      "rect": [
+        426,
+        802,
+        158,
+        151
+      ]
+    },
+    {
+      "name": "run_v006_f0005",
+      "clip": "run",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        37,
+        43
+      ],
+      "rect": [
+        1104,
+        2,
+        157,
+        165
+      ]
+    },
+    {
+      "name": "run_v006_f0006",
+      "clip": "run",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        55
+      ],
+      "rect": [
+        691,
+        2,
+        121,
+        157
+      ]
+    },
+    {
+      "name": "run_v006_f0007",
+      "clip": "run",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        62,
+        50
+      ],
+      "rect": [
+        1110,
+        1339,
+        103,
+        160
+      ]
+    },
+    {
+      "name": "run_v007_f0000",
+      "clip": "run",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        62,
+        29
+      ],
+      "rect": [
+        358,
+        1503,
+        111,
+        159
+      ]
+    },
+    {
+      "name": "run_v007_f0001",
+      "clip": "run",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        63,
+        36
+      ],
+      "rect": [
+        226,
+        1339,
+        108,
+        160
+      ]
+    },
+    {
+      "name": "run_v007_f0002",
+      "clip": "run",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        52
+      ],
+      "rect": [
+        1844,
+        802,
+        102,
+        151
+      ]
+    },
+    {
+      "name": "run_v007_f0003",
+      "clip": "run",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        48,
+        51
+      ],
+      "rect": [
+        302,
+        2,
+        127,
+        157
+      ]
+    },
+    {
+      "name": "run_v007_f0004",
+      "clip": "run",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        52,
+        31
+      ],
+      "rect": [
+        429,
+        485,
+        131,
+        154
+      ]
+    },
+    {
+      "name": "run_v007_f0005",
+      "clip": "run",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        50,
+        43
+      ],
+      "rect": [
+        1265,
+        2,
+        130,
+        165
+      ]
+    },
+    {
+      "name": "run_v007_f0006",
+      "clip": "run",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        52,
+        54
+      ],
+      "rect": [
+        645,
+        325,
+        113,
+        155
+      ]
+    },
+    {
+      "name": "run_v007_f0007",
+      "clip": "run",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        66,
+        50
+      ],
+      "rect": [
+        203,
+        2,
+        95,
+        158
+      ]
+    },
+    {
+      "name": "run_v008_f0000",
+      "clip": "run",
+      "view": 8,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        29
+      ],
+      "rect": [
+        307,
+        325,
+        92,
+        156
+      ]
+    },
+    {
+      "name": "run_v008_f0001",
+      "clip": "run",
+      "view": 8,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        36
+      ],
+      "rect": [
+        518,
+        164,
+        94,
+        157
+      ]
+    },
+    {
+      "name": "run_v008_f0002",
+      "clip": "run",
+      "view": 8,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        51
+      ],
+      "rect": [
+        2,
+        802,
+        107,
+        152
+      ]
+    },
+    {
+      "name": "run_v008_f0003",
+      "clip": "run",
+      "view": 8,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        66,
+        51
+      ],
+      "rect": [
+        1690,
+        1829,
+        102,
+        158
+      ]
+    },
+    {
+      "name": "run_v008_f0004",
+      "clip": "run",
+      "view": 8,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        71,
+        31
+      ],
+      "rect": [
+        220,
+        802,
+        100,
+        152
+      ]
+    },
+    {
+      "name": "run_v008_f0005",
+      "clip": "run",
+      "view": 8,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        69,
+        42
+      ],
+      "rect": [
+        2,
+        343,
+        100,
+        164
+      ]
+    },
+    {
+      "name": "run_v008_f0006",
+      "clip": "run",
+      "view": 8,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        64,
+        54
+      ],
+      "rect": [
+        1708,
+        485,
+        103,
+        154
+      ]
+    },
+    {
+      "name": "run_v008_f0007",
+      "clip": "run",
+      "view": 8,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        65,
+        50
+      ],
+      "rect": [
+        1754,
+        1010,
+        98,
+        161
+      ]
+    },
+    {
+      "name": "run_v009_f0000",
+      "clip": "run",
+      "view": 9,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        60,
+        30
+      ],
+      "rect": [
+        926,
+        485,
+        109,
+        154
+      ]
+    },
+    {
+      "name": "run_v009_f0001",
+      "clip": "run",
+      "view": 9,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        60,
+        37
+      ],
+      "rect": [
+        1288,
+        802,
+        113,
+        151
+      ]
+    },
+    {
+      "name": "run_v009_f0002",
+      "clip": "run",
+      "view": 9,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        70,
+        51
+      ],
+      "rect": [
+        527,
+        325,
+        114,
+        155
+      ]
+    },
+    {
+      "name": "run_v009_f0003",
+      "clip": "run",
+      "view": 9,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        77,
+        50
+      ],
+      "rect": [
+        529,
+        844,
+        96,
+        162
+      ]
+    },
+    {
+      "name": "run_v009_f0004",
+      "clip": "run",
+      "view": 9,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        30
+      ],
+      "rect": [
+        842,
+        958,
+        108,
+        150
+      ]
+    },
+    {
+      "name": "run_v009_f0005",
+      "clip": "run",
+      "view": 9,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        41
+      ],
+      "rect": [
+        1548,
+        1010,
+        99,
+        161
+      ]
+    },
+    {
+      "name": "run_v009_f0006",
+      "clip": "run",
+      "view": 9,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        75,
+        53
+      ],
+      "rect": [
+        218,
+        164,
+        97,
+        157
+      ]
+    },
+    {
+      "name": "run_v009_f0007",
+      "clip": "run",
+      "view": 9,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        64,
+        48
+      ],
+      "rect": [
+        1399,
+        2,
+        110,
+        165
+      ]
+    },
+    {
+      "name": "run_v010_f0000",
+      "clip": "run",
+      "view": 10,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        56,
+        30
+      ],
+      "rect": [
+        1885,
+        644,
+        129,
+        152
+      ]
+    },
+    {
+      "name": "run_v010_f0001",
+      "clip": "run",
+      "view": 10,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        37
+      ],
+      "rect": [
+        1056,
+        958,
+        131,
+        149
+      ]
+    },
+    {
+      "name": "run_v010_f0002",
+      "clip": "run",
+      "view": 10,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        50
+      ],
+      "rect": [
+        1760,
+        1339,
+        119,
+        159
+      ]
+    },
+    {
+      "name": "run_v010_f0003",
+      "clip": "run",
+      "view": 10,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        78,
+        48
+      ],
+      "rect": [
+        109,
+        174,
+        100,
+        165
+      ]
+    },
+    {
+      "name": "run_v010_f0004",
+      "clip": "run",
+      "view": 10,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        53,
+        29
+      ],
+      "rect": [
+        1053,
+        1113,
+        125,
+        146
+      ]
+    },
+    {
+      "name": "run_v010_f0005",
+      "clip": "run",
+      "view": 10,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        70,
+        40
+      ],
+      "rect": [
+        1362,
+        1829,
+        106,
+        158
+      ]
+    },
+    {
+      "name": "run_v010_f0006",
+      "clip": "run",
+      "view": 10,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1651,
+        1010,
+        99,
+        161
+      ]
+    },
+    {
+      "name": "run_v010_f0007",
+      "clip": "run",
+      "view": 10,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        66,
+        47
+      ],
+      "rect": [
+        316,
+        2,
+        121,
+        166
+      ]
+    },
+    {
+      "name": "run_v011_f0000",
+      "clip": "run",
+      "view": 11,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        29
+      ],
+      "rect": [
+        547,
+        1113,
+        139,
+        147
+      ]
+    },
+    {
+      "name": "run_v011_f0001",
+      "clip": "run",
+      "view": 11,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        61,
+        36
+      ],
+      "rect": [
+        1645,
+        1113,
+        137,
+        144
+      ]
+    },
+    {
+      "name": "run_v011_f0002",
+      "clip": "run",
+      "view": 11,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        50
+      ],
+      "rect": [
+        1053,
+        844,
+        119,
+        161
+      ]
+    },
+    {
+      "name": "run_v011_f0003",
+      "clip": "run",
+      "view": 11,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        78,
+        51
+      ],
+      "rect": [
+        427,
+        844,
+        98,
+        162
+      ]
+    },
+    {
+      "name": "run_v011_f0004",
+      "clip": "run",
+      "view": 11,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        49,
+        31
+      ],
+      "rect": [
+        917,
+        1113,
+        132,
+        146
+      ]
+    },
+    {
+      "name": "run_v011_f0005",
+      "clip": "run",
+      "view": 11,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        42
+      ],
+      "rect": [
+        1040,
+        802,
+        121,
+        151
+      ]
+    },
+    {
+      "name": "run_v011_f0006",
+      "clip": "run",
+      "view": 11,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        1088,
+        511,
+        97,
+        163
+      ]
+    },
+    {
+      "name": "run_v011_f0007",
+      "clip": "run",
+      "view": 11,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        46
+      ],
+      "rect": [
+        441,
+        2,
+        121,
+        166
+      ]
+    },
+    {
+      "name": "run_v012_f0000",
+      "clip": "run",
+      "view": 12,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        32
+      ],
+      "rect": [
+        1593,
+        1265,
+        153,
+        137
+      ]
+    },
+    {
+      "name": "run_v012_f0001",
+      "clip": "run",
+      "view": 12,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        49,
+        38
+      ],
+      "rect": [
+        1750,
+        1265,
+        149,
+        135
+      ]
+    },
+    {
+      "name": "run_v012_f0002",
+      "clip": "run",
+      "view": 12,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        53
+      ],
+      "rect": [
+        1340,
+        1175,
+        110,
+        160
+      ]
+    },
+    {
+      "name": "run_v012_f0003",
+      "clip": "run",
+      "view": 12,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        77,
+        54
+      ],
+      "rect": [
+        1188,
+        2,
+        118,
+        157
+      ]
+    },
+    {
+      "name": "run_v012_f0004",
+      "clip": "run",
+      "view": 12,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        42,
+        34
+      ],
+      "rect": [
+        390,
+        1113,
+        153,
+        147
+      ]
+    },
+    {
+      "name": "run_v012_f0005",
+      "clip": "run",
+      "view": 12,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        46,
+        45
+      ],
+      "rect": [
+        211,
+        1265,
+        151,
+        143
+      ]
+    },
+    {
+      "name": "run_v012_f0006",
+      "clip": "run",
+      "view": 12,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        75,
+        56
+      ],
+      "rect": [
+        1331,
+        1010,
+        105,
+        161
+      ]
+    },
+    {
+      "name": "run_v012_f0007",
+      "clip": "run",
+      "view": 12,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        50
+      ],
+      "rect": [
+        2,
+        1503,
+        118,
+        159
+      ]
+    },
+    {
+      "name": "run_v013_f0000",
+      "clip": "run",
+      "view": 13,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        41,
+        32
+      ],
+      "rect": [
+        1090,
+        1265,
+        148,
+        140
+      ]
+    },
+    {
+      "name": "run_v013_f0001",
+      "clip": "run",
+      "view": 13,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        45,
+        40
+      ],
+      "rect": [
+        2,
+        1413,
+        143,
+        133
+      ]
+    },
+    {
+      "name": "run_v013_f0002",
+      "clip": "run",
+      "view": 13,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        76,
+        55
+      ],
+      "rect": [
+        1796,
+        1829,
+        98,
+        158
+      ]
+    },
+    {
+      "name": "run_v013_f0003",
+      "clip": "run",
+      "view": 13,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        68,
+        55
+      ],
+      "rect": [
+        671,
+        644,
+        137,
+        153
+      ]
+    },
+    {
+      "name": "run_v013_f0004",
+      "clip": "run",
+      "view": 13,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        37,
+        36
+      ],
+      "rect": [
+        1402,
+        958,
+        166,
+        148
+      ]
+    },
+    {
+      "name": "run_v013_f0005",
+      "clip": "run",
+      "view": 13,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        41,
+        47
+      ],
+      "rect": [
+        1316,
+        1113,
+        165,
+        144
+      ]
+    },
+    {
+      "name": "run_v013_f0006",
+      "clip": "run",
+      "view": 13,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion.png",
+      "offset": [
+        74,
+        57
+      ],
+      "rect": [
+        399,
+        1175,
+        118,
+        160
+      ]
+    },
+    {
+      "name": "run_v013_f0007",
+      "clip": "run",
+      "view": 13,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        78,
+        51
+      ],
+      "rect": [
+        1599,
+        485,
+        105,
+        154
+      ]
+    },
+    {
+      "name": "run_v014_f0000",
+      "clip": "run",
+      "view": 14,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        49,
+        34
+      ],
+      "rect": [
+        798,
+        1265,
+        131,
+        142
+      ]
+    },
+    {
+      "name": "run_v014_f0001",
+      "clip": "run",
+      "view": 14,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        52,
+        41
+      ],
+      "rect": [
+        1903,
+        1265,
+        127,
+        135
+      ]
+    },
+    {
+      "name": "run_v014_f0002",
+      "clip": "run",
+      "view": 14,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        76,
+        56
+      ],
+      "rect": [
+        1789,
+        164,
+        101,
+        156
+      ]
+    },
+    {
+      "name": "run_v014_f0003",
+      "clip": "run",
+      "view": 14,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        63,
+        55
+      ],
+      "rect": [
+        1572,
+        958,
+        142,
+        148
+      ]
+    },
+    {
+      "name": "run_v014_f0004",
+      "clip": "run",
+      "view": 14,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        42,
+        36
+      ],
+      "rect": [
+        588,
+        802,
+        158,
+        151
+      ]
+    },
+    {
+      "name": "run_v014_f0005",
+      "clip": "run",
+      "view": 14,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        47,
+        48
+      ],
+      "rect": [
+        1485,
+        1113,
+        156,
+        144
+      ]
+    },
+    {
+      "name": "run_v014_f0006",
+      "clip": "run",
+      "view": 14,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        74,
+        59
+      ],
+      "rect": [
+        816,
+        2,
+        121,
+        157
+      ]
+    },
+    {
+      "name": "run_v014_f0007",
+      "clip": "run",
+      "view": 14,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        76,
+        52
+      ],
+      "rect": [
+        114,
+        1113,
+        102,
+        148
+      ]
+    },
+    {
+      "name": "run_v015_f0000",
+      "clip": "run",
+      "view": 15,
+      "frame": 0,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        67,
+        33
+      ],
+      "rect": [
+        690,
+        1113,
+        110,
+        147
+      ]
+    },
+    {
+      "name": "run_v015_f0001",
+      "clip": "run",
+      "view": 15,
+      "frame": 3,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        69,
+        41
+      ],
+      "rect": [
+        1242,
+        1265,
+        108,
+        140
+      ]
+    },
+    {
+      "name": "run_v015_f0002",
+      "clip": "run",
+      "view": 15,
+      "frame": 6,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        78,
+        56
+      ],
+      "rect": [
+        1920,
+        485,
+        101,
+        154
+      ]
+    },
+    {
+      "name": "run_v015_f0003",
+      "clip": "run",
+      "view": 15,
+      "frame": 9,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        65,
+        55
+      ],
+      "rect": [
+        1858,
+        958,
+        127,
+        148
+      ]
+    },
+    {
+      "name": "run_v015_f0004",
+      "clip": "run",
+      "view": 15,
+      "frame": 12,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        57,
+        36
+      ],
+      "rect": [
+        906,
+        802,
+        130,
+        151
+      ]
+    },
+    {
+      "name": "run_v015_f0005",
+      "clip": "run",
+      "view": 15,
+      "frame": 15,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        60,
+        47
+      ],
+      "rect": [
+        1182,
+        1113,
+        130,
+        145
+      ]
+    },
+    {
+      "name": "run_v015_f0006",
+      "clip": "run",
+      "view": 15,
+      "frame": 18,
+      "duration": 0.125,
+      "image": "locomotion_1.png",
+      "offset": [
+        75,
+        59
+      ],
+      "rect": [
+        809,
+        485,
+        113,
+        154
+      ]
+    },
+    {
+      "name": "run_v015_f0007",
+      "clip": "run",
+      "view": 15,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "image": "locomotion_1.png",
+      "offset": [
+        79,
+        52
+      ],
+      "rect": [
+        112,
+        1265,
+        95,
+        144
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "image": "locomotion.png",
+      "width": 2048,
+      "height": 1989,
+      "albedo": "locomotion_albedo.png",
+      "normal": "locomotion_normal.png",
+      "orm": "locomotion_orm.png"
+    },
+    {
+      "image": "locomotion_1.png",
+      "width": 2044,
+      "height": 1548,
+      "albedo": "locomotion_1_albedo.png",
+      "normal": "locomotion_1_normal.png",
+      "orm": "locomotion_1_orm.png"
+    }
+  ],
+  "generator": "sprite_baker",
+  "files": {
+    "locomotion.atlas": "2dbb29680d3d184df874a091d3be8a8a49f55de7e3e4df969dd1d1f94435795d",
+    "locomotion.png": "49bddda9a33dc35102b9822e26302cc5c437a4b4a50055d3b781319de904236f",
+    "locomotion_1.atlas": "ff1dd206f560e4649cb5a569a1fb9b9238d932743abf45b18378689635548b98",
+    "locomotion_1.png": "56f0b126c6daa85d6f65272380a86902987829421ca12234ae24af333e90cccb",
+    "locomotion_1_albedo.png": "a90adb79e53fa612f799700b6baf872847c3d90ff1ed89afcd32ff12a3c71d7a",
+    "locomotion_1_normal.png": "12ff67d2665c6fe77793c514c6368270c0198559a81b183bb5cb35853228181c",
+    "locomotion_1_orm.png": "731406f9f1257e8f4e90ecb704cf67357746c9c4042b6b5633a9952808d6a448",
+    "locomotion_albedo.png": "c15e4b9c69c9f27ea913d05f2a85ee21ecf0192e909e98caf25efd2dffe06f91",
+    "locomotion_normal.png": "718e4717d00928de393626a9082ab82cba5f3e740fc17f400dd9f755ab8ec6c1",
+    "locomotion_orm.png": "11c901bf961c77bd4485231105ab6cba099881688e63002d5f6508793aa9ef04"
+  }
+}

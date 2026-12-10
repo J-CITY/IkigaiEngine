@@ -1,0 +1,5 @@
+{
+  "id": "demo_spineboy",
+  "platforms": ["windows", "linux", "macos"],
+  "requires": []
+}

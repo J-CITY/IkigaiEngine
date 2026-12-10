@@ -74,6 +74,8 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/materialRenderer.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/modelRenderer.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/modelRenderer.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/gpuParticleSystem3DComponent.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/gpuParticleSystem3DComponent.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/particleSystemComponent.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/particleSystemComponent.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/physics2dComponent.cpp"

@@ -123,6 +123,8 @@ set(IKIGAI_MANIFEST_renderModule
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/morphTarget.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/objects/boundingSphere.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/objects/boundingSphere.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/particles/gpuParticleBurst.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/particles/gpuParticleBurst.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/particles/particleRenderer.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/particles/particleRenderer.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/physics/deformableRenderer.cpp"

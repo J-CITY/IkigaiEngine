@@ -1,0 +1,651 @@
+{
+  "RenderPipeline": "/renderPipeline/weather.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 1.7,
+            "Z": -31
+          },
+          "LocalRotation": {
+            "X": 2,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "CameraComponentType": "class IKIGAI::ECS::CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 63,
+          "Near": 0.1,
+          "Far": 280,
+          "Size": 5.0,
+          "GeometryCulling": true,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Sun",
+      "Id": 2,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 36,
+            "Y": -42,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DirectionalLightType": "class IKIGAI::ECS::DirectionalLight",
+          "Color": {
+            "X": 1.0,
+            "Y": 0.9,
+            "Z": 0.75
+          },
+          "Intensity": 2.0,
+          "Distance": 100.0,
+          "CastShadows": true,
+          "ShadowFar": 68.0
+        }
+      ]
+    },
+    {
+      "Name": "Sky fill",
+      "Id": 9,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AmbientLightType": "AmbientLight",
+          "Color": {
+            "X": 0.78,
+            "Y": 0.88,
+            "Z": 1.0
+          },
+          "Size": {
+            "X": 160,
+            "Y": 60,
+            "Z": 160
+          },
+          "Intensity": 0.38
+        }
+      ]
+    },
+    {
+      "Name": "Environment",
+      "Id": 20,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "EnvironmentComponentType": "class IKIGAI::ECS::EnvironmentComponent",
+          "Sun": {
+            "ObjectId": 2,
+            "Component": "DirectionalLight"
+          },
+          "Environment": {
+            "TimeOfDay": 15.2,
+            "DayDuration": 180.0,
+            "AnimateTime": false,
+            "SunAzimuth": 65,
+            "Clouds": "Cumulus",
+            "CloudCoverage": 0.1,
+            "CloudDarkness": 0.08,
+            "Precipitation": "Clear",
+            "PrecipitationIntensity": 0.0,
+            "MaxParticles": 0,
+            "CollisionBudget": 64,
+            "WindDirection": {
+              "X": 1.0,
+              "Y": 0.2
+            },
+            "WindSpeed": 1.2,
+            "SunIntensity": 3.4,
+            "Turbidity": 1.3,
+            "FogDensity": 8e-05,
+            "AerialPerspective": false
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Meadow and woodland floor",
+      "Id": 200,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "SurfaceComponentType": "SurfaceComponent",
+          "Surface": {
+            "TilesX": 5,
+            "TilesZ": 5,
+            "TileSize": 18,
+            "Resolution": 16,
+            "Noise": {
+              "Seed": 113,
+              "BaseHeight": 0,
+              "Amplitude": 0.27,
+              "Frequency": 0.045,
+              "Octaves": 2
+            },
+            "Layers": [
+              {
+                "Name": "Meadow",
+                "Id": 10,
+                "Material": "/materials/meadow/meadow-floor.mat",
+                "TextureScale": 0.4
+              },
+              {
+                "Name": "Woodland",
+                "Id": 20,
+                "Material": "/materials/meadow/woodland-floor.mat",
+                "TextureScale": 0.4,
+                "MinHeight": 40
+              },
+              {
+                "Name": "Flowers",
+                "Id": 30,
+                "Material": "/materials/meadow/flower-bank.mat",
+                "TextureScale": 0.4,
+                "MinHeight": 40
+              }
+            ],
+            "LodDistances": [
+              42,
+              85
+            ],
+            "ViewDistance": 190,
+            "BuildBudget": 25,
+            "Version": 1,
+            "Blend": {
+              "Enabled": true,
+              "MapResolution": 96,
+              "BoundaryNoise": 0.15
+            },
+            "Edits": [
+              {
+                "Id": 1,
+                "Name": "Woodland edge and wildflower patches",
+                "Strokes": [
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -36,
+                      "Y": 0
+                    },
+                    "Radius": 22,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -21,
+                      "Y": 22
+                    },
+                    "Radius": 25,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 12,
+                      "Y": 30
+                    },
+                    "Radius": 26,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 38,
+                      "Y": 8
+                    },
+                    "Radius": 25,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -35,
+                      "Y": 42
+                    },
+                    "Radius": 26,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 39,
+                      "Y": 44
+                    },
+                    "Radius": 26,
+                    "Hardness": 0.7,
+                    "LayerId": 20
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -4,
+                      "Y": -26
+                    },
+                    "Radius": 3,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 4,
+                      "Y": -22
+                    },
+                    "Radius": 2.8,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -7,
+                      "Y": -19
+                    },
+                    "Radius": 4,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 1,
+                      "Y": -14
+                    },
+                    "Radius": 4,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 8,
+                      "Y": -10
+                    },
+                    "Radius": 5,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -13,
+                      "Y": -5
+                    },
+                    "Radius": 5,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": 16,
+                      "Y": -2
+                    },
+                    "Radius": 5,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  },
+                  {
+                    "Operation": "PaintLayer",
+                    "Center": {
+                      "X": -1,
+                      "Y": 4
+                    },
+                    "Radius": 6,
+                    "Hardness": 0.7,
+                    "LayerId": 30
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Summer meadow foliage",
+      "Id": 201,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "FoliageComponentType": "FoliageComponent",
+          "Surface": {
+            "ObjectId": 200,
+            "Component": "SurfaceComponent"
+          },
+          "Species": [
+            {
+              "Name": "grass",
+              "Seed": 74,
+              "Density": 1.9,
+              "MaxInstances": 11500,
+              "Layers": [
+                "Meadow",
+                "Flowers"
+              ],
+              "MinScale": 1.05,
+              "MaxScale": 1.65,
+              "ViewDistance": 40,
+              "FadeDistance": 6,
+              "Lods": [
+                {
+                  "Distance": 40,
+                  "Model": "/models/meadow/grass.obj",
+                  "Material": "/materials/meadow/grass.mat"
+                }
+              ],
+              "CastShadows": false
+            },
+            {
+              "Name": "grass-dry",
+              "Seed": 271,
+              "Density": 0.52,
+              "MaxInstances": 3500,
+              "Layers": [
+                "Meadow",
+                "Flowers"
+              ],
+              "MinScale": 0.8,
+              "MaxScale": 1.4,
+              "ViewDistance": 35,
+              "FadeDistance": 6,
+              "Lods": [
+                {
+                  "Distance": 10,
+                  "Model": "/models/meadow/grass-dry-near.obj",
+                  "Material": "/materials/meadow/grass-dry-near.mat"
+                },
+                {
+                  "Distance": 35,
+                  "Model": "/models/meadow/grass-dry.obj",
+                  "Material": "/materials/meadow/grass-dry.mat"
+                }
+              ],
+              "CastShadows": false
+            },
+            {
+              "Name": "grass-blades",
+              "Seed": 4935,
+              "Density": 0.37,
+              "MaxInstances": 1450,
+              "Layers": [
+                "Meadow",
+                "Flowers"
+              ],
+              "MinScale": 0.88,
+              "MaxScale": 1.55,
+              "ViewDistance": 12,
+              "FadeDistance": 3,
+              "Lods": [
+                {
+                  "Distance": 12,
+                  "Model": "/models/meadow/grass-near.obj",
+                  "Material": "/materials/meadow/grass-near.mat"
+                }
+              ],
+              "CastShadows": false
+            },
+            {
+              "Name": "wildflower",
+              "Seed": 116,
+              "Density": 0.78,
+              "MaxInstances": 1400,
+              "Layers": [
+                "Flowers"
+              ],
+              "MinScale": 0.75,
+              "MaxScale": 1.1,
+              "ViewDistance": 30,
+              "FadeDistance": 6,
+              "Lods": [
+                {
+                  "Distance": 30,
+                  "Model": "/models/meadow/wildflower.obj",
+                  "Material": "/materials/meadow/wildflower.mat"
+                }
+              ],
+              "CastShadows": false
+            },
+            {
+              "Name": "lupine",
+              "Seed": 583,
+              "Density": 0.86,
+              "MaxInstances": 1350,
+              "Layers": [
+                "Flowers"
+              ],
+              "MinScale": 0.62,
+              "MaxScale": 1.0,
+              "ViewDistance": 34,
+              "FadeDistance": 6,
+              "Lods": [
+                {
+                  "Distance": 34,
+                  "Model": "/models/meadow/lupine.obj",
+                  "Material": "/materials/meadow/lupine.mat"
+                }
+              ],
+              "CastShadows": false
+            },
+            {
+              "Name": "beech",
+              "Seed": 906,
+              "Density": 0.008,
+              "MaxInstances": 40,
+              "Layers": [
+                "Woodland"
+              ],
+              "MinScale": 0.55,
+              "MaxScale": 0.86,
+              "ViewDistance": 150,
+              "MaterialBindings": [
+                {
+                  "Slot": "beech_bark",
+                  "Material": "/materials/meadow/beech_bark.mat"
+                },
+                {
+                  "Slot": "beech_leaves",
+                  "Material": "/materials/meadow/beech_leaves.mat"
+                },
+                {
+                  "Slot": "beech_twig",
+                  "Material": "/materials/meadow/beech_twig.mat"
+                }
+              ],
+              "Lods": [
+                {
+                  "Distance": 40,
+                  "Model": "/models/meadow/beech.glb"
+                },
+                {
+                  "Distance": 150,
+                  "Model": "/models/meadow/beech-low.glb",
+                  "ImpostorAtlas": "/textures/meadow/beech/beech.frames.json"
+                }
+              ]
+            },
+            {
+              "Name": "birch",
+              "Seed": 90,
+              "Density": 0.004,
+              "MaxInstances": 20,
+              "Layers": [
+                "Woodland"
+              ],
+              "MinScale": 0.72,
+              "MaxScale": 1.03,
+              "ViewDistance": 150,
+              "MaterialBindings": [
+                {
+                  "Slot": "birch_bark",
+                  "Material": "/materials/meadow/birch_bark.mat"
+                },
+                {
+                  "Slot": "birch_leaves",
+                  "Material": "/materials/meadow/birch_leaves.mat"
+                },
+                {
+                  "Slot": "birch_twig",
+                  "Material": "/materials/meadow/birch_twig.mat"
+                }
+              ],
+              "Lods": [
+                {
+                  "Distance": 36,
+                  "Model": "/models/meadow/birch.glb"
+                },
+                {
+                  "Distance": 150,
+                  "Model": "/models/meadow/birch-low.glb",
+                  "ImpostorAtlas": "/textures/meadow/birch/birch.frames.json"
+                }
+              ]
+            },
+            {
+              "Name": "Young beech",
+              "Seed": 817,
+              "Density": 0.009,
+              "MaxInstances": 36,
+              "Layers": [
+                "Woodland"
+              ],
+              "MinScale": 0.22,
+              "MaxScale": 0.45,
+              "ViewDistance": 120,
+              "MaterialBindings": [
+                {
+                  "Slot": "beech_bark",
+                  "Material": "/materials/meadow/beech_bark.mat"
+                },
+                {
+                  "Slot": "beech_leaves",
+                  "Material": "/materials/meadow/beech_leaves.mat"
+                },
+                {
+                  "Slot": "beech_twig",
+                  "Material": "/materials/meadow/beech_twig.mat"
+                }
+              ],
+              "Lods": [
+                {
+                  "Distance": 24,
+                  "Model": "/models/meadow/beech.glb"
+                },
+                {
+                  "Distance": 120,
+                  "Model": "/models/meadow/beech-low.glb",
+                  "ImpostorAtlas": "/textures/meadow/beech/beech.frames.json"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

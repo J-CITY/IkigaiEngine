@@ -1,0 +1,868 @@
+car.png
+size: 4091, 3146
+filter: Linear, Linear
+pma: true
+Shell_v000
+  bounds: 3383, 654, 395, 411
+  offsets: 218, 226, 832, 832
+Shell_v001
+  bounds: 2181, 654, 596, 435
+  offsets: 118, 215, 832, 832
+Shell_v002
+  bounds: 3, 1213, 720, 404
+  offsets: 56, 238, 832, 832
+Shell_v003
+  bounds: 1072, 2397, 661, 324
+  offsets: 85, 289, 832, 832
+Shell_v004
+  bounds: 1740, 1623, 720, 381
+  offsets: 56, 239, 832, 832
+Shell_v005
+  bounds: 3259, 1213, 594, 396
+  offsets: 119, 215, 832, 832
+Shell_v006
+  bounds: 1931, 2015, 394, 367
+  offsets: 219, 226, 832, 832
+Shell_v007
+  bounds: 2657, 1213, 596, 396
+  offsets: 118, 215, 832, 832
+Shell_v008
+  bounds: 2466, 1623, 720, 381
+  offsets: 56, 238, 832, 832
+Shell_v009
+  bounds: 404, 2397, 662, 324
+  offsets: 85, 289, 832, 832
+Shell_v010
+  bounds: 729, 1213, 720, 403
+  offsets: 56, 239, 832, 832
+Shell_v011
+  bounds: 2783, 654, 594, 435
+  offsets: 119, 215, 832, 832
+Shell_v012
+  bounds: 3, 2397, 395, 347
+  offsets: 219, 245, 832, 832
+Shell_v013
+  bounds: 1331, 2015, 594, 371
+  offsets: 119, 236, 832, 832
+Shell_v014
+  bounds: 2331, 2015, 720, 357
+  offsets: 56, 256, 832, 832
+Shell_v015
+  bounds: 2406, 2397, 660, 313
+  offsets: 86, 295, 832, 832
+Shell_v016
+  bounds: 3192, 1623, 720, 376
+  offsets: 56, 256, 832, 832
+Shell_v017
+  bounds: 2055, 1213, 596, 402
+  offsets: 118, 236, 832, 832
+Shell_v018
+  bounds: 1339, 1623, 395, 384
+  offsets: 219, 245, 832, 832
+Shell_v019
+  bounds: 1455, 1213, 594, 403
+  offsets: 119, 236, 832, 832
+Shell_v020
+  bounds: 3, 2015, 720, 376
+  offsets: 56, 256, 832, 832
+Shell_v021
+  bounds: 1739, 2397, 661, 313
+  offsets: 86, 295, 832, 832
+Shell_v022
+  bounds: 3057, 2015, 720, 357
+  offsets: 56, 256, 832, 832
+Shell_v023
+  bounds: 729, 2015, 596, 371
+  offsets: 118, 236, 832, 832
+Shell_v024
+  bounds: 2805, 3, 395, 586
+  offsets: 219, 104, 832, 832
+Shell_v025
+  bounds: 1203, 3, 594, 634
+  offsets: 119, 79, 832, 832
+Shell_v026
+  bounds: 3, 654, 720, 553
+  offsets: 56, 132, 832, 832
+Shell_v027
+  bounds: 3, 1623, 662, 386
+  offsets: 85, 235, 832, 832
+Shell_v028
+  bounds: 729, 654, 720, 538
+  offsets: 56, 132, 832, 832
+Shell_v029
+  bounds: 3, 3, 594, 645
+  offsets: 119, 79, 832, 832
+Shell_v030
+  bounds: 2403, 3, 396, 603
+  offsets: 218, 104, 832, 832
+Shell_v031
+  bounds: 603, 3, 594, 645
+  offsets: 119, 79, 832, 832
+Shell_v032
+  bounds: 1455, 654, 720, 538
+  offsets: 56, 132, 832, 832
+Shell_v033
+  bounds: 671, 1623, 662, 386
+  offsets: 85, 235, 832, 832
+Shell_v034
+  bounds: 3206, 3, 720, 554
+  offsets: 56, 132, 832, 832
+Shell_v035
+  bounds: 1803, 3, 594, 634
+  offsets: 119, 79, 832, 832
+Wheel0_v000
+  bounds: 3978, 2397, 82, 165
+  offsets: 195, 187, 832, 832
+Wheel0_v001
+  bounds: 1295, 2750, 144, 174
+  offsets: 90, 226, 832, 832
+Wheel0_v002
+  bounds: 3624, 2397, 177, 178
+  offsets: 67, 276, 832, 832
+Wheel0_v003
+  bounds: 3859, 1213, 165, 179
+  offsets: 137, 321, 832, 832
+Wheel0_v004
+  bounds: 3784, 654, 177, 179
+  offsets: 247, 349, 832, 832
+Wheel0_v005
+  bounds: 1445, 2750, 144, 174
+  offsets: 402, 354, 832, 832
+Wheel0_v006
+  bounds: 3107, 2750, 82, 164
+  offsets: 555, 335, 832, 832
+Wheel0_v007
+  bounds: 993, 2750, 145, 175
+  offsets: 598, 286, 832, 832
+Wheel0_v008
+  bounds: 3783, 2015, 178, 178
+  offsets: 588, 233, 832, 832
+Wheel0_v009
+  bounds: 3918, 1623, 166, 178
+  offsets: 530, 187, 832, 832
+Wheel0_v010
+  bounds: 3072, 2397, 178, 178
+  offsets: 407, 159, 832, 832
+Wheel0_v011
+  bounds: 1144, 2750, 145, 174
+  offsets: 286, 159, 832, 832
+Wheel0_v012
+  bounds: 2931, 2750, 82, 165
+  offsets: 195, 320, 832, 832
+Wheel0_v013
+  bounds: 1745, 2750, 144, 173
+  offsets: 90, 280, 832, 832
+Wheel0_v014
+  bounds: 808, 2750, 179, 176
+  offsets: 66, 236, 832, 832
+Wheel0_v015
+  bounds: 3807, 2397, 165, 178
+  offsets: 137, 197, 832, 832
+Wheel0_v016
+  bounds: 3256, 2397, 178, 178
+  offsets: 247, 174, 832, 832
+Wheel0_v017
+  bounds: 1595, 2750, 144, 174
+  offsets: 402, 174, 832, 832
+Wheel0_v018
+  bounds: 3967, 654, 83, 165
+  offsets: 554, 198, 832, 832
+Wheel0_v019
+  bounds: 1895, 2750, 144, 173
+  offsets: 598, 230, 832, 832
+Wheel0_v020
+  bounds: 474, 2750, 178, 177
+  offsets: 587, 271, 832, 832
+Wheel0_v021
+  bounds: 3, 2750, 165, 178
+  offsets: 530, 308, 832, 832
+Wheel0_v022
+  bounds: 3440, 2397, 178, 178
+  offsets: 407, 331, 832, 832
+Wheel0_v023
+  bounds: 2045, 2750, 144, 173
+  offsets: 286, 335, 832, 832
+Wheel0_v024
+  bounds: 3019, 2750, 82, 165
+  offsets: 195, 127, 832, 832
+Wheel0_v025
+  bounds: 658, 2750, 144, 177
+  offsets: 90, 217, 832, 832
+Wheel0_v026
+  bounds: 2380, 2750, 178, 165
+  offsets: 67, 337, 832, 832
+Wheel0_v027
+  bounds: 3366, 2750, 165, 151
+  offsets: 137, 446, 832, 832
+Wheel0_v028
+  bounds: 2564, 2750, 178, 165
+  offsets: 247, 500, 832, 832
+Wheel0_v029
+  bounds: 325, 2750, 143, 178
+  offsets: 402, 499, 832, 832
+Wheel0_v030
+  bounds: 3967, 2015, 83, 165
+  offsets: 554, 453, 832, 832
+Wheel0_v031
+  bounds: 3932, 3, 145, 178
+  offsets: 598, 350, 832, 832
+Wheel0_v032
+  bounds: 2748, 2750, 177, 165
+  offsets: 588, 242, 832, 832
+Wheel0_v033
+  bounds: 3195, 2750, 165, 152
+  offsets: 530, 147, 832, 832
+Wheel0_v034
+  bounds: 2195, 2750, 179, 165
+  offsets: 407, 79, 832, 832
+Wheel0_v035
+  bounds: 174, 2750, 145, 178
+  offsets: 286, 67, 832, 832
+Hub0_v000
+  bounds: 1881, 3009, 32, 65
+  offsets: 178, 234, 832, 832
+Hub0_v001
+  bounds: 1533, 3009, 43, 65
+  offsets: 108, 285, 832, 832
+Hub0_v002
+  bounds: 3666, 2934, 58, 66
+  offsets: 111, 344, 832, 832
+Hub0_v003
+  bounds: 1991, 2934, 61, 67
+  offsets: 194, 393, 832, 832
+Hub0_v004
+  bounds: 3409, 2934, 59, 66
+  offsets: 333, 421, 832, 832
+Hub0_v005
+  bounds: 4017, 2934, 44, 66
+  offsets: 492, 419, 832, 832
+Hub0_v006
+  bounds: 1919, 3009, 32, 65
+  offsets: 622, 388, 832, 832
+Hub0_v007
+  bounds: 1582, 3009, 43, 65
+  offsets: 681, 336, 832, 832
+Hub0_v008
+  bounds: 2125, 2934, 59, 67
+  offsets: 662, 277, 832, 832
+Hub0_v009
+  bounds: 3342, 2934, 61, 66
+  offsets: 577, 227, 832, 832
+Hub0_v010
+  bounds: 2382, 2934, 58, 67
+  offsets: 441, 199, 832, 832
+Hub0_v011
+  bounds: 2772, 2934, 43, 67
+  offsets: 297, 201, 832, 832
+Hub0_v012
+  bounds: 3168, 2934, 32, 67
+  offsets: 178, 372, 832, 832
+Hub0_v013
+  bounds: 2624, 2934, 44, 67
+  offsets: 107, 329, 832, 832
+Hub0_v014
+  bounds: 3730, 2934, 58, 66
+  offsets: 111, 281, 832, 832
+Hub0_v015
+  bounds: 2058, 2934, 61, 67
+  offsets: 194, 239, 832, 832
+Hub0_v016
+  bounds: 2446, 2934, 58, 67
+  offsets: 333, 217, 832, 832
+Hub0_v017
+  bounds: 2821, 2934, 43, 67
+  offsets: 492, 218, 832, 832
+Hub0_v018
+  bounds: 465, 3009, 32, 66
+  offsets: 622, 245, 832, 832
+Hub0_v019
+  bounds: 2870, 2934, 43, 67
+  offsets: 681, 287, 832, 832
+Hub0_v020
+  bounds: 3794, 2934, 58, 66
+  offsets: 663, 336, 832, 832
+Hub0_v021
+  bounds: 733, 2934, 60, 68
+  offsets: 578, 376, 832, 832
+Hub0_v022
+  bounds: 2510, 2934, 58, 67
+  offsets: 441, 399, 832, 832
+Hub0_v023
+  bounds: 2919, 2934, 43, 67
+  offsets: 297, 398, 832, 832
+Hub0_v024
+  bounds: 390, 2934, 32, 69
+  offsets: 178, 174, 832, 832
+Hub0_v025
+  bounds: 1631, 3009, 43, 65
+  offsets: 108, 289, 832, 832
+Hub0_v026
+  bounds: 2688, 3081, 58, 53
+  offsets: 111, 420, 832, 832
+Hub0_v027
+  bounds: 2816, 3081, 62, 50
+  offsets: 193, 531, 832, 832
+Hub0_v028
+  bounds: 2432, 3081, 58, 54
+  offsets: 333, 590, 832, 832
+Hub0_v029
+  bounds: 1680, 3009, 43, 65
+  offsets: 492, 574, 832, 832
+Hub0_v030
+  bounds: 3779, 2750, 32, 70
+  offsets: 622, 501, 832, 832
+Hub0_v031
+  bounds: 150, 3009, 43, 66
+  offsets: 681, 390, 832, 832
+Hub0_v032
+  bounds: 2752, 3081, 58, 53
+  offsets: 663, 272, 832, 832
+Hub0_v033
+  bounds: 3018, 3081, 61, 49
+  offsets: 577, 164, 832, 832
+Hub0_v034
+  bounds: 2496, 3081, 58, 54
+  offsets: 441, 100, 832, 832
+Hub0_v035
+  bounds: 2968, 2934, 42, 67
+  offsets: 297, 104, 832, 832
+Hub0_p1_v000
+  bounds: 3016, 2934, 32, 67
+  offsets: 178, 233, 832, 832
+Hub0_p1_v001
+  bounds: 716, 3009, 47, 65
+  offsets: 103, 285, 832, 832
+Hub0_p1_v002
+  bounds: 3, 3081, 63, 62
+  offsets: 105, 342, 832, 832
+Hub0_p1_v003
+  bounds: 3472, 3009, 68, 63
+  offsets: 187, 391, 832, 832
+Hub0_p1_v004
+  bounds: 1022, 2934, 64, 67
+  offsets: 326, 417, 832, 832
+Hub0_p1_v005
+  bounds: 3870, 2750, 46, 69
+  offsets: 488, 414, 832, 832
+Hub0_p1_v006
+  bounds: 428, 2934, 31, 69
+  offsets: 623, 383, 832, 832
+Hub0_p1_v007
+  bounds: 3922, 2750, 46, 69
+  offsets: 682, 331, 832, 832
+Hub0_p1_v008
+  bounds: 1232, 2934, 63, 67
+  offsets: 664, 273, 832, 832
+Hub0_p1_v009
+  bounds: 2107, 3009, 68, 64
+  offsets: 577, 224, 832, 832
+Hub0_p1_v010
+  bounds: 280, 3081, 63, 61
+  offsets: 442, 199, 832, 832
+Hub0_p1_v011
+  bounds: 3858, 2934, 47, 66
+  offsets: 297, 201, 832, 832
+Hub0_p1_v012
+  bounds: 4056, 654, 32, 70
+  offsets: 178, 367, 832, 832
+Hub0_p1_v013
+  bounds: 3974, 2750, 46, 69
+  offsets: 104, 325, 832, 832
+Hub0_p1_v014
+  bounds: 1092, 2934, 64, 67
+  offsets: 104, 277, 832, 832
+Hub0_p1_v015
+  bounds: 2181, 3009, 68, 64
+  offsets: 187, 237, 832, 832
+Hub0_p1_v016
+  bounds: 349, 3081, 63, 61
+  offsets: 327, 215, 832, 832
+Hub0_p1_v017
+  bounds: 2699, 3009, 47, 64
+  offsets: 488, 218, 832, 832
+Hub0_p1_v018
+  bounds: 1729, 3009, 32, 65
+  offsets: 622, 245, 832, 832
+Hub0_p1_v019
+  bounds: 2752, 3009, 47, 64
+  offsets: 682, 287, 832, 832
+Hub0_p1_v020
+  bounds: 72, 3081, 63, 62
+  offsets: 664, 334, 832, 832
+Hub0_p1_v021
+  bounds: 2255, 3009, 68, 64
+  offsets: 577, 374, 832, 832
+Hub0_p1_v022
+  bounds: 1301, 2934, 63, 67
+  offsets: 442, 396, 832, 832
+Hub0_p1_v023
+  bounds: 3817, 2750, 47, 69
+  offsets: 297, 393, 832, 832
+Hub0_p1_v024
+  bounds: 3054, 2934, 32, 67
+  offsets: 178, 178, 832, 832
+Hub0_p1_v025
+  bounds: 3119, 3009, 45, 64
+  offsets: 104, 293, 832, 832
+Hub0_p1_v026
+  bounds: 1544, 3081, 63, 56
+  offsets: 105, 421, 832, 832
+Hub0_p1_v027
+  bounds: 3235, 3081, 68, 48
+  offsets: 187, 529, 832, 832
+Hub0_p1_v028
+  bounds: 1890, 3081, 63, 55
+  offsets: 327, 588, 832, 832
+Hub0_p1_v029
+  bounds: 4042, 3009, 46, 61
+  offsets: 488, 580, 832, 832
+Hub0_p1_v030
+  bounds: 3724, 3009, 32, 63
+  offsets: 622, 508, 832, 832
+Hub0_p1_v031
+  bounds: 988, 3081, 46, 60
+  offsets: 682, 396, 832, 832
+Hub0_p1_v032
+  bounds: 1959, 3081, 63, 55
+  offsets: 664, 270, 832, 832
+Hub0_p1_v033
+  bounds: 3309, 3081, 68, 48
+  offsets: 577, 161, 832, 832
+Hub0_p1_v034
+  bounds: 1336, 3081, 63, 57
+  offsets: 442, 102, 832, 832
+Hub0_p1_v035
+  bounds: 2911, 3009, 46, 64
+  offsets: 298, 109, 832, 832
+Hub0_p2_v000
+  bounds: 4056, 2015, 32, 70
+  offsets: 178, 235, 832, 832
+Hub0_p2_v001
+  bounds: 970, 2934, 46, 68
+  offsets: 101, 287, 832, 832
+Hub0_p2_v002
+  bounds: 1370, 2934, 63, 67
+  offsets: 101, 343, 832, 832
+Hub0_p2_v003
+  bounds: 3322, 3009, 69, 63
+  offsets: 183, 391, 832, 832
+Hub0_p2_v004
+  bounds: 418, 3081, 63, 61
+  offsets: 323, 416, 832, 832
+Hub0_p2_v005
+  bounds: 3911, 2934, 47, 66
+  offsets: 485, 412, 832, 832
+Hub0_p2_v006
+  bounds: 199, 3009, 32, 66
+  offsets: 622, 381, 832, 832
+Hub0_p2_v007
+  bounds: 822, 3009, 46, 65
+  offsets: 685, 329, 832, 832
+Hub0_p2_v008
+  bounds: 3762, 3009, 64, 62
+  offsets: 667, 272, 832, 832
+Hub0_p2_v009
+  bounds: 2329, 3009, 68, 64
+  offsets: 581, 224, 832, 832
+Hub0_p2_v010
+  bounds: 1439, 2934, 63, 67
+  offsets: 446, 199, 832, 832
+Hub0_p2_v011
+  bounds: 4026, 2750, 46, 69
+  offsets: 301, 203, 832, 832
+Hub0_p2_v012
+  bounds: 1767, 3009, 32, 65
+  offsets: 178, 366, 832, 832
+Hub0_p2_v013
+  bounds: 2963, 3009, 46, 64
+  offsets: 101, 323, 832, 832
+Hub0_p2_v014
+  bounds: 3832, 3009, 64, 62
+  offsets: 101, 276, 832, 832
+Hub0_p2_v015
+  bounds: 2403, 3009, 68, 64
+  offsets: 184, 237, 832, 832
+Hub0_p2_v016
+  bounds: 1508, 2934, 63, 67
+  offsets: 323, 216, 832, 832
+Hub0_p2_v017
+  bounds: 263, 2934, 45, 69
+  offsets: 486, 219, 832, 832
+Hub0_p2_v018
+  bounds: 3589, 2750, 32, 70
+  offsets: 622, 245, 832, 832
+Hub0_p2_v019
+  bounds: 3, 2934, 46, 69
+  offsets: 685, 288, 832, 832
+Hub0_p2_v020
+  bounds: 1577, 2934, 63, 67
+  offsets: 668, 335, 832, 832
+Hub0_p2_v021
+  bounds: 503, 3009, 69, 65
+  offsets: 580, 374, 832, 832
+Hub0_p2_v022
+  bounds: 141, 3081, 63, 62
+  offsets: 446, 395, 832, 832
+Hub0_p2_v023
+  bounds: 3015, 3009, 46, 64
+  offsets: 300, 392, 832, 832
+Hub0_p2_v024
+  bounds: 3170, 3009, 32, 64
+  offsets: 178, 181, 832, 832
+Hub0_p2_v025
+  bounds: 763, 3081, 46, 61
+  offsets: 101, 298, 832, 832
+Hub0_p2_v026
+  bounds: 1750, 3081, 64, 55
+  offsets: 101, 425, 832, 832
+Hub0_p2_v027
+  bounds: 3085, 3081, 69, 48
+  offsets: 183, 529, 832, 832
+Hub0_p2_v028
+  bounds: 1196, 3081, 64, 57
+  offsets: 323, 584, 832, 832
+Hub0_p2_v029
+  bounds: 874, 3009, 46, 65
+  offsets: 486, 575, 832, 832
+Hub0_p2_v030
+  bounds: 237, 3009, 32, 66
+  offsets: 622, 505, 832, 832
+Hub0_p2_v031
+  bounds: 926, 3009, 46, 65
+  offsets: 685, 391, 832, 832
+Hub0_p2_v032
+  bounds: 1405, 3081, 63, 57
+  offsets: 667, 265, 832, 832
+Hub0_p2_v033
+  bounds: 3605, 3081, 69, 47
+  offsets: 580, 162, 832, 832
+Hub0_p2_v034
+  bounds: 2028, 3081, 63, 55
+  offsets: 446, 107, 832, 832
+Hub0_p2_v035
+  bounds: 815, 3081, 45, 61
+  offsets: 301, 114, 832, 832
+Hub0_p3_v000
+  bounds: 3208, 3009, 32, 64
+  offsets: 178, 241, 832, 832
+Hub0_p3_v001
+  bounds: 1288, 3009, 43, 65
+  offsets: 100, 292, 832, 832
+Hub0_p3_v002
+  bounds: 652, 3009, 58, 65
+  offsets: 100, 348, 832, 832
+Hub0_p3_v003
+  bounds: 3275, 2934, 61, 66
+  offsets: 184, 393, 832, 832
+Hub0_p3_v004
+  bounds: 3474, 2934, 58, 66
+  offsets: 322, 417, 832, 832
+Hub0_p3_v005
+  bounds: 1337, 3009, 43, 65
+  offsets: 485, 413, 832, 832
+Hub0_p3_v006
+  bounds: 1805, 3009, 32, 65
+  offsets: 622, 381, 832, 832
+Hub0_p3_v007
+  bounds: 1386, 3009, 43, 65
+  offsets: 689, 330, 832, 832
+Hub0_p3_v008
+  bounds: 3538, 2934, 58, 66
+  offsets: 674, 273, 832, 832
+Hub0_p3_v009
+  bounds: 601, 2934, 60, 68
+  offsets: 588, 226, 832, 832
+Hub0_p3_v010
+  bounds: 3602, 2934, 58, 66
+  offsets: 452, 204, 832, 832
+Hub0_p3_v011
+  bounds: 1435, 3009, 43, 65
+  offsets: 305, 209, 832, 832
+Hub0_p3_v012
+  bounds: 275, 3009, 32, 66
+  offsets: 178, 366, 832, 832
+Hub0_p3_v013
+  bounds: 3, 3009, 43, 66
+  offsets: 100, 324, 832, 832
+Hub0_p3_v014
+  bounds: 799, 2934, 59, 68
+  offsets: 99, 277, 832, 832
+Hub0_p3_v015
+  bounds: 534, 2934, 61, 68
+  offsets: 184, 239, 832, 832
+Hub0_p3_v016
+  bounds: 2190, 2934, 58, 67
+  offsets: 322, 220, 832, 832
+Hub0_p3_v017
+  bounds: 2574, 2934, 44, 67
+  offsets: 484, 224, 832, 832
+Hub0_p3_v018
+  bounds: 313, 3009, 32, 66
+  offsets: 622, 251, 832, 832
+Hub0_p3_v019
+  bounds: 2674, 2934, 43, 67
+  offsets: 689, 292, 832, 832
+Hub0_p3_v020
+  bounds: 2254, 2934, 58, 67
+  offsets: 674, 339, 832, 832
+Hub0_p3_v021
+  bounds: 667, 2934, 60, 68
+  offsets: 588, 376, 832, 832
+Hub0_p3_v022
+  bounds: 2318, 2934, 58, 67
+  offsets: 452, 396, 832, 832
+Hub0_p3_v023
+  bounds: 2723, 2934, 43, 67
+  offsets: 305, 392, 832, 832
+Hub0_p3_v024
+  bounds: 3627, 2750, 32, 70
+  offsets: 178, 175, 832, 832
+Hub0_p3_v025
+  bounds: 1484, 3009, 43, 65
+  offsets: 100, 292, 832, 832
+Hub0_p3_v026
+  bounds: 2304, 3081, 58, 54
+  offsets: 100, 427, 832, 832
+Hub0_p3_v027
+  bounds: 2884, 3081, 61, 50
+  offsets: 184, 531, 832, 832
+Hub0_p3_v028
+  bounds: 2368, 3081, 58, 54
+  offsets: 322, 582, 832, 832
+Hub0_p3_v029
+  bounds: 52, 3009, 43, 66
+  offsets: 485, 571, 832, 832
+Hub0_p3_v030
+  bounds: 314, 2934, 32, 69
+  offsets: 622, 500, 832, 832
+Hub0_p3_v031
+  bounds: 101, 3009, 43, 66
+  offsets: 689, 387, 832, 832
+Hub0_p3_v032
+  bounds: 2560, 3081, 58, 53
+  offsets: 674, 264, 832, 832
+Hub0_p3_v033
+  bounds: 2951, 3081, 61, 50
+  offsets: 587, 163, 832, 832
+Hub0_p3_v034
+  bounds: 2624, 3081, 58, 53
+  offsets: 452, 109, 832, 832
+Hub0_p3_v035
+  bounds: 1238, 3009, 44, 65
+  offsets: 304, 108, 832, 832
+Hub0_p4_v000
+  bounds: 351, 3009, 32, 66
+  offsets: 178, 240, 832, 832
+Hub0_p4_v001
+  bounds: 978, 3009, 46, 65
+  offsets: 101, 292, 832, 832
+Hub0_p4_v002
+  bounds: 487, 3081, 63, 61
+  offsets: 101, 354, 832, 832
+Hub0_p4_v003
+  bounds: 3397, 3009, 69, 63
+  offsets: 183, 399, 832, 832
+Hub0_p4_v004
+  bounds: 1646, 2934, 63, 67
+  offsets: 323, 420, 832, 832
+Hub0_p4_v005
+  bounds: 4030, 1213, 47, 70
+  offsets: 485, 414, 832, 832
+Hub0_p4_v006
+  bounds: 3665, 2750, 32, 70
+  offsets: 622, 382, 832, 832
+Hub0_p4_v007
+  bounds: 55, 2934, 46, 69
+  offsets: 685, 331, 832, 832
+Hub0_p4_v008
+  bounds: 465, 2934, 63, 68
+  offsets: 668, 276, 832, 832
+Hub0_p4_v009
+  bounds: 2477, 3009, 68, 64
+  offsets: 581, 232, 832, 832
+Hub0_p4_v010
+  bounds: 866, 3081, 63, 60
+  offsets: 446, 210, 832, 832
+Hub0_p4_v011
+  bounds: 769, 3009, 47, 65
+  offsets: 300, 209, 832, 832
+Hub0_p4_v012
+  bounds: 352, 2934, 32, 69
+  offsets: 178, 368, 832, 832
+Hub0_p4_v013
+  bounds: 107, 2934, 46, 69
+  offsets: 101, 326, 832, 832
+Hub0_p4_v014
+  bounds: 1162, 2934, 64, 67
+  offsets: 101, 281, 832, 832
+Hub0_p4_v015
+  bounds: 1957, 3009, 69, 64
+  offsets: 183, 244, 832, 832
+Hub0_p4_v016
+  bounds: 3902, 3009, 64, 62
+  offsets: 323, 226, 832, 832
+Hub0_p4_v017
+  bounds: 2805, 3009, 47, 64
+  offsets: 485, 227, 832, 832
+Hub0_p4_v018
+  bounds: 1843, 3009, 32, 65
+  offsets: 622, 252, 832, 832
+Hub0_p4_v019
+  bounds: 3067, 3009, 46, 64
+  offsets: 685, 295, 832, 832
+Hub0_p4_v020
+  bounds: 210, 3081, 64, 61
+  offsets: 667, 345, 832, 832
+Hub0_p4_v021
+  bounds: 578, 3009, 68, 65
+  offsets: 580, 381, 832, 832
+Hub0_p4_v022
+  bounds: 1715, 2934, 63, 67
+  offsets: 446, 400, 832, 832
+Hub0_p4_v023
+  bounds: 864, 2934, 47, 68
+  offsets: 300, 395, 832, 832
+Hub0_p4_v024
+  bounds: 3092, 2934, 32, 67
+  offsets: 178, 173, 832, 832
+Hub0_p4_v025
+  bounds: 1030, 3009, 46, 65
+  offsets: 101, 288, 832, 832
+Hub0_p4_v026
+  bounds: 1682, 3081, 62, 56
+  offsets: 102, 423, 832, 832
+Hub0_p4_v027
+  bounds: 3160, 3081, 69, 48
+  offsets: 183, 535, 832, 832
+Hub0_p4_v028
+  bounds: 2097, 3081, 63, 55
+  offsets: 323, 583, 832, 832
+Hub0_p4_v029
+  bounds: 935, 3081, 47, 60
+  offsets: 485, 570, 832, 832
+Hub0_p4_v030
+  bounds: 3246, 3009, 32, 64
+  offsets: 622, 499, 832, 832
+Hub0_p4_v031
+  bounds: 1040, 3081, 46, 60
+  offsets: 685, 386, 832, 832
+Hub0_p4_v032
+  bounds: 1820, 3081, 64, 55
+  offsets: 667, 264, 832, 832
+Hub0_p4_v033
+  bounds: 3383, 3081, 68, 48
+  offsets: 580, 167, 832, 832
+Hub0_p4_v034
+  bounds: 1474, 3081, 64, 56
+  offsets: 445, 104, 832, 832
+Hub0_p4_v035
+  bounds: 2858, 3009, 47, 64
+  offsets: 300, 105, 832, 832
+Hub0_p5_v000
+  bounds: 3703, 2750, 32, 70
+  offsets: 178, 234, 832, 832
+Hub0_p5_v001
+  bounds: 917, 2934, 47, 68
+  offsets: 103, 287, 832, 832
+Hub0_p5_v002
+  bounds: 3206, 2934, 63, 66
+  offsets: 105, 347, 832, 832
+Hub0_p5_v003
+  bounds: 3546, 3009, 68, 63
+  offsets: 187, 399, 832, 832
+Hub0_p5_v004
+  bounds: 556, 3081, 63, 61
+  offsets: 327, 427, 832, 832
+Hub0_p5_v005
+  bounds: 1082, 3009, 46, 65
+  offsets: 488, 420, 832, 832
+Hub0_p5_v006
+  bounds: 389, 3009, 32, 66
+  offsets: 622, 387, 832, 832
+Hub0_p5_v007
+  bounds: 3964, 2934, 47, 66
+  offsets: 682, 336, 832, 832
+Hub0_p5_v008
+  bounds: 625, 3081, 63, 61
+  offsets: 664, 283, 832, 832
+Hub0_p5_v009
+  bounds: 2032, 3009, 69, 64
+  offsets: 576, 232, 832, 832
+Hub0_p5_v010
+  bounds: 1784, 2934, 63, 67
+  offsets: 442, 203, 832, 832
+Hub0_p5_v011
+  bounds: 3537, 2750, 46, 70
+  offsets: 298, 203, 832, 832
+Hub0_p5_v012
+  bounds: 427, 3009, 32, 66
+  offsets: 178, 373, 832, 832
+Hub0_p5_v013
+  bounds: 3620, 3009, 46, 63
+  offsets: 104, 333, 832, 832
+Hub0_p5_v014
+  bounds: 3972, 3009, 64, 62
+  offsets: 105, 287, 832, 832
+Hub0_p5_v015
+  bounds: 2551, 3009, 68, 64
+  offsets: 187, 245, 832, 832
+Hub0_p5_v016
+  bounds: 1853, 2934, 63, 67
+  offsets: 327, 220, 832, 832
+Hub0_p5_v017
+  bounds: 159, 2934, 46, 69
+  offsets: 488, 221, 832, 832
+Hub0_p5_v018
+  bounds: 3741, 2750, 32, 70
+  offsets: 622, 246, 832, 832
+Hub0_p5_v019
+  bounds: 211, 2934, 46, 69
+  offsets: 682, 289, 832, 832
+Hub0_p5_v020
+  bounds: 1922, 2934, 63, 67
+  offsets: 664, 339, 832, 832
+Hub0_p5_v021
+  bounds: 2625, 3009, 68, 64
+  offsets: 577, 382, 832, 832
+Hub0_p5_v022
+  bounds: 694, 3081, 63, 61
+  offsets: 442, 406, 832, 832
+Hub0_p5_v023
+  bounds: 3672, 3009, 46, 63
+  offsets: 298, 401, 832, 832
+Hub0_p5_v024
+  bounds: 3284, 3009, 32, 64
+  offsets: 178, 173, 832, 832
+Hub0_p5_v025
+  bounds: 1092, 3081, 46, 60
+  offsets: 104, 288, 832, 832
+Hub0_p5_v026
+  bounds: 2166, 3081, 63, 55
+  offsets: 105, 420, 832, 832
+Hub0_p5_v027
+  bounds: 3457, 3081, 68, 48
+  offsets: 187, 535, 832, 832
+Hub0_p5_v028
+  bounds: 1266, 3081, 64, 57
+  offsets: 326, 585, 832, 832
+Hub0_p5_v029
+  bounds: 1134, 3009, 46, 65
+  offsets: 488, 571, 832, 832
+Hub0_p5_v030
+  bounds: 3130, 2934, 32, 67
+  offsets: 622, 499, 832, 832
+Hub0_p5_v031
+  bounds: 1186, 3009, 46, 65
+  offsets: 682, 387, 832, 832
+Hub0_p5_v032
+  bounds: 1613, 3081, 63, 56
+  offsets: 664, 267, 832, 832
+Hub0_p5_v033
+  bounds: 3531, 3081, 68, 48
+  offsets: 577, 167, 832, 832
+Hub0_p5_v034
+  bounds: 2235, 3081, 63, 55
+  offsets: 442, 101, 832, 832
+Hub0_p5_v035
+  bounds: 1144, 3081, 46, 60
+  offsets: 298, 104, 832, 832

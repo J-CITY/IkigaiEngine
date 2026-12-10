@@ -1,0 +1,10 @@
+{
+  "PathModel": "/models/sponza/sponza.obj",
+  "Flags": [
+    "TRIANGULATE",
+    "JOIN_IDENTICAL_VERTICES",
+    "GEN_SMOOTH_NORMALS",
+    "CALC_TANGENT_SPACE",
+    "PRE_TRANSFORM_VERTICES"
+  ]
+}

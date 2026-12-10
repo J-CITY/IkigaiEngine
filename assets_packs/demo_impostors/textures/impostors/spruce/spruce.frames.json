@@ -1,0 +1,2723 @@
+{
+  "version": 1,
+  "format": "ikigai",
+  "size": [
+    288,
+    288
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        142.51542839344606,
+        242.00451612500842
+      ]
+    },
+    {
+      "yaw": 11.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        142.49257406340797,
+        242.0657810226011
+      ]
+    },
+    {
+      "yaw": 22.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        142.52764923351432,
+        242.12680136293721
+      ]
+    },
+    {
+      "yaw": 33.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        142.61930615368152,
+        242.18522410862948
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        142.76402208403593,
+        242.23880858643548
+      ]
+    },
+    {
+      "yaw": 56.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        142.9562362387154,
+        242.28549258381355
+      ]
+    },
+    {
+      "yaw": 67.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        143.1885615013998,
+        242.32347827444522
+      ]
+    },
+    {
+      "yaw": 78.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        143.4520698798112,
+        242.35131814375802
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 8,
+      "pivot": [
+        143.73663504595092,
+        242.36792820823644
+      ]
+    },
+    {
+      "yaw": 101.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 9,
+      "pivot": [
+        144.0313210148304,
+        242.37268055060014
+      ]
+    },
+    {
+      "yaw": 112.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 10,
+      "pivot": [
+        144.32480335510078,
+        242.36539010049282
+      ]
+    },
+    {
+      "yaw": 123.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 11,
+      "pivot": [
+        144.60580364481254,
+        242.34633446344895
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 12,
+      "pivot": [
+        144.8635234624339,
+        242.31624731123816
+      ]
+    },
+    {
+      "yaw": 146.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 13,
+      "pivot": [
+        145.0880584714455,
+        242.27627872393174
+      ]
+    },
+    {
+      "yaw": 157.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 14,
+      "pivot": [
+        145.27077981812243,
+        242.22797536093606
+      ]
+    },
+    {
+      "yaw": 168.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 15,
+      "pivot": [
+        145.40466603435692,
+        242.17319453546963
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 16,
+      "pivot": [
+        145.48457160655394,
+        242.11402489869658
+      ]
+    },
+    {
+      "yaw": 191.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 17,
+      "pivot": [
+        145.50742593659203,
+        242.0527600011039
+      ]
+    },
+    {
+      "yaw": 202.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 18,
+      "pivot": [
+        145.47235076648568,
+        241.9917396607678
+      ]
+    },
+    {
+      "yaw": 213.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 19,
+      "pivot": [
+        145.38069384631848,
+        241.93331691507552
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 20,
+      "pivot": [
+        145.23597791596407,
+        241.87973243726952
+      ]
+    },
+    {
+      "yaw": 236.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 21,
+      "pivot": [
+        145.04376407111218,
+        241.83304843989146
+      ]
+    },
+    {
+      "yaw": 247.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 22,
+      "pivot": [
+        144.81143870515194,
+        241.79506274925978
+      ]
+    },
+    {
+      "yaw": 258.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 23,
+      "pivot": [
+        144.54793017182675,
+        241.76722287994698
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 24,
+      "pivot": [
+        144.263365005687,
+        241.75061281546857
+      ]
+    },
+    {
+      "yaw": 281.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 25,
+      "pivot": [
+        143.96867885607475,
+        241.74586047310487
+      ]
+    },
+    {
+      "yaw": 292.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 26,
+      "pivot": [
+        143.67519630925264,
+        241.7531509232122
+      ]
+    },
+    {
+      "yaw": 303.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 27,
+      "pivot": [
+        143.39419651010127,
+        241.77220656025605
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 28,
+      "pivot": [
+        143.13647679575575,
+        241.80229371246685
+      ]
+    },
+    {
+      "yaw": 326.25,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 29,
+      "pivot": [
+        142.9119416318304,
+        241.84226229977327
+      ]
+    },
+    {
+      "yaw": 337.5,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 30,
+      "pivot": [
+        142.72922007860168,
+        241.89056566276895
+      ]
+    },
+    {
+      "yaw": 348.75,
+      "elevation": -12,
+      "ring": 0,
+      "direction": 31,
+      "pivot": [
+        142.59533396564308,
+        241.94534648823537
+      ]
+    },
+    {
+      "yaw": 0.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 0,
+      "pivot": [
+        142.51542839344606,
+        243.31100047637972
+      ]
+    },
+    {
+      "yaw": 11.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 1,
+      "pivot": [
+        142.49257406340797,
+        243.2699941731469
+      ]
+    },
+    {
+      "yaw": 22.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 2,
+      "pivot": [
+        142.52764923351432,
+        243.22914650164807
+      ]
+    },
+    {
+      "yaw": 33.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 3,
+      "pivot": [
+        142.61930615368152,
+        243.19003716956738
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 4,
+      "pivot": [
+        142.76402208403593,
+        243.15417317837762
+      ]
+    },
+    {
+      "yaw": 56.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 5,
+      "pivot": [
+        142.9562362387154,
+        243.12292272678434
+      ]
+    },
+    {
+      "yaw": 67.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 6,
+      "pivot": [
+        143.1885615013998,
+        243.0974887721035
+      ]
+    },
+    {
+      "yaw": 78.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 7,
+      "pivot": [
+        143.4520698798112,
+        243.0788561530169
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 8,
+      "pivot": [
+        143.73663504595092,
+        243.0677387123274
+      ]
+    },
+    {
+      "yaw": 101.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 9,
+      "pivot": [
+        144.0313210148304,
+        243.0645594679923
+      ]
+    },
+    {
+      "yaw": 112.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 10,
+      "pivot": [
+        144.32480335510078,
+        243.06943739381208
+      ]
+    },
+    {
+      "yaw": 123.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 11,
+      "pivot": [
+        144.60580364481254,
+        243.082194029086
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 12,
+      "pivot": [
+        144.8635234624339,
+        243.10233364964535
+      ]
+    },
+    {
+      "yaw": 146.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 13,
+      "pivot": [
+        145.0880584714455,
+        243.1290829257871
+      ]
+    },
+    {
+      "yaw": 157.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 14,
+      "pivot": [
+        145.27077981812243,
+        243.16141736089588
+      ]
+    },
+    {
+      "yaw": 168.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 15,
+      "pivot": [
+        145.40466603435692,
+        243.19809433972225
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 16,
+      "pivot": [
+        145.48457160655394,
+        243.23769939597162
+      ]
+    },
+    {
+      "yaw": 191.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 17,
+      "pivot": [
+        145.50742593659203,
+        243.2787056992044
+      ]
+    },
+    {
+      "yaw": 202.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 18,
+      "pivot": [
+        145.47235076648568,
+        243.31955337070326
+      ]
+    },
+    {
+      "yaw": 213.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 19,
+      "pivot": [
+        145.38069384631848,
+        243.35866270278393
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 20,
+      "pivot": [
+        145.23597791596407,
+        243.3945266939737
+      ]
+    },
+    {
+      "yaw": 236.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 21,
+      "pivot": [
+        145.04376407111218,
+        243.42577714556697
+      ]
+    },
+    {
+      "yaw": 247.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 22,
+      "pivot": [
+        144.81143870515194,
+        243.4512111002478
+      ]
+    },
+    {
+      "yaw": 258.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 23,
+      "pivot": [
+        144.54793017182675,
+        243.4698437193344
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 24,
+      "pivot": [
+        144.263365005687,
+        243.4809611600239
+      ]
+    },
+    {
+      "yaw": 281.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 25,
+      "pivot": [
+        143.96867885607475,
+        243.48414040435898
+      ]
+    },
+    {
+      "yaw": 292.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 26,
+      "pivot": [
+        143.67519630925264,
+        243.47926247853923
+      ]
+    },
+    {
+      "yaw": 303.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 27,
+      "pivot": [
+        143.39419651010127,
+        243.46650584326534
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 28,
+      "pivot": [
+        143.13647679575575,
+        243.44636622270593
+      ]
+    },
+    {
+      "yaw": 326.25,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 29,
+      "pivot": [
+        142.9119416318304,
+        243.41961694656425
+      ]
+    },
+    {
+      "yaw": 337.5,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 30,
+      "pivot": [
+        142.72922007860168,
+        243.38728251145545
+      ]
+    },
+    {
+      "yaw": 348.75,
+      "elevation": 8,
+      "ring": 1,
+      "direction": 31,
+      "pivot": [
+        142.59533396564308,
+        243.35060553262906
+      ]
+    },
+    {
+      "yaw": 0.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 0,
+      "pivot": [
+        142.51542839344606,
+        229.15636355990694
+      ]
+    },
+    {
+      "yaw": 11.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 1,
+      "pivot": [
+        142.49257406340797,
+        229.0002038371187
+      ]
+    },
+    {
+      "yaw": 22.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 2,
+      "pivot": [
+        142.52764923351432,
+        228.8446786412663
+      ]
+    },
+    {
+      "yaw": 33.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 3,
+      "pivot": [
+        142.61930615368152,
+        228.69577632030746
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 4,
+      "pivot": [
+        142.76402208403593,
+        228.55920100700965
+      ]
+    },
+    {
+      "yaw": 56.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 5,
+      "pivot": [
+        142.9562362387154,
+        228.440220596872
+      ]
+    },
+    {
+      "yaw": 67.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 6,
+      "pivot": [
+        143.1885615013998,
+        228.3433891425908
+      ]
+    },
+    {
+      "yaw": 78.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 7,
+      "pivot": [
+        143.4520698798112,
+        228.27244109957002
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 8,
+      "pivot": [
+        143.73663504595092,
+        228.23009964590955
+      ]
+    },
+    {
+      "yaw": 101.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 9,
+      "pivot": [
+        144.0313210148304,
+        228.21798414722713
+      ]
+    },
+    {
+      "yaw": 112.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 10,
+      "pivot": [
+        144.32480335510078,
+        228.23657049872466
+      ]
+    },
+    {
+      "yaw": 123.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 11,
+      "pivot": [
+        144.60580364481254,
+        228.28514485759925
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 12,
+      "pivot": [
+        144.8635234624339,
+        228.36183008166552
+      ]
+    },
+    {
+      "yaw": 146.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 13,
+      "pivot": [
+        145.0880584714455,
+        228.4636914838449
+      ]
+    },
+    {
+      "yaw": 157.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 14,
+      "pivot": [
+        145.27077981812243,
+        228.58680292872148
+      ]
+    },
+    {
+      "yaw": 168.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 15,
+      "pivot": [
+        145.40466603435692,
+        228.7264451222095
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 16,
+      "pivot": [
+        145.48457160655394,
+        228.8772378046649
+      ]
+    },
+    {
+      "yaw": 191.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 17,
+      "pivot": [
+        145.50742593659203,
+        229.0333975274532
+      ]
+    },
+    {
+      "yaw": 202.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 18,
+      "pivot": [
+        145.47235076648568,
+        229.18892272330555
+      ]
+    },
+    {
+      "yaw": 213.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 19,
+      "pivot": [
+        145.38069384631848,
+        229.3378250442644
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 20,
+      "pivot": [
+        145.23597791596407,
+        229.47440035756222
+      ]
+    },
+    {
+      "yaw": 236.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 21,
+      "pivot": [
+        145.04376407111218,
+        229.59338076769984
+      ]
+    },
+    {
+      "yaw": 247.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 22,
+      "pivot": [
+        144.81143870515194,
+        229.69021222198108
+      ]
+    },
+    {
+      "yaw": 258.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 23,
+      "pivot": [
+        144.54793017182675,
+        229.76116026500188
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 24,
+      "pivot": [
+        144.263365005687,
+        229.8035017186623
+      ]
+    },
+    {
+      "yaw": 281.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 25,
+      "pivot": [
+        143.96867885607475,
+        229.8156172173447
+      ]
+    },
+    {
+      "yaw": 292.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 26,
+      "pivot": [
+        143.67519630925264,
+        229.7970308658472
+      ]
+    },
+    {
+      "yaw": 303.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 27,
+      "pivot": [
+        143.39419651010127,
+        229.74845650697262
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 28,
+      "pivot": [
+        143.13647679575575,
+        229.67177128290635
+      ]
+    },
+    {
+      "yaw": 326.25,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 29,
+      "pivot": [
+        142.9119416318304,
+        229.56990988072698
+      ]
+    },
+    {
+      "yaw": 337.5,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 30,
+      "pivot": [
+        142.72922007860168,
+        229.44679843585038
+      ]
+    },
+    {
+      "yaw": 348.75,
+      "elevation": 32,
+      "ring": 2,
+      "direction": 31,
+      "pivot": [
+        142.59533396564308,
+        229.30715624236237
+      ]
+    }
+  ],
+  "mode": "static",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "pose_v000_f0000",
+      "clip": "pose",
+      "view": 0,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        46
+      ],
+      "rect": [
+        616,
+        629,
+        111,
+        198
+      ]
+    },
+    {
+      "name": "pose_v001_f0000",
+      "clip": "pose",
+      "view": 1,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        46
+      ],
+      "rect": [
+        735,
+        629,
+        111,
+        198
+      ]
+    },
+    {
+      "name": "pose_v002_f0000",
+      "clip": "pose",
+      "view": 2,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        46
+      ],
+      "rect": [
+        4,
+        629,
+        116,
+        198
+      ]
+    },
+    {
+      "name": "pose_v003_f0000",
+      "clip": "pose",
+      "view": 3,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        481,
+        214,
+        120,
+        199
+      ]
+    },
+    {
+      "name": "pose_v004_f0000",
+      "clip": "pose",
+      "view": 4,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        44
+      ],
+      "rect": [
+        757,
+        4,
+        119,
+        200
+      ]
+    },
+    {
+      "name": "pose_v005_f0000",
+      "clip": "pose",
+      "view": 5,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        993,
+        214,
+        119,
+        199
+      ]
+    },
+    {
+      "name": "pose_v006_f0000",
+      "clip": "pose",
+      "view": 6,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        44
+      ],
+      "rect": [
+        629,
+        4,
+        120,
+        200
+      ]
+    },
+    {
+      "name": "pose_v007_f0000",
+      "clip": "pose",
+      "view": 7,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        1501,
+        214,
+        118,
+        199
+      ]
+    },
+    {
+      "name": "pose_v008_f0000",
+      "clip": "pose",
+      "view": 8,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        44
+      ],
+      "rect": [
+        4,
+        214,
+        112,
+        200
+      ]
+    },
+    {
+      "name": "pose_v009_f0000",
+      "clip": "pose",
+      "view": 9,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        738,
+        422,
+        112,
+        199
+      ]
+    },
+    {
+      "name": "pose_v010_f0000",
+      "clip": "pose",
+      "view": 10,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        46
+      ],
+      "rect": [
+        252,
+        629,
+        115,
+        198
+      ]
+    },
+    {
+      "name": "pose_v011_f0000",
+      "clip": "pose",
+      "view": 11,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        46
+      ],
+      "rect": [
+        1216,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v012_f0000",
+      "clip": "pose",
+      "view": 12,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        45
+      ],
+      "rect": [
+        1627,
+        214,
+        118,
+        199
+      ]
+    },
+    {
+      "name": "pose_v013_f0000",
+      "clip": "pose",
+      "view": 13,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        46
+      ],
+      "rect": [
+        1342,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v014_f0000",
+      "clip": "pose",
+      "view": 14,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        46
+      ],
+      "rect": [
+        1468,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v015_f0000",
+      "clip": "pose",
+      "view": 15,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        47
+      ],
+      "rect": [
+        1733,
+        629,
+        113,
+        197
+      ]
+    },
+    {
+      "name": "pose_v016_f0000",
+      "clip": "pose",
+      "view": 16,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        46
+      ],
+      "rect": [
+        854,
+        629,
+        110,
+        198
+      ]
+    },
+    {
+      "name": "pose_v017_f0000",
+      "clip": "pose",
+      "view": 17,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        47
+      ],
+      "rect": [
+        1854,
+        629,
+        111,
+        197
+      ]
+    },
+    {
+      "name": "pose_v018_f0000",
+      "clip": "pose",
+      "view": 18,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        46
+      ],
+      "rect": [
+        128,
+        629,
+        116,
+        198
+      ]
+    },
+    {
+      "name": "pose_v019_f0000",
+      "clip": "pose",
+      "view": 19,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        46
+      ],
+      "rect": [
+        972,
+        629,
+        120,
+        197
+      ]
+    },
+    {
+      "name": "pose_v020_f0000",
+      "clip": "pose",
+      "view": 20,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        46
+      ],
+      "rect": [
+        1228,
+        629,
+        119,
+        197
+      ]
+    },
+    {
+      "name": "pose_v021_f0000",
+      "clip": "pose",
+      "view": 21,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        46
+      ],
+      "rect": [
+        1355,
+        629,
+        119,
+        197
+      ]
+    },
+    {
+      "name": "pose_v022_f0000",
+      "clip": "pose",
+      "view": 22,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        81,
+        46
+      ],
+      "rect": [
+        1100,
+        629,
+        120,
+        197
+      ]
+    },
+    {
+      "name": "pose_v023_f0000",
+      "clip": "pose",
+      "view": 23,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        46
+      ],
+      "rect": [
+        1608,
+        629,
+        117,
+        197
+      ]
+    },
+    {
+      "name": "pose_v024_f0000",
+      "clip": "pose",
+      "view": 24,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        45
+      ],
+      "rect": [
+        375,
+        629,
+        113,
+        198
+      ]
+    },
+    {
+      "name": "pose_v025_f0000",
+      "clip": "pose",
+      "view": 25,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        44
+      ],
+      "rect": [
+        858,
+        422,
+        112,
+        199
+      ]
+    },
+    {
+      "name": "pose_v026_f0000",
+      "clip": "pose",
+      "view": 26,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        128,
+        422,
+        115,
+        199
+      ]
+    },
+    {
+      "name": "pose_v027_f0000",
+      "clip": "pose",
+      "view": 27,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        47
+      ],
+      "rect": [
+        1482,
+        629,
+        118,
+        197
+      ]
+    },
+    {
+      "name": "pose_v028_f0000",
+      "clip": "pose",
+      "view": 28,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        46
+      ],
+      "rect": [
+        1594,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v029_f0000",
+      "clip": "pose",
+      "view": 29,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        46
+      ],
+      "rect": [
+        1720,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v030_f0000",
+      "clip": "pose",
+      "view": 30,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        46
+      ],
+      "rect": [
+        1846,
+        422,
+        118,
+        198
+      ]
+    },
+    {
+      "name": "pose_v031_f0000",
+      "clip": "pose",
+      "view": 31,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        46
+      ],
+      "rect": [
+        496,
+        629,
+        112,
+        198
+      ]
+    },
+    {
+      "name": "pose_v032_f0000",
+      "clip": "pose",
+      "view": 32,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        45
+      ],
+      "rect": [
+        363,
+        214,
+        110,
+        200
+      ]
+    },
+    {
+      "name": "pose_v033_f0000",
+      "clip": "pose",
+      "view": 33,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        46
+      ],
+      "rect": [
+        1098,
+        422,
+        110,
+        199
+      ]
+    },
+    {
+      "name": "pose_v034_f0000",
+      "clip": "pose",
+      "view": 34,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        1639,
+        4,
+        116,
+        200
+      ]
+    },
+    {
+      "name": "pose_v035_f0000",
+      "clip": "pose",
+      "view": 35,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        609,
+        214,
+        120,
+        199
+      ]
+    },
+    {
+      "name": "pose_v036_f0000",
+      "clip": "pose",
+      "view": 36,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        1120,
+        214,
+        119,
+        199
+      ]
+    },
+    {
+      "name": "pose_v037_f0000",
+      "clip": "pose",
+      "view": 37,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        737,
+        214,
+        120,
+        199
+      ]
+    },
+    {
+      "name": "pose_v038_f0000",
+      "clip": "pose",
+      "view": 38,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        865,
+        214,
+        120,
+        199
+      ]
+    },
+    {
+      "name": "pose_v039_f0000",
+      "clip": "pose",
+      "view": 39,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        44
+      ],
+      "rect": [
+        1514,
+        4,
+        117,
+        200
+      ]
+    },
+    {
+      "name": "pose_v040_f0000",
+      "clip": "pose",
+      "view": 40,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        45
+      ],
+      "rect": [
+        978,
+        422,
+        112,
+        199
+      ]
+    },
+    {
+      "name": "pose_v041_f0000",
+      "clip": "pose",
+      "view": 41,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        496,
+        422,
+        113,
+        199
+      ]
+    },
+    {
+      "name": "pose_v042_f0000",
+      "clip": "pose",
+      "view": 42,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        251,
+        422,
+        115,
+        199
+      ]
+    },
+    {
+      "name": "pose_v043_f0000",
+      "clip": "pose",
+      "view": 43,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        45
+      ],
+      "rect": [
+        4,
+        422,
+        116,
+        199
+      ]
+    },
+    {
+      "name": "pose_v044_f0000",
+      "clip": "pose",
+      "view": 44,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        44
+      ],
+      "rect": [
+        884,
+        4,
+        118,
+        200
+      ]
+    },
+    {
+      "name": "pose_v045_f0000",
+      "clip": "pose",
+      "view": 45,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        45
+      ],
+      "rect": [
+        1247,
+        214,
+        119,
+        199
+      ]
+    },
+    {
+      "name": "pose_v046_f0000",
+      "clip": "pose",
+      "view": 46,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        45
+      ],
+      "rect": [
+        1879,
+        214,
+        117,
+        199
+      ]
+    },
+    {
+      "name": "pose_v047_f0000",
+      "clip": "pose",
+      "view": 47,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        617,
+        422,
+        113,
+        199
+      ]
+    },
+    {
+      "name": "pose_v048_f0000",
+      "clip": "pose",
+      "view": 48,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        44
+      ],
+      "rect": [
+        244,
+        214,
+        111,
+        200
+      ]
+    },
+    {
+      "name": "pose_v049_f0000",
+      "clip": "pose",
+      "view": 49,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        44
+      ],
+      "rect": [
+        511,
+        4,
+        110,
+        201
+      ]
+    },
+    {
+      "name": "pose_v050_f0000",
+      "clip": "pose",
+      "view": 50,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        44
+      ],
+      "rect": [
+        386,
+        4,
+        117,
+        201
+      ]
+    },
+    {
+      "name": "pose_v051_f0000",
+      "clip": "pose",
+      "view": 51,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        44
+      ],
+      "rect": [
+        131,
+        4,
+        120,
+        201
+      ]
+    },
+    {
+      "name": "pose_v052_f0000",
+      "clip": "pose",
+      "view": 52,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        46
+      ],
+      "rect": [
+        1374,
+        214,
+        119,
+        199
+      ]
+    },
+    {
+      "name": "pose_v053_f0000",
+      "clip": "pose",
+      "view": 53,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        43
+      ],
+      "rect": [
+        4,
+        4,
+        119,
+        202
+      ]
+    },
+    {
+      "name": "pose_v054_f0000",
+      "clip": "pose",
+      "view": 54,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        44
+      ],
+      "rect": [
+        259,
+        4,
+        119,
+        201
+      ]
+    },
+    {
+      "name": "pose_v055_f0000",
+      "clip": "pose",
+      "view": 55,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        45
+      ],
+      "rect": [
+        1010,
+        4,
+        118,
+        200
+      ]
+    },
+    {
+      "name": "pose_v056_f0000",
+      "clip": "pose",
+      "view": 56,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        45
+      ],
+      "rect": [
+        124,
+        214,
+        112,
+        200
+      ]
+    },
+    {
+      "name": "pose_v057_f0000",
+      "clip": "pose",
+      "view": 57,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        45
+      ],
+      "rect": [
+        1886,
+        4,
+        113,
+        200
+      ]
+    },
+    {
+      "name": "pose_v058_f0000",
+      "clip": "pose",
+      "view": 58,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        45
+      ],
+      "rect": [
+        1763,
+        4,
+        115,
+        200
+      ]
+    },
+    {
+      "name": "pose_v059_f0000",
+      "clip": "pose",
+      "view": 59,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        45
+      ],
+      "rect": [
+        1136,
+        4,
+        118,
+        200
+      ]
+    },
+    {
+      "name": "pose_v060_f0000",
+      "clip": "pose",
+      "view": 60,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        45
+      ],
+      "rect": [
+        1262,
+        4,
+        118,
+        200
+      ]
+    },
+    {
+      "name": "pose_v061_f0000",
+      "clip": "pose",
+      "view": 61,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        45
+      ],
+      "rect": [
+        1388,
+        4,
+        118,
+        200
+      ]
+    },
+    {
+      "name": "pose_v062_f0000",
+      "clip": "pose",
+      "view": 62,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        46
+      ],
+      "rect": [
+        1753,
+        214,
+        118,
+        199
+      ]
+    },
+    {
+      "name": "pose_v063_f0000",
+      "clip": "pose",
+      "view": 63,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        46
+      ],
+      "rect": [
+        374,
+        422,
+        114,
+        199
+      ]
+    },
+    {
+      "name": "pose_v064_f0000",
+      "clip": "pose",
+      "view": 64,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        57
+      ],
+      "rect": [
+        1387,
+        1022,
+        111,
+        175
+      ]
+    },
+    {
+      "name": "pose_v065_f0000",
+      "clip": "pose",
+      "view": 65,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        55
+      ],
+      "rect": [
+        1744,
+        835,
+        110,
+        177
+      ]
+    },
+    {
+      "name": "pose_v066_f0000",
+      "clip": "pose",
+      "view": 66,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        56
+      ],
+      "rect": [
+        637,
+        1022,
+        117,
+        176
+      ]
+    },
+    {
+      "name": "pose_v067_f0000",
+      "clip": "pose",
+      "view": 67,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        57
+      ],
+      "rect": [
+        1011,
+        1022,
+        120,
+        175
+      ]
+    },
+    {
+      "name": "pose_v068_f0000",
+      "clip": "pose",
+      "view": 68,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        56
+      ],
+      "rect": [
+        1862,
+        835,
+        119,
+        176
+      ]
+    },
+    {
+      "name": "pose_v069_f0000",
+      "clip": "pose",
+      "view": 69,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        56
+      ],
+      "rect": [
+        4,
+        1022,
+        119,
+        176
+      ]
+    },
+    {
+      "name": "pose_v070_f0000",
+      "clip": "pose",
+      "view": 70,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        56
+      ],
+      "rect": [
+        131,
+        1022,
+        119,
+        176
+      ]
+    },
+    {
+      "name": "pose_v071_f0000",
+      "clip": "pose",
+      "view": 71,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        55
+      ],
+      "rect": [
+        760,
+        835,
+        117,
+        177
+      ]
+    },
+    {
+      "name": "pose_v072_f0000",
+      "clip": "pose",
+      "view": 72,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        55
+      ],
+      "rect": [
+        1382,
+        835,
+        113,
+        177
+      ]
+    },
+    {
+      "name": "pose_v073_f0000",
+      "clip": "pose",
+      "view": 73,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        55
+      ],
+      "rect": [
+        1624,
+        835,
+        112,
+        177
+      ]
+    },
+    {
+      "name": "pose_v074_f0000",
+      "clip": "pose",
+      "view": 74,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        87,
+        55
+      ],
+      "rect": [
+        1259,
+        835,
+        115,
+        177
+      ]
+    },
+    {
+      "name": "pose_v075_f0000",
+      "clip": "pose",
+      "view": 75,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        56
+      ],
+      "rect": [
+        762,
+        1022,
+        117,
+        176
+      ]
+    },
+    {
+      "name": "pose_v076_f0000",
+      "clip": "pose",
+      "view": 76,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        56
+      ],
+      "rect": [
+        385,
+        1022,
+        118,
+        176
+      ]
+    },
+    {
+      "name": "pose_v077_f0000",
+      "clip": "pose",
+      "view": 77,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        56
+      ],
+      "rect": [
+        258,
+        1022,
+        119,
+        176
+      ]
+    },
+    {
+      "name": "pose_v078_f0000",
+      "clip": "pose",
+      "view": 78,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        58
+      ],
+      "rect": [
+        1624,
+        1022,
+        117,
+        174
+      ]
+    },
+    {
+      "name": "pose_v079_f0000",
+      "clip": "pose",
+      "view": 79,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        58
+      ],
+      "rect": [
+        1749,
+        1022,
+        113,
+        174
+      ]
+    },
+    {
+      "name": "pose_v080_f0000",
+      "clip": "pose",
+      "view": 80,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        58
+      ],
+      "rect": [
+        1870,
+        1022,
+        110,
+        174
+      ]
+    },
+    {
+      "name": "pose_v081_f0000",
+      "clip": "pose",
+      "view": 81,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        58
+      ],
+      "rect": [
+        1506,
+        1022,
+        110,
+        175
+      ]
+    },
+    {
+      "name": "pose_v082_f0000",
+      "clip": "pose",
+      "view": 82,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        57
+      ],
+      "rect": [
+        887,
+        1022,
+        116,
+        176
+      ]
+    },
+    {
+      "name": "pose_v083_f0000",
+      "clip": "pose",
+      "view": 83,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        56
+      ],
+      "rect": [
+        507,
+        835,
+        119,
+        177
+      ]
+    },
+    {
+      "name": "pose_v084_f0000",
+      "clip": "pose",
+      "view": 84,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        55
+      ],
+      "rect": [
+        132,
+        835,
+        119,
+        178
+      ]
+    },
+    {
+      "name": "pose_v085_f0000",
+      "clip": "pose",
+      "view": 85,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        82,
+        54
+      ],
+      "rect": [
+        4,
+        835,
+        120,
+        179
+      ]
+    },
+    {
+      "name": "pose_v086_f0000",
+      "clip": "pose",
+      "view": 86,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        81,
+        55
+      ],
+      "rect": [
+        259,
+        835,
+        119,
+        178
+      ]
+    },
+    {
+      "name": "pose_v087_f0000",
+      "clip": "pose",
+      "view": 87,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        56
+      ],
+      "rect": [
+        634,
+        835,
+        118,
+        177
+      ]
+    },
+    {
+      "name": "pose_v088_f0000",
+      "clip": "pose",
+      "view": 88,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        88,
+        55
+      ],
+      "rect": [
+        386,
+        835,
+        113,
+        178
+      ]
+    },
+    {
+      "name": "pose_v089_f0000",
+      "clip": "pose",
+      "view": 89,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        56
+      ],
+      "rect": [
+        1503,
+        835,
+        113,
+        177
+      ]
+    },
+    {
+      "name": "pose_v090_f0000",
+      "clip": "pose",
+      "view": 90,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        56
+      ],
+      "rect": [
+        1135,
+        835,
+        116,
+        177
+      ]
+    },
+    {
+      "name": "pose_v091_f0000",
+      "clip": "pose",
+      "view": 91,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        56
+      ],
+      "rect": [
+        885,
+        835,
+        117,
+        177
+      ]
+    },
+    {
+      "name": "pose_v092_f0000",
+      "clip": "pose",
+      "view": 92,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        85,
+        58
+      ],
+      "rect": [
+        1139,
+        1022,
+        119,
+        175
+      ]
+    },
+    {
+      "name": "pose_v093_f0000",
+      "clip": "pose",
+      "view": 93,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        84,
+        57
+      ],
+      "rect": [
+        511,
+        1022,
+        118,
+        176
+      ]
+    },
+    {
+      "name": "pose_v094_f0000",
+      "clip": "pose",
+      "view": 94,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        86,
+        56
+      ],
+      "rect": [
+        1010,
+        835,
+        117,
+        177
+      ]
+    },
+    {
+      "name": "pose_v095_f0000",
+      "clip": "pose",
+      "view": 95,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "spruce.png",
+      "offset": [
+        89,
+        57
+      ],
+      "rect": [
+        1266,
+        1022,
+        113,
+        175
+      ]
+    }
+  ],
+  "worldWidth": 10.388521750626916,
+  "pages": [
+    {
+      "image": "spruce.png",
+      "width": 2003,
+      "height": 1202,
+      "albedo": "spruce_albedo.png",
+      "normal": "spruce_normal.png",
+      "selfShadow": "spruce_selfShadow.png"
+    }
+  ],
+  "viewTable": "spruce_views.png",
+  "generator": "sprite_baker",
+  "files": {
+    "spruce.atlas": "ba007f05c4b30d5d17a929f4fafd5dc27e86bbe1440cdb985d66591207ade878",
+    "spruce.png": "bdcc0e47bddbc325122264b4ecd77adacd7f5c242a19ee3b9d2b06651b9b3ff7",
+    "spruce_albedo.png": "78a6d8dad5c947ff4d9f0c295bd56c23336aa2370489547d702ba7e130f4d83c",
+    "spruce_normal.png": "6e25836c111d4587d28a7498ed2e2d32013f18fa0f88b0130cb4a02f671fa2d9",
+    "spruce_selfShadow.png": "13292124ee438025ee3293d8059558d4ab7dd0f0203d4e5d000b1441b6a9dcbd",
+    "spruce_views.png": "3745ed217fa301c752c70266e00d39cde021ccef463566bd0798a045b99c6b62"
+  }
+}

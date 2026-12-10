@@ -1,0 +1,26 @@
+{
+  "ShaderPath": "/shaders/render/portable/vegetation.shader",
+  "IsDeferred": true,
+  "BackfaceCulling": true,
+  "PbrLayers": {
+    "Version": 1,
+    "AlphaMode": "Masked",
+    "AlphaCutoff": 0.28,
+    "Layers": [
+      {
+        "AlbedoMap": "/textures/meadow/grass-dry.png",
+        "Roughness": 0.88
+      }
+    ]
+  },
+  "Uniforms": {
+    "data_UBOu_Transmission": 0.14
+  },
+  "Deformation": {
+    "Mode": "Grass",
+    "Height": 0.7387666708576184,
+    "RootHeight": 0,
+    "Stiffness": 0.48,
+    "WindStrength": 0.08
+  }
+}

@@ -1,0 +1,6662 @@
+{
+  "skeleton": {
+    "spine": "4.2.0",
+    "images": "./images/",
+    "width": 768,
+    "height": 768
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "Hull",
+      "parent": "root",
+      "x": 0.0,
+      "y": 12.896364124774975,
+      "rotation": 90.0,
+      "length": 31.263929397628743
+    },
+    {
+      "name": "Camera",
+      "parent": "Hull",
+      "x": -67.70630419849203,
+      "y": -4.1458154359390135e-15,
+      "rotation": 0.0,
+      "length": 31.263919348517103
+    },
+    {
+      "name": "Rotor0",
+      "parent": "Hull",
+      "x": 0.6967023977041071,
+      "y": 188.8276513822144,
+      "rotation": 0.0,
+      "length": 31.263931909906653
+    },
+    {
+      "name": "Rotor1",
+      "parent": "Hull",
+      "x": 0.6967023977041302,
+      "y": -188.8276513822144,
+      "rotation": 0.0,
+      "length": 31.263931909906653
+    },
+    {
+      "name": "Rotor2",
+      "parent": "Hull",
+      "x": 111.85340826186861,
+      "y": 188.8276513822144,
+      "rotation": 0.0,
+      "length": 31.26393190990666
+    },
+    {
+      "name": "Rotor3",
+      "parent": "Hull",
+      "x": 111.85340826186864,
+      "y": -188.8276513822144,
+      "rotation": 0.0,
+      "length": 31.26393190990666
+    }
+  ],
+  "slots": [
+    {
+      "name": "Rotor2",
+      "bone": "Rotor2",
+      "attachment": "Rotor2"
+    },
+    {
+      "name": "Rotor3",
+      "bone": "Rotor3",
+      "attachment": "Rotor3"
+    },
+    {
+      "name": "Hull",
+      "bone": "Hull",
+      "attachment": "Hull"
+    },
+    {
+      "name": "Camera",
+      "bone": "Camera",
+      "attachment": "Camera"
+    },
+    {
+      "name": "Rotor0",
+      "bone": "Rotor0",
+      "attachment": "Rotor0"
+    },
+    {
+      "name": "Rotor1",
+      "bone": "Rotor1",
+      "attachment": "Rotor1"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v000",
+            "width": 768,
+            "height": 768,
+            "x": -13.59306652247908,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v000",
+            "width": 768,
+            "height": 768,
+            "x": -13.59306652247908,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v000",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v000",
+            "width": 768,
+            "height": 768,
+            "x": 54.809940073717065,
+            "y": 3.3561408836367923e-15,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v000",
+            "width": 768,
+            "height": 768,
+            "x": -13.59306652247908,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v000",
+            "width": 768,
+            "height": 768,
+            "x": -13.59306652247908,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v001",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v001",
+            "width": 768,
+            "height": 768,
+            "x": -56.40720114784872,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v001",
+            "width": 768,
+            "height": 768,
+            "x": -56.40720114784872,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v001",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v001",
+            "width": 768,
+            "height": 768,
+            "x": 52.440726341645124,
+            "y": -23.603456422776798,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v001",
+            "width": 768,
+            "height": 768,
+            "x": -56.40720114784872,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v001",
+            "width": 768,
+            "height": 768,
+            "x": -56.40720114784872,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v002",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v002",
+            "width": 768,
+            "height": 768,
+            "x": -102.64149564968423,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v002",
+            "width": 768,
+            "height": 768,
+            "x": -102.64149564968423,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v002",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v002",
+            "width": 768,
+            "height": 768,
+            "x": 45.96792772415718,
+            "y": -40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v002",
+            "width": 768,
+            "height": 768,
+            "x": -102.64149564968423,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v002",
+            "width": 768,
+            "height": 768,
+            "x": -102.64149564968423,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v003",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v003",
+            "width": 768,
+            "height": 768,
+            "x": -139.90752076331836,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v003",
+            "width": 768,
+            "height": 768,
+            "x": -139.90752076331836,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v003",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v003",
+            "width": 768,
+            "height": 768,
+            "x": 37.125915374597284,
+            "y": -47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v003",
+            "width": 768,
+            "height": 768,
+            "x": -139.90752076331836,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v003",
+            "width": 768,
+            "height": 768,
+            "x": -139.90752076331836,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v004",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v004",
+            "width": 768,
+            "height": 768,
+            "x": -158.21984606948857,
+            "y": -34.073663524373345,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v004",
+            "width": 768,
+            "height": 768,
+            "x": -158.21984606948857,
+            "y": -34.073663524373345,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v004",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v004",
+            "width": 768,
+            "height": 768,
+            "x": 28.2839030250374,
+            "y": -40.88238384575396,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v004",
+            "width": 768,
+            "height": 768,
+            "x": -158.21984606948857,
+            "y": -34.073663524373345,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v004",
+            "width": 768,
+            "height": 768,
+            "x": -158.21984606948857,
+            "y": -34.073663524373345,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v005",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v005",
+            "width": 768,
+            "height": 768,
+            "x": -152.67173153319726,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v005",
+            "width": 768,
+            "height": 768,
+            "x": -152.67173153319726,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v005",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v005",
+            "width": 768,
+            "height": 768,
+            "x": 21.811104407549454,
+            "y": -23.60345893505471,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v005",
+            "width": 768,
+            "height": 768,
+            "x": -152.67173153319726,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v005",
+            "width": 768,
+            "height": 768,
+            "x": -152.67173153319726,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v006",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v006",
+            "width": 768,
+            "height": 768,
+            "x": -124.74977238664361,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v006",
+            "width": 768,
+            "height": 768,
+            "x": -124.74977238664361,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v006",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v006",
+            "width": 768,
+            "height": 768,
+            "x": 19.441891931616464,
+            "y": 4.1269592462662074e-06,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v006",
+            "width": 768,
+            "height": 768,
+            "x": -124.74977238664361,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v006",
+            "width": 768,
+            "height": 768,
+            "x": -124.74977238664361,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v007",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v007",
+            "width": 768,
+            "height": 768,
+            "x": -81.93564278582978,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v007",
+            "width": 768,
+            "height": 768,
+            "x": -81.93564278582978,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v007",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v007",
+            "width": 768,
+            "height": 768,
+            "x": 21.81110189527154,
+            "y": 23.603453910498892,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v007",
+            "width": 768,
+            "height": 768,
+            "x": -81.93564278582978,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v007",
+            "width": 768,
+            "height": 768,
+            "x": -81.93564278582978,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v008",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v008",
+            "width": 768,
+            "height": 768,
+            "x": -35.70134074716055,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v008",
+            "width": 768,
+            "height": 768,
+            "x": -35.70134074716055,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v008",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v008",
+            "width": 768,
+            "height": 768,
+            "x": 28.283905537315302,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v008",
+            "width": 768,
+            "height": 768,
+            "x": -35.70134074716055,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v008",
+            "width": 768,
+            "height": 768,
+            "x": -35.70134074716055,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v009",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v009",
+            "width": 768,
+            "height": 768,
+            "x": 1.5646724331535125,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v009",
+            "width": 768,
+            "height": 768,
+            "x": 1.5646724331535125,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v009",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v009",
+            "width": 768,
+            "height": 768,
+            "x": 37.125915374597284,
+            "y": 47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v009",
+            "width": 768,
+            "height": 768,
+            "x": 1.5646724331535125,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v009",
+            "width": 768,
+            "height": 768,
+            "x": 1.5646724331535125,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v010",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v010",
+            "width": 768,
+            "height": 768,
+            "x": 19.877007160365892,
+            "y": 34.073693671708256,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v010",
+            "width": 768,
+            "height": 768,
+            "x": 19.877007160365892,
+            "y": 34.073693671708256,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v010",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v010",
+            "width": 768,
+            "height": 768,
+            "x": 45.96792269960136,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v010",
+            "width": 768,
+            "height": 768,
+            "x": 19.877007160365892,
+            "y": 34.073693671708256,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v010",
+            "width": 768,
+            "height": 768,
+            "x": 19.877007160365892,
+            "y": 34.073693671708256,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v011",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v011",
+            "width": 768,
+            "height": 768,
+            "x": 14.328895136352479,
+            "y": -89.34721433903323,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v011",
+            "width": 768,
+            "height": 768,
+            "x": 14.328895136352479,
+            "y": -89.34721433903323,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v011",
+            "width": 768,
+            "height": 768,
+            "x": -12.896364124774975,
+            "y": -7.896745523022215e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v011",
+            "width": 768,
+            "height": 768,
+            "x": 52.440726341645124,
+            "y": 23.603463959610533,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v011",
+            "width": 768,
+            "height": 768,
+            "x": 14.328895136352479,
+            "y": -89.34721433903323,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v011",
+            "width": 768,
+            "height": 768,
+            "x": 14.328895136352479,
+            "y": -89.34721433903323,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v012",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v012",
+            "width": 768,
+            "height": 768,
+            "x": -116.79959859688587,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v012",
+            "width": 768,
+            "height": 768,
+            "x": -116.79959859688587,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v012",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v012",
+            "width": 768,
+            "height": 768,
+            "x": 23.49407435485632,
+            "y": 1.4385971478802356e-15,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v012",
+            "width": 768,
+            "height": 768,
+            "x": -116.79959859688587,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v012",
+            "width": 768,
+            "height": 768,
+            "x": -116.79959859688587,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v013",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v013",
+            "width": 768,
+            "height": 768,
+            "x": -81.48175456039837,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v013",
+            "width": 768,
+            "height": 768,
+            "x": -81.48175456039837,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v013",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v013",
+            "width": 768,
+            "height": 768,
+            "x": 25.448460758440483,
+            "y": -23.6034564227768,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v013",
+            "width": 768,
+            "height": 768,
+            "x": -81.48175456039837,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v013",
+            "width": 768,
+            "height": 768,
+            "x": -81.48175456039837,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v014",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v014",
+            "width": 768,
+            "height": 768,
+            "x": -43.342582234611946,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v014",
+            "width": 768,
+            "height": 768,
+            "x": -43.342582234611946,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v014",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v014",
+            "width": 768,
+            "height": 768,
+            "x": 30.787945687979516,
+            "y": -40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v014",
+            "width": 768,
+            "height": 768,
+            "x": -43.342582234611946,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v014",
+            "width": 768,
+            "height": 768,
+            "x": -43.342582234611946,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v015",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v015",
+            "width": 768,
+            "height": 768,
+            "x": -12.60144782092818,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v015",
+            "width": 768,
+            "height": 768,
+            "x": -12.60144782092818,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v015",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v015",
+            "width": 768,
+            "height": 768,
+            "x": 38.08181450882479,
+            "y": -47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v015",
+            "width": 768,
+            "height": 768,
+            "x": -12.60144782092818,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v015",
+            "width": 768,
+            "height": 768,
+            "x": -12.60144782092818,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v016",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v016",
+            "width": 768,
+            "height": 768,
+            "x": 2.504597876360212,
+            "y": -34.07366352437334,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v016",
+            "width": 768,
+            "height": 768,
+            "x": 2.504597876360212,
+            "y": -34.07366352437334,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v016",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v016",
+            "width": 768,
+            "height": 768,
+            "x": 45.375683329670075,
+            "y": -40.88238384575396,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v016",
+            "width": 768,
+            "height": 768,
+            "x": 2.504597876360212,
+            "y": -34.07366352437334,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v016",
+            "width": 768,
+            "height": 768,
+            "x": 2.504597876360212,
+            "y": -34.07366352437334,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v017",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v017",
+            "width": 768,
+            "height": 768,
+            "x": -2.072104209609796,
+            "y": 89.3472344372565,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v017",
+            "width": 768,
+            "height": 768,
+            "x": -2.072104209609796,
+            "y": 89.3472344372565,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v017",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v017",
+            "width": 768,
+            "height": 768,
+            "x": 50.7151682592091,
+            "y": -23.603458935054707,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v017",
+            "width": 768,
+            "height": 768,
+            "x": -2.072104209609796,
+            "y": 89.3472344372565,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v017",
+            "width": 768,
+            "height": 768,
+            "x": -2.072104209609796,
+            "y": 89.3472344372565,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v018",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v018",
+            "width": 768,
+            "height": 768,
+            "x": -25.10523335038574,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v018",
+            "width": 768,
+            "height": 768,
+            "x": -25.10523335038574,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v018",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v018",
+            "width": 768,
+            "height": 768,
+            "x": 52.66955466279327,
+            "y": 4.126959248300815e-06,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v018",
+            "width": 768,
+            "height": 768,
+            "x": -25.10523335038574,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v018",
+            "width": 768,
+            "height": 768,
+            "x": -25.10523335038574,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v019",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v019",
+            "width": 768,
+            "height": 768,
+            "x": -60.4230673377616,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v019",
+            "width": 768,
+            "height": 768,
+            "x": -60.4230673377616,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v019",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v019",
+            "width": 768,
+            "height": 768,
+            "x": 50.7151682592091,
+            "y": 23.603453910498896,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v019",
+            "width": 768,
+            "height": 768,
+            "x": -60.4230673377616,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v019",
+            "width": 768,
+            "height": 768,
+            "x": -60.4230673377616,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v020",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v020",
+            "width": 768,
+            "height": 768,
+            "x": -98.56224971265966,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v020",
+            "width": 768,
+            "height": 768,
+            "x": -98.56224971265966,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v020",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v020",
+            "width": 768,
+            "height": 768,
+            "x": 45.375683329670075,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v020",
+            "width": 768,
+            "height": 768,
+            "x": -98.56224971265966,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v020",
+            "width": 768,
+            "height": 768,
+            "x": -98.56224971265966,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v021",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v021",
+            "width": 768,
+            "height": 768,
+            "x": -129.3033765895097,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v021",
+            "width": 768,
+            "height": 768,
+            "x": -129.3033765895097,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v021",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v021",
+            "width": 768,
+            "height": 768,
+            "x": 38.08181450882479,
+            "y": 47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v021",
+            "width": 768,
+            "height": 768,
+            "x": -129.3033765895097,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v021",
+            "width": 768,
+            "height": 768,
+            "x": -129.3033765895097,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v022",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v022",
+            "width": 768,
+            "height": 768,
+            "x": -144.40942228679808,
+            "y": 34.07369367170825,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v022",
+            "width": 768,
+            "height": 768,
+            "x": -144.40942228679808,
+            "y": 34.07369367170825,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v022",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v022",
+            "width": 768,
+            "height": 768,
+            "x": 30.78794568797951,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v022",
+            "width": 768,
+            "height": 768,
+            "x": -144.40942228679808,
+            "y": 34.07369367170825,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v022",
+            "width": 768,
+            "height": 768,
+            "x": -144.40942228679808,
+            "y": 34.07369367170825,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v023",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v023",
+            "width": 768,
+            "height": 768,
+            "x": -139.8327252253839,
+            "y": -89.34721433903324,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v023",
+            "width": 768,
+            "height": 768,
+            "x": -139.8327252253839,
+            "y": -89.34721433903324,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v023",
+            "width": 768,
+            "height": 768,
+            "x": -13.228411896130536,
+            "y": -8.1000661431995155e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v023",
+            "width": 768,
+            "height": 768,
+            "x": 25.448460758440483,
+            "y": 23.60346395961053,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v023",
+            "width": 768,
+            "height": 768,
+            "x": -139.8327252253839,
+            "y": -89.34721433903324,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v023",
+            "width": 768,
+            "height": 768,
+            "x": -139.8327252253839,
+            "y": -89.34721433903324,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v024",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v024",
+            "width": 768,
+            "height": 768,
+            "x": 81.28191792633086,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v024",
+            "width": 768,
+            "height": 768,
+            "x": 81.28191792633086,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v024",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v024",
+            "width": 768,
+            "height": 768,
+            "x": 61.52727879840186,
+            "y": 3.767459252035482e-15,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v024",
+            "width": 768,
+            "height": 768,
+            "x": 81.28191792633086,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v024",
+            "width": 768,
+            "height": 768,
+            "x": 81.28191792633086,
+            "y": -188.8276513822144,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v025",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v025",
+            "width": 768,
+            "height": 768,
+            "x": -13.469550379037328,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v025",
+            "width": 768,
+            "height": 768,
+            "x": -13.469550379037328,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v025",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v025",
+            "width": 768,
+            "height": 768,
+            "x": 56.28400908825736,
+            "y": -23.603456422776798,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v025",
+            "width": 768,
+            "height": 768,
+            "x": -13.469550379037328,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v025",
+            "width": 768,
+            "height": 768,
+            "x": -13.469550379037328,
+            "y": -237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v026",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v026",
+            "width": 768,
+            "height": 768,
+            "x": -115.79014523445237,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v026",
+            "width": 768,
+            "height": 768,
+            "x": -115.79014523445237,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v026",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v026",
+            "width": 768,
+            "height": 768,
+            "x": 41.95912605972705,
+            "y": -40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v026",
+            "width": 768,
+            "height": 768,
+            "x": -115.79014523445237,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v026",
+            "width": 768,
+            "height": 768,
+            "x": -115.79014523445237,
+            "y": -222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v027",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v027",
+            "width": 768,
+            "height": 768,
+            "x": -198.2631240687698,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v027",
+            "width": 768,
+            "height": 768,
+            "x": -198.2631240687698,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v027",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v027",
+            "width": 768,
+            "height": 768,
+            "x": 22.39097080877433,
+            "y": -47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v027",
+            "width": 768,
+            "height": 768,
+            "x": -198.2631240687698,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v027",
+            "width": 768,
+            "height": 768,
+            "x": -198.2631240687698,
+            "y": -148.36457174418373,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v028",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v028",
+            "width": 768,
+            "height": 768,
+            "x": -238.78994522193125,
+            "y": -34.07366352437335,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v028",
+            "width": 768,
+            "height": 768,
+            "x": -238.78994522193125,
+            "y": -34.07366352437335,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v028",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v028",
+            "width": 768,
+            "height": 768,
+            "x": 2.822819326238471,
+            "y": -40.88238384575396,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v028",
+            "width": 768,
+            "height": 768,
+            "x": -238.78994522193125,
+            "y": -34.07366352437335,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v028",
+            "width": 768,
+            "height": 768,
+            "x": -238.78994522193125,
+            "y": -34.07366352437335,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v029",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v029",
+            "width": 768,
+            "height": 768,
+            "x": -226.51147836138168,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v029",
+            "width": 768,
+            "height": 768,
+            "x": -226.51147836138168,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v029",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v029",
+            "width": 768,
+            "height": 768,
+            "x": -11.50205993387498,
+            "y": -23.60345893505471,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v029",
+            "width": 768,
+            "height": 768,
+            "x": -226.51147836138168,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v029",
+            "width": 768,
+            "height": 768,
+            "x": -226.51147836138168,
+            "y": 89.34723443725649,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v030",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v030",
+            "width": 768,
+            "height": 768,
+            "x": -164.7177121959618,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v030",
+            "width": 768,
+            "height": 768,
+            "x": -164.7177121959618,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v030",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v030",
+            "width": 768,
+            "height": 768,
+            "x": -16.74533215629739,
+            "y": 4.1269592440503786e-06,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v030",
+            "width": 768,
+            "height": 768,
+            "x": -164.7177121959618,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v030",
+            "width": 768,
+            "height": 768,
+            "x": -164.7177121959618,
+            "y": 188.8276714804377,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v031",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v031",
+            "width": 768,
+            "height": 768,
+            "x": -69.96626650109484,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v031",
+            "width": 768,
+            "height": 768,
+            "x": -69.96626650109484,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v031",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v031",
+            "width": 768,
+            "height": 768,
+            "x": -11.502062446152893,
+            "y": 23.603453910498892,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v031",
+            "width": 768,
+            "height": 768,
+            "x": -69.96626650109484,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v031",
+            "width": 768,
+            "height": 768,
+            "x": -69.96626650109484,
+            "y": 237.71181623055188,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v032",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v032",
+            "width": 768,
+            "height": 768,
+            "x": 32.354343427987665,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v032",
+            "width": 768,
+            "height": 768,
+            "x": 32.354343427987665,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v032",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v032",
+            "width": 768,
+            "height": 768,
+            "x": 2.8228243507942854,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v032",
+            "width": 768,
+            "height": 768,
+            "x": 32.354343427987665,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v032",
+            "width": 768,
+            "height": 768,
+            "x": 32.354343427987665,
+            "y": 222.90131490658774,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v033",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v033",
+            "width": 768,
+            "height": 768,
+            "x": 114.82731975002719,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v033",
+            "width": 768,
+            "height": 768,
+            "x": 114.82731975002719,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v033",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v033",
+            "width": 768,
+            "height": 768,
+            "x": 22.390973321052233,
+            "y": 47.2069128455536,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v033",
+            "width": 768,
+            "height": 768,
+            "x": 114.82731975002719,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v033",
+            "width": 768,
+            "height": 768,
+            "x": 114.82731975002719,
+            "y": 148.36458179329537,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v034",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v034",
+            "width": 768,
+            "height": 768,
+            "x": 155.354130854077,
+            "y": 34.07369367170826,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v034",
+            "width": 768,
+            "height": 768,
+            "x": 155.354130854077,
+            "y": 34.07369367170826,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v034",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v034",
+            "width": 768,
+            "height": 768,
+            "x": 41.95912103517123,
+            "y": 40.882388870309775,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v034",
+            "width": 768,
+            "height": 768,
+            "x": 155.354130854077,
+            "y": 34.07369367170826,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v034",
+            "width": 768,
+            "height": 768,
+            "x": 155.354130854077,
+            "y": 34.07369367170826,
+            "rotation": -90.0
+          }
+        }
+      }
+    },
+    {
+      "name": "pose_v035",
+      "attachments": {
+        "Rotor2": {
+          "Rotor2": {
+            "path": "Rotor0_v035",
+            "width": 768,
+            "height": 768,
+            "x": 143.07567404263906,
+            "y": -89.34721433903321,
+            "rotation": -90.0
+          }
+        },
+        "Rotor3": {
+          "Rotor3": {
+            "path": "Rotor0_v035",
+            "width": 768,
+            "height": 768,
+            "x": 143.07567404263906,
+            "y": -89.34721433903321,
+            "rotation": -90.0
+          }
+        },
+        "Hull": {
+          "Hull": {
+            "path": "Hull_v035",
+            "width": 768,
+            "height": 768,
+            "x": -7.777912546099048,
+            "y": -4.76259785181412e-16,
+            "rotation": -90.0
+          }
+        },
+        "Camera": {
+          "Camera": {
+            "path": "Camera_v035",
+            "width": 768,
+            "height": 768,
+            "x": 56.284004063701545,
+            "y": 23.603463959610533,
+            "rotation": -90.0
+          }
+        },
+        "Rotor0": {
+          "Rotor0": {
+            "path": "Rotor0_v035",
+            "width": 768,
+            "height": 768,
+            "x": 143.07567404263906,
+            "y": -89.34721433903321,
+            "rotation": -90.0
+          }
+        },
+        "Rotor1": {
+          "Rotor1": {
+            "path": "Rotor0_v035",
+            "width": 768,
+            "height": 768,
+            "x": 143.07567404263906,
+            "y": -89.34721433903321,
+            "rotation": -90.0
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "pose_v000": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": []
+        }
+      ]
+    },
+    "pose_v001": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 2.369213732071941,
+              "y": 23.6034564227768
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 42.81413462536963,
+              "y": 48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -27.92196165883157,
+              "y": 99.48040689584627
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 27.921969195665312,
+              "y": -99.48040689584626
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -42.81412960081383,
+              "y": -48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": []
+        }
+      ]
+    },
+    "pose_v002": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 8.84201234955988,
+              "y": 40.882388870309775
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 89.04842912720515,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -33.47007619512291,
+              "y": 222.90133500481102
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 33.47008373195665,
+              "y": -222.90133500481102
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -89.04842661492725,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v003": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 17.684024699119774,
+              "y": 47.20691284555361
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 126.31445424083927,
+              "y": -40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -15.157735972302618,
+              "y": 337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 15.157738327563152,
+              "y": -337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -126.3144465469882,
+              "y": 40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v004": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 26.52603704867966,
+              "y": 40.882383845753964
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 144.62677954700948,
+              "y": -154.75398785784108
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 22.10828678607097,
+              "y": 411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -22.108286786070977,
+              "y": -411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -144.6267795470095,
+              "y": 154.75398785784108
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 2
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v005": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 32.99883566616761,
+              "y": 23.60345893505471
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 139.07866501071817,
+              "y": -278.1748858194709
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 68.34257123879483,
+              "y": 426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -68.34256621423901,
+              "y": -426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -139.07866501071817,
+              "y": 278.1748858194709
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -2
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v006": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 35.3680481421006,
+              "y": -4.126959242910066e-06
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 111.15670586416454,
+              "y": -377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 111.15671591327612,
+              "y": 377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -111.15671214485926,
+              "y": -377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -111.15669958346976,
+              "y": 377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v007": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 32.99883817844552,
+              "y": -23.603453910498892
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 68.34257626335071,
+              "y": -426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 139.07867505982978,
+              "y": 278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -139.07866752299606,
+              "y": -278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -68.3425712387949,
+              "y": 426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v008": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 26.526034536401752,
+              "y": -40.88238887030977
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 22.108274224681466,
+              "y": -411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 144.62677954700945,
+              "y": 154.75395771050617
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -144.62677703473156,
+              "y": -154.75395771050614
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -22.108266687847745,
+              "y": 411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 1
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v009": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 17.684024699119774,
+              "y": -47.206912845553596
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -15.157738955632595,
+              "y": -337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 126.31444419172763,
+              "y": 40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -126.31444356365816,
+              "y": -40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 15.157748376674732,
+              "y": 337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v010": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 8.842017374115699,
+              "y": -40.882388870309775
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -33.470073682844976,
+              "y": -222.90134505392268
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 89.04843917631679,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -89.04842912720515,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 33.470073682844955,
+              "y": 222.90134505392268
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -4
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v011": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 2.369213732071941,
+              "y": -23.60346395961053
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -27.921961658831563,
+              "y": -99.48043704318118
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 42.81415472359292,
+              "y": -48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -42.8141496990371,
+              "y": 48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 27.921969195665284,
+              "y": 99.4804370431812
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v012": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 30.98381794750518,
+              "y": 1.8972116737388268e-15
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 102.87448430305123,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 102.87448430305123,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -99.97659183216925,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -99.97659183216925,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": []
+        }
+      ]
+    },
+    "pose_v013": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 29.029431543921014,
+              "y": 23.6034564227768
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 67.55664026656373,
+              "y": 48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 125.9076008824376,
+              "y": 99.48040689584629
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -123.00971594838936,
+              "y": -99.48040689584627
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -64.65875282023757,
+              "y": -48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Camera",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v014": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 23.689946614381988,
+              "y": 40.88238887030978
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 29.4174679407773,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 130.4843079929634,
+              "y": 222.90133500481105
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -127.58642054663726,
+              "y": -222.90133500481102
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -26.519580494451148,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v015": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 16.396077793536705,
+              "y": 47.20691284555361
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -1.3236664729064629,
+              "y": -40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 115.37825224656338,
+              "y": 337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -112.48036731251513,
+              "y": -337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 4.221556431510535,
+              "y": 40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v016": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 9.102208972691422,
+              "y": 40.88238384575396
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -16.429712170194854,
+              "y": -154.75398785784108
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 84.6371153206017,
+              "y": 411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -81.73922787427554,
+              "y": -411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 19.327602128798915,
+              "y": 154.75398785784108
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v017": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 3.762724043152396,
+              "y": 23.60345893505471
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -11.853010084224849,
+              "y": -278.1748858194709
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 46.497953043926906,
+              "y": 426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -43.60006559760075,
+              "y": -426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 14.750895018273098,
+              "y": 278.17488581947094
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -4
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v018": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 1.8083376395682365,
+              "y": -4.1269592449650064e-06
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 11.180119056551096,
+              "y": -377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 11.180109007439409,
+              "y": 377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -8.282221561113246,
+              "y": -377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -8.28223161022494,
+              "y": 377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v019": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 3.762724043152396,
+              "y": -23.603453910498892
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 46.497953043926955,
+              "y": -426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -11.853007571946971,
+              "y": 278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 14.750895018273127,
+              "y": -278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -43.6000655976008,
+              "y": 426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v020": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 9.102208972691422,
+              "y": -40.882388870309775
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 84.63713541882503,
+              "y": -411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -16.429709657916966,
+              "y": 154.75395771050614
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 19.327592079687307,
+              "y": -154.75395771050614
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -81.73924294794304,
+              "y": 411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v021": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 16.396077793536705,
+              "y": -47.206912845553596
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 115.37826229567507,
+              "y": -337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -1.3236639606285585,
+              "y": 40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 4.221546382398898,
+              "y": -40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -112.48036982479309,
+              "y": 337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v022": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 23.689946614381988,
+              "y": -40.88238887030977
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 130.48430799296344,
+              "y": -222.90134505392265
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 29.417467940777307,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -26.519580494451148,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -127.58641803435938,
+              "y": 222.90134505392268
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -4
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v023": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": 0.33204777135556185
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 29.029431543921014,
+              "y": -23.60346395961053
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 125.90761093154927,
+              "y": -99.48043704318117
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 67.5566302174521,
+              "y": -48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -64.65874277112593,
+              "y": 48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -123.0097209729452,
+              "y": 99.48043704318118
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Camera",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -2
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v024": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -1.5988871460088774,
+              "y": -9.790360127788092e-17
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -89.75653287013401,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -89.75653287013401,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 45.08640143710578,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 45.08640143710575,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v025": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 3.6443825641356256,
+              "y": 23.6034564227768
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 4.994935435234172,
+              "y": 48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -151.55028898644227,
+              "y": 99.48040689584626
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 106.88015755341401,
+              "y": -99.48040689584626
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -49.665064355984484,
+              "y": -48.88416484833746
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor3",
+              "offset": 2
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v026": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 17.96926559266594,
+              "y": 40.88238887030978
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 107.31553029064922,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -163.82875584699184,
+              "y": 222.90133500481102
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 119.15862441396358,
+              "y": -222.90133500481102
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -151.9856541868437,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v027": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 37.537420843618655,
+              "y": 47.20691284555361
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 189.78850912496662,
+              "y": -40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -123.30192464471875,
+              "y": 337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 78.63180326080213,
+              "y": -337.1922432246214
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -234.45864055799487,
+              "y": 40.46307963803068
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v028": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 57.105572326154515,
+              "y": 40.882383845753964
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 230.31533027812807,
+              "y": -154.75398785784105
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -40.82892822445595,
+              "y": 411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -3.8411956717385323,
+              "y": -411.72898638702543
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -274.98546171115635,
+              "y": 154.75398785784108
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 3
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -4
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v029": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 71.43045158626796,
+              "y": 23.603458935054714
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 218.0368634175785,
+              "y": -278.1748858194709
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 61.49163145906836,
+              "y": 426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -106.16175535526284,
+              "y": -426.53948771098953
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -262.70698480149514,
+              "y": 278.1748858194709
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 4
+            },
+            {
+              "slot": "Camera",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -2
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v030": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 76.67372380869037,
+              "y": -4.1269592403808235e-06
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 156.24309725215863,
+              "y": -377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 156.24312739949355,
+              "y": 377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -200.91324878341013,
+              "y": -377.65528266620555
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -200.91322366063108,
+              "y": 377.6553228626521
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -4
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v031": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 71.43045409854588,
+              "y": -23.60345391049889
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 61.49165155729168,
+              "y": -426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 218.03686341757847,
+              "y": 278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -262.7069848014951,
+              "y": -278.1749059176942
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -106.16177545348617,
+              "y": 426.5394676127663
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 3
+            },
+            {
+              "slot": "Camera",
+              "offset": -3
+            },
+            {
+              "slot": "Rotor0",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -4
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v032": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 57.1055673015987,
+              "y": -40.88238887030977
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -40.82895837179082,
+              "y": -411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 230.31533027812804,
+              "y": 154.75395771050617
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -274.9854516620447,
+              "y": -154.75395771050617
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -3.841165524403678,
+              "y": 411.72896628880216
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 5
+            },
+            {
+              "slot": "Rotor3",
+              "offset": 2
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v033": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 37.53741833134075,
+              "y": -47.206912845553596
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -123.30193469383033,
+              "y": -337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 189.7885091249666,
+              "y": 40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -234.45864055799487,
+              "y": -40.46306958891904
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 78.6318032608021,
+              "y": 337.1922331755098
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Hull",
+              "offset": 1
+            },
+            {
+              "slot": "Camera",
+              "offset": -1
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -5
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v034": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 17.96927061722176,
+              "y": -40.88238887030977
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -163.82874579788017,
+              "y": -222.90134505392268
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 107.31554033976086,
+              "y": -34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -151.98566423595534,
+              "y": 34.07366352437333
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 119.15862441396355,
+              "y": 222.90134505392268
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 4
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -2
+            }
+          ]
+        }
+      ]
+    },
+    "pose_v035": {
+      "bones": {
+        "Hull": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 0.0,
+              "y": -5.118451578675926
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Camera": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 3.644387588691444,
+              "y": -23.60346395961053
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor0": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -151.55028898644224,
+              "y": -99.4804370431812
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor1": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 4.994980656236555,
+              "y": -48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor2": {
+          "translate": [
+            {
+              "time": 0,
+              "x": -49.665104552431046,
+              "y": 48.88418494656074
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        },
+        "Rotor3": {
+          "translate": [
+            {
+              "time": 0,
+              "x": 106.88015755341398,
+              "y": 99.4804370431812
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "drawOrder": [
+        {
+          "time": 0,
+          "offsets": [
+            {
+              "slot": "Rotor2",
+              "offset": 3
+            },
+            {
+              "slot": "Rotor3",
+              "offset": -1
+            },
+            {
+              "slot": "Camera",
+              "offset": -2
+            },
+            {
+              "slot": "Rotor0",
+              "offset": 1
+            },
+            {
+              "slot": "Rotor1",
+              "offset": -1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

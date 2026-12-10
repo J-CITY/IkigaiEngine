@@ -1,0 +1,167 @@
+{
+  "RenderPipeline": "/renderPipeline/sponza-light-shafts.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {
+            "X": -11.78,
+            "Y": 5.74,
+            "Z": -2.59
+          },
+          "LocalRotation": {
+            "X": -3.5,
+            "Y": 44,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "CameraComponentType": "class IKIGAI::ECS::CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 80,
+          "Near": 0.1,
+          "Far": 55,
+          "Size": 5.0,
+          "GeometryCulling": true,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        },
+        {
+          "IkigaiScriptComponentType": "class IKIGAI::ECS::IkigaiScriptComponent",
+          "Path": "PicaPicaCamera"
+        }
+      ]
+    },
+    {
+      "Name": "Sun",
+      "Id": 2,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 26.5,
+            "Y": -80.5,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DirectionalLightType": "class IKIGAI::ECS::DirectionalLight",
+          "Color": {
+            "X": 1.0,
+            "Y": 0.88,
+            "Z": 0.72
+          },
+          "Intensity": 4.3,
+          "Distance": 100.0,
+          "CastShadows": true,
+          "ShadowFar": 38.0
+        }
+      ]
+    },
+    {
+      "Name": "Sponza",
+      "Id": 10,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 0.01,
+            "Y": 0.01,
+            "Z": 0.01
+          }
+        },
+        {
+          "ModelRendererType": "class IKIGAI::ECS::ModelRenderer",
+          "Path": "/models/sponza-gallery.model"
+        },
+        {
+          "MaterialRendererType": "class IKIGAI::ECS::MaterialRenderer",
+          "MaterialNames": [
+            "DefaultMaterial",
+            "leaf",
+            "vase_round",
+            "Material__57",
+            "Material__298",
+            "bricks",
+            "arch",
+            "ceiling",
+            "column_a",
+            "floor",
+            "column_c",
+            "details",
+            "column_b",
+            "Material__47",
+            "flagpole",
+            "fabric_e",
+            "fabric_d",
+            "fabric_a",
+            "fabric_g",
+            "fabric_c",
+            "fabric_f",
+            "chain",
+            "vase_hanging",
+            "vase",
+            "Material__25",
+            "roof"
+          ],
+          "Materials": [
+            "/materials/lighting-demo/Stone.mat",
+            "/materials/sponza/leaf.mat",
+            "/materials/sponza/vase_round.mat",
+            "/materials/sponza/Material__57.mat",
+            "/materials/sponza/Material__298.mat",
+            "/materials/sponza/bricks.mat",
+            "/materials/sponza/arch.mat",
+            "/materials/sponza/ceiling.mat",
+            "/materials/sponza/column_a.mat",
+            "/materials/sponza/floor.mat",
+            "/materials/sponza/column_c.mat",
+            "/materials/sponza/details.mat",
+            "/materials/sponza/column_b.mat",
+            "/materials/lighting-demo/Stone.mat",
+            "/materials/sponza/flagpole.mat",
+            "/materials/sponza/fabric_e.mat",
+            "/materials/sponza/fabric_d.mat",
+            "/materials/sponza/fabric_a.mat",
+            "/materials/sponza/fabric_g.mat",
+            "/materials/sponza/fabric_c.mat",
+            "/materials/sponza/fabric_f.mat",
+            "/materials/sponza/chain.mat",
+            "/materials/sponza/vase_hanging.mat",
+            "/materials/sponza/vase.mat",
+            "/materials/sponza/Material__25.mat",
+            "/materials/sponza/roof.mat"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -46,14 +46,211 @@
           "Profile": "Simulation",
           "Keyboard": true,
           "FitProvingGroundMeshes": true,
-          "Assistance": 0.85
+          "Assistance": 0.85,
+          "Circuits": [
+            {
+              "Name": "Proving Ground",
+              "Pads": []
+            },
+            {
+              "Name": "Neon Docks",
+              "Pads": [
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": 61.0,
+                    "Y": 0.275,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 12
+                },
+                {
+                  "Action": "RollLeft",
+                  "Center": {
+                    "X": 36.0,
+                    "Y": 0.7287,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 1.5,
+                  "Speed": 10.2
+                },
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": -73.0,
+                    "Y": 0.275,
+                    "Z": 68.0
+                  },
+                  "Forward": {
+                    "X": 1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 9
+                }
+              ]
+            },
+            {
+              "Name": "Redline Speedway",
+              "Pads": [
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": 48.0,
+                    "Y": 0.275,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 18
+                },
+                {
+                  "Action": "Random",
+                  "Center": {
+                    "X": 19.0,
+                    "Y": 0.825,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 1.5,
+                  "Speed": 9
+                },
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": -56.0,
+                    "Y": 0.275,
+                    "Z": 64.0
+                  },
+                  "Forward": {
+                    "X": 1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 16
+                },
+                {
+                  "Action": "Random",
+                  "Center": {
+                    "X": -25.0,
+                    "Y": 0.825,
+                    "Z": 64.0
+                  },
+                  "Forward": {
+                    "X": 1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 1.5,
+                  "Speed": 9
+                }
+              ]
+            },
+            {
+              "Name": "Dust Valley",
+              "Pads": [
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": 61.0,
+                    "Y": 0.275,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 12
+                },
+                {
+                  "Action": "RollRight",
+                  "Center": {
+                    "X": 36.0,
+                    "Y": 0.7287,
+                    "Z": -64.0
+                  },
+                  "Forward": {
+                    "X": -1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 1.5,
+                  "Speed": 10.2
+                },
+                {
+                  "Action": "Boost",
+                  "Center": {
+                    "X": -65.0,
+                    "Y": 0.275,
+                    "Z": 64.0
+                  },
+                  "Forward": {
+                    "X": 1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 4,
+                  "Speed": 14
+                },
+                {
+                  "Action": "RollLeft",
+                  "Center": {
+                    "X": -32.0,
+                    "Y": 0.7287,
+                    "Z": 64.0
+                  },
+                  "Forward": {
+                    "X": 1,
+                    "Y": 0,
+                    "Z": 0
+                  },
+                  "HalfWidth": 3.1,
+                  "HalfLength": 1.5,
+                  "Speed": 10.2
+                }
+              ]
+            }
+          ]
         }
       ]
     },
     {
       "Name": "Chassis",
       "Id": 2,
-      "ParentId": 1,
+      "ParentId": 37,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -77,55 +274,25 @@
         },
         {
           "ModelRendererType": "ModelRenderer",
-          "Path": "/models/physics-demo/unit-box.gltf"
+          "Path": "/models/vehicle/r32/body.glb"
         },
         {
           "MaterialRendererType": "MaterialRenderer",
           "MaterialNames": [
-            "Demo"
+            "Main_Paint",
+            "Secondary_Paint",
+            "Lights_Front",
+            "Glass",
+            "Lights_Rear__Center",
+            "Lights_Rear"
           ],
           "Materials": [
-            "/materials/physics-demo/amber.mat"
-          ]
-        }
-      ]
-    },
-    {
-      "Name": "Cabin",
-      "Id": 3,
-      "ParentId": 1,
-      "IsActive": true,
-      "IsVisible": true,
-      "Components": [
-        {
-          "TransformComponentType": "TransformComponent",
-          "LocalPosition": {
-            "X": 0,
-            "Y": 0.36,
-            "Z": -0.15
-          },
-          "LocalRotation": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0
-          },
-          "LocalScale": {
-            "X": 1.38,
-            "Y": 0.45,
-            "Z": 1.6
-          }
-        },
-        {
-          "ModelRendererType": "ModelRenderer",
-          "Path": "/models/physics-demo/unit-box.gltf"
-        },
-        {
-          "MaterialRendererType": "MaterialRenderer",
-          "MaterialNames": [
-            "Demo"
-          ],
-          "Materials": [
-            "/materials/physics-demo/blue.mat"
+            "/materials/vehicle/r32/Main_Paint.mat",
+            "/materials/vehicle/r32/Secondary_Paint.mat",
+            "/materials/vehicle/r32/Lights_Front.mat",
+            "/materials/vehicle/r32/Glass.mat",
+            "/materials/vehicle/r32/Lights_Rear__Center.mat",
+            "/materials/vehicle/r32/Lights_Rear.mat"
           ]
         }
       ]
@@ -133,7 +300,7 @@
     {
       "Name": "FrontLeft",
       "Id": 4,
-      "ParentId": 1,
+      "ParentId": 37,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -157,15 +324,15 @@
         },
         {
           "ModelRendererType": "ModelRenderer",
-          "Path": "/models/vehicle/tire.gltf"
+          "Path": "/models/vehicle/r32/FrontLeft-caliper.glb"
         },
         {
           "MaterialRendererType": "MaterialRenderer",
           "MaterialNames": [
-            "Demo"
+            "Metal_Brakes"
           ],
           "Materials": [
-            "/materials/physics-demo/ground.mat"
+            "/materials/vehicle/r32/Metal_Brakes.mat"
           ]
         }
       ]
@@ -173,7 +340,7 @@
     {
       "Name": "FrontRight",
       "Id": 5,
-      "ParentId": 1,
+      "ParentId": 37,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -197,15 +364,15 @@
         },
         {
           "ModelRendererType": "ModelRenderer",
-          "Path": "/models/vehicle/tire.gltf"
+          "Path": "/models/vehicle/r32/FrontRight-caliper.glb"
         },
         {
           "MaterialRendererType": "MaterialRenderer",
           "MaterialNames": [
-            "Demo"
+            "Metal_Brakes"
           ],
           "Materials": [
-            "/materials/physics-demo/ground.mat"
+            "/materials/vehicle/r32/Metal_Brakes.mat"
           ]
         }
       ]
@@ -213,7 +380,7 @@
     {
       "Name": "RearLeft",
       "Id": 6,
-      "ParentId": 1,
+      "ParentId": 37,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -237,15 +404,15 @@
         },
         {
           "ModelRendererType": "ModelRenderer",
-          "Path": "/models/vehicle/tire.gltf"
+          "Path": "/models/vehicle/r32/RearLeft-caliper.glb"
         },
         {
           "MaterialRendererType": "MaterialRenderer",
           "MaterialNames": [
-            "Demo"
+            "Metal_Brakes"
           ],
           "Materials": [
-            "/materials/physics-demo/ground.mat"
+            "/materials/vehicle/r32/Metal_Brakes.mat"
           ]
         }
       ]
@@ -253,7 +420,7 @@
     {
       "Name": "RearRight",
       "Id": 7,
-      "ParentId": 1,
+      "ParentId": 37,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -277,15 +444,15 @@
         },
         {
           "ModelRendererType": "ModelRenderer",
-          "Path": "/models/vehicle/tire.gltf"
+          "Path": "/models/vehicle/r32/RearRight-caliper.glb"
         },
         {
           "MaterialRendererType": "MaterialRenderer",
           "MaterialNames": [
-            "Demo"
+            "Metal_Brakes"
           ],
           "Materials": [
-            "/materials/physics-demo/ground.mat"
+            "/materials/vehicle/r32/Metal_Brakes.mat"
           ]
         }
       ]
@@ -293,7 +460,7 @@
     {
       "Name": "Chase camera",
       "Id": 8,
-      "ParentId": 1,
+      "ParentId": 36,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -301,11 +468,11 @@
           "TransformComponentType": "TransformComponent",
           "LocalPosition": {
             "X": 0,
-            "Y": 2.5,
-            "Z": -6.5
+            "Y": 3.1,
+            "Z": -8
           },
           "LocalRotation": {
-            "X": 13,
+            "X": 12,
             "Y": 0,
             "Z": 0
           },
@@ -318,7 +485,7 @@
         {
           "CameraComponentType": "CameraComponent",
           "Mode": "PERSPECTIVE",
-          "Fov": 55,
+          "Fov": 60,
           "Near": 0.1,
           "Far": 320,
           "Size": 6,
@@ -369,9 +536,586 @@
       ]
     },
     {
-      "Name": "Circuit road",
-      "Id": 10,
+      "Name": "Engine idle",
+      "Id": 23,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AudioComponentType": "AudioComponent",
+          "AudioPath": "/sounds/vehicle/engine-idle.sound"
+        }
+      ]
+    },
+    {
+      "Name": "Engine load",
+      "Id": 24,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AudioComponentType": "AudioComponent",
+          "AudioPath": "/sounds/vehicle/engine-load.sound"
+        }
+      ]
+    },
+    {
+      "Name": "Front left spray",
+      "Id": 25,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/wheel.particle.json",
+          "AutoPlay": true,
+          "Seed": 1401
+        }
+      ]
+    },
+    {
+      "Name": "Front right spray",
+      "Id": 26,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/wheel.particle.json",
+          "AutoPlay": true,
+          "Seed": 1402
+        }
+      ]
+    },
+    {
+      "Name": "Rear left spray",
+      "Id": 27,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/wheel.particle.json",
+          "AutoPlay": true,
+          "Seed": 1403
+        }
+      ]
+    },
+    {
+      "Name": "Rear right spray",
+      "Id": 28,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/wheel.particle.json",
+          "AutoPlay": true,
+          "Seed": 1404
+        }
+      ]
+    },
+    {
+      "Name": "Left exhaust",
+      "Id": 29,
+      "ParentId": 37,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/exhaust.particle.json",
+          "AutoPlay": true,
+          "Seed": 1405
+        }
+      ]
+    },
+    {
+      "Name": "Right exhaust",
+      "Id": 30,
+      "ParentId": 37,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
+          "EffectPath": "/particles/vehicle/exhaust.particle.json",
+          "AutoPlay": true,
+          "Seed": 1406
+        }
+      ]
+    },
+    {
+      "Name": "Rolling",
+      "Id": 31,
+      "ParentId": 4,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/r32/FrontLeft-wheel.glb"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Rims",
+            "Material"
+          ],
+          "Materials": [
+            "/materials/vehicle/r32/Rims.mat",
+            "/materials/vehicle/r32/Material.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Rolling",
+      "Id": 32,
+      "ParentId": 5,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/r32/FrontRight-wheel.glb"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Rims",
+            "Material"
+          ],
+          "Materials": [
+            "/materials/vehicle/r32/Rims.mat",
+            "/materials/vehicle/r32/Material.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Rolling",
+      "Id": 33,
+      "ParentId": 6,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/r32/RearLeft-wheel.glb"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Rims",
+            "Material"
+          ],
+          "Materials": [
+            "/materials/vehicle/r32/Rims.mat",
+            "/materials/vehicle/r32/Material.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Rolling",
+      "Id": 34,
+      "ParentId": 7,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/r32/RearRight-wheel.glb"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Rims",
+            "Material"
+          ],
+          "Materials": [
+            "/materials/vehicle/r32/Rims.mat",
+            "/materials/vehicle/r32/Material.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Sky fill",
+      "Id": 35,
       "ParentId": -1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AmbientLightType": "AmbientLight",
+          "Color": {
+            "X": 0.92,
+            "Y": 0.95,
+            "Z": 1
+          },
+          "Size": {
+            "X": 300,
+            "Y": 50,
+            "Z": 200
+          },
+          "Intensity": 0.55
+        }
+      ]
+    },
+    {
+      "Name": "Chase rig",
+      "Id": 36,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Stunt pivot",
+      "Id": 37,
+      "ParentId": 1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Proving Ground",
+      "Id": 38,
+      "ParentId": -1,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Start",
+      "Id": 39,
+      "ParentId": 38,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 36.45,
+            "Y": 0.97,
+            "Z": -34.8
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": -90,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Circuit road",
+      "Id": 40,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -423,8 +1167,8 @@
     },
     {
       "Name": "Circuit barriers and markings",
-      "Id": 11,
-      "ParentId": -1,
+      "Id": 41,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -469,8 +1213,8 @@
     },
     {
       "Name": "Barrier section 1",
-      "Id": 12,
-      "ParentId": -1,
+      "Id": 42,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -913,8 +1657,8 @@
     },
     {
       "Name": "Barrier section 2",
-      "Id": 13,
-      "ParentId": -1,
+      "Id": 43,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -1357,8 +2101,8 @@
     },
     {
       "Name": "Barrier section 3",
-      "Id": 14,
-      "ParentId": -1,
+      "Id": 44,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -1801,8 +2545,8 @@
     },
     {
       "Name": "Barrier section 4",
-      "Id": 15,
-      "ParentId": -1,
+      "Id": 45,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -2245,8 +2989,8 @@
     },
     {
       "Name": "Barrier section 5",
-      "Id": 16,
-      "ParentId": -1,
+      "Id": 46,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -2689,8 +3433,8 @@
     },
     {
       "Name": "Barrier section 6",
-      "Id": 17,
-      "ParentId": -1,
+      "Id": 47,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -3133,8 +3877,8 @@
     },
     {
       "Name": "Barrier section 7",
-      "Id": 18,
-      "ParentId": -1,
+      "Id": 48,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -3577,8 +4321,8 @@
     },
     {
       "Name": "Barrier section 8",
-      "Id": 19,
-      "ParentId": -1,
+      "Id": 49,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -4021,8 +4765,8 @@
     },
     {
       "Name": "Barrier section 9",
-      "Id": 20,
-      "ParentId": -1,
+      "Id": 50,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -4465,8 +5209,8 @@
     },
     {
       "Name": "Barrier section 10",
-      "Id": 21,
-      "ParentId": -1,
+      "Id": 51,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -4909,8 +5653,8 @@
     },
     {
       "Name": "Barrier section 11",
-      "Id": 22,
-      "ParentId": -1,
+      "Id": 52,
+      "ParentId": 38,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5148,11 +5892,11 @@
       ]
     },
     {
-      "Name": "Engine idle",
-      "Id": 23,
-      "ParentId": 1,
-      "IsActive": true,
-      "IsVisible": true,
+      "Name": "Neon Docks",
+      "Id": 53,
+      "ParentId": -1,
+      "IsActive": false,
+      "IsVisible": false,
       "Components": [
         {
           "TransformComponentType": "TransformComponent",
@@ -5171,30 +5915,26 @@
             "Y": 1,
             "Z": 1
           }
-        },
-        {
-          "AudioComponentType": "AudioComponent",
-          "AudioPath": "/sounds/vehicle/engine-idle.sound"
         }
       ]
     },
     {
-      "Name": "Engine load",
-      "Id": 24,
-      "ParentId": 1,
+      "Name": "Start",
+      "Id": 54,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
         {
           "TransformComponentType": "TransformComponent",
           "LocalPosition": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0
+            "X": 84.0,
+            "Y": 0.97,
+            "Z": -65.0
           },
           "LocalRotation": {
             "X": 0,
-            "Y": 0,
+            "Y": -90,
             "Z": 0
           },
           "LocalScale": {
@@ -5202,17 +5942,13 @@
             "Y": 1,
             "Z": 1
           }
-        },
-        {
-          "AudioComponentType": "AudioComponent",
-          "AudioPath": "/sounds/vehicle/engine-load.sound"
         }
       ]
     },
     {
-      "Name": "Front left spray",
-      "Id": 25,
-      "ParentId": 1,
+      "Name": "Circuit road",
+      "Id": 55,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5235,17 +5971,37 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/wheel.particle.json",
-          "AutoPlay": true,
-          "Seed": 1401
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 1,
+          "HalfSize": {
+            "X": 133,
+            "Y": 0.25,
+            "Z": 88
+          },
+          "Friction": 1,
+          "Restitution": 0,
+          "Surface": "WetAsphalt"
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/neon-docks-road.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Road"
+          ],
+          "Materials": [
+            "/materials/vehicle/WetAsphalt.mat"
+          ]
         }
       ]
     },
     {
-      "Name": "Front right spray",
-      "Id": 26,
-      "ParentId": 1,
+      "Name": "Circuit barriers and markings",
+      "Id": 56,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5268,17 +6024,30 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/wheel.particle.json",
-          "AutoPlay": true,
-          "Seed": 1402
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/neon-docks-furniture.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "White",
+            "Red",
+            "Line",
+            "Field"
+          ],
+          "Materials": [
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/BarrierRed.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Infield.mat"
+          ]
         }
       ]
     },
     {
-      "Name": "Rear left spray",
-      "Id": 27,
-      "ParentId": 1,
+      "Name": "Barrier section 1",
+      "Id": 57,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5301,17 +6070,428 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/wheel.particle.json",
-          "AutoPlay": true,
-          "Seed": 1403
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 114.82858,
+                "Y": 0.725,
+                "Z": -53.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 111.70412,
+                "Y": 0.725,
+                "Z": -60.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 105.82952,
+                "Y": 0.725,
+                "Z": -66.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 98.42975,
+                "Y": 0.725,
+                "Z": -69.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 0.0,
+                "Y": 0.725,
+                "Z": -70.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 94.64155
+              }
+            },
+            {
+              "Position": {
+                "X": -98.42975,
+                "Y": 0.725,
+                "Z": -69.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -105.82952,
+                "Y": 0.725,
+                "Z": -66.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -111.70412,
+                "Y": 0.725,
+                "Z": -60.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -114.82858,
+                "Y": 0.725,
+                "Z": -53.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -115.6,
+                "Y": 0.725,
+                "Z": -30.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 19.64155
+              }
+            },
+            {
+              "Position": {
+                "X": -114.82858,
+                "Y": 0.725,
+                "Z": -6.57025
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -111.70412,
+                "Y": 0.725,
+                "Z": 0.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -105.82952,
+                "Y": 0.725,
+                "Z": 6.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -98.42975,
+                "Y": 0.725,
+                "Z": 9.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -87.02,
+                "Y": 0.725,
+                "Z": 10.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.62155
+              }
+            },
+            {
+              "Position": {
+                "X": -75.79394,
+                "Y": 0.725,
+                "Z": 9.86512
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.85689
+              }
+            },
+            {
+              "Position": {
+                "X": -68.73358,
+                "Y": 0.725,
+                "Z": 6.88125
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.13807
+              }
+            },
+            {
+              "Position": {
+                "X": -63.11875,
+                "Y": 0.725,
+                "Z": 1.26642
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.13807
+              }
+            },
+            {
+              "Position": {
+                "X": -60.13488,
+                "Y": 0.725,
+                "Z": -5.79394
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.85689
+              }
+            },
+            {
+              "Position": {
+                "X": -59.4,
+                "Y": 0.725,
+                "Z": -10.44845
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.05
+              }
+            },
+            {
+              "Position": {
+                "X": -58.99003,
+                "Y": 0.725,
+                "Z": -13.4695
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.19143
+              }
+            },
+            {
+              "Position": {
+                "X": -57.56879,
+                "Y": 0.725,
+                "Z": -17.04403
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.91025
+              }
+            },
+            {
+              "Position": {
+                "X": -55.04403,
+                "Y": 0.725,
+                "Z": -19.56879
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.91025
+              }
+            },
+            {
+              "Position": {
+                "X": -51.4695,
+                "Y": 0.725,
+                "Z": -20.99003
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.19143
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "Name": "Rear right spray",
-      "Id": 28,
-      "ParentId": 1,
+      "Name": "Barrier section 2",
+      "Id": 58,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5334,17 +6514,428 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/wheel.particle.json",
-          "AutoPlay": true,
-          "Seed": 1404
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -41.98,
+                "Y": 0.725,
+                "Z": -21.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.51845
+              }
+            },
+            {
+              "Position": {
+                "X": -32.30681,
+                "Y": 0.725,
+                "Z": -20.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -28.39287,
+                "Y": 0.725,
+                "Z": -19.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -25.60834,
+                "Y": 0.725,
+                "Z": -16.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -24.04651,
+                "Y": 0.725,
+                "Z": -12.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -23.6,
+                "Y": 0.725,
+                "Z": 0.5
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 11.03845
+              }
+            },
+            {
+              "Position": {
+                "X": -24.04651,
+                "Y": 0.725,
+                "Z": 13.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -25.60834,
+                "Y": 0.725,
+                "Z": 17.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -28.39287,
+                "Y": 0.725,
+                "Z": 20.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -32.30681,
+                "Y": 0.725,
+                "Z": 21.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -63.55155,
+                "Y": 0.725,
+                "Z": 22.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 29.09
+              }
+            },
+            {
+              "Position": {
+                "X": -96.42975,
+                "Y": 0.725,
+                "Z": 23.17142
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -103.82952,
+                "Y": 0.725,
+                "Z": 26.29588
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -109.70412,
+                "Y": 0.725,
+                "Z": 32.17048
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -112.82858,
+                "Y": 0.725,
+                "Z": 39.57025
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -113.6,
+                "Y": 0.725,
+                "Z": 48.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.64155
+              }
+            },
+            {
+              "Position": {
+                "X": -112.82858,
+                "Y": 0.725,
+                "Z": 56.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -109.70412,
+                "Y": 0.725,
+                "Z": 63.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -103.82952,
+                "Y": 0.725,
+                "Z": 69.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -96.42975,
+                "Y": 0.725,
+                "Z": 72.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -34.0,
+                "Y": 0.725,
+                "Z": 73.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 58.64155
+              }
+            },
+            {
+              "Position": {
+                "X": 28.42975,
+                "Y": 0.725,
+                "Z": 72.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 35.82952,
+                "Y": 0.725,
+                "Z": 69.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 41.70412,
+                "Y": 0.725,
+                "Z": 63.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "Name": "Left exhaust",
-      "Id": 29,
-      "ParentId": 1,
+      "Name": "Barrier section 3",
+      "Id": 59,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5367,17 +6958,428 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/exhaust.particle.json",
-          "AutoPlay": true,
-          "Seed": 1405
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 44.82858,
+                "Y": 0.725,
+                "Z": 56.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 45.6,
+                "Y": 0.725,
+                "Z": 40.55155
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 12.09
+              }
+            },
+            {
+              "Position": {
+                "X": 46.04651,
+                "Y": 0.725,
+                "Z": 26.30681
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 47.60834,
+                "Y": 0.725,
+                "Z": 22.39287
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 50.39287,
+                "Y": 0.725,
+                "Z": 19.60834
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 54.30681,
+                "Y": 0.725,
+                "Z": 18.04651
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 75.55155,
+                "Y": 0.725,
+                "Z": 17.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 19.09
+              }
+            },
+            {
+              "Position": {
+                "X": 98.42975,
+                "Y": 0.725,
+                "Z": 16.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 105.82952,
+                "Y": 0.725,
+                "Z": 13.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 111.70412,
+                "Y": 0.725,
+                "Z": 7.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 114.82858,
+                "Y": 0.725,
+                "Z": 0.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 115.6,
+                "Y": 0.725,
+                "Z": -26.5
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 23.14155
+              }
+            },
+            {
+              "Position": {
+                "X": 103.95349,
+                "Y": 0.725,
+                "Z": -50.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 102.39166,
+                "Y": 0.725,
+                "Z": -54.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 99.60713,
+                "Y": 0.725,
+                "Z": -57.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 95.69319,
+                "Y": 0.725,
+                "Z": -58.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 0.0,
+                "Y": 0.725,
+                "Z": -59.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 93.53845
+              }
+            },
+            {
+              "Position": {
+                "X": -95.69319,
+                "Y": 0.725,
+                "Z": -58.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -99.60713,
+                "Y": 0.725,
+                "Z": -57.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -102.39166,
+                "Y": 0.725,
+                "Z": -54.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -103.95349,
+                "Y": 0.725,
+                "Z": -50.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -104.4,
+                "Y": 0.725,
+                "Z": -30.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 18.53845
+              }
+            },
+            {
+              "Position": {
+                "X": -103.95349,
+                "Y": 0.725,
+                "Z": -9.30681
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -102.39166,
+                "Y": 0.725,
+                "Z": -5.39287
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "Name": "Right exhaust",
-      "Id": 30,
-      "ParentId": 1,
+      "Name": "Barrier section 4",
+      "Id": 60,
+      "ParentId": 53,
       "IsActive": true,
       "IsVisible": true,
       "Components": [
@@ -5400,10 +7402,4576 @@
           }
         },
         {
-          "ParticleSystem3DComponentType": "ParticleSystem3DComponent",
-          "EffectPath": "/particles/vehicle/exhaust.particle.json",
-          "AutoPlay": true,
-          "Seed": 1406
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -99.60713,
+                "Y": 0.725,
+                "Z": -2.60834
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -95.69319,
+                "Y": 0.725,
+                "Z": -1.04651
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -87.02,
+                "Y": 0.725,
+                "Z": -0.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.51845
+              }
+            },
+            {
+              "Position": {
+                "X": -78.5305,
+                "Y": 0.725,
+                "Z": -1.00997
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.19143
+              }
+            },
+            {
+              "Position": {
+                "X": -74.95597,
+                "Y": 0.725,
+                "Z": -2.43121
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.91025
+              }
+            },
+            {
+              "Position": {
+                "X": -72.43121,
+                "Y": 0.725,
+                "Z": -4.95597
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.91025
+              }
+            },
+            {
+              "Position": {
+                "X": -71.00997,
+                "Y": 0.725,
+                "Z": -8.5305
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.19143
+              }
+            },
+            {
+              "Position": {
+                "X": -70.6,
+                "Y": 0.725,
+                "Z": -11.55155
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.05
+              }
+            },
+            {
+              "Position": {
+                "X": -69.86512,
+                "Y": 0.725,
+                "Z": -16.20606
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.85689
+              }
+            },
+            {
+              "Position": {
+                "X": -66.88125,
+                "Y": 0.725,
+                "Z": -23.26642
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.13807
+              }
+            },
+            {
+              "Position": {
+                "X": -61.26642,
+                "Y": 0.725,
+                "Z": -28.88125
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.13807
+              }
+            },
+            {
+              "Position": {
+                "X": -54.20606,
+                "Y": 0.725,
+                "Z": -31.86512
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.85689
+              }
+            },
+            {
+              "Position": {
+                "X": -41.98,
+                "Y": 0.725,
+                "Z": -32.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 8.62155
+              }
+            },
+            {
+              "Position": {
+                "X": -29.57025,
+                "Y": 0.725,
+                "Z": -31.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -22.17048,
+                "Y": 0.725,
+                "Z": -28.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -16.29588,
+                "Y": 0.725,
+                "Z": -22.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -13.17142,
+                "Y": 0.725,
+                "Z": -15.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -12.4,
+                "Y": 0.725,
+                "Z": 0.5
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 12.14155
+              }
+            },
+            {
+              "Position": {
+                "X": -13.17142,
+                "Y": 0.725,
+                "Z": 16.42975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -16.29588,
+                "Y": 0.725,
+                "Z": 23.82952
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -22.17048,
+                "Y": 0.725,
+                "Z": 29.70412
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": -29.57025,
+                "Y": 0.725,
+                "Z": 32.82858
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": -62.44845,
+                "Y": 0.725,
+                "Z": 33.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 29.09
+              }
+            },
+            {
+              "Position": {
+                "X": -93.69319,
+                "Y": 0.725,
+                "Z": 34.04651
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 5",
+      "Id": 61,
+      "ParentId": 53,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -97.60713,
+                "Y": 0.725,
+                "Z": 35.60834
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -100.39166,
+                "Y": 0.725,
+                "Z": 38.39287
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -101.95349,
+                "Y": 0.725,
+                "Z": 42.30681
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -102.4,
+                "Y": 0.725,
+                "Z": 48.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.53845
+              }
+            },
+            {
+              "Position": {
+                "X": -101.95349,
+                "Y": 0.725,
+                "Z": 53.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 11.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -100.39166,
+                "Y": 0.725,
+                "Z": 57.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 33.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -97.60713,
+                "Y": 0.725,
+                "Z": 60.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 56.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": -93.69319,
+                "Y": 0.725,
+                "Z": 61.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 78.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": -34.0,
+                "Y": 0.725,
+                "Z": 62.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 57.53845
+              }
+            },
+            {
+              "Position": {
+                "X": 25.69319,
+                "Y": 0.725,
+                "Z": 61.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 29.60713,
+                "Y": 0.725,
+                "Z": 60.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 32.39166,
+                "Y": 0.725,
+                "Z": 57.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 33.95349,
+                "Y": 0.725,
+                "Z": 53.69319
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 34.4,
+                "Y": 0.725,
+                "Z": 39.44845
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 12.09
+              }
+            },
+            {
+              "Position": {
+                "X": 35.17142,
+                "Y": 0.725,
+                "Z": 23.57025
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 38.29588,
+                "Y": 0.725,
+                "Z": 16.17048
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 44.17048,
+                "Y": 0.725,
+                "Z": 10.29588
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.32535
+              }
+            },
+            {
+              "Position": {
+                "X": 51.57025,
+                "Y": 0.725,
+                "Z": 7.17142
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.04418
+              }
+            },
+            {
+              "Position": {
+                "X": 74.44845,
+                "Y": 0.725,
+                "Z": 6.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 19.09
+              }
+            },
+            {
+              "Position": {
+                "X": 95.69319,
+                "Y": 0.725,
+                "Z": 5.95349
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 101.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 99.60713,
+                "Y": 0.725,
+                "Z": 4.39166
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 123.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 102.39166,
+                "Y": 0.725,
+                "Z": 1.60713
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 146.25,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.09754
+              }
+            },
+            {
+              "Position": {
+                "X": 103.95349,
+                "Y": 0.725,
+                "Z": -2.30681
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 168.75,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.37871
+              }
+            },
+            {
+              "Position": {
+                "X": 104.4,
+                "Y": 0.725,
+                "Z": -26.5
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 22.03845
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "RollLeft ramp",
+      "Id": 62,
+      "ParentId": 53,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 1,
+          "Restitution": 0,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 35.96834,
+                "Y": 0.61614,
+                "Z": -64.02699
+              },
+              "Rotation": {
+                "X": 13.0,
+                "Y": 0,
+                "Z": -15.70864
+              },
+              "HalfSize": {
+                "X": 4.15519,
+                "Y": 0.12,
+                "Z": 3.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Stunt markings",
+      "Id": 63,
+      "ParentId": 53,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/neon-docks-pads.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Boost",
+            "Arrows",
+            "Ramp"
+          ],
+          "Materials": [
+            "/materials/vehicle/Boost.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Ramp.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Redline Speedway",
+      "Id": 64,
+      "ParentId": -1,
+      "IsActive": false,
+      "IsVisible": false,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Start",
+      "Id": 65,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 68.0,
+            "Y": 0.97,
+            "Z": -65.0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": -90,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Circuit road",
+      "Id": 66,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 1,
+          "HalfSize": {
+            "X": 133,
+            "Y": 0.25,
+            "Z": 88
+          },
+          "Friction": 1,
+          "Restitution": 0,
+          "Surface": "Asphalt"
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/redline-road.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Road"
+          ],
+          "Materials": [
+            "/materials/vehicle/Asphalt.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Circuit barriers and markings",
+      "Id": 67,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/redline-furniture.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "White",
+            "Red",
+            "Line",
+            "Field"
+          ],
+          "Materials": [
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/BarrierRed.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Infield.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 1",
+      "Id": 68,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 103.22739,
+                "Y": 0.725,
+                "Z": -58.06403
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -130.57615,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": 91.28405,
+                "Y": 0.725,
+                "Z": -65.62777
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -114.34569,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.33028
+              }
+            },
+            {
+              "Position": {
+                "X": 77.71847,
+                "Y": 0.725,
+                "Z": -69.60625
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -98.11523,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": -0.0,
+                "Y": 0.725,
+                "Z": -70.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 70.83932
+              }
+            },
+            {
+              "Position": {
+                "X": -77.71847,
+                "Y": 0.725,
+                "Z": -69.60625
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -81.88477,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": -91.28405,
+                "Y": 0.725,
+                "Z": -65.62777
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -65.65431,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.33028
+              }
+            },
+            {
+              "Position": {
+                "X": -103.22739,
+                "Y": 0.725,
+                "Z": -58.06403
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -49.42385,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": -109.74243,
+                "Y": 0.725,
+                "Z": -52.15578
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -41.30861,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.8596
+              }
+            },
+            {
+              "Position": {
+                "X": -116.35814,
+                "Y": 0.725,
+                "Z": -41.75359
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -30.98146,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": -123.70285,
+                "Y": 0.725,
+                "Z": -22.2694
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -10.32715,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": -125.6,
+                "Y": 0.725,
+                "Z": 0.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 11.94812
+              }
+            },
+            {
+              "Position": {
+                "X": -123.70285,
+                "Y": 0.725,
+                "Z": 22.2694
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 10.32715,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": -116.35814,
+                "Y": 0.725,
+                "Z": 41.75359
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 30.98146,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": -109.74243,
+                "Y": 0.725,
+                "Z": 52.15578
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 41.30861,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.8596
+              }
+            },
+            {
+              "Position": {
+                "X": -103.22739,
+                "Y": 0.725,
+                "Z": 58.06403
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 49.42385,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": -91.28405,
+                "Y": 0.725,
+                "Z": 65.62777
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 65.65431,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.33028
+              }
+            },
+            {
+              "Position": {
+                "X": -77.71847,
+                "Y": 0.725,
+                "Z": 69.60625
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 81.88477,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": 0.0,
+                "Y": 0.725,
+                "Z": 70.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 70.83932
+              }
+            },
+            {
+              "Position": {
+                "X": 77.71847,
+                "Y": 0.725,
+                "Z": 69.60625
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 98.11523,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": 91.28405,
+                "Y": 0.725,
+                "Z": 65.62777
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 114.34569,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.33028
+              }
+            },
+            {
+              "Position": {
+                "X": 103.22739,
+                "Y": 0.725,
+                "Z": 58.06403
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 130.57615,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.12964
+              }
+            },
+            {
+              "Position": {
+                "X": 109.74243,
+                "Y": 0.725,
+                "Z": 52.15578
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 138.69139,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.8596
+              }
+            },
+            {
+              "Position": {
+                "X": 116.35814,
+                "Y": 0.725,
+                "Z": 41.75359
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 149.01854,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": 123.70285,
+                "Y": 0.725,
+                "Z": 22.2694
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 169.67285,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 2",
+      "Id": 69,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 125.6,
+                "Y": 0.725,
+                "Z": -0.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 11.94812
+              }
+            },
+            {
+              "Position": {
+                "X": 123.70285,
+                "Y": 0.725,
+                "Z": -22.2694
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -169.67285,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": 116.35814,
+                "Y": 0.725,
+                "Z": -41.75359
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -149.01854,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.67271
+              }
+            },
+            {
+              "Position": {
+                "X": 109.74243,
+                "Y": 0.725,
+                "Z": -52.15578
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -138.69139,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.8596
+              }
+            },
+            {
+              "Position": {
+                "X": 96.24704,
+                "Y": 0.725,
+                "Z": -49.29616
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -130.57615,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": 86.66695,
+                "Y": 0.725,
+                "Z": -55.42373
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -114.34569,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.73324
+              }
+            },
+            {
+              "Position": {
+                "X": 75.74018,
+                "Y": 0.725,
+                "Z": -58.57505
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -98.11523,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": 0.0,
+                "Y": 0.725,
+                "Z": -59.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 70.04482
+              }
+            },
+            {
+              "Position": {
+                "X": -75.74018,
+                "Y": 0.725,
+                "Z": -58.57505
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -81.88477,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": -86.66695,
+                "Y": 0.725,
+                "Z": -55.42373
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -65.65431,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.73324
+              }
+            },
+            {
+              "Position": {
+                "X": -96.24704,
+                "Y": 0.725,
+                "Z": -49.29616
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -49.42385,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": -101.25757,
+                "Y": 0.725,
+                "Z": -44.84422
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -41.30861,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.9563
+              }
+            },
+            {
+              "Position": {
+                "X": -106.49122,
+                "Y": 0.725,
+                "Z": -36.42927
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -30.98146,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": -112.7765,
+                "Y": 0.725,
+                "Z": -19.75554
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -10.32715,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": -114.4,
+                "Y": 0.725,
+                "Z": -0.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 0.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.93602
+              }
+            },
+            {
+              "Position": {
+                "X": -112.7765,
+                "Y": 0.725,
+                "Z": 19.75554
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 10.32715,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": -106.49122,
+                "Y": 0.725,
+                "Z": 36.42927
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 30.98146,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": -101.25757,
+                "Y": 0.725,
+                "Z": 44.84422
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 41.30861,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.9563
+              }
+            },
+            {
+              "Position": {
+                "X": -96.24704,
+                "Y": 0.725,
+                "Z": 49.29616
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 49.42385,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": -86.66695,
+                "Y": 0.725,
+                "Z": 55.42373
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 65.65431,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.73324
+              }
+            },
+            {
+              "Position": {
+                "X": -75.74018,
+                "Y": 0.725,
+                "Z": 58.57505
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 81.88477,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": 0.0,
+                "Y": 0.725,
+                "Z": 59.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 70.04482
+              }
+            },
+            {
+              "Position": {
+                "X": 75.74018,
+                "Y": 0.725,
+                "Z": 58.57505
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 98.11523,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": 86.66695,
+                "Y": 0.725,
+                "Z": 55.42373
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 114.34569,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.73324
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 3",
+      "Id": 70,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 96.24704,
+                "Y": 0.725,
+                "Z": 49.29616
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 130.57615,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.93388
+              }
+            },
+            {
+              "Position": {
+                "X": 101.25757,
+                "Y": 0.725,
+                "Z": 44.84422
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 138.69139,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.9563
+              }
+            },
+            {
+              "Position": {
+                "X": 106.49122,
+                "Y": 0.725,
+                "Z": 36.42927
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 149.01854,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": 112.7765,
+                "Y": 0.725,
+                "Z": 19.75554
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 169.67285,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": 114.4,
+                "Y": 0.725,
+                "Z": 0.0
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 180.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.93602
+              }
+            },
+            {
+              "Position": {
+                "X": 112.7765,
+                "Y": 0.725,
+                "Z": -19.75554
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -169.67285,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": 106.49122,
+                "Y": 0.725,
+                "Z": -36.42927
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -149.01854,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.14623
+              }
+            },
+            {
+              "Position": {
+                "X": 101.25757,
+                "Y": 0.725,
+                "Z": -44.84422
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -138.69139,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.9563
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Random ramp",
+      "Id": 71,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 1,
+          "Restitution": 0,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 18.98365,
+                "Y": 0.70612,
+                "Z": -64.0
+              },
+              "Rotation": {
+                "X": 0.0,
+                "Y": 0,
+                "Z": -7.82908
+              },
+              "HalfSize": {
+                "X": 4.03764,
+                "Y": 0.12,
+                "Z": 3.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Random ramp",
+      "Id": 72,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 1,
+          "Restitution": 0,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -24.98365,
+                "Y": 0.70612,
+                "Z": 64.0
+              },
+              "Rotation": {
+                "X": 0.0,
+                "Y": 0,
+                "Z": 7.82908
+              },
+              "HalfSize": {
+                "X": 4.03764,
+                "Y": 0.12,
+                "Z": 3.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Stunt markings",
+      "Id": 73,
+      "ParentId": 64,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/redline-pads.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Boost",
+            "Arrows",
+            "Ramp"
+          ],
+          "Materials": [
+            "/materials/vehicle/Boost.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Ramp.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Dust Valley",
+      "Id": 74,
+      "ParentId": -1,
+      "IsActive": false,
+      "IsVisible": false,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Start",
+      "Id": 75,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 84.0,
+            "Y": 0.97,
+            "Z": -65.0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": -90,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Circuit road",
+      "Id": 76,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 1,
+          "HalfSize": {
+            "X": 133,
+            "Y": 0.25,
+            "Z": 88
+          },
+          "Friction": 1,
+          "Restitution": 0,
+          "Surface": "DirtRoad"
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/dust-valley-road.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Road"
+          ],
+          "Materials": [
+            "/materials/vehicle/DirtRoad.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Circuit barriers and markings",
+      "Id": 77,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/dust-valley-furniture.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "White",
+            "Red",
+            "Line",
+            "Field"
+          ],
+          "Materials": [
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/BarrierRed.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Infield.mat"
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 1",
+      "Id": 78,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 111.78033,
+                "Y": 0.725,
+                "Z": -51.63231
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 179.99282,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.19299
+              }
+            },
+            {
+              "Position": {
+                "X": 110.63465,
+                "Y": 0.725,
+                "Z": -57.88503
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -160.00559,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.44176
+              }
+            },
+            {
+              "Position": {
+                "X": 107.3343,
+                "Y": 0.725,
+                "Z": -63.60251
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -140.00399,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.44176
+              }
+            },
+            {
+              "Position": {
+                "X": 102.27738,
+                "Y": 0.725,
+                "Z": -67.84626
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -120.00239,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.44176
+              }
+            },
+            {
+              "Position": {
+                "X": 96.3189,
+                "Y": 0.725,
+                "Z": -70.06113
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -100.0008,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.19299
+              }
+            },
+            {
+              "Position": {
+                "X": 1.89397,
+                "Y": 0.725,
+                "Z": -70.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 91.45909
+              }
+            },
+            {
+              "Position": {
+                "X": -94.10586,
+                "Y": 0.725,
+                "Z": -69.80853
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -80.30093,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.78789
+              }
+            },
+            {
+              "Position": {
+                "X": -103.05218,
+                "Y": 0.725,
+                "Z": -66.61531
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -60.90278,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.0289
+              }
+            },
+            {
+              "Position": {
+                "X": -110.64068,
+                "Y": 0.725,
+                "Z": -60.51481
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -41.50464,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.0289
+              }
+            },
+            {
+              "Position": {
+                "X": -115.68154,
+                "Y": 0.725,
+                "Z": -52.46353
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -22.10649,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.78789
+              }
+            },
+            {
+              "Position": {
+                "X": -118.97569,
+                "Y": 0.725,
+                "Z": -41.17378
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -12.40742,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 7.19312
+              }
+            },
+            {
+              "Position": {
+                "X": -120.66771,
+                "Y": 0.725,
+                "Z": -27.83741
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -1.4845,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.4913
+              }
+            },
+            {
+              "Position": {
+                "X": -118.51142,
+                "Y": 0.725,
+                "Z": -15.18133
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 20.36134,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.76394
+              }
+            },
+            {
+              "Position": {
+                "X": -111.88881,
+                "Y": 0.725,
+                "Z": -4.18282
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 42.20718,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.4913
+              }
+            },
+            {
+              "Position": {
+                "X": -100.79431,
+                "Y": 0.725,
+                "Z": 5.65427
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 53.1301,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 8.58254
+              }
+            },
+            {
+              "Position": {
+                "X": -92.0764,
+                "Y": 0.725,
+                "Z": 12.89365
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 41.90455,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.97053
+              }
+            },
+            {
+              "Position": {
+                "X": -89.28662,
+                "Y": 0.725,
+                "Z": 17.48906
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 19.45343,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.68999
+              }
+            },
+            {
+              "Position": {
+                "X": -88.55669,
+                "Y": 0.725,
+                "Z": 22.53705
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -2.99768,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.68999
+              }
+            },
+            {
+              "Position": {
+                "X": -89.93043,
+                "Y": 0.725,
+                "Z": 27.7345
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -25.44879,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.97053
+              }
+            },
+            {
+              "Position": {
+                "X": -97.31029,
+                "Y": 0.725,
+                "Z": 38.58347
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -36.67435,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.37367
+              }
+            },
+            {
+              "Position": {
+                "X": -104.56539,
+                "Y": 0.725,
+                "Z": 49.10154
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -26.11815,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.61829
+              }
+            },
+            {
+              "Position": {
+                "X": -105.92196,
+                "Y": 0.725,
+                "Z": 54.15242
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -5.00576,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.88141
+              }
+            },
+            {
+              "Position": {
+                "X": -105.39112,
+                "Y": 0.725,
+                "Z": 59.61502
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 16.10663,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.88141
+              }
+            },
+            {
+              "Position": {
+                "X": -102.92829,
+                "Y": 0.725,
+                "Z": 64.51975
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 37.21902,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.88141
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 2",
+      "Id": 79,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -98.8641,
+                "Y": 0.725,
+                "Z": 68.20813
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 58.33141,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.88141
+              }
+            },
+            {
+              "Position": {
+                "X": -94.00284,
+                "Y": 0.725,
+                "Z": 70.13682
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 79.4438,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.61829
+              }
+            },
+            {
+              "Position": {
+                "X": -9.02092,
+                "Y": 0.725,
+                "Z": 70.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 82.58642
+              }
+            },
+            {
+              "Position": {
+                "X": 79.85039,
+                "Y": 0.725,
+                "Z": 69.50955
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 99.70675,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.55748
+              }
+            },
+            {
+              "Position": {
+                "X": 92.08598,
+                "Y": 0.725,
+                "Z": 65.15435
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 119.12026,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.79868
+              }
+            },
+            {
+              "Position": {
+                "X": 102.22932,
+                "Y": 0.725,
+                "Z": 57.04323
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 138.53377,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.55748
+              }
+            },
+            {
+              "Position": {
+                "X": 109.77077,
+                "Y": 0.725,
+                "Z": 46.93258
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 148.24052,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.28132
+              }
+            },
+            {
+              "Position": {
+                "X": 114.28297,
+                "Y": 0.725,
+                "Z": 38.45956
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 158.66391,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.53486
+              }
+            },
+            {
+              "Position": {
+                "X": 115.56798,
+                "Y": 0.725,
+                "Z": 31.54641
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 179.51069,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.79454
+              }
+            },
+            {
+              "Position": {
+                "X": 114.3109,
+                "Y": 0.725,
+                "Z": 24.36885
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -159.64252,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.79454
+              }
+            },
+            {
+              "Position": {
+                "X": 110.58183,
+                "Y": 0.725,
+                "Z": 18.10853
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -138.79574,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.79454
+              }
+            },
+            {
+              "Position": {
+                "X": 105.09841,
+                "Y": 0.725,
+                "Z": 13.70681
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -117.94896,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.53486
+              }
+            },
+            {
+              "Position": {
+                "X": 91.66289,
+                "Y": 0.725,
+                "Z": 8.81043
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -107.52557,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.98833
+              }
+            },
+            {
+              "Position": {
+                "X": 73.88154,
+                "Y": 0.725,
+                "Z": 1.68208
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -117.50066,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 8.42015
+              }
+            },
+            {
+              "Position": {
+                "X": 60.85962,
+                "Y": 0.725,
+                "Z": -8.30124
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -137.45085,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 8.42015
+              }
+            },
+            {
+              "Position": {
+                "X": 54.22227,
+                "Y": 0.725,
+                "Z": -16.01001
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -147.42594,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.9554
+              }
+            },
+            {
+              "Position": {
+                "X": 52.80297,
+                "Y": 0.725,
+                "Z": -18.59083
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -157.64045,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.18087
+              }
+            },
+            {
+              "Position": {
+                "X": 52.3598,
+                "Y": 0.725,
+                "Z": -20.4358
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -178.06946,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.92659
+              }
+            },
+            {
+              "Position": {
+                "X": 52.59705,
+                "Y": 0.725,
+                "Z": -22.06529
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 161.50153,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.92659
+              }
+            },
+            {
+              "Position": {
+                "X": 53.38815,
+                "Y": 0.725,
+                "Z": -23.50947
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 141.07252,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.92659
+              }
+            },
+            {
+              "Position": {
+                "X": 54.63357,
+                "Y": 0.725,
+                "Z": -24.5867
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 120.64351,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.92659
+              }
+            },
+            {
+              "Position": {
+                "X": 56.42692,
+                "Y": 0.725,
+                "Z": -25.20655
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 100.2145,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.18087
+              }
+            },
+            {
+              "Position": {
+                "X": 72.38174,
+                "Y": 0.725,
+                "Z": -25.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 14.97124
+              }
+            },
+            {
+              "Position": {
+                "X": 91.29759,
+                "Y": 0.725,
+                "Z": -26.11134
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 99.999,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.18685
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 3",
+      "Id": 80,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 99.09569,
+                "Y": 0.725,
+                "Z": -28.99527
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 119.99701,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.43557
+              }
+            },
+            {
+              "Position": {
+                "X": 105.65274,
+                "Y": 0.725,
+                "Z": -34.49651
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 139.99501,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.43557
+              }
+            },
+            {
+              "Position": {
+                "X": 109.84798,
+                "Y": 0.725,
+                "Z": -41.67476
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 159.99302,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.18685
+              }
+            },
+            {
+              "Position": {
+                "X": 111.5148,
+                "Y": 0.725,
+                "Z": -47.02685
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 169.99202,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.61569
+              }
+            },
+            {
+              "Position": {
+                "X": 100.58027,
+                "Y": 0.725,
+                "Z": -51.13618
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 179.99282,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.7155
+              }
+            },
+            {
+              "Position": {
+                "X": 100.10972,
+                "Y": 0.725,
+                "Z": -54.05543
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -160.00559,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.46673
+              }
+            },
+            {
+              "Position": {
+                "X": 98.75411,
+                "Y": 0.725,
+                "Z": -56.40389
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -140.00399,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.46673
+              }
+            },
+            {
+              "Position": {
+                "X": 96.67697,
+                "Y": 0.725,
+                "Z": -58.14701
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -120.00239,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.46673
+              }
+            },
+            {
+              "Position": {
+                "X": 93.88391,
+                "Y": 0.725,
+                "Z": -59.11771
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -100.0008,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.7155
+              }
+            },
+            {
+              "Position": {
+                "X": 1.87911,
+                "Y": 0.725,
+                "Z": -59.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 90.49399
+              }
+            },
+            {
+              "Position": {
+                "X": -91.74384,
+                "Y": 0.725,
+                "Z": -58.84983
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -80.30093,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.35564
+              }
+            },
+            {
+              "Position": {
+                "X": -97.6057,
+                "Y": 0.725,
+                "Z": -56.8288
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -60.90278,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.11463
+              }
+            },
+            {
+              "Position": {
+                "X": -102.25298,
+                "Y": 0.725,
+                "Z": -53.09279
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -41.50464,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.11463
+              }
+            },
+            {
+              "Position": {
+                "X": -105.4863,
+                "Y": 0.725,
+                "Z": -47.80207
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -22.10649,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 3.35564
+              }
+            },
+            {
+              "Position": {
+                "X": -108.02431,
+                "Y": 0.725,
+                "Z": -38.82622
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -12.40742,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 6.18258
+              }
+            },
+            {
+              "Position": {
+                "X": -109.45734,
+                "Y": 0.725,
+                "Z": -28.09237
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -1.4845,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.87517
+              }
+            },
+            {
+              "Position": {
+                "X": -108.01123,
+                "Y": 0.725,
+                "Z": -19.07825
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 20.36134,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.60252
+              }
+            },
+            {
+              "Position": {
+                "X": -103.2264,
+                "Y": 0.725,
+                "Z": -11.30322
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 42.20718,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.87517
+              }
+            },
+            {
+              "Position": {
+                "X": -93.20569,
+                "Y": 0.725,
+                "Z": -2.65427
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 53.1301,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 8.59746
+              }
+            },
+            {
+              "Position": {
+                "X": -83.36596,
+                "Y": 0.725,
+                "Z": 5.83085
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 41.90455,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.6323
+              }
+            },
+            {
+              "Position": {
+                "X": -78.726,
+                "Y": 0.725,
+                "Z": 13.75901
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 19.45343,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.91284
+              }
+            },
+            {
+              "Position": {
+                "X": -77.37201,
+                "Y": 0.725,
+                "Z": 23.12276
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -2.99768,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.91284
+              }
+            },
+            {
+              "Position": {
+                "X": -79.57607,
+                "Y": 0.725,
+                "Z": 32.04055
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -25.44879,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.6323
+              }
+            },
+            {
+              "Position": {
+                "X": -87.68971,
+                "Y": 0.725,
+                "Z": 44.41653
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -36.67435,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.40667
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 4",
+      "Id": 81,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -94.27737,
+                "Y": 0.725,
+                "Z": 53.55953
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -26.11815,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.05737
+              }
+            },
+            {
+              "Position": {
+                "X": -94.76468,
+                "Y": 0.725,
+                "Z": 55.12969
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -5.00576,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.79425
+              }
+            },
+            {
+              "Position": {
+                "X": -94.63076,
+                "Y": 0.725,
+                "Z": 56.50786
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 16.10663,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.79425
+              }
+            },
+            {
+              "Position": {
+                "X": -94.0094,
+                "Y": 0.725,
+                "Z": 57.74527
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 37.21902,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.79425
+              }
+            },
+            {
+              "Position": {
+                "X": -92.98404,
+                "Y": 0.725,
+                "Z": 58.67582
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 58.33141,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.79425
+              }
+            },
+            {
+              "Position": {
+                "X": -91.43366,
+                "Y": 0.725,
+                "Z": 59.22278
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 79.4438,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.05737
+              }
+            },
+            {
+              "Position": {
+                "X": -8.97908,
+                "Y": 0.725,
+                "Z": 59.4
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 81.59358
+              }
+            },
+            {
+              "Position": {
+                "X": 77.48651,
+                "Y": 0.725,
+                "Z": 58.55123
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 99.70675,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.12408
+              }
+            },
+            {
+              "Position": {
+                "X": 86.63557,
+                "Y": 0.725,
+                "Z": 55.37003
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 119.12026,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 4.88287
+              }
+            },
+            {
+              "Position": {
+                "X": 94.15608,
+                "Y": 0.725,
+                "Z": 49.26534
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 138.53377,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.12408
+              }
+            },
+            {
+              "Position": {
+                "X": 100.22923,
+                "Y": 0.725,
+                "Z": 41.06742
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 148.24052,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 5.29503
+              }
+            },
+            {
+              "Position": {
+                "X": 103.66163,
+                "Y": 0.725,
+                "Z": 34.86834
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 158.66391,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.99391
+              }
+            },
+            {
+              "Position": {
+                "X": 104.36839,
+                "Y": 0.725,
+                "Z": 31.45076
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 179.51069,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.73423
+              }
+            },
+            {
+              "Position": {
+                "X": 103.81044,
+                "Y": 0.725,
+                "Z": 28.26506
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -159.64252,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.73423
+              }
+            },
+            {
+              "Position": {
+                "X": 102.15533,
+                "Y": 0.725,
+                "Z": 25.48648
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -138.79574,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.73423
+              }
+            },
+            {
+              "Position": {
+                "X": 99.39036,
+                "Y": 0.725,
+                "Z": 23.35708
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -117.94896,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 1.99391
+              }
+            },
+            {
+              "Position": {
+                "X": 87.33711,
+                "Y": 0.725,
+                "Z": 19.18957
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -107.52557,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 10.96625
+              }
+            },
+            {
+              "Position": {
+                "X": 68.2697,
+                "Y": 0.725,
+                "Z": 11.38741
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -117.50066,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.89378
+              }
+            },
+            {
+              "Position": {
+                "X": 52.94416,
+                "Y": 0.725,
+                "Z": -0.36199
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -137.45085,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 9.89378
+              }
+            },
+            {
+              "Position": {
+                "X": 44.77773,
+                "Y": 0.725,
+                "Z": -9.98999
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -147.42594,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.94461
+              }
+            },
+            {
+              "Position": {
+                "X": 42.25158,
+                "Y": 0.725,
+                "Z": -14.80048
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -157.64045,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.69044
+              }
+            },
+            {
+              "Position": {
+                "X": 41.16616,
+                "Y": 0.725,
+                "Z": -20.0585
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": -178.06946,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.94472
+              }
+            },
+            {
+              "Position": {
+                "X": 41.97573,
+                "Y": 0.725,
+                "Z": -25.61881
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 161.50153,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.94472
+              }
+            },
+            {
+              "Position": {
+                "X": 44.6752,
+                "Y": 0.725,
+                "Z": -30.54684
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 141.07252,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.94472
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Barrier section 5",
+      "Id": 82,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 0.45,
+          "Restitution": 0.02,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 48.92499,
+                "Y": 0.725,
+                "Z": -34.22267
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 120.64351,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.94472
+              }
+            },
+            {
+              "Position": {
+                "X": 53.94028,
+                "Y": 0.725,
+                "Z": -36.13885
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 100.2145,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.69044
+              }
+            },
+            {
+              "Position": {
+                "X": 71.39135,
+                "Y": 0.725,
+                "Z": -36.6
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 90.0,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 14.98185
+              }
+            },
+            {
+              "Position": {
+                "X": 88.86303,
+                "Y": 0.725,
+                "Z": -37.05485
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 99.999,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.70963
+              }
+            },
+            {
+              "Position": {
+                "X": 93.4962,
+                "Y": 0.725,
+                "Z": -38.69504
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 119.99701,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.46091
+              }
+            },
+            {
+              "Position": {
+                "X": 97.07367,
+                "Y": 0.725,
+                "Z": -41.69647
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 139.99501,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.46091
+              }
+            },
+            {
+              "Position": {
+                "X": 99.49408,
+                "Y": 0.725,
+                "Z": -45.9741
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 159.99302,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 2.70963
+              }
+            },
+            {
+              "Position": {
+                "X": 100.4852,
+                "Y": 0.725,
+                "Z": -48.97315
+              },
+              "Rotation": {
+                "X": 0,
+                "Y": 169.99202,
+                "Z": 0
+              },
+              "HalfSize": {
+                "X": 0.275,
+                "Y": 0.475,
+                "Z": 0.63583
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "RollRight ramp",
+      "Id": 83,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 1,
+          "Restitution": 0,
+          "Boxes": [
+            {
+              "Position": {
+                "X": 35.96834,
+                "Y": 0.61614,
+                "Z": -63.97301
+              },
+              "Rotation": {
+                "X": -13.0,
+                "Y": 0,
+                "Z": -15.70864
+              },
+              "HalfSize": {
+                "X": 4.15519,
+                "Y": 0.12,
+                "Z": 3.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "RollLeft ramp",
+      "Id": 84,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "Physics3DComponentType": "Physics3DComponent",
+          "BodyMode": 0,
+          "ShapeKind": 2,
+          "Friction": 1,
+          "Restitution": 0,
+          "Boxes": [
+            {
+              "Position": {
+                "X": -31.96834,
+                "Y": 0.61614,
+                "Z": 64.02699
+              },
+              "Rotation": {
+                "X": -13.0,
+                "Y": 0,
+                "Z": 15.70864
+              },
+              "HalfSize": {
+                "X": 4.15519,
+                "Y": 0.12,
+                "Z": 3.1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Stunt markings",
+      "Id": 85,
+      "ParentId": 74,
+      "IsActive": true,
+      "IsVisible": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "ModelRendererType": "ModelRenderer",
+          "Path": "/models/vehicle/dust-valley-pads.gltf"
+        },
+        {
+          "MaterialRendererType": "MaterialRenderer",
+          "MaterialNames": [
+            "Boost",
+            "Arrows",
+            "Ramp"
+          ],
+          "Materials": [
+            "/materials/vehicle/Boost.mat",
+            "/materials/vehicle/BarrierWhite.mat",
+            "/materials/vehicle/Ramp.mat"
+          ]
         }
       ]
     }

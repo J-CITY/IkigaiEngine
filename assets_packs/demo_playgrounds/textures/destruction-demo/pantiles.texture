@@ -1,0 +1,8 @@
+{
+  "PathTexture": [
+    "/textures/destruction-demo/pantiles.tga"
+  ],
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT",
+  "UseMipmap": true
+}

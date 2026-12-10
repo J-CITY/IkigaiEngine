@@ -1,0 +1,340 @@
+robot_rig.png
+size: 4084, 698
+filter: Linear, Linear
+pma: true
+thigh_l_v000
+  bounds: 1838, 537, 32, 90
+  offsets: 581, 326, 1024, 1024
+thigh_l_v001
+  bounds: 1483, 537, 32, 91
+  offsets: 562, 307, 1024, 1024
+thigh_l_v002
+  bounds: 1878, 537, 31, 90
+  offsets: 504, 298, 1024, 1024
+thigh_l_v003
+  bounds: 1284, 537, 32, 92
+  offsets: 441, 303, 1024, 1024
+thigh_l_v004
+  bounds: 1523, 537, 32, 91
+  offsets: 411, 322, 1024, 1024
+thigh_l_v005
+  bounds: 1643, 537, 31, 91
+  offsets: 431, 341, 1024, 1024
+thigh_l_v006
+  bounds: 1682, 537, 31, 91
+  offsets: 489, 350, 1024, 1024
+thigh_l_v007
+  bounds: 1324, 537, 32, 92
+  offsets: 551, 344, 1024, 1024
+shin_l_v000
+  bounds: 89, 537, 78, 103
+  offsets: 558, 229, 1024, 1024
+shin_l_v001
+  bounds: 175, 537, 78, 103
+  offsets: 534, 210, 1024, 1024
+shin_l_v002
+  bounds: 948, 537, 76, 102
+  offsets: 481, 201, 1024, 1024
+shin_l_v003
+  bounds: 261, 537, 78, 103
+  offsets: 414, 207, 1024, 1024
+shin_l_v004
+  bounds: 604, 537, 78, 102
+  offsets: 388, 225, 1024, 1024
+shin_l_v005
+  bounds: 690, 537, 78, 102
+  offsets: 412, 245, 1024, 1024
+shin_l_v006
+  bounds: 1032, 537, 75, 102
+  offsets: 467, 254, 1024, 1024
+shin_l_v007
+  bounds: 347, 537, 78, 103
+  offsets: 532, 247, 1024, 1024
+foot_l_v000
+  bounds: 3057, 537, 71, 56
+  offsets: 562, 189, 1024, 1024
+foot_l_v001
+  bounds: 2811, 537, 115, 57
+  offsets: 493, 175, 1024, 1024
+foot_l_v002
+  bounds: 3538, 537, 131, 52
+  offsets: 421, 180, 1024, 1024
+foot_l_v003
+  bounds: 2072, 537, 115, 63
+  offsets: 373, 188, 1024, 1024
+foot_l_v004
+  bounds: 1917, 537, 69, 68
+  offsets: 392, 205, 1024, 1024
+foot_l_v005
+  bounds: 2441, 537, 115, 62
+  offsets: 416, 226, 1024, 1024
+foot_l_v006
+  bounds: 3259, 537, 131, 53
+  offsets: 472, 232, 1024, 1024
+foot_l_v007
+  bounds: 2688, 537, 115, 58
+  offsets: 536, 212, 1024, 1024
+thigh_r_v000
+  bounds: 1721, 537, 31, 91
+  offsets: 410, 326, 1024, 1024
+thigh_r_v001
+  bounds: 1563, 537, 32, 91
+  offsets: 440, 344, 1024, 1024
+thigh_r_v002
+  bounds: 1444, 537, 31, 92
+  offsets: 504, 349, 1024, 1024
+thigh_r_v003
+  bounds: 1603, 537, 32, 91
+  offsets: 562, 341, 1024, 1024
+thigh_r_v004
+  bounds: 1364, 537, 32, 92
+  offsets: 583, 321, 1024, 1024
+thigh_r_v005
+  bounds: 1404, 537, 32, 92
+  offsets: 552, 302, 1024, 1024
+thigh_r_v006
+  bounds: 1760, 537, 31, 91
+  offsets: 489, 297, 1024, 1024
+thigh_r_v007
+  bounds: 1799, 537, 31, 91
+  offsets: 430, 306, 1024, 1024
+shin_r_v000
+  bounds: 3978, 301, 78, 104
+  offsets: 386, 229, 1024, 1024
+shin_r_v001
+  bounds: 433, 537, 78, 103
+  offsets: 413, 248, 1024, 1024
+shin_r_v002
+  bounds: 519, 537, 77, 103
+  offsets: 481, 253, 1024, 1024
+shin_r_v003
+  bounds: 776, 537, 78, 102
+  offsets: 535, 245, 1024, 1024
+shin_r_v004
+  bounds: 1198, 537, 78, 101
+  offsets: 560, 226, 1024, 1024
+shin_r_v005
+  bounds: 862, 537, 78, 102
+  offsets: 533, 207, 1024, 1024
+shin_r_v006
+  bounds: 1115, 537, 75, 102
+  offsets: 467, 201, 1024, 1024
+shin_r_v007
+  bounds: 4, 537, 77, 104
+  offsets: 411, 209, 1024, 1024
+foot_r_v000
+  bounds: 3136, 537, 69, 56
+  offsets: 391, 189, 1024, 1024
+foot_r_v001
+  bounds: 2564, 537, 116, 58
+  offsets: 371, 212, 1024, 1024
+foot_r_v002
+  bounds: 3398, 537, 132, 52
+  offsets: 421, 233, 1024, 1024
+foot_r_v003
+  bounds: 2195, 537, 115, 63
+  offsets: 494, 226, 1024, 1024
+foot_r_v004
+  bounds: 1994, 537, 70, 67
+  offsets: 564, 206, 1024, 1024
+foot_r_v005
+  bounds: 2318, 537, 115, 63
+  offsets: 537, 188, 1024, 1024
+foot_r_v006
+  bounds: 3677, 537, 131, 52
+  offsets: 472, 180, 1024, 1024
+foot_r_v007
+  bounds: 2934, 537, 115, 57
+  offsets: 415, 175, 1024, 1024
+body_v000
+  bounds: 654, 301, 207, 224
+  offsets: 408, 380, 1024, 1024
+body_v001
+  bounds: 4, 301, 209, 228
+  offsets: 413, 376, 1024, 1024
+body_v002
+  bounds: 3063, 4, 189, 232
+  offsets: 424, 370, 1024, 1024
+body_v003
+  bounds: 3456, 4, 209, 229
+  offsets: 413, 373, 1024, 1024
+body_v004
+  bounds: 438, 301, 208, 226
+  offsets: 409, 375, 1024, 1024
+body_v005
+  bounds: 221, 301, 209, 228
+  offsets: 402, 374, 1024, 1024
+body_v006
+  bounds: 3260, 4, 188, 232
+  offsets: 411, 371, 1024, 1024
+body_v007
+  bounds: 3673, 4, 209, 229
+  offsets: 402, 376, 1024, 1024
+shoulder_l_v000
+  bounds: 461, 649, 31, 43
+  offsets: 576, 518, 1024, 1024
+shoulder_l_v001
+  bounds: 954, 649, 46, 41
+  offsets: 551, 501, 1024, 1024
+shoulder_l_v002
+  bounds: 1673, 649, 38, 34
+  offsets: 500, 495, 1024, 1024
+shoulder_l_v003
+  bounds: 844, 649, 47, 41
+  offsets: 438, 497, 1024, 1024
+shoulder_l_v004
+  bounds: 4048, 537, 32, 43
+  offsets: 416, 513, 1024, 1024
+shoulder_l_v005
+  bounds: 899, 649, 47, 41
+  offsets: 426, 532, 1024, 1024
+shoulder_l_v006
+  bounds: 1719, 649, 37, 34
+  offsets: 486, 545, 1024, 1024
+shoulder_l_v007
+  bounds: 1101, 649, 47, 40
+  offsets: 539, 536, 1024, 1024
+arm_l_v000
+  bounds: 1554, 649, 111, 37
+  offsets: 598, 519, 1024, 1024
+arm_l_v001
+  bounds: 3956, 537, 84, 46
+  offsets: 576, 479, 1024, 1024
+arm_l_v002
+  bounds: 3213, 537, 38, 54
+  offsets: 496, 462, 1024, 1024
+arm_l_v003
+  bounds: 180, 649, 91, 44
+  offsets: 368, 478, 1024, 1024
+arm_l_v004
+  bounds: 1434, 649, 112, 37
+  offsets: 314, 517, 1024, 1024
+arm_l_v005
+  bounds: 4, 649, 82, 45
+  offsets: 365, 548, 1024, 1024
+arm_l_v006
+  bounds: 3816, 537, 39, 51
+  offsets: 489, 559, 1024, 1024
+arm_l_v007
+  bounds: 578, 649, 90, 42
+  offsets: 565, 552, 1024, 1024
+forearm_l_v000
+  bounds: 3709, 301, 261, 111
+  offsets: 702, 489, 1024, 1024
+forearm_l_v001
+  bounds: 1478, 301, 169, 143
+  offsets: 641, 400, 1024, 1024
+forearm_l_v002
+  bounds: 1655, 301, 120, 142
+  offsets: 449, 369, 1024, 1024
+forearm_l_v003
+  bounds: 2945, 301, 239, 123
+  offsets: 155, 407, 1024, 1024
+forearm_l_v004
+  bounds: 2676, 301, 261, 129
+  offsets: 61, 476, 1024, 1024
+forearm_l_v005
+  bounds: 3890, 4, 170, 148
+  offsets: 214, 533, 1024, 1024
+forearm_l_v006
+  bounds: 1047, 301, 119, 145
+  offsets: 455, 563, 1024, 1024
+forearm_l_v007
+  bounds: 2158, 301, 240, 130
+  offsets: 630, 543, 1024, 1024
+shoulder_r_v000
+  bounds: 500, 649, 31, 43
+  offsets: 410, 518, 1024, 1024
+shoulder_r_v001
+  bounds: 676, 649, 48, 41
+  offsets: 433, 537, 1024, 1024
+shoulder_r_v002
+  bounds: 1808, 649, 36, 33
+  offsets: 502, 547, 1024, 1024
+shoulder_r_v003
+  bounds: 1156, 649, 47, 40
+  offsets: 555, 534, 1024, 1024
+shoulder_r_v004
+  bounds: 539, 649, 31, 43
+  offsets: 583, 513, 1024, 1024
+shoulder_r_v005
+  bounds: 732, 649, 48, 41
+  offsets: 543, 496, 1024, 1024
+shoulder_r_v006
+  bounds: 1764, 649, 36, 34
+  offsets: 486, 493, 1024, 1024
+shoulder_r_v007
+  bounds: 788, 649, 48, 41
+  offsets: 421, 499, 1024, 1024
+arm_r_v000
+  bounds: 1211, 649, 104, 38
+  offsets: 314, 518, 1024, 1024
+arm_r_v001
+  bounds: 1008, 649, 85, 40
+  offsets: 369, 554, 1024, 1024
+arm_r_v002
+  bounds: 3910, 537, 38, 48
+  offsets: 496, 562, 1024, 1024
+arm_r_v003
+  bounds: 374, 649, 79, 43
+  offsets: 581, 550, 1024, 1024
+arm_r_v004
+  bounds: 1323, 649, 103, 38
+  offsets: 606, 516, 1024, 1024
+arm_r_v005
+  bounds: 279, 649, 87, 43
+  offsets: 569, 478, 1024, 1024
+arm_r_v006
+  bounds: 3863, 537, 39, 50
+  offsets: 489, 462, 1024, 1024
+arm_r_v007
+  bounds: 94, 649, 78, 45
+  offsets: 365, 479, 1024, 1024
+forearm_r_v000
+  bounds: 3439, 301, 262, 111
+  offsets: 60, 489, 1024, 1024
+forearm_r_v001
+  bounds: 1910, 301, 240, 131
+  offsets: 154, 543, 1024, 1024
+forearm_r_v002
+  bounds: 1174, 301, 119, 145
+  offsets: 450, 563, 1024, 1024
+forearm_r_v003
+  bounds: 869, 301, 170, 148
+  offsets: 641, 533, 1024, 1024
+forearm_r_v004
+  bounds: 2406, 301, 262, 129
+  offsets: 702, 476, 1024, 1024
+forearm_r_v005
+  bounds: 3192, 301, 239, 123
+  offsets: 630, 407, 1024, 1024
+forearm_r_v006
+  bounds: 1783, 301, 119, 142
+  offsets: 455, 369, 1024, 1024
+forearm_r_v007
+  bounds: 1301, 301, 169, 144
+  offsets: 214, 399, 1024, 1024
+head_v000
+  bounds: 1899, 4, 363, 273
+  offsets: 330, 546, 1024, 1024
+head_v001
+  bounds: 2667, 4, 388, 270
+  offsets: 302, 544, 1024, 1024
+head_v002
+  bounds: 1167, 4, 358, 277
+  offsets: 333, 542, 1024, 1024
+head_v003
+  bounds: 4, 4, 388, 289
+  offsets: 302, 541, 1024, 1024
+head_v004
+  bounds: 796, 4, 363, 281
+  offsets: 330, 543, 1024, 1024
+head_v005
+  bounds: 400, 4, 388, 289
+  offsets: 334, 541, 1024, 1024
+head_v006
+  bounds: 1533, 4, 358, 276
+  offsets: 333, 542, 1024, 1024
+head_v007
+  bounds: 2270, 4, 389, 271
+  offsets: 334, 543, 1024, 1024

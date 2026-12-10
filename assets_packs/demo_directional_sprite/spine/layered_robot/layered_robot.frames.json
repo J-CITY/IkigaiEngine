@@ -1,0 +1,9246 @@
+{
+  "version": 1,
+  "format": "spine",
+  "size": [
+    960,
+    960
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": 18,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        480.0,
+        820.9639604747883
+      ]
+    }
+  ],
+  "mode": "clips",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "idle_v000_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        347,
+        586
+      ],
+      "rect": [
+        876,
+        3293,
+        277,
+        245
+      ]
+    },
+    {
+      "name": "idle_v000_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        372,
+        380
+      ],
+      "rect": [
+        3373,
+        3037,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "idle_v000_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        258,
+        427
+      ],
+      "rect": [
+        4,
+        4,
+        145,
+        377
+      ]
+    },
+    {
+      "name": "idle_v000_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        570,
+        427
+      ],
+      "rect": [
+        748,
+        389,
+        154,
+        355
+      ]
+    },
+    {
+      "name": "idle_v000_f0000.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        146
+      ],
+      "rect": [
+        412,
+        305,
+        397,
+        290
+      ]
+    },
+    {
+      "name": "idle_v000_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        346,
+        597
+      ],
+      "rect": [
+        362,
+        3547,
+        279,
+        234
+      ]
+    },
+    {
+      "name": "idle_v000_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        372,
+        391
+      ],
+      "rect": [
+        1161,
+        3293,
+        228,
+        245
+      ]
+    },
+    {
+      "name": "idle_v000_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        259,
+        438
+      ],
+      "rect": [
+        157,
+        4,
+        144,
+        377
+      ]
+    },
+    {
+      "name": "idle_v000_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        570,
+        438
+      ],
+      "rect": [
+        910,
+        389,
+        154,
+        355
+      ]
+    },
+    {
+      "name": "idle_v000_f0001.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        278,
+        157
+      ],
+      "rect": [
+        2042,
+        305,
+        398,
+        289
+      ]
+    },
+    {
+      "name": "idle_v000_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        347,
+        586
+      ],
+      "rect": [
+        876,
+        3293,
+        277,
+        245
+      ]
+    },
+    {
+      "name": "idle_v000_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        372,
+        380
+      ],
+      "rect": [
+        3373,
+        3037,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "idle_v000_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        258,
+        427
+      ],
+      "rect": [
+        4,
+        4,
+        145,
+        377
+      ]
+    },
+    {
+      "name": "idle_v000_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        570,
+        427
+      ],
+      "rect": [
+        748,
+        389,
+        154,
+        355
+      ]
+    },
+    {
+      "name": "idle_v000_f0002.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        146
+      ],
+      "rect": [
+        412,
+        305,
+        397,
+        290
+      ]
+    },
+    {
+      "name": "idle_v000_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        346,
+        597
+      ],
+      "rect": [
+        649,
+        3547,
+        279,
+        234
+      ]
+    },
+    {
+      "name": "idle_v000_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        372,
+        391
+      ],
+      "rect": [
+        1397,
+        3293,
+        228,
+        245
+      ]
+    },
+    {
+      "name": "idle_v000_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        259,
+        438
+      ],
+      "rect": [
+        700,
+        4,
+        144,
+        376
+      ]
+    },
+    {
+      "name": "idle_v000_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        570,
+        438
+      ],
+      "rect": [
+        1072,
+        389,
+        154,
+        355
+      ]
+    },
+    {
+      "name": "idle_v000_f0003.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 0,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        291,
+        159
+      ],
+      "rect": [
+        408,
+        4,
+        393,
+        292
+      ]
+    },
+    {
+      "name": "idle_v001_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        330,
+        567
+      ],
+      "rect": [
+        3500,
+        603,
+        267,
+        282
+      ]
+    },
+    {
+      "name": "idle_v001_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        376,
+        382
+      ],
+      "rect": [
+        997,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "idle_v001_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        215,
+        417
+      ],
+      "rect": [
+        1251,
+        753,
+        200,
+        340
+      ]
+    },
+    {
+      "name": "idle_v001_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        462,
+        451
+      ],
+      "rect": [
+        4,
+        389,
+        181,
+        356
+      ]
+    },
+    {
+      "name": "idle_v001_f0000.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        251,
+        152
+      ],
+      "rect": [
+        1039,
+        603,
+        426,
+        284
+      ]
+    },
+    {
+      "name": "idle_v001_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        330,
+        576
+      ],
+      "rect": [
+        3283,
+        897,
+        264,
+        273
+      ]
+    },
+    {
+      "name": "idle_v001_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        376,
+        393
+      ],
+      "rect": [
+        480,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "idle_v001_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        215,
+        428
+      ],
+      "rect": [
+        1459,
+        753,
+        200,
+        340
+      ]
+    },
+    {
+      "name": "idle_v001_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        462,
+        462
+      ],
+      "rect": [
+        382,
+        389,
+        180,
+        356
+      ]
+    },
+    {
+      "name": "idle_v001_f0001.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        253,
+        160
+      ],
+      "rect": [
+        3629,
+        305,
+        424,
+        287
+      ]
+    },
+    {
+      "name": "idle_v001_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        330,
+        567
+      ],
+      "rect": [
+        3500,
+        603,
+        267,
+        282
+      ]
+    },
+    {
+      "name": "idle_v001_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        376,
+        382
+      ],
+      "rect": [
+        997,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "idle_v001_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        215,
+        417
+      ],
+      "rect": [
+        1251,
+        753,
+        200,
+        340
+      ]
+    },
+    {
+      "name": "idle_v001_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        462,
+        451
+      ],
+      "rect": [
+        4,
+        389,
+        181,
+        356
+      ]
+    },
+    {
+      "name": "idle_v001_f0002.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        251,
+        152
+      ],
+      "rect": [
+        1039,
+        603,
+        426,
+        284
+      ]
+    },
+    {
+      "name": "idle_v001_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        330,
+        576
+      ],
+      "rect": [
+        3555,
+        897,
+        264,
+        273
+      ]
+    },
+    {
+      "name": "idle_v001_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        376,
+        393
+      ],
+      "rect": [
+        717,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "idle_v001_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        215,
+        428
+      ],
+      "rect": [
+        2482,
+        753,
+        200,
+        339
+      ]
+    },
+    {
+      "name": "idle_v001_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        462,
+        462
+      ],
+      "rect": [
+        193,
+        389,
+        181,
+        356
+      ]
+    },
+    {
+      "name": "idle_v001_f0003.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 1,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        267,
+        160
+      ],
+      "rect": [
+        4,
+        603,
+        413,
+        286
+      ]
+    },
+    {
+      "name": "idle_v002_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        380,
+        559
+      ],
+      "rect": [
+        1742,
+        603,
+        145,
+        284
+      ]
+    },
+    {
+      "name": "idle_v002_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        385,
+        384
+      ],
+      "rect": [
+        3331,
+        1735,
+        206,
+        255
+      ]
+    },
+    {
+      "name": "idle_v002_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        486
+      ],
+      "rect": [
+        4,
+        3789,
+        129,
+        227
+      ]
+    },
+    {
+      "name": "idle_v002_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        465
+      ],
+      "rect": [
+        504,
+        1448,
+        241,
+        329
+      ]
+    },
+    {
+      "name": "idle_v002_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        145
+      ],
+      "rect": [
+        910,
+        3396,
+        393,
+        298
+      ]
+    },
+    {
+      "name": "idle_v002_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        380,
+        568
+      ],
+      "rect": [
+        2429,
+        897,
+        144,
+        275
+      ]
+    },
+    {
+      "name": "idle_v002_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        385,
+        395
+      ],
+      "rect": [
+        1682,
+        1999,
+        207,
+        254
+      ]
+    },
+    {
+      "name": "idle_v002_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        497
+      ],
+      "rect": [
+        141,
+        3789,
+        129,
+        227
+      ]
+    },
+    {
+      "name": "idle_v002_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        284,
+        476
+      ],
+      "rect": [
+        4,
+        1448,
+        242,
+        329
+      ]
+    },
+    {
+      "name": "idle_v002_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        268,
+        148
+      ],
+      "rect": [
+        1312,
+        2764,
+        408,
+        308
+      ]
+    },
+    {
+      "name": "idle_v002_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        380,
+        559
+      ],
+      "rect": [
+        1742,
+        603,
+        145,
+        284
+      ]
+    },
+    {
+      "name": "idle_v002_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        385,
+        384
+      ],
+      "rect": [
+        3331,
+        1735,
+        206,
+        255
+      ]
+    },
+    {
+      "name": "idle_v002_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        486
+      ],
+      "rect": [
+        4,
+        3789,
+        129,
+        227
+      ]
+    },
+    {
+      "name": "idle_v002_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        465
+      ],
+      "rect": [
+        504,
+        1448,
+        241,
+        329
+      ]
+    },
+    {
+      "name": "idle_v002_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        285,
+        145
+      ],
+      "rect": [
+        910,
+        3396,
+        393,
+        298
+      ]
+    },
+    {
+      "name": "idle_v002_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        380,
+        568
+      ],
+      "rect": [
+        2581,
+        897,
+        144,
+        275
+      ]
+    },
+    {
+      "name": "idle_v002_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        385,
+        395
+      ],
+      "rect": [
+        1897,
+        1999,
+        207,
+        254
+      ]
+    },
+    {
+      "name": "idle_v002_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        496
+      ],
+      "rect": [
+        3602,
+        3547,
+        129,
+        228
+      ]
+    },
+    {
+      "name": "idle_v002_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        284,
+        476
+      ],
+      "rect": [
+        254,
+        1448,
+        242,
+        329
+      ]
+    },
+    {
+      "name": "idle_v002_f0003.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 2,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        263,
+        160
+      ],
+      "rect": [
+        1368,
+        4,
+        410,
+        291
+      ]
+    },
+    {
+      "name": "idle_v003_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        322,
+        568
+      ],
+      "rect": [
+        1578,
+        1185,
+        270,
+        266
+      ]
+    },
+    {
+      "name": "idle_v003_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        367,
+        384
+      ],
+      "rect": [
+        1234,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "idle_v003_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        433,
+        421
+      ],
+      "rect": [
+        1500,
+        897,
+        187,
+        276
+      ]
+    },
+    {
+      "name": "idle_v003_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        198,
+        455
+      ],
+      "rect": [
+        3380,
+        305,
+        241,
+        288
+      ]
+    },
+    {
+      "name": "idle_v003_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        254,
+        134
+      ],
+      "rect": [
+        3016,
+        2115,
+        423,
+        317
+      ]
+    },
+    {
+      "name": "idle_v003_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        322,
+        576
+      ],
+      "rect": [
+        1986,
+        1465,
+        267,
+        258
+      ]
+    },
+    {
+      "name": "idle_v003_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        367,
+        395
+      ],
+      "rect": [
+        1945,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "idle_v003_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        433,
+        432
+      ],
+      "rect": [
+        1695,
+        897,
+        187,
+        276
+      ]
+    },
+    {
+      "name": "idle_v003_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        198,
+        465
+      ],
+      "rect": [
+        2448,
+        305,
+        241,
+        289
+      ]
+    },
+    {
+      "name": "idle_v003_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        267,
+        145
+      ],
+      "rect": [
+        3611,
+        1785,
+        410,
+        319
+      ]
+    },
+    {
+      "name": "idle_v003_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        322,
+        568
+      ],
+      "rect": [
+        1578,
+        1185,
+        270,
+        266
+      ]
+    },
+    {
+      "name": "idle_v003_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        367,
+        384
+      ],
+      "rect": [
+        1234,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "idle_v003_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        433,
+        421
+      ],
+      "rect": [
+        1500,
+        897,
+        187,
+        276
+      ]
+    },
+    {
+      "name": "idle_v003_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        198,
+        455
+      ],
+      "rect": [
+        3380,
+        305,
+        241,
+        288
+      ]
+    },
+    {
+      "name": "idle_v003_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        254,
+        134
+      ],
+      "rect": [
+        3016,
+        2115,
+        423,
+        317
+      ]
+    },
+    {
+      "name": "idle_v003_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        322,
+        576
+      ],
+      "rect": [
+        2261,
+        1465,
+        267,
+        258
+      ]
+    },
+    {
+      "name": "idle_v003_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        367,
+        395
+      ],
+      "rect": [
+        2181,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "idle_v003_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        433,
+        432
+      ],
+      "rect": [
+        1890,
+        897,
+        187,
+        276
+      ]
+    },
+    {
+      "name": "idle_v003_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        198,
+        465
+      ],
+      "rect": [
+        2697,
+        305,
+        241,
+        289
+      ]
+    },
+    {
+      "name": "idle_v003_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 3,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        254,
+        145
+      ],
+      "rect": [
+        4,
+        2442,
+        423,
+        314
+      ]
+    },
+    {
+      "name": "idle_v004_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        336,
+        588
+      ],
+      "rect": [
+        1218,
+        3789,
+        277,
+        225
+      ]
+    },
+    {
+      "name": "idle_v004_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        360,
+        384
+      ],
+      "rect": [
+        3609,
+        3037,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "idle_v004_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        558,
+        433
+      ],
+      "rect": [
+        2199,
+        603,
+        143,
+        283
+      ]
+    },
+    {
+      "name": "idle_v004_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        236,
+        433
+      ],
+      "rect": [
+        209,
+        1999,
+        153,
+        255
+      ]
+    },
+    {
+      "name": "idle_v004_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        278,
+        130
+      ],
+      "rect": [
+        1400,
+        1448,
+        397,
+        325
+      ]
+    },
+    {
+      "name": "idle_v004_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        335,
+        595
+      ],
+      "rect": [
+        3335,
+        3789,
+        279,
+        218
+      ]
+    },
+    {
+      "name": "idle_v004_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        360,
+        394
+      ],
+      "rect": [
+        4,
+        3037,
+        228,
+        248
+      ]
+    },
+    {
+      "name": "idle_v004_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        558,
+        444
+      ],
+      "rect": [
+        1895,
+        603,
+        144,
+        284
+      ]
+    },
+    {
+      "name": "idle_v004_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        236,
+        443
+      ],
+      "rect": [
+        1280,
+        1735,
+        153,
+        256
+      ]
+    },
+    {
+      "name": "idle_v004_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        284,
+        140
+      ],
+      "rect": [
+        3495,
+        1105,
+        399,
+        329
+      ]
+    },
+    {
+      "name": "idle_v004_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        336,
+        588
+      ],
+      "rect": [
+        1218,
+        3789,
+        277,
+        225
+      ]
+    },
+    {
+      "name": "idle_v004_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        360,
+        384
+      ],
+      "rect": [
+        3609,
+        3037,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "idle_v004_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        558,
+        433
+      ],
+      "rect": [
+        2199,
+        603,
+        143,
+        283
+      ]
+    },
+    {
+      "name": "idle_v004_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        236,
+        433
+      ],
+      "rect": [
+        209,
+        1999,
+        153,
+        255
+      ]
+    },
+    {
+      "name": "idle_v004_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        278,
+        130
+      ],
+      "rect": [
+        1400,
+        1448,
+        397,
+        325
+      ]
+    },
+    {
+      "name": "idle_v004_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        335,
+        595
+      ],
+      "rect": [
+        3622,
+        3789,
+        279,
+        218
+      ]
+    },
+    {
+      "name": "idle_v004_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        360,
+        394
+      ],
+      "rect": [
+        240,
+        3037,
+        228,
+        248
+      ]
+    },
+    {
+      "name": "idle_v004_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        558,
+        444
+      ],
+      "rect": [
+        2047,
+        603,
+        144,
+        284
+      ]
+    },
+    {
+      "name": "idle_v004_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        236,
+        443
+      ],
+      "rect": [
+        1441,
+        1735,
+        153,
+        256
+      ]
+    },
+    {
+      "name": "idle_v004_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 4,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        276,
+        143
+      ],
+      "rect": [
+        3417,
+        1448,
+        392,
+        322
+      ]
+    },
+    {
+      "name": "idle_v005_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        362,
+        566
+      ],
+      "rect": [
+        1856,
+        1185,
+        267,
+        266
+      ]
+    },
+    {
+      "name": "idle_v005_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        355,
+        382
+      ],
+      "rect": [
+        3813,
+        2262,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "idle_v005_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        512,
+        453
+      ],
+      "rect": [
+        2115,
+        2442,
+        233,
+        311
+      ]
+    },
+    {
+      "name": "idle_v005_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        318,
+        421
+      ],
+      "rect": [
+        2954,
+        3293,
+        169,
+        241
+      ]
+    },
+    {
+      "name": "idle_v005_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        121
+      ],
+      "rect": [
+        2048,
+        753,
+        426,
+        339
+      ]
+    },
+    {
+      "name": "idle_v005_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        366,
+        573
+      ],
+      "rect": [
+        977,
+        1465,
+        263,
+        259
+      ]
+    },
+    {
+      "name": "idle_v005_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        355,
+        393
+      ],
+      "rect": [
+        4,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "idle_v005_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        511,
+        464
+      ],
+      "rect": [
+        2356,
+        2442,
+        233,
+        311
+      ]
+    },
+    {
+      "name": "idle_v005_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        317,
+        433
+      ],
+      "rect": [
+        2776,
+        3293,
+        170,
+        241
+      ]
+    },
+    {
+      "name": "idle_v005_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        133
+      ],
+      "rect": [
+        3045,
+        753,
+        424,
+        338
+      ]
+    },
+    {
+      "name": "idle_v005_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        362,
+        566
+      ],
+      "rect": [
+        1856,
+        1185,
+        267,
+        266
+      ]
+    },
+    {
+      "name": "idle_v005_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        355,
+        382
+      ],
+      "rect": [
+        3813,
+        2262,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "idle_v005_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        512,
+        453
+      ],
+      "rect": [
+        2115,
+        2442,
+        233,
+        311
+      ]
+    },
+    {
+      "name": "idle_v005_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        318,
+        421
+      ],
+      "rect": [
+        2954,
+        3293,
+        169,
+        241
+      ]
+    },
+    {
+      "name": "idle_v005_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        121
+      ],
+      "rect": [
+        2048,
+        753,
+        426,
+        339
+      ]
+    },
+    {
+      "name": "idle_v005_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        366,
+        572
+      ],
+      "rect": [
+        290,
+        1465,
+        263,
+        260
+      ]
+    },
+    {
+      "name": "idle_v005_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        355,
+        393
+      ],
+      "rect": [
+        241,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "idle_v005_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        511,
+        464
+      ],
+      "rect": [
+        4,
+        2764,
+        233,
+        310
+      ]
+    },
+    {
+      "name": "idle_v005_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        317,
+        433
+      ],
+      "rect": [
+        3131,
+        3293,
+        170,
+        240
+      ]
+    },
+    {
+      "name": "idle_v005_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 5,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        280,
+        136
+      ],
+      "rect": [
+        437,
+        1105,
+        413,
+        333
+      ]
+    },
+    {
+      "name": "idle_v006_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        435,
+        555
+      ],
+      "rect": [
+        886,
+        603,
+        145,
+        285
+      ]
+    },
+    {
+      "name": "idle_v006_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        368,
+        380
+      ],
+      "rect": [
+        2112,
+        1999,
+        207,
+        254
+      ]
+    },
+    {
+      "name": "idle_v006_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        452,
+        463
+      ],
+      "rect": [
+        3156,
+        389,
+        225,
+        347
+      ]
+    },
+    {
+      "name": "idle_v006_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        550,
+        496
+      ],
+      "rect": [
+        2575,
+        4,
+        126,
+        183
+      ]
+    },
+    {
+      "name": "idle_v006_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        282,
+        135
+      ],
+      "rect": [
+        2426,
+        1785,
+        393,
+        320
+      ]
+    },
+    {
+      "name": "idle_v006_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        435,
+        564
+      ],
+      "rect": [
+        2276,
+        897,
+        145,
+        276
+      ]
+    },
+    {
+      "name": "idle_v006_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        370,
+        391
+      ],
+      "rect": [
+        2542,
+        1999,
+        205,
+        254
+      ]
+    },
+    {
+      "name": "idle_v006_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        452,
+        473
+      ],
+      "rect": [
+        2759,
+        389,
+        224,
+        348
+      ]
+    },
+    {
+      "name": "idle_v006_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        551,
+        507
+      ],
+      "rect": [
+        2709,
+        4,
+        125,
+        183
+      ]
+    },
+    {
+      "name": "idle_v006_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        284,
+        154
+      ],
+      "rect": [
+        2811,
+        2442,
+        407,
+        310
+      ]
+    },
+    {
+      "name": "idle_v006_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        435,
+        555
+      ],
+      "rect": [
+        886,
+        603,
+        145,
+        285
+      ]
+    },
+    {
+      "name": "idle_v006_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        368,
+        380
+      ],
+      "rect": [
+        2112,
+        1999,
+        207,
+        254
+      ]
+    },
+    {
+      "name": "idle_v006_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        452,
+        463
+      ],
+      "rect": [
+        3156,
+        389,
+        225,
+        347
+      ]
+    },
+    {
+      "name": "idle_v006_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        550,
+        496
+      ],
+      "rect": [
+        2575,
+        4,
+        126,
+        183
+      ]
+    },
+    {
+      "name": "idle_v006_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        282,
+        135
+      ],
+      "rect": [
+        2426,
+        1785,
+        393,
+        320
+      ]
+    },
+    {
+      "name": "idle_v006_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        435,
+        563
+      ],
+      "rect": [
+        1063,
+        897,
+        145,
+        277
+      ]
+    },
+    {
+      "name": "idle_v006_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        370,
+        390
+      ],
+      "rect": [
+        3759,
+        1735,
+        205,
+        255
+      ]
+    },
+    {
+      "name": "idle_v006_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        452,
+        473
+      ],
+      "rect": [
+        2526,
+        389,
+        225,
+        348
+      ]
+    },
+    {
+      "name": "idle_v006_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        551,
+        507
+      ],
+      "rect": [
+        2842,
+        4,
+        125,
+        183
+      ]
+    },
+    {
+      "name": "idle_v006_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 6,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        287,
+        134
+      ],
+      "rect": [
+        858,
+        1105,
+        410,
+        333
+      ]
+    },
+    {
+      "name": "idle_v007_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        368,
+        564
+      ],
+      "rect": [
+        3222,
+        603,
+        270,
+        282
+      ]
+    },
+    {
+      "name": "idle_v007_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        365,
+        379
+      ],
+      "rect": [
+        1902,
+        2780,
+        228,
+        249
+      ]
+    },
+    {
+      "name": "idle_v007_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        340,
+        449
+      ],
+      "rect": [
+        505,
+        4,
+        187,
+        376
+      ]
+    },
+    {
+      "name": "idle_v007_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        556,
+        418
+      ],
+      "rect": [
+        2597,
+        2442,
+        206,
+        311
+      ]
+    },
+    {
+      "name": "idle_v007_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        148
+      ],
+      "rect": [
+        480,
+        3396,
+        422,
+        298
+      ]
+    },
+    {
+      "name": "idle_v007_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        371,
+        573
+      ],
+      "rect": [
+        2733,
+        897,
+        267,
+        273
+      ]
+    },
+    {
+      "name": "idle_v007_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        364,
+        390
+      ],
+      "rect": [
+        478,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "idle_v007_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        340,
+        461
+      ],
+      "rect": [
+        852,
+        4,
+        188,
+        375
+      ]
+    },
+    {
+      "name": "idle_v007_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        556,
+        429
+      ],
+      "rect": [
+        245,
+        2764,
+        206,
+        310
+      ]
+    },
+    {
+      "name": "idle_v007_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 20,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        161
+      ],
+      "rect": [
+        2742,
+        3704,
+        411,
+        293
+      ]
+    },
+    {
+      "name": "idle_v007_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        368,
+        564
+      ],
+      "rect": [
+        3222,
+        603,
+        270,
+        282
+      ]
+    },
+    {
+      "name": "idle_v007_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        365,
+        379
+      ],
+      "rect": [
+        1902,
+        2780,
+        228,
+        249
+      ]
+    },
+    {
+      "name": "idle_v007_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        340,
+        449
+      ],
+      "rect": [
+        505,
+        4,
+        187,
+        376
+      ]
+    },
+    {
+      "name": "idle_v007_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        556,
+        418
+      ],
+      "rect": [
+        2597,
+        2442,
+        206,
+        311
+      ]
+    },
+    {
+      "name": "idle_v007_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 40,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        148
+      ],
+      "rect": [
+        480,
+        3396,
+        422,
+        298
+      ]
+    },
+    {
+      "name": "idle_v007_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        371,
+        573
+      ],
+      "rect": [
+        3008,
+        897,
+        267,
+        273
+      ]
+    },
+    {
+      "name": "idle_v007_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        364,
+        390
+      ],
+      "rect": [
+        954,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "idle_v007_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        340,
+        460
+      ],
+      "rect": [
+        309,
+        4,
+        188,
+        376
+      ]
+    },
+    {
+      "name": "idle_v007_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        556,
+        429
+      ],
+      "rect": [
+        459,
+        2764,
+        206,
+        310
+      ]
+    },
+    {
+      "name": "idle_v007_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "idle",
+      "view": 7,
+      "frame": 60,
+      "duration": 0.8333333333333334,
+      "offset": [
+        283,
+        154
+      ],
+      "rect": [
+        2974,
+        2764,
+        424,
+        306
+      ]
+    },
+    {
+      "name": "walk_v000_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        348,
+        598
+      ],
+      "rect": [
+        935,
+        3789,
+        275,
+        226
+      ]
+    },
+    {
+      "name": "walk_v000_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        376,
+        399
+      ],
+      "rect": [
+        240,
+        3293,
+        226,
+        246
+      ]
+    },
+    {
+      "name": "walk_v000_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        275,
+        448
+      ],
+      "rect": [
+        1876,
+        389,
+        138,
+        351
+      ]
+    },
+    {
+      "name": "walk_v000_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        580,
+        447
+      ],
+      "rect": [
+        1562,
+        389,
+        155,
+        352
+      ]
+    },
+    {
+      "name": "walk_v000_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        297,
+        164
+      ],
+      "rect": [
+        1903,
+        3704,
+        397,
+        294
+      ]
+    },
+    {
+      "name": "walk_v000_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        346,
+        609
+      ],
+      "rect": [
+        3088,
+        3037,
+        277,
+        246
+      ]
+    },
+    {
+      "name": "walk_v000_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        375,
+        415
+      ],
+      "rect": [
+        1890,
+        3037,
+        227,
+        247
+      ]
+    },
+    {
+      "name": "walk_v000_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        272,
+        465
+      ],
+      "rect": [
+        3604,
+        389,
+        139,
+        345
+      ]
+    },
+    {
+      "name": "walk_v000_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        578,
+        463
+      ],
+      "rect": [
+        1234,
+        389,
+        155,
+        354
+      ]
+    },
+    {
+      "name": "walk_v000_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        294,
+        181
+      ],
+      "rect": [
+        1497,
+        3704,
+        398,
+        294
+      ]
+    },
+    {
+      "name": "walk_v000_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        346,
+        584
+      ],
+      "rect": [
+        3559,
+        1999,
+        277,
+        252
+      ]
+    },
+    {
+      "name": "walk_v000_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        373,
+        377
+      ],
+      "rect": [
+        1418,
+        3037,
+        228,
+        247
+      ]
+    },
+    {
+      "name": "walk_v000_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        254,
+        427
+      ],
+      "rect": [
+        3932,
+        4,
+        150,
+        357
+      ]
+    },
+    {
+      "name": "walk_v000_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        572,
+        424
+      ],
+      "rect": [
+        2991,
+        389,
+        157,
+        348
+      ]
+    },
+    {
+      "name": "walk_v000_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        287,
+        141
+      ],
+      "rect": [
+        3248,
+        3396,
+        398,
+        296
+      ]
+    },
+    {
+      "name": "walk_v000_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        346,
+        589
+      ],
+      "rect": [
+        1503,
+        3789,
+        278,
+        224
+      ]
+    },
+    {
+      "name": "walk_v000_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        373,
+        394
+      ],
+      "rect": [
+        476,
+        3037,
+        228,
+        248
+      ]
+    },
+    {
+      "name": "walk_v000_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        258,
+        449
+      ],
+      "rect": [
+        1725,
+        4,
+        136,
+        365
+      ]
+    },
+    {
+      "name": "walk_v000_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        560,
+        436
+      ],
+      "rect": [
+        609,
+        1785,
+        165,
+        321
+      ]
+    },
+    {
+      "name": "walk_v000_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        270,
+        159
+      ],
+      "rect": [
+        864,
+        3704,
+        398,
+        295
+      ]
+    },
+    {
+      "name": "walk_v000_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        348,
+        611
+      ],
+      "rect": [
+        2868,
+        3547,
+        275,
+        231
+      ]
+    },
+    {
+      "name": "walk_v000_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        374,
+        411
+      ],
+      "rect": [
+        2374,
+        2780,
+        227,
+        249
+      ]
+    },
+    {
+      "name": "walk_v000_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        262,
+        466
+      ],
+      "rect": [
+        3051,
+        4,
+        131,
+        361
+      ]
+    },
+    {
+      "name": "walk_v000_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        559,
+        452
+      ],
+      "rect": [
+        2402,
+        2764,
+        164,
+        308
+      ]
+    },
+    {
+      "name": "walk_v000_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        268,
+        176
+      ],
+      "rect": [
+        3567,
+        3704,
+        397,
+        293
+      ]
+    },
+    {
+      "name": "walk_v000_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        348,
+        590
+      ],
+      "rect": [
+        3108,
+        1465,
+        275,
+        257
+      ]
+    },
+    {
+      "name": "walk_v000_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        373,
+        387
+      ],
+      "rect": [
+        3845,
+        3037,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "walk_v000_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        257,
+        436
+      ],
+      "rect": [
+        2375,
+        389,
+        143,
+        350
+      ]
+    },
+    {
+      "name": "walk_v000_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        567,
+        431
+      ],
+      "rect": [
+        2414,
+        2115,
+        161,
+        318
+      ]
+    },
+    {
+      "name": "walk_v000_f0005.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        282,
+        152
+      ],
+      "rect": [
+        1786,
+        4,
+        396,
+        291
+      ]
+    },
+    {
+      "name": "walk_v000_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        348,
+        566
+      ],
+      "rect": [
+        4,
+        2262,
+        274,
+        252
+      ]
+    },
+    {
+      "name": "walk_v000_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        373,
+        375
+      ],
+      "rect": [
+        4,
+        3293,
+        228,
+        246
+      ]
+    },
+    {
+      "name": "walk_v000_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        256,
+        422
+      ],
+      "rect": [
+        2208,
+        4,
+        147,
+        363
+      ]
+    },
+    {
+      "name": "walk_v000_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        571,
+        421
+      ],
+      "rect": [
+        2879,
+        753,
+        158,
+        339
+      ]
+    },
+    {
+      "name": "walk_v000_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        286,
+        140
+      ],
+      "rect": [
+        3161,
+        3704,
+        398,
+        293
+      ]
+    },
+    {
+      "name": "walk_v000_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        348,
+        582
+      ],
+      "rect": [
+        936,
+        3547,
+        275,
+        234
+      ]
+    },
+    {
+      "name": "walk_v000_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        375,
+        392
+      ],
+      "rect": [
+        474,
+        3293,
+        226,
+        246
+      ]
+    },
+    {
+      "name": "walk_v000_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        268,
+        441
+      ],
+      "rect": [
+        3587,
+        4,
+        141,
+        359
+      ]
+    },
+    {
+      "name": "walk_v000_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        576,
+        437
+      ],
+      "rect": [
+        2208,
+        389,
+        159,
+        350
+      ]
+    },
+    {
+      "name": "walk_v000_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 0,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        291,
+        156
+      ],
+      "rect": [
+        1743,
+        3396,
+        397,
+        297
+      ]
+    },
+    {
+      "name": "walk_v001_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        391,
+        583
+      ],
+      "rect": [
+        2536,
+        1465,
+        183,
+        258
+      ]
+    },
+    {
+      "name": "walk_v001_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        378,
+        403
+      ],
+      "rect": [
+        2137,
+        2522,
+        228,
+        250
+      ]
+    },
+    {
+      "name": "walk_v001_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        212,
+        438
+      ],
+      "rect": [
+        435,
+        2442,
+        203,
+        314
+      ]
+    },
+    {
+      "name": "walk_v001_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        509,
+        470
+      ],
+      "rect": [
+        1869,
+        4,
+        162,
+        364
+      ]
+    },
+    {
+      "name": "walk_v001_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        265,
+        173
+      ],
+      "rect": [
+        2388,
+        3396,
+        423,
+        296
+      ]
+    },
+    {
+      "name": "walk_v001_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        402,
+        601
+      ],
+      "rect": [
+        2714,
+        1185,
+        164,
+        264
+      ]
+    },
+    {
+      "name": "walk_v001_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        377,
+        419
+      ],
+      "rect": [
+        715,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v001_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        201,
+        453
+      ],
+      "rect": [
+        1987,
+        2764,
+        214,
+        308
+      ]
+    },
+    {
+      "name": "walk_v001_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        500,
+        487
+      ],
+      "rect": [
+        2512,
+        4,
+        166,
+        362
+      ]
+    },
+    {
+      "name": "walk_v001_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        263,
+        189
+      ],
+      "rect": [
+        3654,
+        3396,
+        423,
+        295
+      ]
+    },
+    {
+      "name": "walk_v001_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        382,
+        564
+      ],
+      "rect": [
+        425,
+        603,
+        197,
+        286
+      ]
+    },
+    {
+      "name": "walk_v001_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        376,
+        380
+      ],
+      "rect": [
+        1191,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "walk_v001_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        214,
+        415
+      ],
+      "rect": [
+        2827,
+        1785,
+        201,
+        320
+      ]
+    },
+    {
+      "name": "walk_v001_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        466,
+        448
+      ],
+      "rect": [
+        2022,
+        389,
+        178,
+        350
+      ]
+    },
+    {
+      "name": "walk_v001_f0002.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        253,
+        150
+      ],
+      "rect": [
+        2614,
+        4,
+        425,
+        290
+      ]
+    },
+    {
+      "name": "walk_v001_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        292,
+        571
+      ],
+      "rect": [
+        2015,
+        1735,
+        361,
+        255
+      ]
+    },
+    {
+      "name": "walk_v001_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        378,
+        394
+      ],
+      "rect": [
+        3505,
+        2780,
+        229,
+        248
+      ]
+    },
+    {
+      "name": "walk_v001_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        266,
+        437
+      ],
+      "rect": [
+        565,
+        2115,
+        145,
+        319
+      ]
+    },
+    {
+      "name": "walk_v001_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        431,
+        457
+      ],
+      "rect": [
+        4,
+        1785,
+        188,
+        322
+      ]
+    },
+    {
+      "name": "walk_v001_f0003.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        241,
+        165
+      ],
+      "rect": [
+        2350,
+        603,
+        428,
+        282
+      ]
+    },
+    {
+      "name": "walk_v001_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        245,
+        596
+      ],
+      "rect": [
+        2345,
+        3293,
+        423,
+        241
+      ]
+    },
+    {
+      "name": "walk_v001_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        378,
+        411
+      ],
+      "rect": [
+        1654,
+        3037,
+        228,
+        247
+      ]
+    },
+    {
+      "name": "walk_v001_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        290,
+        455
+      ],
+      "rect": [
+        3693,
+        753,
+        120,
+        334
+      ]
+    },
+    {
+      "name": "walk_v001_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        420,
+        473
+      ],
+      "rect": [
+        4,
+        3082,
+        189,
+        306
+      ]
+    },
+    {
+      "name": "walk_v001_f0004.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        241,
+        180
+      ],
+      "rect": [
+        2786,
+        603,
+        428,
+        282
+      ]
+    },
+    {
+      "name": "walk_v001_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        297,
+        575
+      ],
+      "rect": [
+        1633,
+        3293,
+        345,
+        244
+      ]
+    },
+    {
+      "name": "walk_v001_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        377,
+        388
+      ],
+      "rect": [
+        3742,
+        2780,
+        229,
+        248
+      ]
+    },
+    {
+      "name": "walk_v001_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        307,
+        429
+      ],
+      "rect": [
+        3982,
+        389,
+        105,
+        322
+      ]
+    },
+    {
+      "name": "walk_v001_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        432,
+        454
+      ],
+      "rect": [
+        3447,
+        2115,
+        186,
+        316
+      ]
+    },
+    {
+      "name": "walk_v001_f0005.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        249,
+        157
+      ],
+      "rect": [
+        2946,
+        305,
+        426,
+        288
+      ]
+    },
+    {
+      "name": "walk_v001_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        363,
+        563
+      ],
+      "rect": [
+        561,
+        1465,
+        217,
+        260
+      ]
+    },
+    {
+      "name": "walk_v001_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        376,
+        377
+      ],
+      "rect": [
+        952,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v001_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        262,
+        415
+      ],
+      "rect": [
+        3902,
+        1105,
+        151,
+        328
+      ]
+    },
+    {
+      "name": "walk_v001_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        453,
+        445
+      ],
+      "rect": [
+        1859,
+        753,
+        181,
+        340
+      ]
+    },
+    {
+      "name": "walk_v001_f0006.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        252,
+        147
+      ],
+      "rect": [
+        1609,
+        305,
+        425,
+        289
+      ]
+    },
+    {
+      "name": "walk_v001_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        406,
+        579
+      ],
+      "rect": [
+        708,
+        3293,
+        160,
+        246
+      ]
+    },
+    {
+      "name": "walk_v001_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        376,
+        395
+      ],
+      "rect": [
+        4,
+        2780,
+        230,
+        249
+      ]
+    },
+    {
+      "name": "walk_v001_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        224,
+        431
+      ],
+      "rect": [
+        2643,
+        1448,
+        189,
+        323
+      ]
+    },
+    {
+      "name": "walk_v001_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        488,
+        462
+      ],
+      "rect": [
+        570,
+        389,
+        170,
+        356
+      ]
+    },
+    {
+      "name": "walk_v001_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 1,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        255,
+        165
+      ],
+      "rect": [
+        2308,
+        3704,
+        426,
+        293
+      ]
+    },
+    {
+      "name": "walk_v002_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        277,
+        577
+      ],
+      "rect": [
+        1602,
+        1735,
+        405,
+        255
+      ]
+    },
+    {
+      "name": "walk_v002_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        380,
+        406
+      ],
+      "rect": [
+        370,
+        1999,
+        214,
+        254
+      ]
+    },
+    {
+      "name": "walk_v002_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        250,
+        486
+      ],
+      "rect": [
+        171,
+        4,
+        156,
+        218
+      ]
+    },
+    {
+      "name": "walk_v002_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        333,
+        488
+      ],
+      "rect": [
+        3751,
+        389,
+        223,
+        344
+      ]
+    },
+    {
+      "name": "walk_v002_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        283,
+        165
+      ],
+      "rect": [
+        1052,
+        2442,
+        394,
+        312
+      ]
+    },
+    {
+      "name": "walk_v002_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        293,
+        595
+      ],
+      "rect": [
+        2360,
+        3037,
+        373,
+        246
+      ]
+    },
+    {
+      "name": "walk_v002_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        383,
+        422
+      ],
+      "rect": [
+        813,
+        1999,
+        210,
+        254
+      ]
+    },
+    {
+      "name": "walk_v002_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        242,
+        498
+      ],
+      "rect": [
+        335,
+        4,
+        165,
+        213
+      ]
+    },
+    {
+      "name": "walk_v002_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        324,
+        504
+      ],
+      "rect": [
+        441,
+        753,
+        226,
+        342
+      ]
+    },
+    {
+      "name": "walk_v002_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        284,
+        182
+      ],
+      "rect": [
+        3630,
+        2442,
+        392,
+        310
+      ]
+    },
+    {
+      "name": "walk_v002_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        358,
+        556
+      ],
+      "rect": [
+        630,
+        603,
+        248,
+        285
+      ]
+    },
+    {
+      "name": "walk_v002_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        383,
+        381
+      ],
+      "rect": [
+        3115,
+        1735,
+        208,
+        255
+      ]
+    },
+    {
+      "name": "walk_v002_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        285,
+        472
+      ],
+      "rect": [
+        2917,
+        3789,
+        125,
+        221
+      ]
+    },
+    {
+      "name": "walk_v002_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        282,
+        463
+      ],
+      "rect": [
+        3817,
+        1448,
+        248,
+        322
+      ]
+    },
+    {
+      "name": "walk_v002_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        281,
+        142
+      ],
+      "rect": [
+        1222,
+        3082,
+        396,
+        303
+      ]
+    },
+    {
+      "name": "walk_v002_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        325,
+        563
+      ],
+      "rect": [
+        600,
+        897,
+        287,
+        278
+      ]
+    },
+    {
+      "name": "walk_v002_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        385,
+        395
+      ],
+      "rect": [
+        3138,
+        1999,
+        206,
+        253
+      ]
+    },
+    {
+      "name": "walk_v002_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        361,
+        610
+      ],
+      "rect": [
+        3971,
+        897,
+        120,
+        137
+      ]
+    },
+    {
+      "name": "walk_v002_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        237,
+        470
+      ],
+      "rect": [
+        3775,
+        603,
+        273,
+        281
+      ]
+    },
+    {
+      "name": "walk_v002_f0003.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        280,
+        160
+      ],
+      "rect": [
+        4,
+        305,
+        400,
+        290
+      ]
+    },
+    {
+      "name": "walk_v002_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        259,
+        589
+      ],
+      "rect": [
+        2131,
+        1185,
+        374,
+        264
+      ]
+    },
+    {
+      "name": "walk_v002_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        385,
+        412
+      ],
+      "rect": [
+        3361,
+        2262,
+        206,
+        251
+      ]
+    },
+    {
+      "name": "walk_v002_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        396,
+        649
+      ],
+      "rect": [
+        175,
+        230,
+        121,
+        126
+      ]
+    },
+    {
+      "name": "walk_v002_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        224,
+        486
+      ],
+      "rect": [
+        3648,
+        1185,
+        286,
+        262
+      ]
+    },
+    {
+      "name": "walk_v002_f0004.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        281,
+        175
+      ],
+      "rect": [
+        3480,
+        4,
+        401,
+        290
+      ]
+    },
+    {
+      "name": "walk_v002_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        333,
+        566
+      ],
+      "rect": [
+        1518,
+        1465,
+        261,
+        259
+      ]
+    },
+    {
+      "name": "walk_v002_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        385,
+        389
+      ],
+      "rect": [
+        2327,
+        1999,
+        207,
+        254
+      ]
+    },
+    {
+      "name": "walk_v002_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        434,
+        629
+      ],
+      "rect": [
+        304,
+        230,
+        100,
+        106
+      ]
+    },
+    {
+      "name": "walk_v002_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        235,
+        468
+      ],
+      "rect": [
+        1216,
+        897,
+        276,
+        276
+      ]
+    },
+    {
+      "name": "walk_v002_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        281,
+        148
+      ],
+      "rect": [
+        1833,
+        3082,
+        398,
+        302
+      ]
+    },
+    {
+      "name": "walk_v002_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        370,
+        558
+      ],
+      "rect": [
+        3352,
+        1999,
+        199,
+        253
+      ]
+    },
+    {
+      "name": "walk_v002_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        383,
+        380
+      ],
+      "rect": [
+        1466,
+        1999,
+        208,
+        254
+      ]
+    },
+    {
+      "name": "walk_v002_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        355,
+        573
+      ],
+      "rect": [
+        3972,
+        1735,
+        115,
+        136
+      ]
+    },
+    {
+      "name": "walk_v002_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        263,
+        460
+      ],
+      "rect": [
+        3833,
+        2764,
+        259,
+        306
+      ]
+    },
+    {
+      "name": "walk_v002_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        281,
+        139
+      ],
+      "rect": [
+        2239,
+        3082,
+        396,
+        302
+      ]
+    },
+    {
+      "name": "walk_v002_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        297,
+        573
+      ],
+      "rect": [
+        4,
+        3547,
+        350,
+        234
+      ]
+    },
+    {
+      "name": "walk_v002_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        383,
+        397
+      ],
+      "rect": [
+        1249,
+        1999,
+        209,
+        254
+      ]
+    },
+    {
+      "name": "walk_v002_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        279,
+        487
+      ],
+      "rect": [
+        1789,
+        3789,
+        129,
+        224
+      ]
+    },
+    {
+      "name": "walk_v002_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        305,
+        478
+      ],
+      "rect": [
+        1276,
+        1105,
+        238,
+        332
+      ]
+    },
+    {
+      "name": "walk_v002_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 2,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        284,
+        160
+      ],
+      "rect": [
+        3667,
+        3082,
+        392,
+        301
+      ]
+    },
+    {
+      "name": "walk_v003_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        249,
+        585
+      ],
+      "rect": [
+        1950,
+        3547,
+        451,
+        232
+      ]
+    },
+    {
+      "name": "walk_v003_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        364,
+        405
+      ],
+      "rect": [
+        2417,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "walk_v003_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        418,
+        436
+      ],
+      "rect": [
+        1986,
+        3293,
+        184,
+        243
+      ]
+    },
+    {
+      "name": "walk_v003_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        219,
+        481
+      ],
+      "rect": [
+        1454,
+        2442,
+        226,
+        312
+      ]
+    },
+    {
+      "name": "walk_v003_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        237,
+        148
+      ],
+      "rect": [
+        1763,
+        1105,
+        426,
+        330
+      ]
+    },
+    {
+      "name": "walk_v003_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        261,
+        605
+      ],
+      "rect": [
+        1389,
+        4,
+        428,
+        207
+      ]
+    },
+    {
+      "name": "walk_v003_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        366,
+        422
+      ],
+      "rect": [
+        3081,
+        2522,
+        227,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        433,
+        455
+      ],
+      "rect": [
+        3739,
+        3547,
+        169,
+        227
+      ]
+    },
+    {
+      "name": "walk_v003_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        216,
+        496
+      ],
+      "rect": [
+        1077,
+        2764,
+        227,
+        309
+      ]
+    },
+    {
+      "name": "walk_v003_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        240,
+        165
+      ],
+      "rect": [
+        2630,
+        1105,
+        425,
+        329
+      ]
+    },
+    {
+      "name": "walk_v003_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        307,
+        564
+      ],
+      "rect": [
+        3301,
+        1185,
+        339,
+        262
+      ]
+    },
+    {
+      "name": "walk_v003_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        367,
+        383
+      ],
+      "rect": [
+        2373,
+        2522,
+        228,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        440,
+        419
+      ],
+      "rect": [
+        1787,
+        1465,
+        191,
+        259
+      ]
+    },
+    {
+      "name": "walk_v003_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        192,
+        453
+      ],
+      "rect": [
+        174,
+        897,
+        249,
+        279
+      ]
+    },
+    {
+      "name": "walk_v003_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        251,
+        131
+      ],
+      "rect": [
+        3181,
+        1785,
+        422,
+        319
+      ]
+    },
+    {
+      "name": "walk_v003_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        385,
+        561
+      ],
+      "rect": [
+        3889,
+        4,
+        168,
+        289
+      ]
+    },
+    {
+      "name": "walk_v003_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        364,
+        398
+      ],
+      "rect": [
+        3575,
+        2262,
+        230,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        504,
+        443
+      ],
+      "rect": [
+        201,
+        3082,
+        158,
+        306
+      ]
+    },
+    {
+      "name": "walk_v003_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        166,
+        461
+      ],
+      "rect": [
+        648,
+        3789,
+        279,
+        226
+      ]
+    },
+    {
+      "name": "walk_v003_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        271,
+        154
+      ],
+      "rect": [
+        3406,
+        2764,
+        419,
+        306
+      ]
+    },
+    {
+      "name": "walk_v003_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        370,
+        597
+      ],
+      "rect": [
+        3314,
+        2780,
+        183,
+        249
+      ]
+    },
+    {
+      "name": "walk_v003_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        365,
+        415
+      ],
+      "rect": [
+        1189,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        508,
+        461
+      ],
+      "rect": [
+        2840,
+        1448,
+        164,
+        323
+      ]
+    },
+    {
+      "name": "walk_v003_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        159,
+        477
+      ],
+      "rect": [
+        1825,
+        4,
+        287,
+        207
+      ]
+    },
+    {
+      "name": "walk_v003_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        276,
+        168
+      ],
+      "rect": [
+        1688,
+        2442,
+        419,
+        311
+      ]
+    },
+    {
+      "name": "walk_v003_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        378,
+        574
+      ],
+      "rect": [
+        3874,
+        3293,
+        180,
+        237
+      ]
+    },
+    {
+      "name": "walk_v003_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        366,
+        391
+      ],
+      "rect": [
+        2653,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "walk_v003_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        545,
+        428
+      ],
+      "rect": [
+        3821,
+        753,
+        139,
+        333
+      ]
+    },
+    {
+      "name": "walk_v003_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        161,
+        459
+      ],
+      "rect": [
+        1926,
+        3789,
+        283,
+        223
+      ]
+    },
+    {
+      "name": "walk_v003_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        261,
+        141
+      ],
+      "rect": [
+        1578,
+        2115,
+        420,
+        318
+      ]
+    },
+    {
+      "name": "walk_v003_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        314,
+        569
+      ],
+      "rect": [
+        3293,
+        3547,
+        301,
+        229
+      ]
+    },
+    {
+      "name": "walk_v003_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        367,
+        380
+      ],
+      "rect": [
+        2609,
+        2522,
+        228,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        488,
+        413
+      ],
+      "rect": [
+        230,
+        4,
+        170,
+        293
+      ]
+    },
+    {
+      "name": "walk_v003_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        179,
+        450
+      ],
+      "rect": [
+        1248,
+        1465,
+        262,
+        259
+      ]
+    },
+    {
+      "name": "walk_v003_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        252,
+        129
+      ],
+      "rect": [
+        718,
+        2115,
+        422,
+        318
+      ]
+    },
+    {
+      "name": "walk_v003_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        264,
+        583
+      ],
+      "rect": [
+        2217,
+        3789,
+        407,
+        221
+      ]
+    },
+    {
+      "name": "walk_v003_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        366,
+        397
+      ],
+      "rect": [
+        3316,
+        2522,
+        227,
+        250
+      ]
+    },
+    {
+      "name": "walk_v003_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        428,
+        430
+      ],
+      "rect": [
+        2513,
+        1185,
+        193,
+        264
+      ]
+    },
+    {
+      "name": "walk_v003_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        201,
+        471
+      ],
+      "rect": [
+        1117,
+        4,
+        243,
+        292
+      ]
+    },
+    {
+      "name": "walk_v003_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 3,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        243,
+        146
+      ],
+      "rect": [
+        2583,
+        2115,
+        425,
+        317
+      ]
+    },
+    {
+      "name": "walk_v004_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        337,
+        603
+      ],
+      "rect": [
+        3309,
+        3293,
+        275,
+        239
+      ]
+    },
+    {
+      "name": "walk_v004_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        358,
+        403
+      ],
+      "rect": [
+        3551,
+        2522,
+        226,
+        250
+      ]
+    },
+    {
+      "name": "walk_v004_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        552,
+        445
+      ],
+      "rect": [
+        3961,
+        2522,
+        131,
+        244
+      ]
+    },
+    {
+      "name": "walk_v004_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        225,
+        458
+      ],
+      "rect": [
+        4,
+        897,
+        162,
+        280
+      ]
+    },
+    {
+      "name": "walk_v004_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        266,
+        152
+      ],
+      "rect": [
+        1618,
+        1785,
+        396,
+        320
+      ]
+    },
+    {
+      "name": "walk_v004_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        337,
+        613
+      ],
+      "rect": [
+        3050,
+        3789,
+        277,
+        219
+      ]
+    },
+    {
+      "name": "walk_v004_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        358,
+        420
+      ],
+      "rect": [
+        2609,
+        2780,
+        227,
+        249
+      ]
+    },
+    {
+      "name": "walk_v004_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        554,
+        462
+      ],
+      "rect": [
+        3151,
+        3547,
+        134,
+        231
+      ]
+    },
+    {
+      "name": "walk_v004_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        227,
+        473
+      ],
+      "rect": [
+        895,
+        897,
+        160,
+        277
+      ]
+    },
+    {
+      "name": "walk_v004_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        268,
+        169
+      ],
+      "rect": [
+        4,
+        2115,
+        397,
+        319
+      ]
+    },
+    {
+      "name": "walk_v004_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        337,
+        583
+      ],
+      "rect": [
+        2632,
+        3789,
+        277,
+        221
+      ]
+    },
+    {
+      "name": "walk_v004_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        359,
+        381
+      ],
+      "rect": [
+        712,
+        3037,
+        228,
+        248
+      ]
+    },
+    {
+      "name": "walk_v004_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        557,
+        429
+      ],
+      "rect": [
+        655,
+        1185,
+        148,
+        269
+      ]
+    },
+    {
+      "name": "walk_v004_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        231,
+        432
+      ],
+      "rect": [
+        2178,
+        3293,
+        159,
+        242
+      ]
+    },
+    {
+      "name": "walk_v004_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        276,
+        131
+      ],
+      "rect": [
+        1213,
+        1785,
+        397,
+        320
+      ]
+    },
+    {
+      "name": "walk_v004_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        336,
+        576
+      ],
+      "rect": [
+        4,
+        1465,
+        278,
+        262
+      ]
+    },
+    {
+      "name": "walk_v004_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        358,
+        399
+      ],
+      "rect": [
+        2889,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "walk_v004_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        565,
+        457
+      ],
+      "rect": [
+        3036,
+        1785,
+        137,
+        320
+      ]
+    },
+    {
+      "name": "walk_v004_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        236,
+        442
+      ],
+      "rect": [
+        2404,
+        4,
+        163,
+        184
+      ]
+    },
+    {
+      "name": "walk_v004_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        293,
+        149
+      ],
+      "rect": [
+        3012,
+        1448,
+        397,
+        322
+      ]
+    },
+    {
+      "name": "walk_v004_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        336,
+        616
+      ],
+      "rect": [
+        2120,
+        4,
+        276,
+        206
+      ]
+    },
+    {
+      "name": "walk_v004_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        359,
+        417
+      ],
+      "rect": [
+        286,
+        2262,
+        227,
+        252
+      ]
+    },
+    {
+      "name": "walk_v004_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        566,
+        475
+      ],
+      "rect": [
+        1111,
+        753,
+        132,
+        341
+      ]
+    },
+    {
+      "name": "walk_v004_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        237,
+        458
+      ],
+      "rect": [
+        4,
+        230,
+        163,
+        168
+      ]
+    },
+    {
+      "name": "walk_v004_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        295,
+        164
+      ],
+      "rect": [
+        995,
+        1448,
+        397,
+        328
+      ]
+    },
+    {
+      "name": "walk_v004_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        337,
+        589
+      ],
+      "rect": [
+        508,
+        4,
+        275,
+        212
+      ]
+    },
+    {
+      "name": "walk_v004_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        358,
+        391
+      ],
+      "rect": [
+        1428,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "walk_v004_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        561,
+        446
+      ],
+      "rect": [
+        1725,
+        389,
+        143,
+        351
+      ]
+    },
+    {
+      "name": "walk_v004_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        232,
+        438
+      ],
+      "rect": [
+        3162,
+        4,
+        161,
+        178
+      ]
+    },
+    {
+      "name": "walk_v004_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        283,
+        139
+      ],
+      "rect": [
+        2240,
+        1448,
+        395,
+        324
+      ]
+    },
+    {
+      "name": "walk_v004_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        338,
+        566
+      ],
+      "rect": [
+        357,
+        1735,
+        273,
+        256
+      ]
+    },
+    {
+      "name": "walk_v004_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        360,
+        379
+      ],
+      "rect": [
+        2125,
+        3037,
+        227,
+        247
+      ]
+    },
+    {
+      "name": "walk_v004_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        557,
+        429
+      ],
+      "rect": [
+        409,
+        2115,
+        148,
+        319
+      ]
+    },
+    {
+      "name": "walk_v004_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        231,
+        429
+      ],
+      "rect": [
+        4,
+        4,
+        159,
+        218
+      ]
+    },
+    {
+      "name": "walk_v004_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        277,
+        128
+      ],
+      "rect": [
+        2022,
+        1785,
+        396,
+        320
+      ]
+    },
+    {
+      "name": "walk_v004_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        338,
+        586
+      ],
+      "rect": [
+        3592,
+        3293,
+        274,
+        237
+      ]
+    },
+    {
+      "name": "walk_v004_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        358,
+        395
+      ],
+      "rect": [
+        2844,
+        2780,
+        227,
+        249
+      ]
+    },
+    {
+      "name": "walk_v004_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        556,
+        440
+      ],
+      "rect": [
+        3827,
+        897,
+        136,
+        270
+      ]
+    },
+    {
+      "name": "walk_v004_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        225,
+        448
+      ],
+      "rect": [
+        3564,
+        1465,
+        163,
+        257
+      ]
+    },
+    {
+      "name": "walk_v004_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 4,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        271,
+        147
+      ],
+      "rect": [
+        3641,
+        2115,
+        398,
+        315
+      ]
+    },
+    {
+      "name": "walk_v005_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        386,
+        581
+      ],
+      "rect": [
+        2085,
+        897,
+        183,
+        276
+      ]
+    },
+    {
+      "name": "walk_v005_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        353,
+        399
+      ],
+      "rect": [
+        521,
+        2262,
+        230,
+        251
+      ]
+    },
+    {
+      "name": "walk_v005_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        518,
+        464
+      ],
+      "rect": [
+        417,
+        1185,
+        230,
+        269
+      ]
+    },
+    {
+      "name": "walk_v005_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        289,
+        445
+      ],
+      "rect": [
+        3942,
+        1185,
+        138,
+        259
+      ]
+    },
+    {
+      "name": "walk_v005_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        273,
+        148
+      ],
+      "rect": [
+        1148,
+        2115,
+        422,
+        318
+      ]
+    },
+    {
+      "name": "walk_v005_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        393,
+        590
+      ],
+      "rect": [
+        3391,
+        1465,
+        165,
+        257
+      ]
+    },
+    {
+      "name": "walk_v005_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        354,
+        416
+      ],
+      "rect": [
+        759,
+        2262,
+        230,
+        251
+      ]
+    },
+    {
+      "name": "walk_v005_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        517,
+        482
+      ],
+      "rect": [
+        2647,
+        1735,
+        242,
+        255
+      ]
+    },
+    {
+      "name": "walk_v005_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        294,
+        461
+      ],
+      "rect": [
+        3735,
+        1465,
+        133,
+        257
+      ]
+    },
+    {
+      "name": "walk_v005_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        274,
+        164
+      ],
+      "rect": [
+        782,
+        1785,
+        423,
+        320
+      ]
+    },
+    {
+      "name": "walk_v005_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        381,
+        562
+      ],
+      "rect": [
+        4,
+        1999,
+        197,
+        255
+      ]
+    },
+    {
+      "name": "walk_v005_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        355,
+        380
+      ],
+      "rect": [
+        1426,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v005_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        513,
+        449
+      ],
+      "rect": [
+        2148,
+        3396,
+        232,
+        297
+      ]
+    },
+    {
+      "name": "walk_v005_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        316,
+        421
+      ],
+      "rect": [
+        3916,
+        3547,
+        157,
+        227
+      ]
+    },
+    {
+      "name": "walk_v005_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        283,
+        123
+      ],
+      "rect": [
+        3063,
+        1105,
+        424,
+        329
+      ]
+    },
+    {
+      "name": "walk_v005_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        307,
+        580
+      ],
+      "rect": [
+        278,
+        3789,
+        362,
+        226
+      ]
+    },
+    {
+      "name": "walk_v005_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        354,
+        399
+      ],
+      "rect": [
+        3844,
+        1999,
+        228,
+        252
+      ]
+    },
+    {
+      "name": "walk_v005_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        513,
+        479
+      ],
+      "rect": [
+        2690,
+        753,
+        181,
+        339
+      ]
+    },
+    {
+      "name": "walk_v005_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        341,
+        433
+      ],
+      "rect": [
+        4030,
+        2442,
+        58,
+        143
+      ]
+    },
+    {
+      "name": "walk_v005_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        291,
+        139
+      ],
+      "rect": [
+        675,
+        753,
+        428,
+        341
+      ]
+    },
+    {
+      "name": "walk_v005_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        292,
+        594
+      ],
+      "rect": [
+        791,
+        4,
+        423,
+        210
+      ]
+    },
+    {
+      "name": "walk_v005_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        353,
+        418
+      ],
+      "rect": [
+        3125,
+        2262,
+        228,
+        251
+      ]
+    },
+    {
+      "name": "walk_v005_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        513,
+        498
+      ],
+      "rect": [
+        1397,
+        389,
+        157,
+        353
+      ]
+    },
+    {
+      "name": "walk_v005_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        351,
+        449
+      ],
+      "rect": [
+        3979,
+        2780,
+        49,
+        134
+      ]
+    },
+    {
+      "name": "walk_v005_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        290,
+        156
+      ],
+      "rect": [
+        4,
+        753,
+        429,
+        344
+      ]
+    },
+    {
+      "name": "walk_v005_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        318,
+        566
+      ],
+      "rect": [
+        4,
+        1735,
+        345,
+        256
+      ]
+    },
+    {
+      "name": "walk_v005_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        354,
+        391
+      ],
+      "rect": [
+        1471,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "walk_v005_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        512,
+        467
+      ],
+      "rect": [
+        2363,
+        4,
+        141,
+        363
+      ]
+    },
+    {
+      "name": "walk_v005_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        342,
+        427
+      ],
+      "rect": [
+        4029,
+        1785,
+        52,
+        146
+      ]
+    },
+    {
+      "name": "walk_v005_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        285,
+        131
+      ],
+      "rect": [
+        4,
+        1105,
+        425,
+        335
+      ]
+    },
+    {
+      "name": "walk_v005_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        380,
+        544
+      ],
+      "rect": [
+        4,
+        4,
+        218,
+        293
+      ]
+    },
+    {
+      "name": "walk_v005_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        355,
+        377
+      ],
+      "rect": [
+        1663,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v005_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        514,
+        449
+      ],
+      "rect": [
+        1667,
+        753,
+        184,
+        340
+      ]
+    },
+    {
+      "name": "walk_v005_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        326,
+        417
+      ],
+      "rect": [
+        1222,
+        4,
+        159,
+        208
+      ]
+    },
+    {
+      "name": "walk_v005_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        283,
+        120
+      ],
+      "rect": [
+        2197,
+        1105,
+        425,
+        330
+      ]
+    },
+    {
+      "name": "walk_v005_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        394,
+        564
+      ],
+      "rect": [
+        431,
+        897,
+        161,
+        279
+      ]
+    },
+    {
+      "name": "walk_v005_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        354,
+        392
+      ],
+      "rect": [
+        1708,
+        2262,
+        229,
+        251
+      ]
+    },
+    {
+      "name": "walk_v005_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        517,
+        460
+      ],
+      "rect": [
+        1270,
+        3704,
+        219,
+        295
+      ]
+    },
+    {
+      "name": "walk_v005_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        302,
+        435
+      ],
+      "rect": [
+        3968,
+        753,
+        124,
+        233
+      ]
+    },
+    {
+      "name": "walk_v005_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 5,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        278,
+        138
+      ],
+      "rect": [
+        1805,
+        1448,
+        427,
+        324
+      ]
+    },
+    {
+      "name": "walk_v006_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        278,
+        570
+      ],
+      "rect": [
+        4,
+        1185,
+        405,
+        272
+      ]
+    },
+    {
+      "name": "walk_v006_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        366,
+        396
+      ],
+      "rect": [
+        592,
+        1999,
+        213,
+        254
+      ]
+    },
+    {
+      "name": "walk_v006_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        459,
+        476
+      ],
+      "rect": [
+        1728,
+        2764,
+        251,
+        308
+      ]
+    },
+    {
+      "name": "walk_v006_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        558,
+        566
+      ],
+      "rect": [
+        4036,
+        2780,
+        51,
+        62
+      ]
+    },
+    {
+      "name": "walk_v006_f0000.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        283,
+        158
+      ],
+      "rect": [
+        3265,
+        3082,
+        394,
+        301
+      ]
+    },
+    {
+      "name": "walk_v006_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        294,
+        580
+      ],
+      "rect": [
+        2727,
+        1465,
+        373,
+        257
+      ]
+    },
+    {
+      "name": "walk_v006_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        367,
+        413
+      ],
+      "rect": [
+        2897,
+        1735,
+        210,
+        255
+      ]
+    },
+    {
+      "name": "walk_v006_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        459,
+        493
+      ],
+      "rect": [
+        4,
+        3396,
+        259,
+        300
+      ]
+    },
+    {
+      "name": "walk_v006_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        556,
+        572
+      ],
+      "rect": [
+        4012,
+        4,
+        73,
+        83
+      ]
+    },
+    {
+      "name": "walk_v006_f0001.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        284,
+        175
+      ],
+      "rect": [
+        2643,
+        3082,
+        392,
+        302
+      ]
+    },
+    {
+      "name": "walk_v006_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        354,
+        552
+      ],
+      "rect": [
+        811,
+        1185,
+        248,
+        268
+      ]
+    },
+    {
+      "name": "walk_v006_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        368,
+        377
+      ],
+      "rect": [
+        3876,
+        1465,
+        207,
+        256
+      ]
+    },
+    {
+      "name": "walk_v006_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        442,
+        460
+      ],
+      "rect": [
+        1522,
+        1105,
+        233,
+        332
+      ]
+    },
+    {
+      "name": "walk_v006_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        550,
+        492
+      ],
+      "rect": [
+        3487,
+        4,
+        128,
+        173
+      ]
+    },
+    {
+      "name": "walk_v006_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        283,
+        139
+      ],
+      "rect": [
+        673,
+        2764,
+        396,
+        309
+      ]
+    },
+    {
+      "name": "walk_v006_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        347,
+        566
+      ],
+      "rect": [
+        1655,
+        3547,
+        287,
+        233
+      ]
+    },
+    {
+      "name": "walk_v006_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        369,
+        398
+      ],
+      "rect": [
+        638,
+        1735,
+        206,
+        256
+      ]
+    },
+    {
+      "name": "walk_v006_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        414,
+        488
+      ],
+      "rect": [
+        3736,
+        4,
+        188,
+        358
+      ]
+    },
+    {
+      "name": "walk_v006_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        544,
+        457
+      ],
+      "rect": [
+        2975,
+        4,
+        179,
+        180
+      ]
+    },
+    {
+      "name": "walk_v006_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        280,
+        160
+      ],
+      "rect": [
+        2006,
+        2115,
+        400,
+        318
+      ]
+    },
+    {
+      "name": "walk_v006_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        327,
+        582
+      ],
+      "rect": [
+        2755,
+        1999,
+        375,
+        253
+      ]
+    },
+    {
+      "name": "walk_v006_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        369,
+        416
+      ],
+      "rect": [
+        852,
+        1735,
+        206,
+        256
+      ]
+    },
+    {
+      "name": "walk_v006_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        405,
+        507
+      ],
+      "rect": [
+        2039,
+        4,
+        161,
+        363
+      ]
+    },
+    {
+      "name": "walk_v006_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        543,
+        467
+      ],
+      "rect": [
+        3811,
+        4,
+        193,
+        169
+      ]
+    },
+    {
+      "name": "walk_v006_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        278,
+        176
+      ],
+      "rect": [
+        200,
+        1785,
+        401,
+        321
+      ]
+    },
+    {
+      "name": "walk_v006_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        366,
+        557
+      ],
+      "rect": [
+        1473,
+        603,
+        261,
+        284
+      ]
+    },
+    {
+      "name": "walk_v006_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        369,
+        388
+      ],
+      "rect": [
+        1066,
+        1735,
+        206,
+        256
+      ]
+    },
+    {
+      "name": "walk_v006_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        390,
+        472
+      ],
+      "rect": [
+        1405,
+        4,
+        138,
+        368
+      ]
+    },
+    {
+      "name": "walk_v006_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        545,
+        455
+      ],
+      "rect": [
+        3623,
+        4,
+        180,
+        172
+      ]
+    },
+    {
+      "name": "walk_v006_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        281,
+        149
+      ],
+      "rect": [
+        646,
+        2442,
+        398,
+        313
+      ]
+    },
+    {
+      "name": "walk_v006_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        391,
+        535
+      ],
+      "rect": [
+        1626,
+        3082,
+        199,
+        303
+      ]
+    },
+    {
+      "name": "walk_v006_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        369,
+        374
+      ],
+      "rect": [
+        3545,
+        1735,
+        206,
+        255
+      ]
+    },
+    {
+      "name": "walk_v006_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        421,
+        457
+      ],
+      "rect": [
+        3190,
+        4,
+        184,
+        360
+      ]
+    },
+    {
+      "name": "walk_v006_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_2.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        549,
+        472
+      ],
+      "rect": [
+        3331,
+        4,
+        148,
+        175
+      ]
+    },
+    {
+      "name": "walk_v006_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        283,
+        136
+      ],
+      "rect": [
+        3226,
+        2442,
+        396,
+        310
+      ]
+    },
+    {
+      "name": "walk_v006_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        313,
+        553
+      ],
+      "rect": [
+        817,
+        305,
+        350,
+        290
+      ]
+    },
+    {
+      "name": "walk_v006_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        367,
+        390
+      ],
+      "rect": [
+        1031,
+        1999,
+        210,
+        254
+      ]
+    },
+    {
+      "name": "walk_v006_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        447,
+        472
+      ],
+      "rect": [
+        753,
+        1448,
+        234,
+        329
+      ]
+    },
+    {
+      "name": "walk_v006_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        553,
+        526
+      ],
+      "rect": [
+        3972,
+        3704,
+        102,
+        145
+      ]
+    },
+    {
+      "name": "walk_v006_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 6,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        284,
+        152
+      ],
+      "rect": [
+        2574,
+        2764,
+        392,
+        307
+      ]
+    },
+    {
+      "name": "walk_v007_f0000.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        260,
+        577
+      ],
+      "rect": [
+        2409,
+        3547,
+        451,
+        231
+      ]
+    },
+    {
+      "name": "walk_v007_f0000.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        368,
+        396
+      ],
+      "rect": [
+        3079,
+        2780,
+        227,
+        249
+      ]
+    },
+    {
+      "name": "walk_v007_f0000.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        357,
+        468
+      ],
+      "rect": [
+        3389,
+        389,
+        207,
+        345
+      ]
+    },
+    {
+      "name": "walk_v007_f0000.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        571,
+        517
+      ],
+      "rect": [
+        3909,
+        3789,
+        170,
+        218
+      ]
+    },
+    {
+      "name": "walk_v007_f0000.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.125,
+      "offset": [
+        297,
+        167
+      ],
+      "rect": [
+        1175,
+        305,
+        426,
+        289
+      ]
+    },
+    {
+      "name": "walk_v007_f0001.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        272,
+        588
+      ],
+      "rect": [
+        1219,
+        3547,
+        428,
+        233
+      ]
+    },
+    {
+      "name": "walk_v007_f0001.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        367,
+        414
+      ],
+      "rect": [
+        948,
+        3037,
+        227,
+        248
+      ]
+    },
+    {
+      "name": "walk_v007_f0001.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        358,
+        486
+      ],
+      "rect": [
+        3477,
+        753,
+        208,
+        338
+      ]
+    },
+    {
+      "name": "walk_v007_f0001.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        560,
+        457
+      ],
+      "rect": [
+        2209,
+        2764,
+        185,
+        308
+      ]
+    },
+    {
+      "name": "walk_v007_f0001.head",
+      "slot": "head",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 3,
+      "duration": 0.125,
+      "offset": [
+        295,
+        184
+      ],
+      "rect": [
+        3047,
+        4,
+        425,
+        290
+      ]
+    },
+    {
+      "name": "walk_v007_f0002.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        314,
+        561
+      ],
+      "rect": [
+        2741,
+        3037,
+        339,
+        246
+      ]
+    },
+    {
+      "name": "walk_v007_f0002.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        365,
+        377
+      ],
+      "rect": [
+        2138,
+        2780,
+        228,
+        249
+      ]
+    },
+    {
+      "name": "walk_v007_f0002.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        329,
+        448
+      ],
+      "rect": [
+        2686,
+        4,
+        191,
+        361
+      ]
+    },
+    {
+      "name": "walk_v007_f0002.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        554,
+        415
+      ],
+      "rect": [
+        3043,
+        3082,
+        214,
+        302
+      ]
+    },
+    {
+      "name": "walk_v007_f0002.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 6,
+      "duration": 0.125,
+      "offset": [
+        287,
+        147
+      ],
+      "rect": [
+        4,
+        3704,
+        422,
+        295
+      ]
+    },
+    {
+      "name": "walk_v007_f0003.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        407,
+        572
+      ],
+      "rect": [
+        3785,
+        2522,
+        168,
+        250
+      ]
+    },
+    {
+      "name": "walk_v007_f0003.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        366,
+        396
+      ],
+      "rect": [
+        1900,
+        2522,
+        229,
+        250
+      ]
+    },
+    {
+      "name": "walk_v007_f0003.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        299,
+        473
+      ],
+      "rect": [
+        1048,
+        4,
+        171,
+        371
+      ]
+    },
+    {
+      "name": "walk_v007_f0003.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        547,
+        428
+      ],
+      "rect": [
+        1067,
+        1185,
+        247,
+        268
+      ]
+    },
+    {
+      "name": "walk_v007_f0003.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 9,
+      "duration": 0.125,
+      "offset": [
+        269,
+        166
+      ],
+      "rect": [
+        367,
+        3082,
+        420,
+        303
+      ]
+    },
+    {
+      "name": "walk_v007_f0004.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        407,
+        589
+      ],
+      "rect": [
+        786,
+        1465,
+        183,
+        260
+      ]
+    },
+    {
+      "name": "walk_v007_f0004.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        366,
+        414
+      ],
+      "rect": [
+        1665,
+        2780,
+        229,
+        249
+      ]
+    },
+    {
+      "name": "walk_v007_f0004.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        287,
+        492
+      ],
+      "rect": [
+        1551,
+        4,
+        166,
+        367
+      ]
+    },
+    {
+      "name": "walk_v007_f0004.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        546,
+        444
+      ],
+      "rect": [
+        2384,
+        1735,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "walk_v007_f0004.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 12,
+      "duration": 0.125,
+      "offset": [
+        265,
+        182
+      ],
+      "rect": [
+        795,
+        3082,
+        419,
+        303
+      ]
+    },
+    {
+      "name": "walk_v007_f0005.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        402,
+        567
+      ],
+      "rect": [
+        2426,
+        4,
+        180,
+        291
+      ]
+    },
+    {
+      "name": "walk_v007_f0005.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        364,
+        387
+      ],
+      "rect": [
+        242,
+        2780,
+        230,
+        249
+      ]
+    },
+    {
+      "name": "walk_v007_f0005.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        276,
+        458
+      ],
+      "rect": [
+        2885,
+        4,
+        158,
+        361
+      ]
+    },
+    {
+      "name": "walk_v007_f0005.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        551,
+        422
+      ],
+      "rect": [
+        1322,
+        1185,
+        248,
+        267
+      ]
+    },
+    {
+      "name": "walk_v007_f0005.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 15,
+      "duration": 0.125,
+      "offset": [
+        278,
+        156
+      ],
+      "rect": [
+        2819,
+        3396,
+        421,
+        296
+      ]
+    },
+    {
+      "name": "walk_v007_f0006.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        345,
+        544
+      ],
+      "rect": [
+        809,
+        4,
+        300,
+        292
+      ]
+    },
+    {
+      "name": "walk_v007_f0006.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        365,
+        374
+      ],
+      "rect": [
+        2845,
+        2522,
+        228,
+        250
+      ]
+    },
+    {
+      "name": "walk_v007_f0006.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        302,
+        444
+      ],
+      "rect": [
+        1227,
+        4,
+        170,
+        371
+      ]
+    },
+    {
+      "name": "walk_v007_f0006.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        554,
+        412
+      ],
+      "rect": [
+        2190,
+        4,
+        228,
+        291
+      ]
+    },
+    {
+      "name": "walk_v007_f0006.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 18,
+      "duration": 0.125,
+      "offset": [
+        286,
+        144
+      ],
+      "rect": [
+        434,
+        3704,
+        422,
+        295
+      ]
+    },
+    {
+      "name": "walk_v007_f0007.legs",
+      "slot": "legs",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        289,
+        561
+      ],
+      "rect": [
+        2886,
+        1185,
+        407,
+        263
+      ]
+    },
+    {
+      "name": "walk_v007_f0007.body",
+      "slot": "body",
+      "image": "layered_robot_1.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        367,
+        390
+      ],
+      "rect": [
+        1183,
+        3037,
+        227,
+        248
+      ]
+    },
+    {
+      "name": "walk_v007_f0007.arm_r",
+      "slot": "arm_r",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        339,
+        461
+      ],
+      "rect": [
+        3382,
+        4,
+        197,
+        359
+      ]
+    },
+    {
+      "name": "walk_v007_f0007.arm_l",
+      "slot": "arm_l",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        558,
+        432
+      ],
+      "rect": [
+        271,
+        3396,
+        201,
+        300
+      ]
+    },
+    {
+      "name": "walk_v007_f0007.head",
+      "slot": "head",
+      "image": "layered_robot.png",
+      "clip": "walk",
+      "view": 7,
+      "frame": 21,
+      "duration": 0.08333333333333333,
+      "offset": [
+        292,
+        160
+      ],
+      "rect": [
+        1311,
+        3396,
+        424,
+        297
+      ]
+    }
+  ],
+  "slots": [
+    "legs",
+    "body",
+    "arm_r",
+    "arm_l",
+    "head"
+  ],
+  "pages": [
+    {
+      "image": "layered_robot.png",
+      "width": 4096,
+      "height": 4003
+    },
+    {
+      "image": "layered_robot_1.png",
+      "width": 4096,
+      "height": 4020
+    },
+    {
+      "image": "layered_robot_2.png",
+      "width": 4089,
+      "height": 402
+    }
+  ],
+  "generator": "sprite_baker",
+  "files": {
+    "layered_robot.atlas": "974e05ff79a996ae95d7c7d2669844dfaa95fc81bf380cda0d49148ca2df029f",
+    "layered_robot.json": "b3d4a6dd2b3dc7109799e918517023f2d3147e08e8a78e6d8a8d5e985b9dceda",
+    "layered_robot.png": "506490b040df148bcf832e35e6bc980ea0ced8617b3c520ba782dea1015a8375",
+    "layered_robot_1.png": "9110b0b121a0a81aaaa48ae649c6c18c0206fdaba74e7b261011b7c1a2fb25fe",
+    "layered_robot_2.png": "be469b95350d4f80d0fad62da57642808dbd7bef23064646031325f877f3b36e"
+  }
+}

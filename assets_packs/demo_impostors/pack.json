@@ -1,0 +1,5 @@
+{
+  "id": "demo_impostors",
+  "platforms": ["windows", "linux", "macos"],
+  "requires": []
+}

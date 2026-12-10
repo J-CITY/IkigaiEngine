@@ -1,0 +1,24 @@
+{
+  "ShaderPath": "/shaders/render/portable/vegetation.shader",
+  "IsDeferred": true,
+  "BackfaceCulling": true,
+  "PbrLayers": {
+    "Version": 1,
+    "AlphaMode": "Opaque",
+    "AlphaCutoff": 0.5,
+    "Layers": [
+      {
+        "Roughness": 0.75,
+        "Color": {
+          "X": 0.41999998688697815,
+          "Y": 0.36000001430511475,
+          "Z": 0.33000001311302185,
+          "W": 1
+        },
+        "AlbedoMap": "/textures/meadow/birch-1.png",
+        "NormalMap": "/textures/meadow/birch-0.png"
+      }
+    ]
+  },
+  "Uniforms": {}
+}

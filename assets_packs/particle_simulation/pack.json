@@ -1,0 +1,5 @@
+{
+  "id": "particle_simulation",
+  "platforms": ["*"],
+  "requires": []
+}

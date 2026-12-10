@@ -161,6 +161,25 @@
       ]
     },
     {
+      "Name": "GPU sparks",
+      "Id": 17,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": { "X": -3, "Y": 1, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 }
+        },
+        {
+          "GpuParticleSystem3DComponentType": "GpuParticleSystem3DComponent",
+          "EffectPath": "/particles/sparks3d.particle.json",
+          "Seed": 13,
+          "AutoPlay": true
+        }
+      ]
+    },
+    {
       "Name": "Fountain",
       "Id": 14,
       "IsActive": true,

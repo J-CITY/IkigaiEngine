@@ -1,0 +1,38 @@
+{
+  "Version": 2,
+  "Geometry": "Concave",
+  "Model": "/models/destruction-demo/cottage-gable.glb",
+  "Materials": [
+    "/materials/destruction-demo/lime-plaster.mat",
+    "/materials/destruction-demo/fired-clay.mat"
+  ],
+  "InteriorMaterial": "/materials/destruction-demo/broken-masonry.mat",
+  "Mass": 3.2,
+  "Static": true,
+  "Support": "Anchored",
+  "SupportAnchors": [
+    {
+      "Id": 1,
+      "Center": {
+        "X": 0,
+        "Y": 1,
+        "Z": 0
+      },
+      "HalfExtents": {
+        "X": 4,
+        "Y": 4,
+        "Z": 3
+      },
+      "Orientation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0,
+        "W": 1
+      }
+    }
+  ],
+  "Lifetime": 45,
+  "MaximumPieces": 24,
+  "MaximumDepth": 12,
+  "MaximumTriangles": 1536
+}

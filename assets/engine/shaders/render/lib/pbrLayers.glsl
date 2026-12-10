@@ -41,7 +41,7 @@ float pbrLayerWeight(vec2 inputUV, float baseHeight, vec4 blend, vec4 height, ve
 
 void pbrApplyCoverage(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 uvTransform,
     vec4 maskUV, vec4 blend, vec4 height, sampler2D albedoMap, sampler2D maskMap, sampler2D heightMap) {
-    if (blend.x <= 0.0) return;
+    if (blend.x <= 0.0 || (int(height.z) & 128) != 0) return;
     vec2 uv = inputUV * uvTransform.xy + uvTransform.zw;
     float layerHeight;
     float weight = pbrLayerWeight(inputUV, surface.height, blend, height, maskUV, maskMap, heightMap, uv, layerHeight);
@@ -61,6 +61,13 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
     int flags = int(height.z);
     vec4 albedo = (flags & 1) != 0 ? texture(albedoMap, uv) : vec4(1.0);
     vec3 orm = (flags & 4) != 0 ? texture(ormMap, uv).rgb : vec3(1.0);
+    // A thin coating tints the accumulated substrate and changes its finish.
+    // Coverage, relief and metallic response still come from the surface below.
+    if ((flags & 128) != 0) {
+        surface.color *= mix(vec3(1.0), pow(max(albedo.rgb, vec3(0.0)), vec3(2.2)) * color.rgb, weight);
+        surface.roughness = mix(surface.roughness, orm.g * factors.y, weight);
+        return;
+    }
     vec3 layerNormal = vec3(0.0, 0.0, 1.0);
     if ((flags & 2) != 0) {
         layerNormal = texture(normalMap, uv).xyz * 2.0 - 1.0;

@@ -1,0 +1,1454 @@
+layered_robot.png
+size: 4096, 4003
+filter: Linear, Linear
+pma: true
+idle_v000_f0000.arm_r
+  bounds: 4, 4, 145, 377
+  offsets: 258, 156, 960, 960
+idle_v000_f0000.arm_l
+  bounds: 748, 389, 154, 355
+  offsets: 570, 178, 960, 960
+idle_v000_f0001.arm_r
+  bounds: 157, 4, 144, 377
+  offsets: 259, 145, 960, 960
+idle_v000_f0001.arm_l
+  bounds: 910, 389, 154, 355
+  offsets: 570, 167, 960, 960
+idle_v000_f0002.arm_r
+  bounds: 4, 4, 145, 377
+  offsets: 258, 156, 960, 960
+idle_v000_f0002.arm_l
+  bounds: 748, 389, 154, 355
+  offsets: 570, 178, 960, 960
+idle_v000_f0003.arm_r
+  bounds: 700, 4, 144, 376
+  offsets: 259, 146, 960, 960
+idle_v000_f0003.arm_l
+  bounds: 1072, 389, 154, 355
+  offsets: 570, 167, 960, 960
+idle_v001_f0000.arm_r
+  bounds: 1251, 753, 200, 340
+  offsets: 215, 203, 960, 960
+idle_v001_f0000.arm_l
+  bounds: 4, 389, 181, 356
+  offsets: 462, 153, 960, 960
+idle_v001_f0001.arm_r
+  bounds: 1459, 753, 200, 340
+  offsets: 215, 192, 960, 960
+idle_v001_f0001.arm_l
+  bounds: 382, 389, 180, 356
+  offsets: 462, 142, 960, 960
+idle_v001_f0002.arm_r
+  bounds: 1251, 753, 200, 340
+  offsets: 215, 203, 960, 960
+idle_v001_f0002.arm_l
+  bounds: 4, 389, 181, 356
+  offsets: 462, 153, 960, 960
+idle_v001_f0003.arm_r
+  bounds: 2482, 753, 200, 339
+  offsets: 215, 193, 960, 960
+idle_v001_f0003.arm_l
+  bounds: 193, 389, 181, 356
+  offsets: 462, 142, 960, 960
+idle_v002_f0000.arm_l
+  bounds: 504, 1448, 241, 329
+  offsets: 285, 166, 960, 960
+idle_v002_f0000.head
+  bounds: 910, 3396, 393, 298
+  offsets: 285, 517, 960, 960
+idle_v002_f0001.arm_l
+  bounds: 4, 1448, 242, 329
+  offsets: 284, 155, 960, 960
+idle_v002_f0001.head
+  bounds: 1312, 2764, 408, 308
+  offsets: 268, 504, 960, 960
+idle_v002_f0002.arm_l
+  bounds: 504, 1448, 241, 329
+  offsets: 285, 166, 960, 960
+idle_v002_f0002.head
+  bounds: 910, 3396, 393, 298
+  offsets: 285, 517, 960, 960
+idle_v002_f0003.arm_l
+  bounds: 254, 1448, 242, 329
+  offsets: 284, 155, 960, 960
+idle_v003_f0000.head
+  bounds: 3016, 2115, 423, 317
+  offsets: 254, 509, 960, 960
+idle_v003_f0001.head
+  bounds: 3611, 1785, 410, 319
+  offsets: 267, 496, 960, 960
+idle_v003_f0002.head
+  bounds: 3016, 2115, 423, 317
+  offsets: 254, 509, 960, 960
+idle_v003_f0003.head
+  bounds: 4, 2442, 423, 314
+  offsets: 254, 501, 960, 960
+idle_v004_f0000.head
+  bounds: 1400, 1448, 397, 325
+  offsets: 278, 505, 960, 960
+idle_v004_f0001.head
+  bounds: 3495, 1105, 399, 329
+  offsets: 284, 491, 960, 960
+idle_v004_f0002.head
+  bounds: 1400, 1448, 397, 325
+  offsets: 278, 505, 960, 960
+idle_v004_f0003.head
+  bounds: 3417, 1448, 392, 322
+  offsets: 276, 495, 960, 960
+idle_v005_f0000.arm_r
+  bounds: 2115, 2442, 233, 311
+  offsets: 512, 196, 960, 960
+idle_v005_f0000.head
+  bounds: 2048, 753, 426, 339
+  offsets: 283, 500, 960, 960
+idle_v005_f0001.arm_r
+  bounds: 2356, 2442, 233, 311
+  offsets: 511, 185, 960, 960
+idle_v005_f0001.head
+  bounds: 3045, 753, 424, 338
+  offsets: 283, 489, 960, 960
+idle_v005_f0002.arm_r
+  bounds: 2115, 2442, 233, 311
+  offsets: 512, 196, 960, 960
+idle_v005_f0002.head
+  bounds: 2048, 753, 426, 339
+  offsets: 283, 500, 960, 960
+idle_v005_f0003.arm_r
+  bounds: 4, 2764, 233, 310
+  offsets: 511, 186, 960, 960
+idle_v005_f0003.head
+  bounds: 437, 1105, 413, 333
+  offsets: 280, 491, 960, 960
+idle_v006_f0000.arm_r
+  bounds: 3156, 389, 225, 347
+  offsets: 452, 150, 960, 960
+idle_v006_f0000.head
+  bounds: 2426, 1785, 393, 320
+  offsets: 282, 505, 960, 960
+idle_v006_f0001.arm_r
+  bounds: 2759, 389, 224, 348
+  offsets: 452, 139, 960, 960
+idle_v006_f0001.head
+  bounds: 2811, 2442, 407, 310
+  offsets: 284, 496, 960, 960
+idle_v006_f0002.arm_r
+  bounds: 3156, 389, 225, 347
+  offsets: 452, 150, 960, 960
+idle_v006_f0002.head
+  bounds: 2426, 1785, 393, 320
+  offsets: 282, 505, 960, 960
+idle_v006_f0003.arm_r
+  bounds: 2526, 389, 225, 348
+  offsets: 452, 139, 960, 960
+idle_v006_f0003.head
+  bounds: 858, 1105, 410, 333
+  offsets: 287, 493, 960, 960
+idle_v007_f0000.arm_r
+  bounds: 505, 4, 187, 376
+  offsets: 340, 135, 960, 960
+idle_v007_f0000.arm_l
+  bounds: 2597, 2442, 206, 311
+  offsets: 556, 231, 960, 960
+idle_v007_f0000.head
+  bounds: 480, 3396, 422, 298
+  offsets: 283, 514, 960, 960
+idle_v007_f0001.arm_r
+  bounds: 852, 4, 188, 375
+  offsets: 340, 124, 960, 960
+idle_v007_f0001.arm_l
+  bounds: 245, 2764, 206, 310
+  offsets: 556, 221, 960, 960
+idle_v007_f0001.head
+  bounds: 2742, 3704, 411, 293
+  offsets: 283, 506, 960, 960
+idle_v007_f0002.arm_r
+  bounds: 505, 4, 187, 376
+  offsets: 340, 135, 960, 960
+idle_v007_f0002.arm_l
+  bounds: 2597, 2442, 206, 311
+  offsets: 556, 231, 960, 960
+idle_v007_f0002.head
+  bounds: 480, 3396, 422, 298
+  offsets: 283, 514, 960, 960
+idle_v007_f0003.arm_r
+  bounds: 309, 4, 188, 376
+  offsets: 340, 124, 960, 960
+idle_v007_f0003.arm_l
+  bounds: 459, 2764, 206, 310
+  offsets: 556, 221, 960, 960
+idle_v007_f0003.head
+  bounds: 2974, 2764, 424, 306
+  offsets: 283, 500, 960, 960
+walk_v000_f0000.arm_r
+  bounds: 1876, 389, 138, 351
+  offsets: 275, 161, 960, 960
+walk_v000_f0000.arm_l
+  bounds: 1562, 389, 155, 352
+  offsets: 580, 161, 960, 960
+walk_v000_f0000.head
+  bounds: 1903, 3704, 397, 294
+  offsets: 297, 502, 960, 960
+walk_v000_f0001.arm_r
+  bounds: 3604, 389, 139, 345
+  offsets: 272, 150, 960, 960
+walk_v000_f0001.arm_l
+  bounds: 1234, 389, 155, 354
+  offsets: 578, 143, 960, 960
+walk_v000_f0001.head
+  bounds: 1497, 3704, 398, 294
+  offsets: 294, 485, 960, 960
+walk_v000_f0002.arm_r
+  bounds: 3932, 4, 150, 357
+  offsets: 254, 176, 960, 960
+walk_v000_f0002.arm_l
+  bounds: 2991, 389, 157, 348
+  offsets: 572, 188, 960, 960
+walk_v000_f0002.head
+  bounds: 3248, 3396, 398, 296
+  offsets: 287, 523, 960, 960
+walk_v000_f0003.arm_r
+  bounds: 1725, 4, 136, 365
+  offsets: 258, 146, 960, 960
+walk_v000_f0003.arm_l
+  bounds: 609, 1785, 165, 321
+  offsets: 560, 203, 960, 960
+walk_v000_f0003.head
+  bounds: 864, 3704, 398, 295
+  offsets: 270, 506, 960, 960
+walk_v000_f0004.arm_r
+  bounds: 3051, 4, 131, 361
+  offsets: 262, 133, 960, 960
+walk_v000_f0004.arm_l
+  bounds: 2402, 2764, 164, 308
+  offsets: 559, 200, 960, 960
+walk_v000_f0004.head
+  bounds: 3567, 3704, 397, 293
+  offsets: 268, 491, 960, 960
+walk_v000_f0005.arm_r
+  bounds: 2375, 389, 143, 350
+  offsets: 257, 174, 960, 960
+walk_v000_f0005.arm_l
+  bounds: 2414, 2115, 161, 318
+  offsets: 567, 211, 960, 960
+walk_v000_f0006.arm_r
+  bounds: 2208, 4, 147, 363
+  offsets: 256, 175, 960, 960
+walk_v000_f0006.arm_l
+  bounds: 2879, 753, 158, 339
+  offsets: 571, 200, 960, 960
+walk_v000_f0006.head
+  bounds: 3161, 3704, 398, 293
+  offsets: 286, 527, 960, 960
+walk_v000_f0007.arm_r
+  bounds: 3587, 4, 141, 359
+  offsets: 268, 160, 960, 960
+walk_v000_f0007.arm_l
+  bounds: 2208, 389, 159, 350
+  offsets: 576, 173, 960, 960
+walk_v000_f0007.head
+  bounds: 1743, 3396, 397, 297
+  offsets: 291, 507, 960, 960
+walk_v001_f0000.arm_r
+  bounds: 435, 2442, 203, 314
+  offsets: 212, 208, 960, 960
+walk_v001_f0000.arm_l
+  bounds: 1869, 4, 162, 364
+  offsets: 509, 126, 960, 960
+walk_v001_f0000.head
+  bounds: 2388, 3396, 423, 296
+  offsets: 265, 491, 960, 960
+walk_v001_f0001.arm_r
+  bounds: 1987, 2764, 214, 308
+  offsets: 201, 199, 960, 960
+walk_v001_f0001.arm_l
+  bounds: 2512, 4, 166, 362
+  offsets: 500, 111, 960, 960
+walk_v001_f0001.head
+  bounds: 3654, 3396, 423, 295
+  offsets: 263, 476, 960, 960
+walk_v001_f0002.arm_r
+  bounds: 2827, 1785, 201, 320
+  offsets: 214, 225, 960, 960
+walk_v001_f0002.arm_l
+  bounds: 2022, 389, 178, 350
+  offsets: 466, 162, 960, 960
+walk_v001_f0003.arm_r
+  bounds: 565, 2115, 145, 319
+  offsets: 266, 204, 960, 960
+walk_v001_f0003.arm_l
+  bounds: 4, 1785, 188, 322
+  offsets: 431, 181, 960, 960
+walk_v001_f0004.arm_r
+  bounds: 3693, 753, 120, 334
+  offsets: 290, 171, 960, 960
+walk_v001_f0004.arm_l
+  bounds: 4, 3082, 189, 306
+  offsets: 420, 181, 960, 960
+walk_v001_f0005.arm_r
+  bounds: 3982, 389, 105, 322
+  offsets: 307, 209, 960, 960
+walk_v001_f0005.arm_l
+  bounds: 3447, 2115, 186, 316
+  offsets: 432, 190, 960, 960
+walk_v001_f0006.arm_r
+  bounds: 3902, 1105, 151, 328
+  offsets: 262, 217, 960, 960
+walk_v001_f0006.arm_l
+  bounds: 1859, 753, 181, 340
+  offsets: 453, 175, 960, 960
+walk_v001_f0007.arm_r
+  bounds: 2643, 1448, 189, 323
+  offsets: 224, 206, 960, 960
+walk_v001_f0007.arm_l
+  bounds: 570, 389, 170, 356
+  offsets: 488, 142, 960, 960
+walk_v001_f0007.head
+  bounds: 2308, 3704, 426, 293
+  offsets: 255, 502, 960, 960
+walk_v002_f0000.arm_l
+  bounds: 3751, 389, 223, 344
+  offsets: 333, 128, 960, 960
+walk_v002_f0000.head
+  bounds: 1052, 2442, 394, 312
+  offsets: 283, 483, 960, 960
+walk_v002_f0001.arm_l
+  bounds: 441, 753, 226, 342
+  offsets: 324, 114, 960, 960
+walk_v002_f0001.head
+  bounds: 3630, 2442, 392, 310
+  offsets: 284, 468, 960, 960
+walk_v002_f0002.arm_l
+  bounds: 3817, 1448, 248, 322
+  offsets: 282, 175, 960, 960
+walk_v002_f0002.head
+  bounds: 1222, 3082, 396, 303
+  offsets: 281, 515, 960, 960
+walk_v002_f0005.head
+  bounds: 1833, 3082, 398, 302
+  offsets: 281, 510, 960, 960
+walk_v002_f0006.arm_l
+  bounds: 3833, 2764, 259, 306
+  offsets: 263, 194, 960, 960
+walk_v002_f0006.head
+  bounds: 2239, 3082, 396, 302
+  offsets: 281, 519, 960, 960
+walk_v002_f0007.arm_l
+  bounds: 1276, 1105, 238, 332
+  offsets: 305, 150, 960, 960
+walk_v002_f0007.head
+  bounds: 3667, 3082, 392, 301
+  offsets: 284, 499, 960, 960
+walk_v003_f0000.arm_l
+  bounds: 1454, 2442, 226, 312
+  offsets: 219, 167, 960, 960
+walk_v003_f0000.head
+  bounds: 1763, 1105, 426, 330
+  offsets: 237, 482, 960, 960
+walk_v003_f0001.arm_l
+  bounds: 1077, 2764, 227, 309
+  offsets: 216, 155, 960, 960
+walk_v003_f0001.head
+  bounds: 2630, 1105, 425, 329
+  offsets: 240, 466, 960, 960
+walk_v003_f0002.head
+  bounds: 3181, 1785, 422, 319
+  offsets: 251, 510, 960, 960
+walk_v003_f0003.arm_r
+  bounds: 201, 3082, 158, 306
+  offsets: 504, 211, 960, 960
+walk_v003_f0003.head
+  bounds: 3406, 2764, 419, 306
+  offsets: 271, 500, 960, 960
+walk_v003_f0004.arm_r
+  bounds: 2840, 1448, 164, 323
+  offsets: 508, 176, 960, 960
+walk_v003_f0004.head
+  bounds: 1688, 2442, 419, 311
+  offsets: 276, 481, 960, 960
+walk_v003_f0005.arm_r
+  bounds: 3821, 753, 139, 333
+  offsets: 545, 199, 960, 960
+walk_v003_f0005.head
+  bounds: 1578, 2115, 420, 318
+  offsets: 261, 501, 960, 960
+walk_v003_f0006.head
+  bounds: 718, 2115, 422, 318
+  offsets: 252, 513, 960, 960
+walk_v003_f0007.head
+  bounds: 2583, 2115, 425, 317
+  offsets: 243, 497, 960, 960
+walk_v004_f0000.head
+  bounds: 1618, 1785, 396, 320
+  offsets: 266, 488, 960, 960
+walk_v004_f0001.head
+  bounds: 4, 2115, 397, 319
+  offsets: 268, 472, 960, 960
+walk_v004_f0002.head
+  bounds: 1213, 1785, 397, 320
+  offsets: 276, 509, 960, 960
+walk_v004_f0003.arm_r
+  bounds: 3036, 1785, 137, 320
+  offsets: 565, 183, 960, 960
+walk_v004_f0003.head
+  bounds: 3012, 1448, 397, 322
+  offsets: 293, 489, 960, 960
+walk_v004_f0004.arm_r
+  bounds: 1111, 753, 132, 341
+  offsets: 566, 144, 960, 960
+walk_v004_f0004.head
+  bounds: 995, 1448, 397, 328
+  offsets: 295, 468, 960, 960
+walk_v004_f0005.arm_r
+  bounds: 1725, 389, 143, 351
+  offsets: 561, 163, 960, 960
+walk_v004_f0005.head
+  bounds: 2240, 1448, 395, 324
+  offsets: 283, 497, 960, 960
+walk_v004_f0006.arm_r
+  bounds: 409, 2115, 148, 319
+  offsets: 557, 212, 960, 960
+walk_v004_f0006.head
+  bounds: 2022, 1785, 396, 320
+  offsets: 277, 512, 960, 960
+walk_v004_f0007.head
+  bounds: 3641, 2115, 398, 315
+  offsets: 271, 498, 960, 960
+walk_v005_f0000.head
+  bounds: 1148, 2115, 422, 318
+  offsets: 273, 494, 960, 960
+walk_v005_f0001.head
+  bounds: 782, 1785, 423, 320
+  offsets: 274, 476, 960, 960
+walk_v005_f0002.arm_r
+  bounds: 2148, 3396, 232, 297
+  offsets: 513, 214, 960, 960
+walk_v005_f0002.head
+  bounds: 3063, 1105, 424, 329
+  offsets: 283, 508, 960, 960
+walk_v005_f0003.arm_r
+  bounds: 2690, 753, 181, 339
+  offsets: 513, 142, 960, 960
+walk_v005_f0003.arm_l
+  bounds: 4030, 2442, 58, 143
+  offsets: 341, 384, 960, 960
+walk_v005_f0003.head
+  bounds: 675, 753, 428, 341
+  offsets: 291, 480, 960, 960
+walk_v005_f0004.arm_r
+  bounds: 1397, 389, 157, 353
+  offsets: 513, 109, 960, 960
+walk_v005_f0004.head
+  bounds: 4, 753, 429, 344
+  offsets: 290, 460, 960, 960
+walk_v005_f0005.arm_r
+  bounds: 2363, 4, 141, 363
+  offsets: 512, 130, 960, 960
+walk_v005_f0005.arm_l
+  bounds: 4029, 1785, 52, 146
+  offsets: 342, 387, 960, 960
+walk_v005_f0005.head
+  bounds: 4, 1105, 425, 335
+  offsets: 285, 494, 960, 960
+walk_v005_f0006.arm_r
+  bounds: 1667, 753, 184, 340
+  offsets: 514, 171, 960, 960
+walk_v005_f0006.head
+  bounds: 2197, 1105, 425, 330
+  offsets: 283, 510, 960, 960
+walk_v005_f0007.arm_r
+  bounds: 1270, 3704, 219, 295
+  offsets: 517, 205, 960, 960
+walk_v005_f0007.arm_l
+  bounds: 3968, 753, 124, 233
+  offsets: 302, 292, 960, 960
+walk_v005_f0007.head
+  bounds: 1805, 1448, 427, 324
+  offsets: 278, 498, 960, 960
+walk_v006_f0000.arm_r
+  bounds: 1728, 2764, 251, 308
+  offsets: 459, 176, 960, 960
+walk_v006_f0000.head
+  bounds: 3265, 3082, 394, 301
+  offsets: 283, 501, 960, 960
+walk_v006_f0001.arm_r
+  bounds: 4, 3396, 259, 300
+  offsets: 459, 167, 960, 960
+walk_v006_f0001.head
+  bounds: 2643, 3082, 392, 302
+  offsets: 284, 483, 960, 960
+walk_v006_f0002.arm_r
+  bounds: 1522, 1105, 233, 332
+  offsets: 442, 168, 960, 960
+walk_v006_f0002.head
+  bounds: 673, 2764, 396, 309
+  offsets: 283, 512, 960, 960
+walk_v006_f0003.arm_r
+  bounds: 3736, 4, 188, 358
+  offsets: 414, 114, 960, 960
+walk_v006_f0003.head
+  bounds: 2006, 2115, 400, 318
+  offsets: 280, 482, 960, 960
+walk_v006_f0004.arm_r
+  bounds: 2039, 4, 161, 363
+  offsets: 405, 90, 960, 960
+walk_v006_f0004.head
+  bounds: 200, 1785, 401, 321
+  offsets: 278, 463, 960, 960
+walk_v006_f0005.arm_r
+  bounds: 1405, 4, 138, 368
+  offsets: 390, 120, 960, 960
+walk_v006_f0005.head
+  bounds: 646, 2442, 398, 313
+  offsets: 281, 498, 960, 960
+walk_v006_f0006.legs
+  bounds: 1626, 3082, 199, 303
+  offsets: 391, 122, 960, 960
+walk_v006_f0006.arm_r
+  bounds: 3190, 4, 184, 360
+  offsets: 421, 143, 960, 960
+walk_v006_f0006.head
+  bounds: 3226, 2442, 396, 310
+  offsets: 283, 514, 960, 960
+walk_v006_f0007.arm_r
+  bounds: 753, 1448, 234, 329
+  offsets: 447, 159, 960, 960
+walk_v006_f0007.arm_l
+  bounds: 3972, 3704, 102, 145
+  offsets: 553, 289, 960, 960
+walk_v006_f0007.head
+  bounds: 2574, 2764, 392, 307
+  offsets: 284, 501, 960, 960
+walk_v007_f0000.arm_r
+  bounds: 3389, 389, 207, 345
+  offsets: 357, 147, 960, 960
+walk_v007_f0001.arm_r
+  bounds: 3477, 753, 208, 338
+  offsets: 358, 136, 960, 960
+walk_v007_f0001.arm_l
+  bounds: 2209, 2764, 185, 308
+  offsets: 560, 195, 960, 960
+walk_v007_f0002.arm_r
+  bounds: 2686, 4, 191, 361
+  offsets: 329, 151, 960, 960
+walk_v007_f0002.arm_l
+  bounds: 3043, 3082, 214, 302
+  offsets: 554, 243, 960, 960
+walk_v007_f0002.head
+  bounds: 4, 3704, 422, 295
+  offsets: 287, 518, 960, 960
+walk_v007_f0003.arm_r
+  bounds: 1048, 4, 171, 371
+  offsets: 299, 116, 960, 960
+walk_v007_f0003.head
+  bounds: 367, 3082, 420, 303
+  offsets: 269, 491, 960, 960
+walk_v007_f0004.arm_r
+  bounds: 1551, 4, 166, 367
+  offsets: 287, 101, 960, 960
+walk_v007_f0004.head
+  bounds: 795, 3082, 419, 303
+  offsets: 265, 475, 960, 960
+walk_v007_f0005.arm_r
+  bounds: 2885, 4, 158, 361
+  offsets: 276, 141, 960, 960
+walk_v007_f0005.head
+  bounds: 2819, 3396, 421, 296
+  offsets: 278, 508, 960, 960
+walk_v007_f0006.arm_r
+  bounds: 1227, 4, 170, 371
+  offsets: 302, 145, 960, 960
+walk_v007_f0006.head
+  bounds: 434, 3704, 422, 295
+  offsets: 286, 521, 960, 960
+walk_v007_f0007.arm_r
+  bounds: 3382, 4, 197, 359
+  offsets: 339, 140, 960, 960
+walk_v007_f0007.arm_l
+  bounds: 271, 3396, 201, 300
+  offsets: 558, 228, 960, 960
+walk_v007_f0007.head
+  bounds: 1311, 3396, 424, 297
+  offsets: 292, 503, 960, 960
+
+layered_robot_1.png
+size: 4096, 4020
+filter: Linear, Linear
+pma: true
+idle_v000_f0000.legs
+  bounds: 876, 3293, 277, 245
+  offsets: 347, 129, 960, 960
+idle_v000_f0000.body
+  bounds: 3373, 3037, 228, 246
+  offsets: 372, 334, 960, 960
+idle_v000_f0000.head
+  bounds: 412, 305, 397, 290
+  offsets: 285, 524, 960, 960
+idle_v000_f0001.legs
+  bounds: 362, 3547, 279, 234
+  offsets: 346, 129, 960, 960
+idle_v000_f0001.body
+  bounds: 1161, 3293, 228, 245
+  offsets: 372, 324, 960, 960
+idle_v000_f0001.head
+  bounds: 2042, 305, 398, 289
+  offsets: 278, 514, 960, 960
+idle_v000_f0002.legs
+  bounds: 876, 3293, 277, 245
+  offsets: 347, 129, 960, 960
+idle_v000_f0002.body
+  bounds: 3373, 3037, 228, 246
+  offsets: 372, 334, 960, 960
+idle_v000_f0002.head
+  bounds: 412, 305, 397, 290
+  offsets: 285, 524, 960, 960
+idle_v000_f0003.legs
+  bounds: 649, 3547, 279, 234
+  offsets: 346, 129, 960, 960
+idle_v000_f0003.body
+  bounds: 1397, 3293, 228, 245
+  offsets: 372, 324, 960, 960
+idle_v000_f0003.head
+  bounds: 408, 4, 393, 292
+  offsets: 291, 509, 960, 960
+idle_v001_f0000.legs
+  bounds: 3500, 603, 267, 282
+  offsets: 330, 111, 960, 960
+idle_v001_f0000.body
+  bounds: 997, 2262, 229, 251
+  offsets: 376, 327, 960, 960
+idle_v001_f0000.head
+  bounds: 1039, 603, 426, 284
+  offsets: 251, 524, 960, 960
+idle_v001_f0001.legs
+  bounds: 3283, 897, 264, 273
+  offsets: 330, 111, 960, 960
+idle_v001_f0001.body
+  bounds: 480, 2780, 229, 249
+  offsets: 376, 318, 960, 960
+idle_v001_f0001.head
+  bounds: 3629, 305, 424, 287
+  offsets: 253, 513, 960, 960
+idle_v001_f0002.legs
+  bounds: 3500, 603, 267, 282
+  offsets: 330, 111, 960, 960
+idle_v001_f0002.body
+  bounds: 997, 2262, 229, 251
+  offsets: 376, 327, 960, 960
+idle_v001_f0002.head
+  bounds: 1039, 603, 426, 284
+  offsets: 251, 524, 960, 960
+idle_v001_f0003.legs
+  bounds: 3555, 897, 264, 273
+  offsets: 330, 111, 960, 960
+idle_v001_f0003.body
+  bounds: 717, 2780, 229, 249
+  offsets: 376, 318, 960, 960
+idle_v001_f0003.head
+  bounds: 4, 603, 413, 286
+  offsets: 267, 514, 960, 960
+idle_v002_f0000.legs
+  bounds: 1742, 603, 145, 284
+  offsets: 380, 117, 960, 960
+idle_v002_f0000.body
+  bounds: 3331, 1735, 206, 255
+  offsets: 385, 321, 960, 960
+idle_v002_f0000.arm_r
+  bounds: 4, 3789, 129, 227
+  offsets: 283, 247, 960, 960
+idle_v002_f0001.legs
+  bounds: 2429, 897, 144, 275
+  offsets: 380, 117, 960, 960
+idle_v002_f0001.body
+  bounds: 1682, 1999, 207, 254
+  offsets: 385, 311, 960, 960
+idle_v002_f0001.arm_r
+  bounds: 141, 3789, 129, 227
+  offsets: 283, 236, 960, 960
+idle_v002_f0002.legs
+  bounds: 1742, 603, 145, 284
+  offsets: 380, 117, 960, 960
+idle_v002_f0002.body
+  bounds: 3331, 1735, 206, 255
+  offsets: 385, 321, 960, 960
+idle_v002_f0002.arm_r
+  bounds: 4, 3789, 129, 227
+  offsets: 283, 247, 960, 960
+idle_v002_f0003.legs
+  bounds: 2581, 897, 144, 275
+  offsets: 380, 117, 960, 960
+idle_v002_f0003.body
+  bounds: 1897, 1999, 207, 254
+  offsets: 385, 311, 960, 960
+idle_v002_f0003.arm_r
+  bounds: 3602, 3547, 129, 228
+  offsets: 283, 236, 960, 960
+idle_v002_f0003.head
+  bounds: 1368, 4, 410, 291
+  offsets: 263, 509, 960, 960
+idle_v003_f0000.legs
+  bounds: 1578, 1185, 270, 266
+  offsets: 322, 126, 960, 960
+idle_v003_f0000.body
+  bounds: 1234, 2262, 229, 251
+  offsets: 367, 325, 960, 960
+idle_v003_f0000.arm_r
+  bounds: 1500, 897, 187, 276
+  offsets: 433, 263, 960, 960
+idle_v003_f0000.arm_l
+  bounds: 3380, 305, 241, 288
+  offsets: 198, 217, 960, 960
+idle_v003_f0001.legs
+  bounds: 1986, 1465, 267, 258
+  offsets: 322, 126, 960, 960
+idle_v003_f0001.body
+  bounds: 1945, 2262, 228, 251
+  offsets: 367, 314, 960, 960
+idle_v003_f0001.arm_r
+  bounds: 1695, 897, 187, 276
+  offsets: 433, 252, 960, 960
+idle_v003_f0001.arm_l
+  bounds: 2448, 305, 241, 289
+  offsets: 198, 206, 960, 960
+idle_v003_f0002.legs
+  bounds: 1578, 1185, 270, 266
+  offsets: 322, 126, 960, 960
+idle_v003_f0002.body
+  bounds: 1234, 2262, 229, 251
+  offsets: 367, 325, 960, 960
+idle_v003_f0002.arm_r
+  bounds: 1500, 897, 187, 276
+  offsets: 433, 263, 960, 960
+idle_v003_f0002.arm_l
+  bounds: 3380, 305, 241, 288
+  offsets: 198, 217, 960, 960
+idle_v003_f0003.legs
+  bounds: 2261, 1465, 267, 258
+  offsets: 322, 126, 960, 960
+idle_v003_f0003.body
+  bounds: 2181, 2262, 228, 251
+  offsets: 367, 314, 960, 960
+idle_v003_f0003.arm_r
+  bounds: 1890, 897, 187, 276
+  offsets: 433, 252, 960, 960
+idle_v003_f0003.arm_l
+  bounds: 2697, 305, 241, 289
+  offsets: 198, 206, 960, 960
+idle_v004_f0000.legs
+  bounds: 1218, 3789, 277, 225
+  offsets: 336, 147, 960, 960
+idle_v004_f0000.body
+  bounds: 3609, 3037, 228, 246
+  offsets: 360, 330, 960, 960
+idle_v004_f0000.arm_r
+  bounds: 2199, 603, 143, 283
+  offsets: 558, 244, 960, 960
+idle_v004_f0000.arm_l
+  bounds: 209, 1999, 153, 255
+  offsets: 236, 272, 960, 960
+idle_v004_f0001.legs
+  bounds: 3335, 3789, 279, 218
+  offsets: 335, 147, 960, 960
+idle_v004_f0001.body
+  bounds: 4, 3037, 228, 248
+  offsets: 360, 318, 960, 960
+idle_v004_f0001.arm_r
+  bounds: 1895, 603, 144, 284
+  offsets: 558, 232, 960, 960
+idle_v004_f0001.arm_l
+  bounds: 1280, 1735, 153, 256
+  offsets: 236, 261, 960, 960
+idle_v004_f0002.legs
+  bounds: 1218, 3789, 277, 225
+  offsets: 336, 147, 960, 960
+idle_v004_f0002.body
+  bounds: 3609, 3037, 228, 246
+  offsets: 360, 330, 960, 960
+idle_v004_f0002.arm_r
+  bounds: 2199, 603, 143, 283
+  offsets: 558, 244, 960, 960
+idle_v004_f0002.arm_l
+  bounds: 209, 1999, 153, 255
+  offsets: 236, 272, 960, 960
+idle_v004_f0003.legs
+  bounds: 3622, 3789, 279, 218
+  offsets: 335, 147, 960, 960
+idle_v004_f0003.body
+  bounds: 240, 3037, 228, 248
+  offsets: 360, 318, 960, 960
+idle_v004_f0003.arm_r
+  bounds: 2047, 603, 144, 284
+  offsets: 558, 232, 960, 960
+idle_v004_f0003.arm_l
+  bounds: 1441, 1735, 153, 256
+  offsets: 236, 261, 960, 960
+idle_v005_f0000.legs
+  bounds: 1856, 1185, 267, 266
+  offsets: 362, 128, 960, 960
+idle_v005_f0000.body
+  bounds: 3813, 2262, 229, 250
+  offsets: 355, 328, 960, 960
+idle_v005_f0000.arm_l
+  bounds: 2954, 3293, 169, 241
+  offsets: 318, 298, 960, 960
+idle_v005_f0001.legs
+  bounds: 977, 1465, 263, 259
+  offsets: 366, 128, 960, 960
+idle_v005_f0001.body
+  bounds: 4, 2522, 229, 250
+  offsets: 355, 317, 960, 960
+idle_v005_f0001.arm_l
+  bounds: 2776, 3293, 170, 241
+  offsets: 317, 286, 960, 960
+idle_v005_f0002.legs
+  bounds: 1856, 1185, 267, 266
+  offsets: 362, 128, 960, 960
+idle_v005_f0002.body
+  bounds: 3813, 2262, 229, 250
+  offsets: 355, 328, 960, 960
+idle_v005_f0002.arm_l
+  bounds: 2954, 3293, 169, 241
+  offsets: 318, 298, 960, 960
+idle_v005_f0003.legs
+  bounds: 290, 1465, 263, 260
+  offsets: 366, 128, 960, 960
+idle_v005_f0003.body
+  bounds: 241, 2522, 229, 250
+  offsets: 355, 317, 960, 960
+idle_v005_f0003.arm_l
+  bounds: 3131, 3293, 170, 240
+  offsets: 317, 287, 960, 960
+idle_v006_f0000.legs
+  bounds: 886, 603, 145, 285
+  offsets: 435, 120, 960, 960
+idle_v006_f0000.body
+  bounds: 2112, 1999, 207, 254
+  offsets: 368, 326, 960, 960
+idle_v006_f0001.legs
+  bounds: 2276, 897, 145, 276
+  offsets: 435, 120, 960, 960
+idle_v006_f0001.body
+  bounds: 2542, 1999, 205, 254
+  offsets: 370, 315, 960, 960
+idle_v006_f0002.legs
+  bounds: 886, 603, 145, 285
+  offsets: 435, 120, 960, 960
+idle_v006_f0002.body
+  bounds: 2112, 1999, 207, 254
+  offsets: 368, 326, 960, 960
+idle_v006_f0003.legs
+  bounds: 1063, 897, 145, 277
+  offsets: 435, 120, 960, 960
+idle_v006_f0003.body
+  bounds: 3759, 1735, 205, 255
+  offsets: 370, 315, 960, 960
+idle_v007_f0000.legs
+  bounds: 3222, 603, 270, 282
+  offsets: 368, 114, 960, 960
+idle_v007_f0000.body
+  bounds: 1902, 2780, 228, 249
+  offsets: 365, 332, 960, 960
+idle_v007_f0001.legs
+  bounds: 2733, 897, 267, 273
+  offsets: 371, 114, 960, 960
+idle_v007_f0001.body
+  bounds: 478, 2522, 229, 250
+  offsets: 364, 320, 960, 960
+idle_v007_f0002.legs
+  bounds: 3222, 603, 270, 282
+  offsets: 368, 114, 960, 960
+idle_v007_f0002.body
+  bounds: 1902, 2780, 228, 249
+  offsets: 365, 332, 960, 960
+idle_v007_f0003.legs
+  bounds: 3008, 897, 267, 273
+  offsets: 371, 114, 960, 960
+idle_v007_f0003.body
+  bounds: 954, 2780, 229, 249
+  offsets: 364, 321, 960, 960
+walk_v000_f0000.legs
+  bounds: 935, 3789, 275, 226
+  offsets: 348, 136, 960, 960
+walk_v000_f0000.body
+  bounds: 240, 3293, 226, 246
+  offsets: 376, 315, 960, 960
+walk_v000_f0001.legs
+  bounds: 3088, 3037, 277, 246
+  offsets: 346, 105, 960, 960
+walk_v000_f0001.body
+  bounds: 1890, 3037, 227, 247
+  offsets: 375, 298, 960, 960
+walk_v000_f0002.legs
+  bounds: 3559, 1999, 277, 252
+  offsets: 346, 124, 960, 960
+walk_v000_f0002.body
+  bounds: 1418, 3037, 228, 247
+  offsets: 373, 336, 960, 960
+walk_v000_f0003.legs
+  bounds: 1503, 3789, 278, 224
+  offsets: 346, 147, 960, 960
+walk_v000_f0003.body
+  bounds: 476, 3037, 228, 248
+  offsets: 373, 318, 960, 960
+walk_v000_f0004.legs
+  bounds: 2868, 3547, 275, 231
+  offsets: 348, 118, 960, 960
+walk_v000_f0004.body
+  bounds: 2374, 2780, 227, 249
+  offsets: 374, 300, 960, 960
+walk_v000_f0005.legs
+  bounds: 3108, 1465, 275, 257
+  offsets: 348, 113, 960, 960
+walk_v000_f0005.body
+  bounds: 3845, 3037, 228, 246
+  offsets: 373, 327, 960, 960
+walk_v000_f0005.head
+  bounds: 1786, 4, 396, 291
+  offsets: 282, 517, 960, 960
+walk_v000_f0006.legs
+  bounds: 4, 2262, 274, 252
+  offsets: 348, 142, 960, 960
+walk_v000_f0006.body
+  bounds: 4, 3293, 228, 246
+  offsets: 373, 339, 960, 960
+walk_v000_f0007.legs
+  bounds: 936, 3547, 275, 234
+  offsets: 348, 144, 960, 960
+walk_v000_f0007.body
+  bounds: 474, 3293, 226, 246
+  offsets: 375, 322, 960, 960
+walk_v001_f0000.legs
+  bounds: 2536, 1465, 183, 258
+  offsets: 391, 119, 960, 960
+walk_v001_f0000.body
+  bounds: 2137, 2522, 228, 250
+  offsets: 378, 307, 960, 960
+walk_v001_f0001.legs
+  bounds: 2714, 1185, 164, 264
+  offsets: 402, 95, 960, 960
+walk_v001_f0001.body
+  bounds: 715, 2522, 229, 250
+  offsets: 377, 291, 960, 960
+walk_v001_f0002.legs
+  bounds: 425, 603, 197, 286
+  offsets: 382, 110, 960, 960
+walk_v001_f0002.body
+  bounds: 1191, 2780, 229, 249
+  offsets: 376, 331, 960, 960
+walk_v001_f0002.head
+  bounds: 2614, 4, 425, 290
+  offsets: 253, 520, 960, 960
+walk_v001_f0003.legs
+  bounds: 2015, 1735, 361, 255
+  offsets: 292, 134, 960, 960
+walk_v001_f0003.body
+  bounds: 3505, 2780, 229, 248
+  offsets: 378, 318, 960, 960
+walk_v001_f0003.head
+  bounds: 2350, 603, 428, 282
+  offsets: 241, 513, 960, 960
+walk_v001_f0004.legs
+  bounds: 2345, 3293, 423, 241
+  offsets: 245, 123, 960, 960
+walk_v001_f0004.body
+  bounds: 1654, 3037, 228, 247
+  offsets: 378, 302, 960, 960
+walk_v001_f0004.head
+  bounds: 2786, 603, 428, 282
+  offsets: 241, 498, 960, 960
+walk_v001_f0005.legs
+  bounds: 1633, 3293, 345, 244
+  offsets: 297, 141, 960, 960
+walk_v001_f0005.body
+  bounds: 3742, 2780, 229, 248
+  offsets: 377, 324, 960, 960
+walk_v001_f0005.head
+  bounds: 2946, 305, 426, 288
+  offsets: 249, 515, 960, 960
+walk_v001_f0006.legs
+  bounds: 561, 1465, 217, 260
+  offsets: 363, 137, 960, 960
+walk_v001_f0006.body
+  bounds: 952, 2522, 229, 250
+  offsets: 376, 333, 960, 960
+walk_v001_f0006.head
+  bounds: 1609, 305, 425, 289
+  offsets: 252, 524, 960, 960
+walk_v001_f0007.legs
+  bounds: 708, 3293, 160, 246
+  offsets: 406, 135, 960, 960
+walk_v001_f0007.body
+  bounds: 4, 2780, 230, 249
+  offsets: 376, 316, 960, 960
+walk_v002_f0000.legs
+  bounds: 1602, 1735, 405, 255
+  offsets: 277, 128, 960, 960
+walk_v002_f0000.body
+  bounds: 370, 1999, 214, 254
+  offsets: 380, 300, 960, 960
+walk_v002_f0001.legs
+  bounds: 2360, 3037, 373, 246
+  offsets: 293, 119, 960, 960
+walk_v002_f0001.body
+  bounds: 813, 1999, 210, 254
+  offsets: 383, 284, 960, 960
+walk_v002_f0002.legs
+  bounds: 630, 603, 248, 285
+  offsets: 358, 119, 960, 960
+walk_v002_f0002.body
+  bounds: 3115, 1735, 208, 255
+  offsets: 383, 324, 960, 960
+walk_v002_f0002.arm_r
+  bounds: 2917, 3789, 125, 221
+  offsets: 285, 267, 960, 960
+walk_v002_f0003.legs
+  bounds: 600, 897, 287, 278
+  offsets: 325, 119, 960, 960
+walk_v002_f0003.body
+  bounds: 3138, 1999, 206, 253
+  offsets: 385, 312, 960, 960
+walk_v002_f0003.arm_r
+  bounds: 3971, 897, 120, 137
+  offsets: 361, 213, 960, 960
+walk_v002_f0003.arm_l
+  bounds: 3775, 603, 273, 281
+  offsets: 237, 209, 960, 960
+walk_v002_f0003.head
+  bounds: 4, 305, 400, 290
+  offsets: 280, 510, 960, 960
+walk_v002_f0004.legs
+  bounds: 2131, 1185, 374, 264
+  offsets: 259, 107, 960, 960
+walk_v002_f0004.body
+  bounds: 3361, 2262, 206, 251
+  offsets: 385, 297, 960, 960
+walk_v002_f0004.arm_l
+  bounds: 3648, 1185, 286, 262
+  offsets: 224, 212, 960, 960
+walk_v002_f0004.head
+  bounds: 3480, 4, 401, 290
+  offsets: 281, 495, 960, 960
+walk_v002_f0005.legs
+  bounds: 1518, 1465, 261, 259
+  offsets: 333, 135, 960, 960
+walk_v002_f0005.body
+  bounds: 2327, 1999, 207, 254
+  offsets: 385, 317, 960, 960
+walk_v002_f0005.arm_l
+  bounds: 1216, 897, 276, 276
+  offsets: 235, 216, 960, 960
+walk_v002_f0006.legs
+  bounds: 3352, 1999, 199, 253
+  offsets: 370, 149, 960, 960
+walk_v002_f0006.body
+  bounds: 1466, 1999, 208, 254
+  offsets: 383, 326, 960, 960
+walk_v002_f0006.arm_r
+  bounds: 3972, 1735, 115, 136
+  offsets: 355, 251, 960, 960
+walk_v002_f0007.legs
+  bounds: 4, 3547, 350, 234
+  offsets: 297, 153, 960, 960
+walk_v002_f0007.body
+  bounds: 1249, 1999, 209, 254
+  offsets: 383, 309, 960, 960
+walk_v002_f0007.arm_r
+  bounds: 1789, 3789, 129, 224
+  offsets: 279, 249, 960, 960
+walk_v003_f0000.legs
+  bounds: 1950, 3547, 451, 232
+  offsets: 249, 143, 960, 960
+walk_v003_f0000.body
+  bounds: 2417, 2262, 228, 251
+  offsets: 364, 304, 960, 960
+walk_v003_f0000.arm_r
+  bounds: 1986, 3293, 184, 243
+  offsets: 418, 281, 960, 960
+walk_v003_f0001.body
+  bounds: 3081, 2522, 227, 250
+  offsets: 366, 288, 960, 960
+walk_v003_f0001.arm_r
+  bounds: 3739, 3547, 169, 227
+  offsets: 433, 278, 960, 960
+walk_v003_f0002.legs
+  bounds: 3301, 1185, 339, 262
+  offsets: 307, 134, 960, 960
+walk_v003_f0002.body
+  bounds: 2373, 2522, 228, 250
+  offsets: 367, 327, 960, 960
+walk_v003_f0002.arm_r
+  bounds: 1787, 1465, 191, 259
+  offsets: 440, 282, 960, 960
+walk_v003_f0002.arm_l
+  bounds: 174, 897, 249, 279
+  offsets: 192, 228, 960, 960
+walk_v003_f0003.legs
+  bounds: 3889, 4, 168, 289
+  offsets: 385, 110, 960, 960
+walk_v003_f0003.body
+  bounds: 3575, 2262, 230, 250
+  offsets: 364, 312, 960, 960
+walk_v003_f0003.arm_l
+  bounds: 648, 3789, 279, 226
+  offsets: 166, 273, 960, 960
+walk_v003_f0004.legs
+  bounds: 3314, 2780, 183, 249
+  offsets: 370, 114, 960, 960
+walk_v003_f0004.body
+  bounds: 1189, 2522, 229, 250
+  offsets: 365, 295, 960, 960
+walk_v003_f0005.legs
+  bounds: 3874, 3293, 180, 237
+  offsets: 378, 149, 960, 960
+walk_v003_f0005.body
+  bounds: 2653, 2262, 228, 251
+  offsets: 366, 318, 960, 960
+walk_v003_f0005.arm_l
+  bounds: 1926, 3789, 283, 223
+  offsets: 161, 278, 960, 960
+walk_v003_f0006.legs
+  bounds: 3293, 3547, 301, 229
+  offsets: 314, 162, 960, 960
+walk_v003_f0006.body
+  bounds: 2609, 2522, 228, 250
+  offsets: 367, 330, 960, 960
+walk_v003_f0006.arm_r
+  bounds: 230, 4, 170, 293
+  offsets: 488, 254, 960, 960
+walk_v003_f0006.arm_l
+  bounds: 1248, 1465, 262, 259
+  offsets: 179, 251, 960, 960
+walk_v003_f0007.legs
+  bounds: 2217, 3789, 407, 221
+  offsets: 264, 156, 960, 960
+walk_v003_f0007.body
+  bounds: 3316, 2522, 227, 250
+  offsets: 366, 313, 960, 960
+walk_v003_f0007.arm_r
+  bounds: 2513, 1185, 193, 264
+  offsets: 428, 266, 960, 960
+walk_v003_f0007.arm_l
+  bounds: 1117, 4, 243, 292
+  offsets: 201, 197, 960, 960
+walk_v004_f0000.legs
+  bounds: 3309, 3293, 275, 239
+  offsets: 337, 118, 960, 960
+walk_v004_f0000.body
+  bounds: 3551, 2522, 226, 250
+  offsets: 358, 307, 960, 960
+walk_v004_f0000.arm_r
+  bounds: 3961, 2522, 131, 244
+  offsets: 552, 271, 960, 960
+walk_v004_f0000.arm_l
+  bounds: 4, 897, 162, 280
+  offsets: 225, 222, 960, 960
+walk_v004_f0001.legs
+  bounds: 3050, 3789, 277, 219
+  offsets: 337, 128, 960, 960
+walk_v004_f0001.body
+  bounds: 2609, 2780, 227, 249
+  offsets: 358, 291, 960, 960
+walk_v004_f0001.arm_r
+  bounds: 3151, 3547, 134, 231
+  offsets: 554, 267, 960, 960
+walk_v004_f0001.arm_l
+  bounds: 895, 897, 160, 277
+  offsets: 227, 210, 960, 960
+walk_v004_f0002.legs
+  bounds: 2632, 3789, 277, 221
+  offsets: 337, 156, 960, 960
+walk_v004_f0002.body
+  bounds: 712, 3037, 228, 248
+  offsets: 359, 331, 960, 960
+walk_v004_f0002.arm_r
+  bounds: 655, 1185, 148, 269
+  offsets: 557, 262, 960, 960
+walk_v004_f0002.arm_l
+  bounds: 2178, 3293, 159, 242
+  offsets: 231, 286, 960, 960
+walk_v004_f0003.legs
+  bounds: 4, 1465, 278, 262
+  offsets: 336, 122, 960, 960
+walk_v004_f0003.body
+  bounds: 2889, 2262, 228, 251
+  offsets: 358, 310, 960, 960
+walk_v004_f0004.body
+  bounds: 286, 2262, 227, 252
+  offsets: 359, 291, 960, 960
+walk_v004_f0005.body
+  bounds: 1428, 2780, 229, 249
+  offsets: 358, 320, 960, 960
+walk_v004_f0006.legs
+  bounds: 357, 1735, 273, 256
+  offsets: 338, 138, 960, 960
+walk_v004_f0006.body
+  bounds: 2125, 3037, 227, 247
+  offsets: 360, 334, 960, 960
+walk_v004_f0007.legs
+  bounds: 3592, 3293, 274, 237
+  offsets: 338, 137, 960, 960
+walk_v004_f0007.body
+  bounds: 2844, 2780, 227, 249
+  offsets: 358, 316, 960, 960
+walk_v004_f0007.arm_r
+  bounds: 3827, 897, 136, 270
+  offsets: 556, 250, 960, 960
+walk_v004_f0007.arm_l
+  bounds: 3564, 1465, 163, 257
+  offsets: 225, 255, 960, 960
+walk_v005_f0000.legs
+  bounds: 2085, 897, 183, 276
+  offsets: 386, 103, 960, 960
+walk_v005_f0000.body
+  bounds: 521, 2262, 230, 251
+  offsets: 353, 310, 960, 960
+walk_v005_f0000.arm_r
+  bounds: 417, 1185, 230, 269
+  offsets: 518, 227, 960, 960
+walk_v005_f0000.arm_l
+  bounds: 3942, 1185, 138, 259
+  offsets: 289, 256, 960, 960
+walk_v005_f0001.legs
+  bounds: 3391, 1465, 165, 257
+  offsets: 393, 113, 960, 960
+walk_v005_f0001.body
+  bounds: 759, 2262, 230, 251
+  offsets: 354, 293, 960, 960
+walk_v005_f0001.arm_r
+  bounds: 2647, 1735, 242, 255
+  offsets: 517, 223, 960, 960
+walk_v005_f0001.arm_l
+  bounds: 3735, 1465, 133, 257
+  offsets: 294, 242, 960, 960
+walk_v005_f0002.legs
+  bounds: 4, 1999, 197, 255
+  offsets: 381, 143, 960, 960
+walk_v005_f0002.body
+  bounds: 1426, 2522, 229, 250
+  offsets: 355, 330, 960, 960
+walk_v005_f0002.arm_l
+  bounds: 3916, 3547, 157, 227
+  offsets: 316, 312, 960, 960
+walk_v005_f0003.legs
+  bounds: 278, 3789, 362, 226
+  offsets: 307, 154, 960, 960
+walk_v005_f0003.body
+  bounds: 3844, 1999, 228, 252
+  offsets: 354, 309, 960, 960
+walk_v005_f0004.body
+  bounds: 3125, 2262, 228, 251
+  offsets: 353, 291, 960, 960
+walk_v005_f0004.arm_l
+  bounds: 3979, 2780, 49, 134
+  offsets: 351, 377, 960, 960
+walk_v005_f0005.legs
+  bounds: 4, 1735, 345, 256
+  offsets: 318, 138, 960, 960
+walk_v005_f0005.body
+  bounds: 1471, 2262, 229, 251
+  offsets: 354, 318, 960, 960
+walk_v005_f0006.legs
+  bounds: 4, 4, 218, 293
+  offsets: 380, 123, 960, 960
+walk_v005_f0006.body
+  bounds: 1663, 2522, 229, 250
+  offsets: 355, 333, 960, 960
+walk_v005_f0007.legs
+  bounds: 431, 897, 161, 279
+  offsets: 394, 117, 960, 960
+walk_v005_f0007.body
+  bounds: 1708, 2262, 229, 251
+  offsets: 354, 317, 960, 960
+walk_v006_f0000.legs
+  bounds: 4, 1185, 405, 272
+  offsets: 278, 118, 960, 960
+walk_v006_f0000.body
+  bounds: 592, 1999, 213, 254
+  offsets: 366, 310, 960, 960
+walk_v006_f0000.arm_l
+  bounds: 4036, 2780, 51, 62
+  offsets: 558, 332, 960, 960
+walk_v006_f0001.legs
+  bounds: 2727, 1465, 373, 257
+  offsets: 294, 123, 960, 960
+walk_v006_f0001.body
+  bounds: 2897, 1735, 210, 255
+  offsets: 367, 292, 960, 960
+walk_v006_f0002.legs
+  bounds: 811, 1185, 248, 268
+  offsets: 354, 140, 960, 960
+walk_v006_f0002.body
+  bounds: 3876, 1465, 207, 256
+  offsets: 368, 327, 960, 960
+walk_v006_f0003.legs
+  bounds: 1655, 3547, 287, 233
+  offsets: 347, 161, 960, 960
+walk_v006_f0003.body
+  bounds: 638, 1735, 206, 256
+  offsets: 369, 306, 960, 960
+walk_v006_f0004.legs
+  bounds: 2755, 1999, 375, 253
+  offsets: 327, 125, 960, 960
+walk_v006_f0004.body
+  bounds: 852, 1735, 206, 256
+  offsets: 369, 288, 960, 960
+walk_v006_f0005.legs
+  bounds: 1473, 603, 261, 284
+  offsets: 366, 119, 960, 960
+walk_v006_f0005.body
+  bounds: 1066, 1735, 206, 256
+  offsets: 369, 316, 960, 960
+walk_v006_f0006.body
+  bounds: 3545, 1735, 206, 255
+  offsets: 369, 331, 960, 960
+walk_v006_f0007.legs
+  bounds: 817, 305, 350, 290
+  offsets: 313, 117, 960, 960
+walk_v006_f0007.body
+  bounds: 1031, 1999, 210, 254
+  offsets: 367, 316, 960, 960
+walk_v007_f0000.legs
+  bounds: 2409, 3547, 451, 231
+  offsets: 260, 152, 960, 960
+walk_v007_f0000.body
+  bounds: 3079, 2780, 227, 249
+  offsets: 368, 315, 960, 960
+walk_v007_f0000.arm_l
+  bounds: 3909, 3789, 170, 218
+  offsets: 571, 225, 960, 960
+walk_v007_f0000.head
+  bounds: 1175, 305, 426, 289
+  offsets: 297, 504, 960, 960
+walk_v007_f0001.legs
+  bounds: 1219, 3547, 428, 233
+  offsets: 272, 139, 960, 960
+walk_v007_f0001.body
+  bounds: 948, 3037, 227, 248
+  offsets: 367, 298, 960, 960
+walk_v007_f0001.head
+  bounds: 3047, 4, 425, 290
+  offsets: 295, 486, 960, 960
+walk_v007_f0002.legs
+  bounds: 2741, 3037, 339, 246
+  offsets: 314, 153, 960, 960
+walk_v007_f0002.body
+  bounds: 2138, 2780, 228, 249
+  offsets: 365, 334, 960, 960
+walk_v007_f0003.legs
+  bounds: 3785, 2522, 168, 250
+  offsets: 407, 138, 960, 960
+walk_v007_f0003.body
+  bounds: 1900, 2522, 229, 250
+  offsets: 366, 314, 960, 960
+walk_v007_f0003.arm_l
+  bounds: 1067, 1185, 247, 268
+  offsets: 547, 264, 960, 960
+walk_v007_f0004.legs
+  bounds: 786, 1465, 183, 260
+  offsets: 407, 111, 960, 960
+walk_v007_f0004.body
+  bounds: 1665, 2780, 229, 249
+  offsets: 366, 297, 960, 960
+walk_v007_f0004.arm_l
+  bounds: 2384, 1735, 255, 255
+  offsets: 546, 261, 960, 960
+walk_v007_f0005.legs
+  bounds: 2426, 4, 180, 291
+  offsets: 402, 102, 960, 960
+walk_v007_f0005.body
+  bounds: 242, 2780, 230, 249
+  offsets: 364, 324, 960, 960
+walk_v007_f0005.arm_l
+  bounds: 1322, 1185, 248, 267
+  offsets: 551, 271, 960, 960
+walk_v007_f0006.legs
+  bounds: 809, 4, 300, 292
+  offsets: 345, 124, 960, 960
+walk_v007_f0006.body
+  bounds: 2845, 2522, 228, 250
+  offsets: 365, 336, 960, 960
+walk_v007_f0006.arm_l
+  bounds: 2190, 4, 228, 291
+  offsets: 554, 257, 960, 960
+walk_v007_f0007.legs
+  bounds: 2886, 1185, 407, 263
+  offsets: 289, 136, 960, 960
+walk_v007_f0007.body
+  bounds: 1183, 3037, 227, 248
+  offsets: 367, 322, 960, 960
+
+layered_robot_2.png
+size: 4089, 402
+filter: Linear, Linear
+pma: true
+idle_v006_f0000.arm_l
+  bounds: 2575, 4, 126, 183
+  offsets: 550, 281, 960, 960
+idle_v006_f0001.arm_l
+  bounds: 2709, 4, 125, 183
+  offsets: 551, 270, 960, 960
+idle_v006_f0002.arm_l
+  bounds: 2575, 4, 126, 183
+  offsets: 550, 281, 960, 960
+idle_v006_f0003.arm_l
+  bounds: 2842, 4, 125, 183
+  offsets: 551, 270, 960, 960
+walk_v002_f0000.arm_r
+  bounds: 171, 4, 156, 218
+  offsets: 250, 256, 960, 960
+walk_v002_f0001.arm_r
+  bounds: 335, 4, 165, 213
+  offsets: 242, 249, 960, 960
+walk_v002_f0004.arm_r
+  bounds: 175, 230, 121, 126
+  offsets: 396, 185, 960, 960
+walk_v002_f0005.arm_r
+  bounds: 304, 230, 100, 106
+  offsets: 434, 225, 960, 960
+walk_v003_f0001.legs
+  bounds: 1389, 4, 428, 207
+  offsets: 261, 148, 960, 960
+walk_v003_f0004.arm_l
+  bounds: 1825, 4, 287, 207
+  offsets: 159, 276, 960, 960
+walk_v004_f0003.arm_l
+  bounds: 2404, 4, 163, 184
+  offsets: 236, 334, 960, 960
+walk_v004_f0004.legs
+  bounds: 2120, 4, 276, 206
+  offsets: 336, 138, 960, 960
+walk_v004_f0004.arm_l
+  bounds: 4, 230, 163, 168
+  offsets: 237, 334, 960, 960
+walk_v004_f0005.legs
+  bounds: 508, 4, 275, 212
+  offsets: 337, 159, 960, 960
+walk_v004_f0005.arm_l
+  bounds: 3162, 4, 161, 178
+  offsets: 232, 344, 960, 960
+walk_v004_f0006.arm_l
+  bounds: 4, 4, 159, 218
+  offsets: 231, 313, 960, 960
+walk_v005_f0004.legs
+  bounds: 791, 4, 423, 210
+  offsets: 292, 156, 960, 960
+walk_v005_f0006.arm_l
+  bounds: 1222, 4, 159, 208
+  offsets: 326, 335, 960, 960
+walk_v006_f0001.arm_l
+  bounds: 4012, 4, 73, 83
+  offsets: 556, 305, 960, 960
+walk_v006_f0002.arm_l
+  bounds: 3487, 4, 128, 173
+  offsets: 550, 295, 960, 960
+walk_v006_f0003.arm_l
+  bounds: 2975, 4, 179, 180
+  offsets: 544, 323, 960, 960
+walk_v006_f0004.arm_l
+  bounds: 3811, 4, 193, 169
+  offsets: 543, 324, 960, 960
+walk_v006_f0005.arm_l
+  bounds: 3623, 4, 180, 172
+  offsets: 545, 333, 960, 960
+walk_v006_f0006.arm_l
+  bounds: 3331, 4, 148, 175
+  offsets: 549, 313, 960, 960

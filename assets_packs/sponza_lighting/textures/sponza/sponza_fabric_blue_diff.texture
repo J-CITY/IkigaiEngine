@@ -1,0 +1,10 @@
+{
+  "PathTexture": [
+    "/models/sponza/textures/sponza_fabric_blue_diff.png"
+  ],
+  "Channels": 4,
+  "PixelType": "RGBA_INT",
+  "UseMipmap": true,
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT"
+}

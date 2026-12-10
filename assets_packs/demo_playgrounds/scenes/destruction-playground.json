@@ -29,7 +29,7 @@
         {
           "CameraComponentType": "CameraComponent",
           "Mode": "PERSPECTIVE",
-          "Fov": 55,
+          "Fov": 45,
           "Near": 0.1,
           "Far": 100,
           "Size": 6,
@@ -50,7 +50,7 @@
           "TransformComponentType": "TransformComponent",
           "LocalPosition": {
             "X": 0,
-            "Y": 0,
+            "Y": 8,
             "Z": 0
           },
           "LocalScale": {
@@ -160,15 +160,16 @@
       ]
     },
     {
-      "Name": "Stone column",
+      "Name": "East front gable",
+      "Tag": "East front",
       "Id": 5,
       "Components": [
         {
           "TransformComponentType": "TransformComponent",
           "LocalPosition": {
             "X": 0,
-            "Y": 2.3,
-            "Z": 0
+            "Y": 0,
+            "Z": -1.625
           },
           "LocalRotation": {
             "X": 0,
@@ -183,7 +184,326 @@
         },
         {
           "DestructibleMeshComponentType": "DestructibleMeshComponent",
-          "Definition": "/destructibles/demo-column.json"
+          "Definition": "/destructibles/cottage-gable.json"
+        }
+      ]
+    },
+    {
+      "Name": "East front window wall",
+      "Tag": "East front",
+      "Id": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 2.125,
+            "Y": 0,
+            "Z": -0.75
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-window.json"
+        }
+      ]
+    },
+    {
+      "Name": "East front roof",
+      "Tag": "East front",
+      "Id": 7,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 2.8,
+            "Z": -0.94
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-roof.json"
+        }
+      ]
+    },
+    {
+      "Name": "East back gable",
+      "Tag": "East back",
+      "Id": 8,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1.625
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-gable.json"
+        }
+      ]
+    },
+    {
+      "Name": "East back window wall",
+      "Tag": "East back",
+      "Id": 9,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 2.125,
+            "Y": 0,
+            "Z": 0.75
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-window.json"
+        }
+      ]
+    },
+    {
+      "Name": "East back roof",
+      "Tag": "East back",
+      "Id": 10,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 2.8,
+            "Z": 0.94
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-roof-chimney.json"
+        }
+      ]
+    },
+    {
+      "Name": "West front gable",
+      "Tag": "West front",
+      "Id": 11,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": -1.625
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 180,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-gable.json"
+        }
+      ]
+    },
+    {
+      "Name": "West front window wall",
+      "Tag": "West front",
+      "Id": 12,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": -2.125,
+            "Y": 0,
+            "Z": -0.75
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-window.json"
+        }
+      ]
+    },
+    {
+      "Name": "West front roof",
+      "Tag": "West front",
+      "Id": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 2.8,
+            "Z": -0.94
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 180,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-roof.json"
+        }
+      ]
+    },
+    {
+      "Name": "West back gable",
+      "Tag": "West back",
+      "Id": 14,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 1.625
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 180,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-gable.json"
+        }
+      ]
+    },
+    {
+      "Name": "West back window wall",
+      "Tag": "West back",
+      "Id": 15,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": -2.125,
+            "Y": 0,
+            "Z": 0.75
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-window.json"
+        }
+      ]
+    },
+    {
+      "Name": "West back roof",
+      "Tag": "West back",
+      "Id": 16,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 2.8,
+            "Z": 0.94
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 180,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DestructibleMeshComponentType": "DestructibleMeshComponent",
+          "Definition": "/destructibles/cottage-roof.json"
         }
       ]
     }

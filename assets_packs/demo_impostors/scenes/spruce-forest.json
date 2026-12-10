@@ -1,0 +1,226 @@
+{
+  "RenderPipeline": "/renderPipeline/migrated-lite.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 9,
+            "Z": -50
+          },
+          "LocalRotation": {
+            "X": 9,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "CameraComponentType": "class IKIGAI::ECS::CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 39,
+          "Near": 0.1,
+          "Far": 220,
+          "Size": 5.0,
+          "GeometryCulling": true,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Sun",
+      "Id": 2,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 36,
+            "Y": -42,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "DirectionalLightType": "class IKIGAI::ECS::DirectionalLight",
+          "Color": {
+            "X": 1.0,
+            "Y": 0.9,
+            "Z": 0.75
+          },
+          "Intensity": 2.0,
+          "Distance": 100.0,
+          "CastShadows": true
+        }
+      ]
+    },
+    {
+      "Name": "Sky fill",
+      "Id": 9,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AmbientLightType": "AmbientLight",
+          "Color": {
+            "X": 0.78,
+            "Y": 0.88,
+            "Z": 1.0
+          },
+          "Size": {
+            "X": 160,
+            "Y": 60,
+            "Z": 160
+          },
+          "Intensity": 0.48
+        }
+      ]
+    },
+    {
+      "Name": "Ground",
+      "Id": 200,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "SurfaceComponentType": "SurfaceComponent",
+          "Surface": {
+            "TilesX": 4,
+            "TilesZ": 4,
+            "TileSize": 28.0,
+            "Resolution": 8,
+            "Noise": {
+              "Seed": 871,
+              "BaseHeight": 0.0,
+              "Amplitude": 0.0
+            },
+            "Layers": [
+              {
+                "Name": "Ground",
+                "Material": "/materials/impostors/ground.mat"
+              }
+            ],
+            "LodDistances": [
+              60.0
+            ],
+            "ViewDistance": 220.0,
+            "BuildBudget": 32
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Spruce forest",
+      "Id": 201,
+      "IsActive": true,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "FoliageComponentType": "FoliageComponent",
+          "Surface": {
+            "ObjectId": 200,
+            "Component": "SurfaceComponent"
+          },
+          "Species": [
+            {
+              "Name": "Spruce",
+              "Seed": 761,
+              "Density": 0.04,
+              "MaxInstances": 400,
+              "MinScale": 0.8,
+              "MaxScale": 1.15,
+              "ViewDistance": 180.0,
+              "Materials": [
+                "/materials/impostors/bark.mat",
+                "/materials/impostors/needles.mat",
+                "/materials/impostors/shoots.mat",
+                "/materials/impostors/tips.mat"
+              ],
+              "Lods": [
+                {
+                  "Distance": 23.0,
+                  "Model": "/models/impostors/spruce.glb"
+                },
+                {
+                  "Distance": 180.0,
+                  "Model": "/models/impostors/spruce-shadow.glb",
+                  "ImpostorAtlas": "/textures/impostors/spruce/spruce.frames.json"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

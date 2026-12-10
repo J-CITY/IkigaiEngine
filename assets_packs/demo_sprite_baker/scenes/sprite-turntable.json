@@ -1,0 +1,68 @@
+{
+  "RenderPipeline": "/renderPipeline/vector-sdf.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": -7},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "CameraComponentType": "CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 60,
+          "Near": 0.1,
+          "Far": 100,
+          "Size": 5,
+          "GeometryCulling": false,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Backdrop",
+      "Id": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": {"X": 4096, "Y": 4096},
+          "Color": {"X": 0.8, "Y": 0.84, "Z": 0.89, "W": 1},
+          "Order": -1
+        }
+      ]
+    },
+    {
+      "Name": "Quaternius robot",
+      "Id": 3,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 176, "Y": 76, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 0.25, "Y": 0.25, "Z": 1}
+        },
+        {
+          "SpriteAnimateComponentType": "SpriteAnimateComponent",
+          "TexturePath": "/textures/turntable/robot.png",
+          "TexturePiece": "",
+          "Is3D": false,
+          "GridSize": {"X": 7, "Y": 7},
+          "FrameCount": 48,
+          "TimeScale": 800
+        }
+      ]
+    }
+  ]
+}

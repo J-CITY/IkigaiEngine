@@ -1,0 +1,360 @@
+{
+  "RenderPipeline": "/renderPipeline/vector-sdf.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": -7},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "CameraComponentType": "CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 60,
+          "Near": 0.1,
+          "Far": 100,
+          "Size": 5,
+          "GeometryCulling": false,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Backdrop",
+      "Id": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": {"X": 8192, "Y": 8192},
+          "Color": {"X": 0.17, "Y": 0.22, "Z": 0.28, "W": 1},
+          "Order": -1
+        }
+      ]
+    },
+    {
+      "Name": "Actor",
+      "Id": 3,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 620, "Y": 512, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 0.5, "Y": -0.5, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/robot_motion/robot_motion.base.json",
+          "AtlasPath": "/spine/robot_motion/robot_motion.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/robot_motion/robot_motion.directional.json",
+          "Yaw": 45,
+          "Elevation": 0,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Left example",
+      "IsVisible": false,
+      "Id": 4,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 620, "Y": 512, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 0.5, "Y": -0.5, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/robot_motion/robot_motion.base.json",
+          "AtlasPath": "/spine/robot_motion/robot_motion.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/robot_motion/robot_motion.directional.json",
+          "Yaw": 45,
+          "Elevation": 0,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Middle example",
+      "IsVisible": false,
+      "Id": 5,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 620, "Y": 512, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 0.5, "Y": -0.5, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/robot_motion/robot_motion.base.json",
+          "AtlasPath": "/spine/robot_motion/robot_motion.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/robot_motion/robot_motion.directional.json",
+          "Yaw": 45,
+          "Elevation": 0,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Right example",
+      "IsVisible": false,
+      "Id": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 620, "Y": 512, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 0.5, "Y": -0.5, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/robot_motion/robot_motion.base.json",
+          "AtlasPath": "/spine/robot_motion/robot_motion.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/robot_motion/robot_motion.directional.json",
+          "Yaw": 45,
+          "Elevation": 0,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Roadster",
+      "IsVisible": false,
+      "Id": 7,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/car/car.base.json",
+          "AtlasPath": "/spine/car/car.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/car/car.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Roadster ensemble",
+      "IsVisible": false,
+      "Id": 8,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/car/car.base.json",
+          "AtlasPath": "/spine/car/car.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/car/car.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Drone",
+      "IsVisible": false,
+      "Id": 9,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/drone/drone.base.json",
+          "AtlasPath": "/spine/drone/drone.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/drone/drone.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Drone ensemble",
+      "IsVisible": false,
+      "Id": 10,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/drone/drone.base.json",
+          "AtlasPath": "/spine/drone/drone.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/drone/drone.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Spider",
+      "IsVisible": false,
+      "Id": 11,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/spider/spider.base.json",
+          "AtlasPath": "/spine/spider/spider.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/spider/spider.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Spider ensemble",
+      "IsVisible": false,
+      "Id": 12,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/spider/spider.base.json",
+          "AtlasPath": "/spine/spider/spider.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/spider/spider.directional.json",
+          "Yaw": 30,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Dragon",
+      "IsVisible": false,
+      "Id": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/dragon/dragon.base.json",
+          "AtlasPath": "/spine/dragon/dragon.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/dragon/dragon.directional.json",
+          "SmoothViews": true,
+          "Yaw": 60,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    },
+    {
+      "Name": "Dragon ensemble",
+      "IsVisible": false,
+      "Id": 14,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": -1, "Z": 1}
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/dragon/dragon.base.json",
+          "AtlasPath": "/spine/dragon/dragon.atlas",
+          "Is3D": false
+        },
+        {
+          "SpineDirectionalComponentType": "SpineDirectionalComponent",
+          "Manifest": "/spine/dragon/dragon.directional.json",
+          "SmoothViews": true,
+          "Yaw": 60,
+          "Elevation": 10,
+          "FollowCamera": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,630 @@
+{
+  "RenderPipeline": "/renderPipeline/vector-sdf.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 0, "Z": -7 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "CameraComponentType": "CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 60,
+          "Near": 0.1,
+          "Far": 100,
+          "Size": 5,
+          "GeometryCulling": false,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Mixer stage",
+      "Id": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        }
+      ]
+    },
+    {
+      "Name": "Stage backdrop",
+      "Id": 3,
+      "ParentId": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 30, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 800, "Y": 490 },
+          "Radii": { "X": 15, "Y": 15 },
+          "Color": { "X": 0.095, "Y": 0.16, "Z": 0.19, "W": 1 },
+          "Order": -5
+        }
+      ]
+    },
+    {
+      "Name": "Ground",
+      "Id": 4,
+      "ParentId": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 330, "Y": 452, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 408, "Y": 2 },
+          "Radii": { "X": 0, "Y": 0 },
+          "Color": { "X": 0.25, "Y": 0.38, "Z": 0.4, "W": 1 },
+          "Order": -1
+        }
+      ]
+    },
+    {
+      "Name": "Spineboy",
+      "Id": 5,
+      "ParentId": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 535, "Y": 451, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 0.39, "Y": -0.39, "Z": 1 }
+        },
+        {
+          "SpineComponentType": "SpineComponent",
+          "SkelPath": "/spine/spineboy/spineboy-ess.json",
+          "AtlasPath": "/spine/spineboy/spineboy-pma.atlas",
+          "Is3D": false
+        },
+        {
+          "IkigaiScriptComponentType": "IkigaiScriptComponent",
+          "Path": "SpineboyMixer"
+        }
+      ]
+    },
+    {
+      "Name": "Mixer controls",
+      "Id": 6,
+      "ParentId": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 16, "Y": 46, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 248, "Y": 458 },
+          "Radii": { "X": 10, "Y": 10 },
+          "Color": { "X": 0.054, "Y": 0.092, "Z": 0.123, "W": 1 },
+          "Order": 1
+        }
+      ]
+    },
+    {
+      "Name": "Title",
+      "Id": 7,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 20, "Y": 22, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "Spineboy",
+          "Size": 34,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Clip label",
+      "Id": 9,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 22, "Y": 69, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "Animation",
+          "Size": 16,
+          "Color": { "X": 0.64, "Y": 0.75, "Z": 0.78, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Animation",
+      "Id": 10,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 21, "Y": 97, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 204, "Y": 42 },
+          "Radii": { "X": 6, "Y": 6 },
+          "Color": { "X": 0.12, "Y": 0.21, "Z": 0.25, "W": 1 },
+          "Order": 3
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 204,
+          "Height": 42,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "GuiComboBoxComponentType": "GuiComboBoxComponent",
+          "SelectedIndex": 0,
+          "Label": "Selection",
+          "Popup": "Clips",
+          "Options": [
+            {
+              "Object": "idle",
+              "Text": "idle"
+            },
+            {
+              "Object": "walk",
+              "Text": "walk"
+            },
+            {
+              "Object": "run",
+              "Text": "run"
+            },
+            {
+              "Object": "jump",
+              "Text": "jump"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "Selection",
+      "Id": 11,
+      "ParentId": 10,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 12, "Y": 7, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "idle",
+          "Size": 21,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Dropdown arrow",
+      "Id": 12,
+      "ParentId": 10,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 177, "Y": 17, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorPathComponentType": "VectorPathComponent",
+          "Commands": "M 0 0 L 5 5 L 10 0",
+          "StrokeWidth": 2,
+          "StrokeColor": { "X": 0.32, "Y": 0.83, "Z": 0.75, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Clips",
+      "Id": 13,
+      "ParentId": 10,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 43, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorCanvasComponentType": "VectorCanvasComponent",
+          "SortingLayer": 2
+        }
+      ]
+    },
+    {
+      "Name": "idle",
+      "Id": 14,
+      "ParentId": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 204,
+          "Height": 36,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 204, "Y": 36 },
+          "Radii": { "X": 3, "Y": 3 },
+          "Color": { "X": 0.12, "Y": 0.21, "Z": 0.25, "W": 1 },
+          "Order": 1
+        }
+      ]
+    },
+    {
+      "Name": "idle label",
+      "Id": 15,
+      "ParentId": 14,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 12, "Y": 6, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "idle",
+          "Size": 19,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 2
+        }
+      ]
+    },
+    {
+      "Name": "walk",
+      "Id": 16,
+      "ParentId": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 36, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 204,
+          "Height": 36,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 204, "Y": 36 },
+          "Radii": { "X": 3, "Y": 3 },
+          "Color": { "X": 0.12, "Y": 0.21, "Z": 0.25, "W": 1 },
+          "Order": 1
+        }
+      ]
+    },
+    {
+      "Name": "walk label",
+      "Id": 17,
+      "ParentId": 16,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 12, "Y": 6, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "walk",
+          "Size": 19,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 2
+        }
+      ]
+    },
+    {
+      "Name": "run",
+      "Id": 18,
+      "ParentId": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 72, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 204,
+          "Height": 36,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 204, "Y": 36 },
+          "Radii": { "X": 3, "Y": 3 },
+          "Color": { "X": 0.12, "Y": 0.21, "Z": 0.25, "W": 1 },
+          "Order": 1
+        }
+      ]
+    },
+    {
+      "Name": "run label",
+      "Id": 19,
+      "ParentId": 18,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 12, "Y": 6, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "run",
+          "Size": 19,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 2
+        }
+      ]
+    },
+    {
+      "Name": "jump",
+      "Id": 20,
+      "ParentId": 13,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 108, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 204,
+          "Height": 36,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 204, "Y": 36 },
+          "Radii": { "X": 3, "Y": 3 },
+          "Color": { "X": 0.12, "Y": 0.21, "Z": 0.25, "W": 1 },
+          "Order": 1
+        }
+      ]
+    },
+    {
+      "Name": "jump label",
+      "Id": 21,
+      "ParentId": 20,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 12, "Y": 6, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "jump",
+          "Size": 19,
+          "Color": { "X": 0.89, "Y": 0.94, "Z": 0.95, "W": 1 },
+          "Order": 2
+        }
+      ]
+    },
+    {
+      "Name": "Duration label",
+      "Id": 22,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 22, "Y": 308, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "Mix duration",
+          "Size": 17,
+          "Color": { "X": 0.64, "Y": 0.75, "Z": 0.78, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Mix duration",
+      "Id": 23,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 24, "Y": 344, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "InteractionComponentType": "InteractionComponent",
+          "Width": 192,
+          "Height": 36,
+          "KeyboardActivation": true,
+          "Focusable": true
+        },
+        {
+          "SliderComponentType": "SliderComponent",
+          "Min": 0,
+          "Max": 1,
+          "Step": 0.05,
+          "Value": 0.35,
+          "Thumb": "Thumb"
+        }
+      ]
+    },
+    {
+      "Name": "Slider rail",
+      "Id": 24,
+      "ParentId": 23,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 16, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 192, "Y": 4 },
+          "Radii": { "X": 2, "Y": 2 },
+          "Color": { "X": 0.33, "Y": 0.46, "Z": 0.49, "W": 1 },
+          "Order": 3
+        }
+      ]
+    },
+    {
+      "Name": "Thumb",
+      "Id": 25,
+      "ParentId": 23,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 67.2, "Y": 5, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        }
+      ]
+    },
+    {
+      "Name": "Slider handle",
+      "Id": 26,
+      "ParentId": 25,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -6, "Y": 0, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 1,
+          "Size": { "X": 12, "Y": 26 },
+          "Radii": { "X": 5, "Y": 5 },
+          "Color": { "X": 0.32, "Y": 0.83, "Z": 0.75, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Minimum",
+      "Id": 27,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 20, "Y": 382, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "0 s",
+          "Size": 15,
+          "Color": { "X": 0.64, "Y": 0.75, "Z": 0.78, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Midpoint",
+      "Id": 28,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 102, "Y": 382, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "0.5 s",
+          "Size": 15,
+          "Color": { "X": 0.64, "Y": 0.75, "Z": 0.78, "W": 1 },
+          "Order": 5
+        }
+      ]
+    },
+    {
+      "Name": "Maximum",
+      "Id": 29,
+      "ParentId": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 199, "Y": 382, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "SdfTextComponentType": "SdfTextComponent",
+          "Text": "1 s",
+          "Size": 15,
+          "Color": { "X": 0.64, "Y": 0.75, "Z": 0.78, "W": 1 },
+          "Order": 5
+        }
+      ]
+    }
+  ]
+}

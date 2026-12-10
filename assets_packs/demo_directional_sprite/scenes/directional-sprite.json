@@ -1,0 +1,180 @@
+{
+  "RenderPipeline": "/renderPipeline/vector-sdf.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -2.622, "Y": 4.151, "Z": 6.33 },
+          "LocalRotation": { "X": 24, "Y": 157.5, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "CameraComponentType": "CameraComponent",
+          "Mode": "PERSPECTIVE",
+          "Fov": 39,
+          "Near": 0.1,
+          "Far": 150,
+          "Size": 5,
+          "GeometryCulling": false,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Actor",
+      "Id": 2,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "DirectionalSpriteComponentType": "DirectionalSpriteComponent",
+          "Manifest": "/textures/locomotion/locomotion.frames.json",
+          "PixelsPerUnit": 80,
+          "YawOffset": 0,
+          "BlendViews": true
+        },
+        {
+          "DirectionalSpriteAnimationComponentType": "DirectionalSpriteAnimationComponent",
+          "Clip": "idle",
+          "Speed": 1
+        },
+        {
+          "IkigaiScriptComponentType": "IkigaiScriptComponent",
+          "Path": "DirectionalDemo"
+        }
+      ]
+    },
+    {
+      "Name": "Floor",
+      "Id": 3,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -60, "Y": 0, "Z": -60 },
+          "LocalRotation": { "X": -90, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 0.01, "Y": 0.01, "Z": 0.01 }
+        },
+        {
+          "VectorCanvasComponentType": "VectorCanvasComponent",
+          "WorldSpace": true,
+          "DepthTest": false,
+          "Order": -4
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 0,
+          "Size": { "X": 12000, "Y": 12000 },
+          "Color": { "X": 0.145, "Y": 0.19, "Z": 0.24, "W": 1 }
+        }
+      ]
+    },
+    {
+      "Name": "Meter grid",
+      "Id": 4,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalRotation": { "X": -90, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 0.01, "Y": 0.01, "Z": 0.01 }
+        },
+        {
+          "VectorCanvasComponentType": "VectorCanvasComponent",
+          "WorldSpace": true,
+          "DepthTest": false,
+          "Order": -3
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 5,
+          "Size": { "X": 4000, "Y": 4000 },
+          "Color": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+          "Points": "M -2000 -2000 L -2000 2000 M -2000 -2000 L 2000 -2000 M -1900 -2000 L -1900 2000 M -2000 -1900 L 2000 -1900 M -1800 -2000 L -1800 2000 M -2000 -1800 L 2000 -1800 M -1700 -2000 L -1700 2000 M -2000 -1700 L 2000 -1700 M -1600 -2000 L -1600 2000 M -2000 -1600 L 2000 -1600 M -1500 -2000 L -1500 2000 M -2000 -1500 L 2000 -1500 M -1400 -2000 L -1400 2000 M -2000 -1400 L 2000 -1400 M -1300 -2000 L -1300 2000 M -2000 -1300 L 2000 -1300 M -1200 -2000 L -1200 2000 M -2000 -1200 L 2000 -1200 M -1100 -2000 L -1100 2000 M -2000 -1100 L 2000 -1100 M -1000 -2000 L -1000 2000 M -2000 -1000 L 2000 -1000 M -900 -2000 L -900 2000 M -2000 -900 L 2000 -900 M -800 -2000 L -800 2000 M -2000 -800 L 2000 -800 M -700 -2000 L -700 2000 M -2000 -700 L 2000 -700 M -600 -2000 L -600 2000 M -2000 -600 L 2000 -600 M -500 -2000 L -500 2000 M -2000 -500 L 2000 -500 M -400 -2000 L -400 2000 M -2000 -400 L 2000 -400 M -300 -2000 L -300 2000 M -2000 -300 L 2000 -300 M -200 -2000 L -200 2000 M -2000 -200 L 2000 -200 M -100 -2000 L -100 2000 M -2000 -100 L 2000 -100 M 0 -2000 L 0 2000 M -2000 0 L 2000 0 M 100 -2000 L 100 2000 M -2000 100 L 2000 100 M 200 -2000 L 200 2000 M -2000 200 L 2000 200 M 300 -2000 L 300 2000 M -2000 300 L 2000 300 M 400 -2000 L 400 2000 M -2000 400 L 2000 400 M 500 -2000 L 500 2000 M -2000 500 L 2000 500 M 600 -2000 L 600 2000 M -2000 600 L 2000 600 M 700 -2000 L 700 2000 M -2000 700 L 2000 700 M 800 -2000 L 800 2000 M -2000 800 L 2000 800 M 900 -2000 L 900 2000 M -2000 900 L 2000 900 M 1000 -2000 L 1000 2000 M -2000 1000 L 2000 1000 M 1100 -2000 L 1100 2000 M -2000 1100 L 2000 1100 M 1200 -2000 L 1200 2000 M -2000 1200 L 2000 1200 M 1300 -2000 L 1300 2000 M -2000 1300 L 2000 1300 M 1400 -2000 L 1400 2000 M -2000 1400 L 2000 1400 M 1500 -2000 L 1500 2000 M -2000 1500 L 2000 1500 M 1600 -2000 L 1600 2000 M -2000 1600 L 2000 1600 M 1700 -2000 L 1700 2000 M -2000 1700 L 2000 1700 M 1800 -2000 L 1800 2000 M -2000 1800 L 2000 1800 M 1900 -2000 L 1900 2000 M -2000 1900 L 2000 1900 M 2000 -2000 L 2000 2000 M -2000 2000 L 2000 2000",
+          "Filled": false,
+          "StrokeColor": { "X": 0.24, "Y": 0.31, "Z": 0.37, "W": 1 },
+          "StrokeWidth": 2
+        }
+      ]
+    },
+    {
+      "Name": "Origin",
+      "Id": 5,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -2, "Y": 0, "Z": -2 },
+          "LocalRotation": { "X": -90, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 0.01, "Y": 0.01, "Z": 0.01 }
+        },
+        {
+          "VectorCanvasComponentType": "VectorCanvasComponent",
+          "WorldSpace": true,
+          "DepthTest": false,
+          "Order": -2
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 2,
+          "Size": { "X": 400, "Y": 400 },
+          "Color": { "X": 0, "Y": 0, "Z": 0, "W": 0 },
+          "Filled": false,
+          "StrokeColor": { "X": 0.42, "Y": 0.65, "Z": 0.68, "W": 1 },
+          "StrokeWidth": 2
+        }
+      ]
+    },
+    {
+      "Name": "Key light",
+      "Id": 7,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -2, "Y": 3.5, "Z": 3 },
+          "LocalRotation": { "X": 0, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 1, "Y": 1, "Z": 1 }
+        },
+        {
+          "PointLightType": "PointLight",
+          "Color": { "X": 1, "Y": 0.96, "Z": 0.9 },
+          "Intensity": 3,
+          "Constant": 1,
+          "Linear": 0,
+          "Quadratic": 0.06,
+          "CastShadows": false
+        }
+      ]
+    },
+    {
+      "Name": "Contact",
+      "Id": 6,
+      "Components": [
+        {
+          "TransformComponentType": "TransformComponent",
+          "LocalPosition": { "X": -0.48, "Y": 0, "Z": -0.48 },
+          "LocalRotation": { "X": -90, "Y": 0, "Z": 0 },
+          "LocalScale": { "X": 0.01, "Y": 0.01, "Z": 0.01 }
+        },
+        {
+          "VectorCanvasComponentType": "VectorCanvasComponent",
+          "WorldSpace": true,
+          "DepthTest": false,
+          "Order": -1
+        },
+        {
+          "VectorShapeComponentType": "VectorShapeComponent",
+          "Shape": 2,
+          "Size": { "X": 96, "Y": 96 },
+          "Color": { "X": 0.025, "Y": 0.04, "Z": 0.06, "W": 0.5 }
+        }
+      ]
+    }
+  ]
+}

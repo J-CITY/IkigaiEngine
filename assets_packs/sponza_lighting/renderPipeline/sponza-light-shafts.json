@@ -1,0 +1,473 @@
+{
+  "Name": "Sponza Light Shafts",
+  "TemporalJitter": false,
+  "Textures": [
+    {
+      "Name": "Normals",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Albedo",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Roughness",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Velocity",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Depth",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "DEPTH",
+        "PixelType": "DEPTH32_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 1,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "DirectionalShadowColor",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 2048,
+        "Height": 2048,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "DirectionalShadow",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 2048,
+        "Height": 2048,
+        "TexType": "DEPTH",
+        "PixelType": "DEPTH32_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 1,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "AO",
+      "Scale": 0.5,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Lighting",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Display",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Scattering",
+      "Scale": 0.5,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Optional_volumetricLight",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "Optional_godRays",
+      "Scale": 1,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "LINEAR",
+        "MagFilter": "LINEAR"
+      }
+    },
+    {
+      "Name": "NoScattering",
+      "Persistent": true,
+      "Resource": {
+        "Width": 1,
+        "Height": 1,
+        "Channels": 4,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_INT",
+        "UseMipmap": false,
+        "ColorData": [0, 0, 0, 255]
+      }
+    },
+    {
+      "Name": "Unshadowed",
+      "Persistent": true,
+      "Resource": {
+        "Width": 1,
+        "Height": 1,
+        "Channels": 4,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_INT",
+        "UseMipmap": false,
+        "ColorData": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    }
+  ],
+  "FrameBuffers": [
+    {
+      "Name": "Geometry",
+      "Textures": [
+        "Velocity",
+        "Normals",
+        "Albedo",
+        "Roughness"
+      ],
+      "Depth": "Depth"
+    },
+    {
+      "Name": "DirectionalShadow",
+      "Textures": [
+        "DirectionalShadowColor"
+      ],
+      "Depth": "DirectionalShadow"
+    },
+    {
+      "Name": "AO",
+      "Textures": [
+        "AO"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "Lighting",
+      "Textures": [
+        "Lighting"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "Display",
+      "Textures": [
+        "Display"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "Scattering",
+      "Textures": ["Scattering"],
+      "Depth": ""
+    },
+    {
+      "Name": "Optional_volumetricLight",
+      "Textures": [
+        "Optional_volumetricLight"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "Optional_godRays",
+      "Textures": [
+        "Optional_godRays"
+      ],
+      "Depth": ""
+    }
+  ],
+  "Buffers": [],
+  "Stages": [
+    {
+      "Name": "DirectionalShadow",
+      "Draw": "SHADOW",
+      "Material": "/materials/render/portable/shadow.mat",
+      "FrameBuffer": "DirectionalShadow",
+      "Uniforms": {},
+      "ClearColor": true,
+      "ClearDepth": true,
+      "OverrideMaterial": true,
+      "ShadowType": "directional",
+      "ShadowRange": 38.0,
+      "ClearValue": {
+        "X": 1,
+        "Y": 1,
+        "Z": 1,
+        "W": 1
+      }
+    },
+    {
+      "Name": "Geometry",
+      "Draw": "DEFERRED",
+      "Material": "/materials/render/portable/gbuffer.mat",
+      "FrameBuffer": "Geometry",
+      "Uniforms": {},
+      "ClearColor": true,
+      "ClearDepth": true,
+      "OverrideMaterial": true,
+      "ClearValue": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0,
+        "W": 0
+      }
+    },
+    {
+      "Name": "SSAO",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/ssao.mat",
+      "FrameBuffer": "AO",
+      "Uniforms": {
+        "Depth": "Depth",
+        "Normals": "Normals"
+      },
+      "ClearColor": true,
+      "ClearDepth": false,
+      "ClearValue": {
+        "X": 1,
+        "Y": 1,
+        "Z": 1,
+        "W": 1
+      }
+    },
+    {
+      "Name": "Lighting",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/lighting.mat",
+      "FrameBuffer": "Lighting",
+      "Uniforms": {
+        "Depth": "Depth",
+        "Normals": "Normals",
+        "Albedo": "Albedo",
+        "Roughness": "Roughness",
+        "AO": "AO",
+        "ScreenShadow": "Unshadowed",
+        "DirectionalShadow": "DirectionalShadow",
+        "SpotShadow": "Unshadowed",
+        "PointShadow": "Unshadowed",
+        "data_UBOAmbient": {
+          "X": 0.095,
+          "Y": 0.098,
+          "Z": 0.105
+        },
+        "data_UBOBackground": {
+          "X": 0.62,
+          "Y": 0.6,
+          "Z": 0.57
+        }
+      },
+      "ClearColor": true,
+      "ClearDepth": false
+    },
+    {
+      "Name": "volumetricLight",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/volumetricLight.mat",
+      "FrameBuffer": "Scattering",
+      "Uniforms": {
+        "Scene": "NoScattering",
+        "Depth": "Depth",
+        "DirectionalShadow": "DirectionalShadow",
+        "SpotShadow": "Unshadowed",
+        "PointShadow": "Unshadowed",
+        "data_UBOMaxDistance": 33.0,
+        "data_UBODensity": 0.065,
+        "data_UBOSamples": 32,
+        "data_UBOAnisotropy": 0.33,
+        "data_UBOStrength": 1.65
+      },
+      "ClearColor": true,
+      "ClearDepth": false,
+      "Enabled": true,
+      "Bypass": {
+        "Scattering": "NoScattering"
+      }
+    },
+    {
+      "Name": "ComposeScattering",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/volumetricCompose.mat",
+      "FrameBuffer": "Optional_volumetricLight",
+      "Uniforms": {
+        "Scene": "Lighting",
+        "Volume": "Scattering",
+        "Depth": "Depth",
+        "LowDepth": "Depth"
+      },
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "godRays",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/godRays.mat",
+      "FrameBuffer": "Optional_godRays",
+      "Uniforms": {
+        "Scene": "Optional_volumetricLight",
+        "Depth": "Depth",
+        "data_UBOStrength": 0.055
+      },
+      "ClearColor": true,
+      "ClearDepth": false,
+      "Enabled": true,
+      "Bypass": {
+        "Optional_godRays": "Optional_volumetricLight"
+      }
+    },
+    {
+      "Name": "Tonemap",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/tonemap.mat",
+      "FrameBuffer": "Display",
+      "Uniforms": {
+        "Scene": "Optional_godRays",
+        "Bloom": "Optional_godRays",
+        "data_UBOBloomStrength": 0.0,
+        "data_UBOExposure": 0.87
+      },
+      "ClearColor": true,
+      "ClearDepth": false
+    },
+    {
+      "Name": "Present",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/fxaa.mat",
+      "FrameBuffer": "",
+      "Uniforms": {
+        "Scene": "Display"
+      },
+      "ClearColor": true,
+      "ClearDepth": false
+    },
+    {
+      "Name": "GUI",
+      "Draw": "GUI",
+      "ClearColor": false,
+      "ClearDepth": false
+    }
+  ]
+}

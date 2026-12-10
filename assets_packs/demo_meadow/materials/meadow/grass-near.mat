@@ -1,0 +1,26 @@
+{
+  "ShaderPath": "/shaders/render/portable/vegetation.shader",
+  "IsDeferred": true,
+  "BackfaceCulling": false,
+  "PbrLayers": {
+    "Version": 1,
+    "AlphaMode": "Masked",
+    "AlphaCutoff": 0.32,
+    "Layers": [
+      {
+        "AlbedoMap": "/textures/meadow/grass-blades.png",
+        "Roughness": 0.88
+      }
+    ]
+  },
+  "Uniforms": {
+    "data_UBOu_Transmission": 0.14
+  },
+  "Deformation": {
+    "Mode": "Grass",
+    "Height": 0.5304273324171239,
+    "RootHeight": 0,
+    "Stiffness": 0.48,
+    "WindStrength": 0.08
+  }
+}

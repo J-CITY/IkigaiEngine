@@ -1,0 +1,55 @@
+{
+  "ShaderPath": "/shaders/render/portable/gbufferLayered.shader",
+  "Uniforms": {
+    "data_UBOu_Albedo": {
+      "X": 0.025,
+      "Y": 0.29,
+      "Z": 0.34,
+      "W": 1
+    },
+    "data_UBOu_Metallic": 0.53,
+    "data_UBOu_Roughness": 0.28
+  },
+  "PbrLayers": {
+    "Layers": [
+      {
+        "Color": {
+          "X": 0.54,
+          "Y": 0.16,
+          "Z": 0.038,
+          "W": 1
+        },
+        "Roughness": 0.91,
+        "Weight": 0.85,
+        "MaskMap": "/textures/layered-demo/strada-weathering.png",
+        "MaskChannel": "R",
+        "AlbedoMap": "/textures/layered-demo/strada-oxide.png"
+      },
+      {
+        "Color": {
+          "X": 0.51,
+          "Y": 0.34,
+          "Z": 0.17,
+          "W": 1
+        },
+        "Roughness": 0.96,
+        "Weight": 0.33,
+        "MaskMap": "/textures/layered-demo/strada-weathering.png",
+        "MaskChannel": "G"
+      },
+      {
+        "Color": {
+          "X": 0.38,
+          "Y": 0.44,
+          "Z": 0.47,
+          "W": 1
+        },
+        "Roughness": 0.065,
+        "Weight": 0.46,
+        "MaskMap": "/textures/layered-demo/strada-weathering.png",
+        "MaskChannel": "B",
+        "BlendMode": "Coat"
+      }
+    ]
+  }
+}

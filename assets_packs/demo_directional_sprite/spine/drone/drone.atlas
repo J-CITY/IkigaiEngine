@@ -1,0 +1,328 @@
+drone.png
+size: 4095, 1960
+filter: Linear, Linear
+pma: true
+Hull_v000
+  bounds: 759, 1526, 452, 245
+  offsets: 158, 263, 768, 768
+Hull_v001
+  bounds: 529, 943, 550, 287
+  offsets: 109, 248, 768, 768
+Hull_v002
+  bounds: 3281, 485, 520, 296
+  offsets: 124, 244, 768, 768
+Hull_v003
+  bounds: 1055, 1245, 370, 272
+  offsets: 199, 250, 768, 768
+Hull_v004
+  bounds: 2229, 485, 520, 297
+  offsets: 124, 244, 768, 768
+Hull_v005
+  bounds: 1085, 943, 550, 287
+  offsets: 109, 248, 768, 768
+Hull_v006
+  bounds: 1217, 1526, 452, 245
+  offsets: 158, 263, 768, 768
+Hull_v007
+  bounds: 1641, 943, 550, 287
+  offsets: 109, 248, 768, 768
+Hull_v008
+  bounds: 3, 943, 520, 296
+  offsets: 124, 244, 768, 768
+Hull_v009
+  bounds: 1431, 1245, 370, 272
+  offsets: 199, 250, 768, 768
+Hull_v010
+  bounds: 2755, 485, 520, 297
+  offsets: 124, 244, 768, 768
+Hull_v011
+  bounds: 2197, 943, 550, 287
+  offsets: 109, 248, 768, 768
+Hull_v012
+  bounds: 1675, 1526, 452, 232
+  offsets: 158, 265, 768, 768
+Hull_v013
+  bounds: 1807, 1245, 550, 267
+  offsets: 109, 253, 768, 768
+Hull_v014
+  bounds: 3, 1245, 520, 275
+  offsets: 124, 249, 768, 768
+Hull_v015
+  bounds: 3, 1526, 372, 254
+  offsets: 198, 255, 768, 768
+Hull_v016
+  bounds: 2753, 943, 520, 276
+  offsets: 124, 249, 768, 768
+Hull_v017
+  bounds: 2363, 1245, 550, 267
+  offsets: 109, 253, 768, 768
+Hull_v018
+  bounds: 2133, 1526, 452, 232
+  offsets: 158, 265, 768, 768
+Hull_v019
+  bounds: 2919, 1245, 550, 267
+  offsets: 109, 253, 768, 768
+Hull_v020
+  bounds: 529, 1245, 520, 275
+  offsets: 124, 249, 768, 768
+Hull_v021
+  bounds: 381, 1526, 372, 254
+  offsets: 198, 255, 768, 768
+Hull_v022
+  bounds: 3279, 943, 520, 276
+  offsets: 124, 249, 768, 768
+Hull_v023
+  bounds: 3475, 1245, 550, 267
+  offsets: 109, 253, 768, 768
+Hull_v024
+  bounds: 1313, 485, 452, 328
+  offsets: 158, 236, 768, 768
+Hull_v025
+  bounds: 2107, 3, 550, 452
+  offsets: 109, 174, 768, 768
+Hull_v026
+  bounds: 3, 3, 520, 476
+  offsets: 124, 162, 768, 768
+Hull_v027
+  bounds: 559, 485, 371, 396
+  offsets: 198, 202, 768, 768
+Hull_v028
+  bounds: 529, 3, 520, 476
+  offsets: 124, 162, 768, 768
+Hull_v029
+  bounds: 2663, 3, 550, 452
+  offsets: 109, 174, 768, 768
+Hull_v030
+  bounds: 1771, 485, 452, 328
+  offsets: 158, 236, 768, 768
+Hull_v031
+  bounds: 3219, 3, 550, 452
+  offsets: 109, 174, 768, 768
+Hull_v032
+  bounds: 1055, 3, 520, 476
+  offsets: 124, 162, 768, 768
+Hull_v033
+  bounds: 936, 485, 371, 396
+  offsets: 198, 202, 768, 768
+Hull_v034
+  bounds: 1581, 3, 520, 476
+  offsets: 124, 162, 768, 768
+Hull_v035
+  bounds: 3, 485, 550, 452
+  offsets: 109, 174, 768, 768
+Camera_v000
+  bounds: 1236, 1786, 86, 88
+  offsets: 341, 278, 768, 768
+Camera_v001
+  bounds: 2159, 1786, 92, 86
+  offsets: 312, 282, 768, 768
+Camera_v002
+  bounds: 1131, 1786, 99, 88
+  offsets: 288, 288, 768, 768
+Camera_v003
+  bounds: 2944, 1786, 106, 85
+  offsets: 275, 298, 768, 768
+Camera_v004
+  bounds: 1751, 1786, 100, 87
+  offsets: 287, 306, 768, 768
+Camera_v005
+  bounds: 2257, 1786, 92, 86
+  offsets: 312, 313, 768, 768
+Camera_v006
+  bounds: 1328, 1786, 86, 88
+  offsets: 341, 315, 768, 768
+Camera_v007
+  bounds: 1956, 1786, 92, 87
+  offsets: 365, 312, 768, 768
+Camera_v008
+  bounds: 3056, 1786, 100, 85
+  offsets: 381, 307, 768, 768
+Camera_v009
+  bounds: 1420, 1786, 106, 87
+  offsets: 387, 297, 768, 768
+Camera_v010
+  bounds: 3268, 1786, 99, 85
+  offsets: 381, 289, 768, 768
+Camera_v011
+  bounds: 1857, 1786, 93, 87
+  offsets: 364, 282, 768, 768
+Camera_v012
+  bounds: 2740, 1786, 85, 86
+  offsets: 341, 311, 768, 768
+Camera_v013
+  bounds: 2355, 1786, 92, 86
+  offsets: 311, 309, 768, 768
+Camera_v014
+  bounds: 3162, 1786, 100, 85
+  offsets: 287, 304, 768, 768
+Camera_v015
+  bounds: 1532, 1786, 106, 87
+  offsets: 275, 296, 768, 768
+Camera_v016
+  bounds: 3373, 1786, 99, 85
+  offsets: 288, 290, 768, 768
+Camera_v017
+  bounds: 2551, 1786, 91, 86
+  offsets: 312, 284, 768, 768
+Camera_v018
+  bounds: 2648, 1786, 86, 86
+  offsets: 341, 282, 768, 768
+Camera_v019
+  bounds: 3478, 1786, 93, 85
+  offsets: 364, 284, 768, 768
+Camera_v020
+  bounds: 2054, 1786, 99, 86
+  offsets: 381, 289, 768, 768
+Camera_v021
+  bounds: 2831, 1786, 107, 85
+  offsets: 387, 297, 768, 768
+Camera_v022
+  bounds: 1644, 1786, 101, 87
+  offsets: 380, 303, 768, 768
+Camera_v023
+  bounds: 2453, 1786, 92, 86
+  offsets: 364, 309, 768, 768
+Camera_v024
+  bounds: 3954, 485, 86, 99
+  offsets: 341, 263, 768, 768
+Camera_v025
+  bounds: 3592, 1526, 92, 98
+  offsets: 312, 270, 768, 768
+Camera_v026
+  bounds: 3986, 1526, 100, 90
+  offsets: 287, 292, 768, 768
+Camera_v027
+  bounds: 907, 1786, 106, 88
+  offsets: 275, 314, 768, 768
+Camera_v028
+  bounds: 654, 1786, 100, 89
+  offsets: 287, 334, 768, 768
+Camera_v029
+  bounds: 3690, 1526, 92, 98
+  offsets: 312, 348, 768, 768
+Camera_v030
+  bounds: 3500, 1526, 86, 99
+  offsets: 341, 354, 768, 768
+Camera_v031
+  bounds: 3788, 1526, 93, 97
+  offsets: 364, 349, 768, 768
+Camera_v032
+  bounds: 3, 1786, 99, 90
+  offsets: 381, 333, 768, 768
+Camera_v033
+  bounds: 1019, 1786, 106, 88
+  offsets: 387, 314, 768, 768
+Camera_v034
+  bounds: 108, 1786, 99, 90
+  offsets: 381, 292, 768, 768
+Camera_v035
+  bounds: 3887, 1526, 93, 97
+  offsets: 364, 270, 768, 768
+Rotor0_v000
+  bounds: 1508, 1882, 245, 52
+  offsets: 73, 373, 768, 768
+Rotor0_v001
+  bounds: 149, 1882, 221, 59
+  offsets: 36, 409, 768, 768
+Rotor0_v002
+  bounds: 508, 1786, 140, 89
+  offsets: 91, 441, 768, 768
+Rotor0_v003
+  bounds: 4008, 3, 37, 100
+  offsets: 217, 474, 768, 768
+Rotor0_v004
+  bounds: 213, 1786, 142, 89
+  offsets: 279, 499, 768, 768
+Rotor0_v005
+  bounds: 376, 1882, 221, 59
+  offsets: 363, 509, 768, 768
+Rotor0_v006
+  bounds: 1759, 1882, 244, 52
+  offsets: 451, 484, 768, 768
+Rotor0_v007
+  bounds: 830, 1882, 220, 59
+  offsets: 512, 435, 768, 768
+Rotor0_v008
+  bounds: 760, 1786, 141, 88
+  offsets: 536, 374, 768, 768
+Rotor0_v009
+  bounds: 4051, 3, 37, 100
+  offsets: 514, 332, 768, 768
+Rotor0_v010
+  bounds: 361, 1786, 141, 89
+  offsets: 348, 321, 768, 768
+Rotor0_v011
+  bounds: 603, 1882, 221, 59
+  offsets: 184, 342, 768, 768
+Rotor0_v012
+  bounds: 2009, 1882, 244, 51
+  offsets: 73, 477, 768, 768
+Rotor0_v013
+  bounds: 1056, 1882, 220, 54
+  offsets: 36, 439, 768, 768
+Rotor0_v014
+  bounds: 3724, 1786, 142, 75
+  offsets: 90, 389, 768, 768
+Rotor0_v015
+  bounds: 4046, 485, 37, 85
+  offsets: 217, 354, 768, 768
+Rotor0_v016
+  bounds: 3577, 1786, 141, 76
+  offsets: 280, 345, 768, 768
+Rotor0_v017
+  bounds: 2509, 1882, 221, 51
+  offsets: 363, 362, 768, 768
+Rotor0_v018
+  bounds: 2259, 1882, 244, 51
+  offsets: 451, 385, 768, 768
+Rotor0_v019
+  bounds: 1282, 1882, 220, 54
+  offsets: 512, 418, 768, 768
+Rotor0_v020
+  bounds: 3872, 1786, 141, 75
+  offsets: 537, 444, 768, 768
+Rotor0_v021
+  bounds: 4031, 1245, 37, 85
+  offsets: 514, 471, 768, 768
+Rotor0_v022
+  bounds: 3, 1882, 140, 75
+  offsets: 348, 492, 768, 768
+Rotor0_v023
+  bounds: 2736, 1882, 221, 51
+  offsets: 184, 500, 768, 768
+Rotor0_v024
+  bounds: 2963, 1882, 244, 49
+  offsets: 73, 277, 768, 768
+Rotor0_v025
+  bounds: 2818, 1526, 222, 118
+  offsets: 35, 338, 768, 768
+Rotor0_v026
+  bounds: 3952, 943, 140, 184
+  offsets: 91, 407, 768, 768
+Rotor0_v027
+  bounds: 3775, 3, 37, 207
+  offsets: 217, 479, 768, 768
+Rotor0_v028
+  bounds: 3861, 3, 141, 185
+  offsets: 279, 531, 768, 768
+Rotor0_v029
+  bounds: 2591, 1526, 221, 119
+  offsets: 363, 552, 768, 768
+Rotor0_v030
+  bounds: 3213, 1882, 244, 49
+  offsets: 451, 523, 768, 768
+Rotor0_v031
+  bounds: 3046, 1526, 221, 118
+  offsets: 511, 394, 768, 768
+Rotor0_v032
+  bounds: 3807, 485, 141, 185
+  offsets: 536, 258, 768, 768
+Rotor0_v033
+  bounds: 3818, 3, 37, 206
+  offsets: 514, 166, 768, 768
+Rotor0_v034
+  bounds: 3805, 943, 141, 184
+  offsets: 348, 138, 768, 768
+Rotor0_v035
+  bounds: 3273, 1526, 221, 118
+  offsets: 184, 183, 768, 768

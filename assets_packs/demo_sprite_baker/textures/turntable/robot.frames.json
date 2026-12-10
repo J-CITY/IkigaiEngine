@@ -1,0 +1,1373 @@
+{
+  "version": 1,
+  "format": "grid",
+  "size": [
+    256,
+    256
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 7.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 15.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 22.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 30.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 37.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 45.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 52.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 60.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 8,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 67.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 9,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 75.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 10,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 82.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 11,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 12,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 97.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 13,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 105.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 14,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 112.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 15,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 120.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 16,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 127.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 17,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 135.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 18,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 142.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 19,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 150.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 20,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 157.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 21,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 165.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 22,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 172.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 23,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 24,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 187.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 25,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 195.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 26,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 202.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 27,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 210.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 28,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 217.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 29,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 225.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 30,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 232.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 31,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 240.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 32,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 247.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 33,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 255.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 34,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 262.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 35,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 36,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 277.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 37,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 285.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 38,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 292.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 39,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 300.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 40,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 307.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 41,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 315.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 42,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 322.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 43,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 330.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 44,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 337.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 45,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 345.0,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 46,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    },
+    {
+      "yaw": 352.5,
+      "elevation": 10,
+      "ring": 0,
+      "direction": 47,
+      "pivot": [
+        128.0,
+        227.52653739921368
+      ]
+    }
+  ],
+  "mode": "static",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "pose_v000_f0000",
+      "clip": "pose",
+      "view": 0,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v001_f0000",
+      "clip": "pose",
+      "view": 1,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v002_f0000",
+      "clip": "pose",
+      "view": 2,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v003_f0000",
+      "clip": "pose",
+      "view": 3,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v004_f0000",
+      "clip": "pose",
+      "view": 4,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v005_f0000",
+      "clip": "pose",
+      "view": 5,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v006_f0000",
+      "clip": "pose",
+      "view": 6,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        0,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v007_f0000",
+      "clip": "pose",
+      "view": 7,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v008_f0000",
+      "clip": "pose",
+      "view": 8,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v009_f0000",
+      "clip": "pose",
+      "view": 9,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v010_f0000",
+      "clip": "pose",
+      "view": 10,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v011_f0000",
+      "clip": "pose",
+      "view": 11,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v012_f0000",
+      "clip": "pose",
+      "view": 12,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v013_f0000",
+      "clip": "pose",
+      "view": 13,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        256,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v014_f0000",
+      "clip": "pose",
+      "view": 14,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v015_f0000",
+      "clip": "pose",
+      "view": 15,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v016_f0000",
+      "clip": "pose",
+      "view": 16,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v017_f0000",
+      "clip": "pose",
+      "view": 17,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v018_f0000",
+      "clip": "pose",
+      "view": 18,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v019_f0000",
+      "clip": "pose",
+      "view": 19,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v020_f0000",
+      "clip": "pose",
+      "view": 20,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        512,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v021_f0000",
+      "clip": "pose",
+      "view": 21,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v022_f0000",
+      "clip": "pose",
+      "view": 22,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v023_f0000",
+      "clip": "pose",
+      "view": 23,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v024_f0000",
+      "clip": "pose",
+      "view": 24,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v025_f0000",
+      "clip": "pose",
+      "view": 25,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v026_f0000",
+      "clip": "pose",
+      "view": 26,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v027_f0000",
+      "clip": "pose",
+      "view": 27,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        768,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v028_f0000",
+      "clip": "pose",
+      "view": 28,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v029_f0000",
+      "clip": "pose",
+      "view": 29,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v030_f0000",
+      "clip": "pose",
+      "view": 30,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v031_f0000",
+      "clip": "pose",
+      "view": 31,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v032_f0000",
+      "clip": "pose",
+      "view": 32,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v033_f0000",
+      "clip": "pose",
+      "view": 33,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v034_f0000",
+      "clip": "pose",
+      "view": 34,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        1024,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v035_f0000",
+      "clip": "pose",
+      "view": 35,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v036_f0000",
+      "clip": "pose",
+      "view": 36,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v037_f0000",
+      "clip": "pose",
+      "view": 37,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v038_f0000",
+      "clip": "pose",
+      "view": 38,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v039_f0000",
+      "clip": "pose",
+      "view": 39,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v040_f0000",
+      "clip": "pose",
+      "view": 40,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v041_f0000",
+      "clip": "pose",
+      "view": 41,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1536,
+        1280,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v042_f0000",
+      "clip": "pose",
+      "view": 42,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        0,
+        1536,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v043_f0000",
+      "clip": "pose",
+      "view": 43,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        256,
+        1536,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v044_f0000",
+      "clip": "pose",
+      "view": 44,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        512,
+        1536,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v045_f0000",
+      "clip": "pose",
+      "view": 45,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        768,
+        1536,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v046_f0000",
+      "clip": "pose",
+      "view": 46,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1024,
+        1536,
+        256,
+        256
+      ]
+    },
+    {
+      "name": "pose_v047_f0000",
+      "clip": "pose",
+      "view": 47,
+      "frame": 0,
+      "duration": 0.05,
+      "image": "robot.png",
+      "offset": [
+        0,
+        0
+      ],
+      "rect": [
+        1280,
+        1536,
+        256,
+        256
+      ]
+    }
+  ],
+  "grid": [
+    7,
+    7
+  ],
+  "pages": [
+    {
+      "image": "robot.png",
+      "width": 1792,
+      "height": 1792
+    }
+  ],
+  "generator": "sprite_baker",
+  "files": {
+    "robot.png": "b46a648f67405353db31583daf6c8b3d5926d5725bf048abf5f8e8fd66911d42"
+  }
+}

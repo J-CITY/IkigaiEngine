@@ -1,0 +1,9 @@
+{
+  "ShaderPath": "/shaders/render/portable/gbufferLayered.shader",
+  "BackfaceCulling": false,
+  "Uniforms": {
+    "u_AlbedoMap": "/textures/layered-demo/strada-trim.png",
+    "u_RoughnessMap": "/textures/layered-demo/strada-roughness.png",
+    "u_MetallicMap": "/textures/layered-demo/strada-metallic.png"
+  }
+}

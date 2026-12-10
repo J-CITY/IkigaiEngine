@@ -1,0 +1,8 @@
+{
+  "PathTexture": [
+    "/textures/destruction-demo/limewash.tga"
+  ],
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT",
+  "UseMipmap": true
+}

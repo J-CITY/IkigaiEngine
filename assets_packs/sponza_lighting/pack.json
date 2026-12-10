@@ -1,0 +1,12 @@
+{
+  "id": "sponza_lighting",
+  "platforms": [
+    "windows",
+    "linux",
+    "macos"
+  ],
+  "requires": [
+    "demo_sponza",
+    "post"
+  ]
+}
