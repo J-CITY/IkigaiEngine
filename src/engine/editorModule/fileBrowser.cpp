@@ -69,6 +69,16 @@ File::File(std::filesystem::path path, bool isDirectory)
 File::FileType File::GetFileType(const std::filesystem::path& path) {
 	auto ext = std::filesystem::is_directory(path) ? "dir" : path.has_extension() ? path.extension().string() : "";
 	ext = UTILS::ToLower(ext);
+	if (ext == ".json") {
+		for (auto parent = path.parent_path(); !parent.empty(); parent = parent.parent_path()) {
+			if (parent.filename() == "renderPipeline") {
+				return FileType::RENDER_PIPELINE;
+			}
+			if (parent == parent.parent_path()) {
+				break;
+			}
+		}
+	}
 	if (ext == "dir") {
 		return FileType::DIR;
 	}
@@ -98,6 +108,12 @@ File::FileType File::GetFileType(const std::filesystem::path& path) {
 	}
 	if (trackAnimExt.contains(ext)) {
 		return FileType::TRACK_ANIM;
+	}
+	if (stateGraphExt.contains(ext)) {
+		return FileType::STATE_GRAPH;
+	}
+	if (spineGraphExt.contains(ext)) {
+		return FileType::SPINE_GRAPH;
 	}
 	return FileType::TEXT;
 }
@@ -333,7 +349,8 @@ void FileBrowserWindow::drawFolder(std::string_view path) {
 			} // editMaterial = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource(entry.path().string());
 			else if (extType == File::FileType::MATERIAL || extType == File::FileType::TEXTURE_RES || extType == File::FileType::SHADER_RES
 				|| extType == File::FileType::AUDIO_RES || extType == File::FileType::MODEL_RES || extType == File::FileType::INPUT_RES
-				|| extType == File::FileType::TRACK_ANIM) {
+				|| extType == File::FileType::TRACK_ANIM || extType == File::FileType::STATE_GRAPH || extType == File::FileType::SPINE_GRAPH
+				|| extType == File::FileType::RENDER_PIPELINE) {
 				EditorRender::GlobalState.mResPath = entry.path;
 				EditorRender::GlobalState.mResType = extType;
 			}

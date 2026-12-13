@@ -69,6 +69,7 @@ bool ViewStore::reload(const std::string& path, const Reader& read, bool force) 
 		checkWidgets(definition.children, customWidgets);
 		definition.validate(*candidate->controller);
 		candidate->definition = std::move(definition);
+		candidate->open = candidate->definition.initiallyOpen;
 		// Persist the open state. Active edit buffers reference the old contract
 		// and intentionally end at reload; scripts start with fresh state.
 		if (entry.instance)

@@ -10,6 +10,12 @@
 
 #include "resourceEditorWindow.h"
 #include "timelineAnimationWindow.h"
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#include "imguiViewsModule/viewHost.h"
+#include "renderPipelineEditor.h"
+#include "skeletalAnimationEditor.h"
+#include "spineAnimationEditor.h"
+#endif
 
 #include "utilsModule/log/loggerDefine.h"
 #ifdef USE_EDITOR
@@ -20,6 +26,7 @@
 #include "coreModule/ecs/components/facialAnimationComponent.h"
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "destructionEditor.h"
+#include "destructionCity.h"
 #include "editorLayout.h"
 #include "editorModule/imguiHelper/ImGuiFileBrowser.h"
 #include "editorTheme.h"
@@ -786,6 +793,9 @@ struct EditorRender::Internal {
 	SurfaceBrushWindow mSurfaceBrushes;
 	EnvironmentWindow mEnvironment;
 	SceneTransformTool mSceneTransform;
+#if USE_PHYSICS_3D
+	DestructionCity mDestructionCity;
+#endif
 	ScreenProbeRoomControls mScreenProbeRoom;
 	LayeredSpineControls mLayeredSpine;
 	SpineInspector mSpineInspector;
@@ -798,6 +808,12 @@ struct EditorRender::Internal {
 	bool mResetLayout = false;
 	ImGuiID mDockspaceId = 0;
 	TimelineAnimationWindow* mTimelineAnimation = nullptr;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	std::shared_ptr<SkeletalAnimationEditor> mSkeletalAnimation;
+	std::shared_ptr<SpineAnimationEditor> mSpineAnimation;
+	std::shared_ptr<RenderPipelineEditor> mRenderPipelineEditor;
+	UI::ViewHost* mViewHost = nullptr;
+#endif
 
 	std::list<std::unique_ptr<EditorWindow>> mWindows;
 	std::list<std::unique_ptr<EditorWindow>> mResWindows;
@@ -831,6 +847,40 @@ EditorRender::~EditorRender() {
 		input.setMousePositionTransform({});
 		input.clearGameViewport();
 	}
+}
+void EditorRender::registerViews(UI::ViewHost& host) {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mData->mViewHost = &host;
+	mData->mSkeletalAnimation = std::make_shared<SkeletalAnimationEditor>();
+	mData->mRenderPipelineEditor = std::make_shared<RenderPipelineEditor>();
+	auto pipelineController = mData->mRenderPipelineEditor;
+	host.store.factories["render_pipeline_editor"] = [pipelineController] { return pipelineController; };
+	host.registerWidget(
+		"pipeline.sections", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSections(); });
+	host.registerWidget(
+		"pipeline.details", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawDetails(); });
+	host.registerWidget(
+		"pipeline.schedule", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSchedule(); });
+	auto controller = mData->mSkeletalAnimation;
+	host.store.factories["skeletal_animation"] = [controller] { return controller; };
+	host.registerWidget(
+		"animation.assets", [](const UI::Node&, UI::Controller& binding) { static_cast<SkeletalAnimationEditor&>(binding).drawAssets(); });
+	host.registerWidget(
+		"animation.graph", [](const UI::Node&, UI::Controller& binding) { static_cast<SkeletalAnimationEditor&>(binding).drawGraph(); });
+	host.registerWidget(
+		"animation.details", [](const UI::Node&, UI::Controller& binding) { static_cast<SkeletalAnimationEditor&>(binding).drawDetails(); });
+	host.registerWidget(
+		"animation.preview", [](const UI::Node&, UI::Controller& binding) { static_cast<SkeletalAnimationEditor&>(binding).drawPreview(); });
+	mData->mSpineAnimation = std::make_shared<SpineAnimationEditor>();
+	auto spineController = mData->mSpineAnimation;
+	host.store.factories["spine_animation"] = [spineController] { return spineController; };
+	host.registerWidget("spine.assets", [](const UI::Node&, UI::Controller& binding) { static_cast<SpineAnimationEditor&>(binding).drawAssets(); });
+	host.registerWidget("spine.graph", [](const UI::Node&, UI::Controller& binding) { static_cast<SpineAnimationEditor&>(binding).drawGraph(); });
+	host.registerWidget("spine.details", [](const UI::Node&, UI::Controller& binding) { static_cast<SpineAnimationEditor&>(binding).drawDetails(); });
+	host.registerWidget("spine.preview", [](const UI::Node&, UI::Controller& binding) { static_cast<SpineAnimationEditor&>(binding).drawPreview(); });
+#else
+	(void)host;
+#endif
 }
 void EditorRender::openSurfaceBrushes() {
 	mData->mSurfaceBrushes.setOpen(true);
@@ -1039,6 +1089,9 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 	static std::weak_ptr<void> historyScene;
 	auto& manager = PREFABS::Manager();
+#if USE_PHYSICS_3D
+	mData->mDestructionCity.releaseExpired();
+#endif
 	if (manager.isEditingLocked()) {
 		mData->mDockspaceId
 			= frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
@@ -1047,7 +1100,8 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 	const auto sourcePath = manager.getCurrentSceneSourcePath();
 	const std::string_view path = sourcePath.starts_with('/') ? std::string_view(sourcePath).substr(1) : std::string_view(sourcePath);
-	const bool destructionPlayground = path == "scenes/destruction-playground.json";
+	const bool city = path == "scenes/destruction-city.json";
+	const bool destructionPlayground = path == "scenes/destruction-playground.json" || city;
 	const bool layeredPlayground = path == "scenes/layered-materials.json";
 	const bool weatheredCar = path == "scenes/weathered-car.json";
 	const bool facialPlayground = path == "scenes/facial-expressions.json";
@@ -1058,6 +1112,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	const bool cloth3D = path == std::string_view(Cloth3DPath).substr(1);
 	const bool softBody = path == std::string_view(SoftBodyPath).substr(1);
 	const bool particleEvents = path == std::string_view(ParticleEventPath).substr(1);
+	const bool vfxDemo = path == std::string_view(VfxDemoPath).substr(1);
 	const bool directionalSprite = path == std::string_view(DirectionalSpritePath).substr(1);
 	const bool directionalRig = path == std::string_view(DirectionalRigPath).substr(1);
 	const bool layeredSpine
@@ -1067,7 +1122,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	const bool vehicleDemo = path == "scenes/vehicle-proving-ground.json";
 	const bool boatDemo = path == "scenes/drifting-boat.json";
 	const bool focusedDemo = facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D || cloth3D
-		|| softBody || particleEvents || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine
+		|| softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine
 		|| path == std::string_view(SpineboyMixerPath).substr(1) || path == std::string_view(SponzaLightShaftsPath).substr(1);
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
@@ -1081,6 +1136,11 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		mData->mWorkspaceVisible = path != "scenes/gui-widgets.json" && !destructionPlayground && !layeredPlayground && !focusedDemo;
 		if (focusedDemo || destructionPlayground) {
 			ImGui::SetWindowCollapsed("Camera Tools###json-view/camera_tools", true);
+		}
+		if (city || vfxDemo) {
+			const auto* screen = ImGui::GetMainViewport();
+			ImGui::SetWindowPos(
+				"Camera Tools###json-view/camera_tools", { screen->Pos.x + 15, screen->Pos.y + screen->Size.y - 2.f * ImGui::GetFrameHeight() });
 		}
 		if (!mData->mWorkspaceVisible) {
 			mData->mSceneTransform.enabled = false;
@@ -1152,6 +1212,11 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			if (ImGui::MenuItem("Environment", nullptr, &environmentOpen)) {
 				mData->mEnvironment.setOpen(environmentOpen);
 			}
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (ImGui::MenuItem("Render Pipeline") && mData->mViewHost && !mData->mViewHost->open("/ui/windows/render-pipeline.json")) {
+				LOG_ERROR << "Cannot open render pipeline JSON view";
+			}
+#endif
 			ImGui::EndMenu();
 		}
 		ImGui::Separator();
@@ -1193,7 +1258,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		drawGuiAnimationGraphEditor();
 	}
 	if (manager.hasCurrentScene()) {
-		if ((!rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar) || mData->mWorkspaceVisible
+		if ((!rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo) || mData->mWorkspaceVisible
 			|| mData->mSceneTransform.enabled) {
 			SceneTransformTool::Viewport viewport {
 				{ GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
@@ -1204,7 +1269,14 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			}
 		}
 #if USE_PHYSICS_3D
-		if (destructionPlayground) {
+		if (city) {
+			const auto* screen = ImGui::GetMainViewport();
+			mData->mDestructionCity.draw(manager.getCurrentScene(),
+				frame.viewportMode ? GlobalState.mViewportOrigin : MATH::Vector2f { screen->Pos.x, screen->Pos.y },
+				frame.viewportMode ? GlobalState.mViewportExtent : MATH::Vector2f { screen->Size.x, screen->Size.y },
+				!mData->mSceneTransform.capturesMouse() && (frame.viewportMode ? GlobalState.mViewportHovered : !ImGui::GetIO().WantCaptureMouse));
+		}
+		else if (destructionPlayground) {
 			DrawDestructionPlayground(manager.getCurrentScene(), !mData->mSceneTransform.capturesMouse());
 		}
 #endif
@@ -1311,6 +1383,39 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 				mData->mTimelineAnimation->openResource(GlobalState.mResPath);
 				mData->mTimelineAnimation->setOpen(true);
 			}
+			break;
+		}
+		case File::FileType::STATE_GRAPH: {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (mData->mSkeletalAnimation && mData->mViewHost) {
+				mData->mSkeletalAnimation->openResource(GlobalState.mResPath);
+				if (!mData->mViewHost->open("/ui/windows/skeletal-animation.json")) {
+					LOG_ERROR << "Cannot open skeletal animation JSON view";
+				}
+			}
+#endif
+			break;
+		}
+		case File::FileType::SPINE_GRAPH: {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (mData->mSpineAnimation && mData->mViewHost) {
+				mData->mSpineAnimation->openResource(GlobalState.mResPath);
+				if (!mData->mViewHost->open("/ui/windows/spine-animation.json")) {
+					LOG_ERROR << "Cannot open Spine animation JSON view";
+				}
+			}
+#endif
+			break;
+		}
+		case File::FileType::RENDER_PIPELINE: {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (mData->mRenderPipelineEditor && mData->mViewHost) {
+				mData->mRenderPipelineEditor->openResource(GlobalState.mResPath);
+				if (!mData->mViewHost->open("/ui/windows/render-pipeline.json")) {
+					LOG_ERROR << "Cannot open render pipeline JSON view";
+				}
+			}
+#endif
 			break;
 		}
 		default:;

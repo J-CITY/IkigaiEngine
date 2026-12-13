@@ -22,6 +22,12 @@ public:
 	using Bounds = typename ISpatialIndex<N, Id>::Bounds;
 	explicit GridIndex(float size = 2)
 		: mGrid(size) { }
+	float cellSize() const {
+		return mGrid.cellSize();
+	}
+	std::size_t size() const {
+		return mGrid.size();
+	}
 	void reset(float size) override {
 		mGrid.reset(size);
 	}

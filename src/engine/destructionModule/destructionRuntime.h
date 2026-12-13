@@ -1,13 +1,21 @@
 #pragma once
 #include "destructionRuntimeSettings.h"
 #include "fracturePreparation.h"
+#include "physicsModule/impactEvent.h"
 #include "taskModule/backgroundTicket.h"
 #include "utilsModule/serialization/jsonAdapters.h"
 #include <atomic>
 #include <deque>
+#include <map>
+#include <span>
 #include <stop_token>
 
+namespace IKIGAI::PHYSICS {
+class PhysicWorld;
+}
+
 namespace IKIGAI::DESTRUCTION {
+struct DestructibleDefinition;
 enum class RequestStage { Queued, Slicing, Cooking, Upload, Ready, Completed };
 const char* requestStageName(RequestStage stage);
 struct RequestResult {
@@ -22,6 +30,10 @@ struct RequestResult {
 	double cookingMilliseconds = 0;
 };
 struct RuntimeStatistics {
+	std::size_t hierarchyBytes = 0;
+	unsigned hierarchyNodes = 0;
+	unsigned hierarchyHits = 0;
+	unsigned hierarchyMisses = 0;
 	std::uint64_t submitted = 0;
 	std::uint64_t committed = 0;
 	std::uint64_t rejected = 0;
@@ -61,7 +73,16 @@ public:
 	explicit DestructionRuntime(Executor executor);
 	~DestructionRuntime();
 	Admission admission(const FractureMesh& mesh, unsigned maximumTriangles, const RuntimeSettings& settings, bool concave = false) const;
-	std::shared_ptr<FractureJob> submit(FractureSnapshot snapshot, const RuntimeSettings& settings);
+	std::shared_ptr<FractureJob> submit(FractureSnapshot snapshot, const RuntimeSettings& settings,
+		const DestructibleDefinition* definition = nullptr, std::uint32_t hierarchyNode = 0);
+	void configurePrefracture(unsigned depth, unsigned memoryMiB);
+	void queuePrefracture(const std::shared_ptr<const DestructibleDefinition>& definition);
+	void advancePrefracture(const RuntimeSettings& settings);
+	bool discoverPrefracture = false;
+	bool stabilizeDebris = false;
+	float landingSpeed = 0;
+	std::vector<PHYSICS::ImpactEvent> landings {};
+	void updateDebris(PHYSICS::PhysicWorld& world, std::span<const std::uint64_t> bodies, float dt);
 	bool canPublish(const FractureJob& job) const;
 	bool canFitGpuBytes(std::size_t bytes, const RuntimeSettings& settings) const;
 	void beginFrame();
@@ -71,6 +92,15 @@ public:
 	std::shared_ptr<FractureBudget> budget = std::make_shared<FractureBudget>();
 
 private:
+	struct DebrisRest {
+		std::uint64_t support = 0;
+		MATH::Vector3f position {};
+		float duration = 0;
+		bool sleeping = false;
+	};
+	std::map<std::uint64_t, DebrisRest> mRestingDebris {};
+	struct Library;
+	std::unique_ptr<Library> mLibrary {};
 	Executor mExecutor {};
 	std::vector<std::weak_ptr<FractureJob>> mJobs {};
 };

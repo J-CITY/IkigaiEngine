@@ -36,6 +36,7 @@ namespace GUI {
 namespace IKIGAI {
 namespace ECS {
 	class Object;
+	class SpineStateGraph;
 
 	class RootGuiComponent : public ComponentBase {
 	public:
@@ -56,7 +57,7 @@ namespace ECS {
 
 		RootGuiComponent(UTILS::Ref<ECS::Object> obj, const ComponentBase::Descriptor& descriptor);
 		static auto GetMembers() {
-			return std::tuple { };
+			return std::tuple {};
 		}
 	};
 
@@ -464,6 +465,11 @@ namespace ECS {
 
 		std::string skelPath;
 		std::string atlasPath;
+		std::string graphPath;
+		std::shared_ptr<SpineStateGraph> graph;
+		void updateGraph(float dt);
+		void reloadGraph();
+		bool setGraphParameter(const std::string& name, bool value);
 
 		// move to component TODO:add support 3d in shader
 		bool mIs3D = false;
@@ -472,6 +478,7 @@ namespace ECS {
 			std::string Type;
 			std::string SkelPath;
 			std::string AtlasPath;
+			std::string GraphPath;
 			bool Is3D = false;
 			template <class Context> constexpr static auto serde(Context& context, Descriptor& value) {
 				using Self = Descriptor;
@@ -480,6 +487,7 @@ namespace ECS {
 					.field(&Self::Type, "SpineComponentType")
 					.field(&Self::SkelPath, "SkelPath")
 					.field(&Self::AtlasPath, "AtlasPath")
+					.field(&Self::GraphPath, "GraphPath", default_ { std::string {} })
 					.field(&Self::Is3D, "Is3D");
 			}
 		};
@@ -497,12 +505,18 @@ namespace ECS {
 					UTILS::Meta_t { { UTILS::MetaParam::FLAGS, UTILS::MetaInfo::USE_IN_EDITOR_COMPONENT_INSPECTOR } }),
 				IKIGAI::UTILS::MakeMemberInfo("AtlasPath", &SpineComponent::atlasPath,
 					UTILS::Meta_t { { UTILS::MetaParam::FLAGS, UTILS::MetaInfo::USE_IN_EDITOR_COMPONENT_INSPECTOR } }),
+				IKIGAI::UTILS::MakeMemberInfo("GraphPath", &SpineComponent::graphPath,
+					UTILS::Meta_t { { UTILS::MetaParam::FLAGS, UTILS::MetaInfo::USE_IN_EDITOR_COMPONENT_INSPECTOR } }),
 				// IKIGAI::UTILS::MakeMemberInfo("Font", &SpriteAnimateComponent::mFont,
 				// UTILS::Meta_t{
 				//	{UTILS::MetaParam::FLAGS, UTILS::MetaInfo::USE_IN_EDITOR_COMPONENT_INSPECTOR}
 				// })
 			};
 		}
+
+	private:
+		bool mGraphLoadAttempted = false;
+		std::string mLoadedGraphPath;
 	};
 
 	template <> inline std::string IKIGAI::ECS::GetType<SpineComponent>() {

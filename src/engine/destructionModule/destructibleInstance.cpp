@@ -1,6 +1,7 @@
 #include "destructibleInstance.h"
 #include "collisionModule/compoundCollider.h"
 #include "collisionModule/convexCollision.h"
+#include "fractureHierarchy.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -133,6 +134,7 @@ void DestructibleInstance::initialize(std::shared_ptr<PHYSICS::World> world, Vec
 	}
 	DestructiblePiece piece {};
 	piece.mesh = mDefinition->mesh;
+	piece.hierarchyNode = fractureRoot(position);
 	piece.id = nextPieceId();
 	piece.mass = mDefinition->settings.Mass;
 	const auto& geometry = mDefinition->geometry;
@@ -234,7 +236,8 @@ FractureSnapshot DestructibleInstance::snapshot(const SliceRequest& request) con
 	if (!request.localSpace || found == mPieces.end()) {
 		throw std::invalid_argument("Slice requires a live bound piece");
 	}
-	return { found->id, mRevision, found->mesh, mDefinition->slicing, request.point, request.normal, mDefinition->concave, request.cutout };
+	return { found->id, mRevision, found->mesh, mDefinition->slicing, request.point, request.normal, mDefinition->concave, request.cutout,
+		mDefinition->settings.InteriorRelief };
 }
 SliceStatus DestructibleInstance::slice(const SliceRequest& request, const std::function<void(std::span<const DestructiblePiece>)>& prepareRender) {
 	auto bound = request;
@@ -293,6 +296,7 @@ SliceStatus DestructibleInstance::commit(PreparedFracture prepared, const SliceR
 			piece.id = nextPieceId();
 			piece.depth = found->depth + 1;
 			piece.mesh = std::move(preparedPiece.mesh);
+			piece.hierarchyNode = preparedPiece.hierarchyNode;
 			piece.topologyBytes = pieceBytes(piece.mesh, geometry.shape);
 			piece.lifetimeLimited = preparedPiece.ejected || !request.cutout || found->lifetimeLimited;
 			piece.age = request.cutout && !preparedPiece.ejected ? found->age : 0.f;

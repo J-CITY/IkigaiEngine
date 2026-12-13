@@ -89,15 +89,19 @@ namespace {
 	}
 }
 
+std::shared_ptr<const SKELETON::StateGraphDefinition> SkeletonStateGraphLoader::CompileDocument(Json doc) {
+	if (doc.value("Version", 0) != 2) {
+		throw std::runtime_error("Unsupported or missing animation graph Version (expected 2)");
+	}
+	expandBlendspaces(doc);
+	return CompileDefinition(doc);
+}
+
 ResourcePtr<SKELETON::SkeletalStateGraph> SkeletonStateGraphLoader::CreateFromResource(
 	const std::string& path, UTILS::IAllocator* allocator, ResourceDeleter deleter) {
 	auto doc = readDocument(path);
-	if (doc.value("Version", 0) != 2) {
-		throw std::runtime_error("Unsupported or missing animation graph Version (expected 2): " + path);
-	}
-	expandBlendspaces(doc);
 	auto graph = MEMORY::MakeSharedWithDeleter<SKELETON::SkeletalStateGraph, MEMORY::Category::Skeleton>(allocator, deleter);
-	graph->definition = CompileDefinition(doc);
+	graph->definition = CompileDocument(std::move(doc));
 	return graph;
 }
 

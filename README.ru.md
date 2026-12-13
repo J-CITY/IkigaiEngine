@@ -73,6 +73,8 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 Прямой и отложенный рендеринг поддерживают физически обоснованные материалы, освещение от окружения и карты теней. Материалы и шейдеры задаются ресурсами, поэтому для сцены можно настроить собственное затенение.
 
+Выберите [кластерное освещение](assets_packs/clustered_lighting/renderPipeline/clustered.json) в сцене или передайте `--pipeline /renderPipeline/clustered.json`. Пресет расширяет `migrated.json`. В настольном OpenGL, Vulkan, DirectX 12 и Metal compute-шейдер строит маски света для отложенного прохода и прозрачных поверхностей. Пакет шейдеров доступен на Windows, Linux, macOS и iOS. Для перспективной камеры вклад точечных источников и прожекторов плавно уменьшается до нуля на последних 10% конечного радиуса. По умолчанию режим выключен.
+
 [Дескриптор PBR-материала](src/engine/renderModule/materials/pbrMaterialDescriptor.h) · [Конвейер освещения](assets/engine/renderPipeline/lighting-demo.json)
 
 </details>

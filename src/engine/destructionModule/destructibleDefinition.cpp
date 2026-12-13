@@ -54,7 +54,7 @@ std::shared_ptr<const DestructibleDefinition> compileDefinition(DestructibleDesc
 		|| settings.Restitution > 1 || settings.MaximumPieces < 2 || settings.MaximumPieces > 128 || settings.MaximumDepth < 1
 		|| settings.MaximumDepth > 16 || !std::isfinite(settings.Lifetime) || settings.Lifetime < 0 || !std::isfinite(settings.DamageThreshold)
 		|| settings.DamageThreshold <= 0 || !std::isfinite(settings.ImpactSpeed) || settings.ImpactSpeed < 0 || !std::isfinite(settings.ImpactImpulse)
-		|| settings.ImpactImpulse < 0) {
+		|| settings.ImpactImpulse < 0 || !(settings.InteriorRelief >= 0 && settings.InteriorRelief <= .25f)) {
 		throw std::invalid_argument("Invalid destructible descriptor: version, resources, mass, material, lifetime or budget");
 	}
 	validateSupport(settings);

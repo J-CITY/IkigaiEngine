@@ -62,6 +62,7 @@ public:
 
 	~EditorRender() override;
 	void beginFrame(bool viewportMode) override;
+	void registerViews(UI::ViewHost& host) override;
 	CORE::EditorFrameResult draw(const CORE::EditorFrame& frame) override;
 	void drawGameViewport(const CORE::EditorFrame& frame, CORE::EditorFrameResult& result);
 	void drawToolbar(bool viewportMode, CORE::EditorFrameResult& result);

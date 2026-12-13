@@ -9,6 +9,7 @@
 
 namespace IKIGAI::PHYSICS {
 namespace {
+	constexpr size_t smallWorldSize = 16;
 	void require(bool ok, const char* message) {
 		if (!ok) {
 			throw std::invalid_argument(message);
@@ -29,10 +30,40 @@ namespace {
 // Reuse storage across ticks and copy only state the solver can mutate.
 struct PhysicWorld::TickCheckpoint {
 	struct BodyState {
+		Id id = 0;
 		Body* body = nullptr;
 		RigidBody rigid {};
 		Vec3 force {};
 		Vec3 torque {};
+	};
+	struct StaticPose {
+		Id id = 0;
+		Vec3 position {};
+		MATH::QuaternionF orientation {};
+		MATH::Matrix3f inverseInertia {};
+		bool valid = false;
+		bool saved = false;
+
+		// Body pointers may be retained and modified between ticks. Compare the
+		// actual inputs to calculateDerivedData, not just a dirty bit on teleport.
+		bool capture(Id key, const Body& body) {
+			if (body.type == BodyType::Dynamic) {
+				id = key;
+				valid = false;
+				return true;
+			}
+			const bool changed = !valid || id != key || position != body.getPosition() || orientation != body.getOrientation()
+				|| !MATH::Matrix3f::AreEquals(inverseInertia, body.getInverseInertiaTensor());
+			if (changed) {
+				id = key;
+				position = body.getPosition();
+				orientation = body.getOrientation();
+				inverseInertia = body.getInverseInertiaTensor();
+				valid = true;
+			}
+			saved = changed || body.getAccumulatedForce() != Vec3 {} || body.getAccumulatedTorque() != Vec3 {};
+			return saved;
+		}
 	};
 	struct JointState {
 		RigidJoint* joint = nullptr;
@@ -52,6 +83,10 @@ struct PhysicWorld::TickCheckpoint {
 		std::vector<Vec3> previous {};
 	};
 	std::vector<BodyState> bodies {};
+	std::vector<StaticPose> staticPoses {};
+	std::vector<std::pair<Id, Body*>> moving {};
+	bool incremental = false;
+	bool firstSolve = true;
 	std::vector<std::pair<Vehicle*, VehicleState>> vehicles {};
 	std::vector<JointState> joints {};
 	std::vector<SoftState> softBodies {};
@@ -61,11 +96,35 @@ struct PhysicWorld::TickCheckpoint {
 	std::vector<ImpactEvent> impacts {};
 	double time = 0;
 
+	// A contact may change either body's awake state and orientation, even at
+	// zero inverse mass. Save each touched static before its first resolution.
+	void saveContactStatic(Id id, Body& body) {
+		if (body.type == BodyType::Static) {
+			// The pose array follows the ordered body map for the duration of a tick.
+			auto& pose = *std::ranges::lower_bound(staticPoses, id, {}, &StaticPose::id);
+			if (!pose.saved) {
+				bodies.push_back({ id, &body, body, body.force, body.torque });
+				pose.saved = true;
+			}
+		}
+	}
+
 	void capture(PhysicWorld& world) {
 		bodies.clear();
 		bodies.reserve(world.mBodies.size());
+		moving.clear();
+		firstSolve = true;
+		incremental = world.mBodies.size() > smallWorldSize && world.mJoints.empty() && world.mSoft.empty() && world.mFluids.empty()
+			&& dynamic_cast<GridBroadPhase3D*>(world.mPipeline.broadPhase.get());
+		staticPoses.resize(incremental ? world.mBodies.size() : 0);
+		size_t index = 0;
 		for (auto& [id, b] : world.mBodies) {
-			bodies.push_back({ &b, b, b.force, b.torque });
+			if (b.type == BodyType::Dynamic) {
+				moving.emplace_back(id, &b);
+			}
+			if (!incremental || staticPoses[index++].capture(id, b)) {
+				bodies.push_back({ id, &b, b, b.force, b.torque });
+			}
 		}
 		vehicles.clear();
 		for (auto& [id, vehicle] : world.mVehicles) {
@@ -313,7 +372,6 @@ void PhysicWorld::refreshBroadPhase() {
 	auto& broad = *mPipeline.broadPhase;
 	// For small worlds keep even the largest road slab within a few grid cells per axis.
 	// All proxies still enter the configured index, including those used by external queries.
-	constexpr size_t smallWorldSize = 16;
 	if (mBodies.size() <= smallWorldSize && dynamic_cast<GridBroadPhase3D*>(&broad)) {
 		std::array<std::pair<Id, IBroadPhase3D::Bounds>, smallWorldSize> proxies;
 		size_t count = 0;
@@ -331,9 +389,19 @@ void PhysicWorld::refreshBroadPhase() {
 		}
 		return;
 	}
-	broad.reset(settings.cellSize);
+	auto* grid = dynamic_cast<GridBroadPhase3D*>(&broad);
+	if (!grid || grid->cellSize() != settings.cellSize) {
+		broad.reset(settings.cellSize);
+	}
 	for (const auto& [id, body] : mBodies) {
 		broad.upsert(id, COLLISION::bounds(geometry(body)));
+	}
+	// The public pipeline also permits direct index edits. Discard foreign proxies.
+	if (grid && grid->size() != mBodies.size()) {
+		grid->reset(settings.cellSize);
+		for (const auto& [id, body] : mBodies) {
+			grid->upsert(id, COLLISION::bounds(geometry(body)));
+		}
 	}
 }
 std::vector<Id> PhysicWorld::queryBodies(const MATH::GEOMETRY::Aabb<3>& bounds) {
@@ -613,10 +681,71 @@ void PhysicWorld::setVelocity(Id id, Vec3 v, Vec3 angular) {
 		wake(id);
 	}
 }
+namespace {
+	// A static support cannot transfer impulse between two independent
+	// dynamic bodies. Give each such body its own solver iteration budget.
+	// Contacts with coupled dynamic bodies stay together in the original order.
+	void resolveIsolatedContacts(ContactResolver& resolver, std::span<Contact> contacts, float dt) {
+		std::set<Id> coupled {};
+		for (const auto& contact : contacts) {
+			const auto& a = *static_cast<const Body*>(contact.body[0]);
+			const auto& b = *static_cast<const Body*>(contact.body[1]);
+			if (a.type == BodyType::Dynamic && b.type == BodyType::Dynamic) {
+				coupled.insert(a.id);
+				coupled.insert(b.id);
+			}
+		}
+		const auto group = [&](const Contact& contact) -> Id {
+			const auto& a = *static_cast<const Body*>(contact.body[0]);
+			const auto& b = *static_cast<const Body*>(contact.body[1]);
+			const auto id = a.type == BodyType::Dynamic ? a.id : b.id;
+			return coupled.contains(id) ? 0 : id;
+		};
+		std::stable_sort(contacts.begin(), contacts.end(), [&](const auto& a, const auto& b) { return group(a) < group(b); });
+		while (!contacts.empty()) {
+			const auto id = group(contacts.front());
+			std::size_t count = 1;
+			while (count < contacts.size() && group(contacts[count]) == id) {
+				++count;
+			}
+			resolver.resolveContacts(contacts.data(), static_cast<unsigned>(count), dt);
+			contacts = contacts.subspan(count);
+		}
+	}
+}
 void PhysicWorld::solveRigid(float dt, bool jointIteration) {
-	refreshBroadPhase();
+	auto& checkpoint = *mTickCheckpoint;
+	if (checkpoint.incremental && !checkpoint.firstSolve) {
+		for (const auto& state : checkpoint.bodies) {
+			mPipeline.broadPhase->upsert(state.id, COLLISION::bounds(geometry(*state.body)));
+		}
+	}
+	else {
+		refreshBroadPhase();
+		checkpoint.firstSolve = false;
+	}
 	std::vector<std::pair<Id, Id>> pairs;
-	mPipeline.broadPhase->pairs(pairs);
+	// Static scenery can share thousands of grid cells. When only a few bodies
+	// can move, query those proxies instead of sorting every static-static pair.
+	if ((settings.isolateStaticContacts || checkpoint.moving.size() * 4 < mBodies.size())
+		&& dynamic_cast<GridBroadPhase3D*>(mPipeline.broadPhase.get())) {
+		std::vector<Id> neighbours {};
+		for (const auto& [id, body] : checkpoint.moving) {
+			// Sleeping fragments keep their grid proxies. An awake neighbour
+			// can still hit them, but they need no new static manifolds.
+			if (settings.isolateStaticContacts && checkpoint.incremental && !jointIteration && !body->getAwake()) {
+				continue;
+			}
+			neighbours.clear();
+			mPipeline.broadPhase->query(COLLISION::bounds(geometry(*body)), neighbours);
+			for (const auto neighbour : neighbours) {
+				pairs.emplace_back(id, neighbour);
+			}
+		}
+	}
+	else {
+		mPipeline.broadPhase->pairs(pairs);
+	}
 	PHYSICS_COMMON::canonicalPairs(pairs);
 	mContactCount = 0;
 	for (auto [aid, bid] : pairs) {
@@ -658,6 +787,10 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 				if (required > mContacts.size()) {
 					mContacts.resize(std::min<size_t>(settings.maximumContacts, std::max(required, mContacts.size() * 2)));
 				}
+				if (checkpoint.incremental && manifold.count) {
+					checkpoint.saveContactStatic(aid, a);
+					checkpoint.saveContactStatic(bid, b);
+				}
 				for (int i = 0; i < manifold.count; ++i) {
 					auto& c = mContacts[mContactCount++];
 					c.contactPoint = manifold.points[i].position;
@@ -672,7 +805,12 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 		}
 	}
 	mResolver.setIterations(jointIteration ? 1 : settings.velocityIterations, jointIteration ? 1 : settings.positionIterations);
-	mResolver.resolveContacts(mContacts.data(), static_cast<unsigned>(mContactCount), dt);
+	if (settings.isolateStaticContacts && !jointIteration && mContactCount > 1) {
+		resolveIsolatedContacts(mResolver, { mContacts.data(), mContactCount }, dt);
+	}
+	else {
+		mResolver.resolveContacts(mContacts.data(), static_cast<unsigned>(mContactCount), dt);
+	}
 	for (size_t index = 0; index < mContactCount; ++index) {
 		const auto& contact = mContacts[index];
 		if (contact.normalImpulse <= 0) {
@@ -693,8 +831,8 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 			impact.normal = -contact.contactNormal;
 		}
 	}
-	for (auto& [id, b] : mBodies) {
-		b.calculateDerivedData();
+	for (const auto& state : checkpoint.bodies) {
+		state.body->calculateDerivedData();
 	}
 }
 void PhysicWorld::step(float dt) {
@@ -712,6 +850,7 @@ void PhysicWorld::step(float dt) {
 	try {
 		advance(dt);
 	} catch (const ContactBudgetExceeded&) {
+		mTickCheckpoint->staticPoses.clear();
 		mTickCheckpoint->restore(*this);
 		throw;
 	}
@@ -721,45 +860,48 @@ void PhysicWorld::advance(float dt) {
 	mImpacts.clear();
 	mImpactLookup.clear();
 	// Preserve inputs submitted through the inherited RigidBody API as well.
-	for (auto& [id, b] : mBodies) {
+	for (const auto& state : mTickCheckpoint->bodies) {
+		auto& b = *state.body;
+		if (mTickCheckpoint->incremental && b.type == BodyType::Static) {
+			b.calculateDerivedData();
+		}
 		b.force += b.getAccumulatedForce();
 		b.torque += b.getAccumulatedTorque();
 		b.clearAccumulators();
 	}
 	float h = dt / settings.substeps;
 	for (int substep = 0; substep < settings.substeps; ++substep) {
-		for (auto& [id, b] : mBodies) {
-			if (b.type == BodyType::Dynamic) {
-				Vec3 generated, torque;
-				bool shouldWake = false;
-				if (auto* car = vehicle(id)) {
-					stepVehicle(*this, b, *car, h, generated, torque);
-					if (!car->pads.empty()) {
-						stepTrackPads(b, *car, -settings.gravity.y * b.gravityScale, h);
-					}
-					shouldWake = true;
+		for (const auto& [id, body] : mTickCheckpoint->moving) {
+			auto& b = *body;
+			Vec3 generated, torque;
+			bool shouldWake = false;
+			if (auto* car = vehicle(id)) {
+				stepVehicle(*this, b, *car, h, generated, torque);
+				if (!car->pads.empty()) {
+					stepTrackPads(b, *car, -settings.gravity.y * b.gravityScale, h);
 				}
-				for (auto& [fid, f] : forces.fields()) {
-					if ((f.target && f.target != id) || !(f.targets & PHYSICS_COMMON::Rigid) || !(f.mask & b.layer)) {
-						continue;
-					}
-					auto point = b.getPointInWorldSpace(f.localPoint), r = point - b.getPosition();
-					auto force = f.evaluate(point, b.getVelocity() + b.getRotation().cross(r), b.getInverseMass(), mTime);
-					generated += force;
-					torque += r.cross(force);
-					shouldWake = shouldWake || (f.wake && force.squareMagnitude() > 1e-12f);
-				}
-				if (shouldWake && !b.getAwake()) {
-					wake(id);
-				}
-				b.clearAccumulators();
-				if (b.getAwake()) {
-					b.addForce(b.force + generated);
-					b.addTorque(b.torque + torque);
-				}
-				b.setAcceleration(settings.gravity * b.gravityScale + b.extraAcceleration);
-				b.integrate(h);
+				shouldWake = true;
 			}
+			for (auto& [fid, f] : forces.fields()) {
+				if ((f.target && f.target != id) || !(f.targets & PHYSICS_COMMON::Rigid) || !(f.mask & b.layer)) {
+					continue;
+				}
+				auto point = b.getPointInWorldSpace(f.localPoint), r = point - b.getPosition();
+				auto force = f.evaluate(point, b.getVelocity() + b.getRotation().cross(r), b.getInverseMass(), mTime);
+				generated += force;
+				torque += r.cross(force);
+				shouldWake = shouldWake || (f.wake && force.squareMagnitude() > 1e-12f);
+			}
+			if (shouldWake && !b.getAwake()) {
+				wake(id);
+			}
+			b.clearAccumulators();
+			if (b.getAwake()) {
+				b.addForce(b.force + generated);
+				b.addTorque(b.torque + torque);
+			}
+			b.setAcceleration(settings.gravity * b.gravityScale + b.extraAcceleration);
+			b.integrate(h);
 		}
 		if (mJoints.empty()) {
 			solveRigid(h);

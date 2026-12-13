@@ -25,8 +25,11 @@ namespace IKIGAI::ECS {
 namespace {
 	static_assert(sizeof(Vertex) == DESTRUCTION::FractureUploadVertexBytes);
 
-	std::shared_ptr<Object> renderObject(SCENE_SYSTEM::Scene& scene, const std::vector<std::shared_ptr<RENDER::MaterialInterface>>& materials) {
-		auto model = RENDER::CreateEmptyModel();
+	std::shared_ptr<Object> renderObject(SCENE_SYSTEM::Scene& scene, const std::vector<std::shared_ptr<RENDER::MaterialInterface>>& materials,
+		std::shared_ptr<RENDER::ModelInterface> model = {}) {
+		if (!model) {
+			model = RENDER::CreateEmptyModel();
+		}
 		if (!model) {
 			throw std::runtime_error("Cannot allocate fracture model");
 		}
@@ -121,6 +124,9 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 			continue;
 		}
 		auto& c = *component;
+		if (runtime.discoverPrefracture && c.mResource && c.mInstance) {
+			runtime.queuePrefracture(c.mResource->definition);
+		}
 		c.mScene = &scene;
 		c.mSceneLifetime = scene.lifetime;
 		c.mRuntime = sceneRuntime;
@@ -202,11 +208,17 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 					|| runtime.budget->bytes.load() > limits.MaximumWorkingBytes - topologyBytes - statistics.topologyBytes) {
 					throw std::runtime_error("Initial mesh exceeds scene CPU budget");
 				}
-				auto batches = DESTRUCTION::prepareUploads(c.mResource->definition->mesh);
-				std::size_t bytes = 0;
-				for (const auto& batch : batches) {
-					bytes += batchBytes(batch);
+				auto intact = c.mResource->intactModel.lock();
+				std::vector<DESTRUCTION::PreparedPiece::UploadBatch> batches {};
+				std::size_t bytes = intact ? c.mResource->intactBytes : 0;
+				if (!intact) {
+					batches = DESTRUCTION::prepareUploads(definition.mesh);
+					for (const auto& batch : batches) {
+						bytes += batchBytes(batch);
+					}
 				}
+				// Reserve conservatively per owner, charge actual transfer only once.
+				const auto transfer = intact ? 0u : bytes;
 				if (!runtime.canFitGpuBytes(bytes, limits)) {
 					if (bytes <= limits.MaximumGpuBytes && statistics.gpuReservedBytes != 0) {
 						continue;
@@ -214,22 +226,27 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 					throw std::runtime_error("Initial destructible exceeds scene GPU budget");
 				}
 				// Initial assets are preloaded; root upload is bounded by the same per-frame byte cap.
-				if (bytes > limits.MaximumUploadBytesPerFrame) {
+				if (transfer > limits.MaximumUploadBytesPerFrame) {
 					throw std::runtime_error("Initial mesh exceeds per-frame upload budget");
 				}
-				if (statistics.uploadedBytes > limits.MaximumUploadBytesPerFrame - bytes) {
+				if (statistics.uploadedBytes > limits.MaximumUploadBytesPerFrame - transfer) {
 					continue;
 				}
 				c.mRenderPieces.reserve(instance->definition().settings.MaximumPieces);
 				DestructibleMeshComponent::RenderPiece render {};
-				render.object = renderObject(scene, c.mMaterials);
+				render.object = renderObject(scene, c.mMaterials, intact);
 				try {
-					const auto uploadStart = std::chrono::steady_clock::now();
-					for (const auto& batch : batches) {
-						upload(*render.object, batch);
+					if (!intact) {
+						const auto uploadStart = std::chrono::steady_clock::now();
+						for (const auto& batch : batches) {
+							upload(*render.object, batch);
+						}
+						intact = render.object->getComponent<ModelRenderer>()->getModel();
+						intact->computeBoundingSphere();
+						c.mResource->intactModel = intact;
+						c.mResource->intactBytes = bytes;
+						statistics.uploadMilliseconds += milliseconds(uploadStart);
 					}
-					render.object->getComponent<ModelRenderer>()->getModel()->computeBoundingSphere();
-					statistics.uploadMilliseconds += milliseconds(uploadStart);
 					instance->initialize(
 						world, object->tryGetTransform()->getWorldPosition(), object->tryGetTransform()->getWorldRotation(), limits.MaximumBodies);
 					render.id = instance->pieces().front().id;
@@ -239,9 +256,10 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 				}
 				render.gpuBytes = bytes;
 				statistics.gpuBytes += bytes;
-				statistics.uploadedBytes += bytes;
+				statistics.uploadedBytes += transfer;
 				c.mRenderPieces.push_back(std::move(render));
 				c.mInstance = std::move(instance);
+				runtime.queuePrefracture(c.mResource->definition);
 				c.mTopologyBytes = topologyBytes;
 				statistics.topologyBytes += topologyBytes;
 				++scene.renderTopologyRevision;
@@ -312,7 +330,8 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 						}
 						else if (admission == Admission::Ready) {
 							try {
-								auto job = runtime.submit(c.mInstance->snapshot(request), limits);
+								auto job = runtime.submit(c.mInstance->snapshot(request), limits,
+									request.preferHierarchy ? &c.mInstance->definition() : nullptr, found->hierarchyNode);
 								if (!job) {
 									continue;
 								}
@@ -501,6 +520,7 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 			}
 		}
 	}
+	runtime.advancePrefracture(limits);
 	statistics.mainThreadMilliseconds += milliseconds(started);
 	statistics.workingBytes = runtime.budget->bytes.load();
 	statistics.activeJobs = runtime.budget->jobs.load();
@@ -509,7 +529,13 @@ void DestructionSystem::afterPhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 	auto profile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Destruction::afterPhysics") : nullptr;
 	auto world = scene.physics3dShared();
 	const auto& runtime = SceneDestructionRuntime(scene);
+	std::vector<std::uint64_t> debris {};
 	for (auto& object : scene.getObjects()) {
+		if (runtime && runtime->stabilizeDebris) {
+			if (auto rigid = object->getComponent<Physics3DComponent>(); rigid && rigid->detachedDebris && rigid->simulationId()) {
+				debris.push_back(rigid->simulationId());
+			}
+		}
 		auto component = object->getComponent<DestructibleMeshComponent>();
 		if (!component || !component->mInstance) {
 			continue;
@@ -522,6 +548,9 @@ void DestructionSystem::afterPhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			c.mTopologyBytes = 0;
 			for (const auto& piece : c.pieces()) {
 				c.mTopologyBytes += piece.topologyBytes;
+				if ((runtime->stabilizeDebris || runtime->landingSpeed > 0) && piece.lifetimeLimited) {
+					debris.push_back(piece.body);
+				}
 			}
 			statistics.topologyBytes += c.mTopologyBytes;
 		}
@@ -562,6 +591,9 @@ void DestructionSystem::afterPhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			c.mImpactCooldown = SceneDestructionSettings(scene).ImpactCooldown;
 			break;
 		}
+	}
+	if (runtime && world) {
+		runtime->updateDebris(*world, debris, dt);
 	}
 }
 void DestructionSystem::present(SCENE_SYSTEM::Scene& scene, float alpha) {

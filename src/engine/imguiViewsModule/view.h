@@ -99,14 +99,17 @@ struct Action {
 };
 struct Node {
 	std::string type, id, label, widget;
-	ValueRef value, visible { true, { } }, enabled { true, { } };
+	std::string direction;
+	ValueRef value, visible { true, {} }, enabled { true, {} };
 	double min = 0, max = 1;
+	double ratio = 0.5;
 	std::vector<std::string> items;
 	std::vector<Node> children;
 	Action onClick, onChange, onCommit;
 };
 struct ViewDefinition {
 	std::string id, title;
+	bool initiallyOpen = true;
 	std::array<float, 2> initialSize { 420.f, 300.f };
 	std::optional<std::array<float, 2>> initialPosition;
 	Json controller;

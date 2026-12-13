@@ -16,8 +16,8 @@ namespace IKIGAI::RENDER {
 		for (uint32_t i = 0; i < bindings.size(); ++i) result[bindings[i]] = i;
 		return result;
 	}
-	// Buffer 0 is the vertex-fetch buffer. SPIR-V descriptor bindings are shifted
-	// so they do not alias it. Indices from 20 upward are reserved for
+	// Buffer 0 is the vertex-fetch buffer. Bound shaders use dense indices
+	// assigned from reflection. Indices from 20 upward are reserved for
 	// tessellation kernels (same slots SPIRV-Cross uses) and push constants.
 	inline constexpr uint32_t kMetalVertexBufferIndex = 0;
 	inline constexpr uint32_t kMetalBindlessArgumentBufferIndex = 19;
@@ -37,11 +37,10 @@ namespace IKIGAI::RENDER {
 	inline constexpr uint32_t kMetalIndirectParamsBufferIndex = 29;
 	inline constexpr uint32_t kMetalPushConstantBufferIndex = 30;
 
-	inline uint32_t MetalBufferIndexForBinding(uint32_t binding) {
-		const uint32_t index = binding + kMetalResourceBufferBase;
-		if (index >= kMetalUserBufferLimit) {
-			return kMetalUserBufferLimit - 1;
+	inline uint32_t MetalBufferIndexForBinding(uint32_t ordinal) {
+		if (ordinal >= kMetalUserBufferLimit - kMetalResourceBufferBase) {
+			throw std::runtime_error("Metal shader exceeds the available buffer slots");
 		}
-		return index;
+		return ordinal + kMetalResourceBufferBase;
 	}
 }

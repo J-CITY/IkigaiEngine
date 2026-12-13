@@ -8,6 +8,7 @@
 #include "coreModule/ecs/systems/environmentSystem.h"
 #include "coreModule/ecs/systems/particleSimulationSystem.h"
 #include "coreModule/ecs/systems/skeletalStateGraphSystem.h"
+#include "coreModule/ecs/systems/spineStateGraphSystem.h"
 #include "coreModule/ecs/systems/surfaceSystem.h"
 #include "coreModule/ecs/systems/variableContextSystem.h"
 #include "sceneModule/scene.h"
@@ -176,6 +177,8 @@ namespace {
 			"VariableContext.Update",
 #endif
 			[](const ScenePhaseContext& frame, CommandBuffer&) { SkeletalStateGraphSystem::update(frame.scene, float(frame.dt.count())); });
+		registerAfter(systems, finishFixed, "SpineStateGraph.Update", "SkeletalStateGraph.Update",
+			[](const ScenePhaseContext& frame, CommandBuffer&) { SpineStateGraphSystem::update(frame.scene, float(frame.dt.count())); });
 #if USE_PHYSICS_3D
 		registerAfter(systems, finishFixed, "Ragdoll.AfterAnimation", "SkeletalStateGraph.Update",
 			[](const ScenePhaseContext& frame, CommandBuffer&) { RagdollSystem::afterAnimation(frame.scene, float(frame.dt.count())); });

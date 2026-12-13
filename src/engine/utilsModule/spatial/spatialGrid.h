@@ -51,25 +51,36 @@ private:
 				break;
 		}
 	}
-	void rebuild() {
-		mCells.clear();
-		mLarge.clear();
-		for (const auto& [id, b] : mEntries)
-			place(id, b);
+	void unplace(const Payload& id, const Cell& low, const Cell& high) {
+		if (large(low, high)) {
+			std::erase(mLarge, id);
+			return;
+		}
+		cells(low, high, [&](const Cell& key) {
+			auto it = mCells.find(key);
+			if (it != mCells.end()) {
+				std::erase(it->second, id);
+				if (it->second.empty()) {
+					mCells.erase(it);
+				}
+			}
+		});
 	}
-	void place(const Payload& id, const Bounds& b) {
-		auto low = cell(b.min), high = cell(b.max);
-		if (large(low, high))
+	void place(const Payload& id, const Cell& low, const Cell& high) {
+		if (large(low, high)) {
 			mLarge.push_back(id);
-		else
+		}
+		else {
 			cells(low, high, [&](auto c) { mCells[c].push_back(id); });
+		}
 	}
 
 public:
 	explicit SpatialGrid(float size = 2)
 		: mSize(size) {
-		if (!std::isfinite(size) || size <= 0)
+		if (!std::isfinite(size) || size <= 0) {
 			throw std::invalid_argument("Grid cell size must be positive");
+		}
 	}
 	void clear() {
 		mEntries.clear();
@@ -80,21 +91,41 @@ public:
 		SpatialGrid next(size);
 		*this = std::move(next);
 	}
+	float cellSize() const {
+		return mSize;
+	}
+	std::size_t size() const {
+		return mEntries.size();
+	}
 	void upsert(Payload id, const Bounds& bounds) {
+		auto entry = mEntries.find(id);
+		if (entry != mEntries.end() && entry->second.min == bounds.min && entry->second.max == bounds.max) {
+			return;
+		}
 		bounds.validate();
-		cell(bounds.min);
-		cell(bounds.max);
-		bool existing = mEntries.contains(id);
-		mEntries.insert_or_assign(id, bounds);
-		if (existing)
-			rebuild();
-		else
-			place(id, bounds);
+		const auto low = cell(bounds.min);
+		const auto high = cell(bounds.max);
+		if (entry != mEntries.end()) {
+			const auto previousLow = cell(entry->second.min);
+			const auto previousHigh = cell(entry->second.max);
+			entry->second = bounds;
+			if (previousLow == low && previousHigh == high) {
+				return;
+			}
+			unplace(id, previousLow, previousHigh);
+		}
+		else {
+			mEntries.emplace(id, bounds);
+		}
+		place(id, low, high);
 	}
 	bool remove(Payload id) {
-		if (!mEntries.erase(id))
+		auto entry = mEntries.find(id);
+		if (entry == mEntries.end()) {
 			return false;
-		rebuild();
+		}
+		unplace(id, cell(entry->second.min), cell(entry->second.max));
+		mEntries.erase(entry);
 		return true;
 	}
 	void query(const Bounds& bounds, std::vector<Payload>& out) const {

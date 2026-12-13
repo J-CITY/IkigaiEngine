@@ -19,6 +19,8 @@ struct OptionalDemo {
 	bool enabled = true;
 };
 constexpr OptionalDemo optionalDemos[] {
+	{ "VFX - Flame, Smoke, Explosion and Lightning", VfxDemoPath },
+	{ "Destruction City", "/scenes/destruction-city.json", "/models/city/road-0.glb", USE_PHYSICS_3D },
 	{ "Spruce Impostor", "/scenes/spruce-impostor.json", nullptr, USE_IKIGAI_SCRIPT },
 	{ "Spruce Forest LOD", "/scenes/spruce-forest.json" },
 	{ "Summer Meadow", "/scenes/summer-meadow.json", "/textures/meadow/birch/birch.frames.json" },
@@ -26,6 +28,7 @@ constexpr OptionalDemo optionalDemos[] {
 	{ "Directional Sprite", DirectionalSpritePath, nullptr, USE_IKIGAI_SCRIPT },
 	{ "Layered Spine", LayeredSpinePath },
 	{ "Spineboy - Animation Mixer", SpineboyMixerPath, nullptr, USE_IKIGAI_SCRIPT },
+	{ "Spineboy - State Graph", SpineboyGraphPath },
 	{ "Directional Rig", DirectionalRigPath },
 	{ "Directional Spine", DirectionalSpinePath },
 	{ "Lumen-style - Screen Probe GI", ScreenProbeRoomPath },

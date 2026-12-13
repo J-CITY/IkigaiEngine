@@ -51,48 +51,67 @@ namespace {
 			if (depth > 64)
 				fail("View nesting exceeds 64 levels");
 			keys(j,
-				{ "type", "id", "label", "widget", "value", "visible", "enabled", "min", "max", "items", "children", "onClick", "onChange",
-				"onCommit" });
+				{ "type", "id", "label", "widget", "direction", "ratio", "value", "visible", "enabled", "min", "max", "items", "children", "onClick",
+				"onChange", "onCommit" });
 			Node n;
 			n.id = j.at("id").get<std::string>();
-			if (n.id.empty() || !ids.insert(n.id).second)
+			if (n.id.empty() || !ids.insert(n.id).second) {
 				fail("Empty or duplicate id '" + n.id + "'");
+			}
 			n.type = j.at("type").get<std::string>();
 			static const std::set<std::string> types { "text", "button", "checkbox", "inputText", "sliderFloat", "sliderInt", "combo", "column",
-				"row", "group", "separator", "custom" };
-			if (!types.contains(n.type))
+				"row", "group", "split", "separator", "custom" };
+			if (!types.contains(n.type)) {
 				fail("Unknown widget type '" + n.type + "'");
+			}
 			n.label = j.value("label", n.id);
 			n.widget = j.value("widget", std::string());
-			if (n.type == "custom" && n.widget.empty())
+			n.direction = j.value("direction", std::string());
+			n.ratio = j.value("ratio", 0.5);
+			if (n.type == "split"
+				&& (n.direction != "horizontal" && n.direction != "vertical" || !std::isfinite(n.ratio) || n.ratio <= 0.05 || n.ratio >= 0.95)) {
+				fail("split requires horizontal/vertical direction and ratio between 0.05 and 0.95");
+			}
+			if (n.type == "custom" && n.widget.empty()) {
 				fail("custom requires widget");
+			}
 			n.value = ref(j, "value", n.type == "text" ? Json(n.label) : Json());
 			n.visible = ref(j, "visible", true);
 			n.enabled = ref(j, "enabled", true);
 			n.min = j.value("min", 0.0);
 			n.max = j.value("max", 1.0);
 			if (!std::isfinite(n.min) || !std::isfinite(n.max) || n.min > n.max || std::abs(n.min) > std::numeric_limits<float>::max()
-				|| std::abs(n.max) > std::numeric_limits<float>::max())
+				|| std::abs(n.max) > std::numeric_limits<float>::max()) {
 				fail("Invalid min/max");
+			}
 			if (n.type == "sliderInt"
 				&& (std::trunc(n.min) != n.min || std::trunc(n.max) != n.max || n.min < std::numeric_limits<int>::min()
-					|| n.max > std::numeric_limits<int>::max()))
+					|| n.max > std::numeric_limits<int>::max())) {
 				fail("sliderInt bounds must fit int");
-			if (j.contains("items"))
+			}
+			if (j.contains("items")) {
 				n.items = j.at("items").get<std::vector<std::string>>();
-			if (n.type == "combo" && n.items.empty())
+			}
+			if (n.type == "combo" && n.items.empty()) {
 				fail("combo requires nonempty items");
+			}
 			n.onClick = action(j, "onClick");
 			n.onChange = action(j, "onChange");
 			n.onCommit = action(j, "onCommit");
 			if (j.contains("children")) {
-				if (n.type != "row" && n.type != "column" && n.type != "group")
+				if (n.type != "row" && n.type != "column" && n.type != "group" && n.type != "split") {
 					fail("Only containers accept children");
-				if (!j.at("children").is_array())
+				}
+				if (!j.at("children").is_array()) {
 					fail("children must be an array");
+				}
 				size_t i = 0;
-				for (const auto& child : j.at("children"))
+				for (const auto& child : j.at("children")) {
 					n.children.push_back(parseNode(child, ids, depth + 1, path + "/children/" + std::to_string(i++)));
+				}
+			}
+			if (n.type == "split" && n.children.size() != 2) {
+				fail("split requires exactly two children");
 			}
 			return n;
 		} catch (const std::exception& e) {
@@ -223,22 +242,28 @@ void Action::invoke(Controller& controller) const {
 }
 ViewDefinition ViewDefinition::parse(const std::string& source) {
 	auto j = Json::parse(source);
-	keys(j, { "$schema", "version", "id", "title", "controller", "children", "initialSize", "initialPosition" });
-	if (j.at("version") != 1)
+	keys(j, { "$schema", "version", "id", "title", "controller", "children", "initialSize", "initialPosition", "initiallyOpen" });
+	if (j.at("version") != 1) {
 		fail("Unsupported view version");
+	}
 	ViewDefinition view;
 	view.id = j.at("id").get<std::string>();
-	if (view.id.empty() || view.id.find("###") != std::string::npos)
+	if (view.id.empty() || view.id.find("###") != std::string::npos) {
 		fail("Invalid view id");
+	}
 	view.title = j.at("title").get<std::string>();
+	view.initiallyOpen = j.value("initiallyOpen", true);
 	if (j.contains("initialSize")) {
-		if (!j.at("initialSize").is_array() || j.at("initialSize").size() != 2)
+		if (!j.at("initialSize").is_array() || j.at("initialSize").size() != 2) {
 			fail("initialSize requires two numbers");
+		}
 		view.initialSize = j.at("initialSize").get<std::array<float, 2>>();
 	}
-	for (auto size : view.initialSize)
-		if (!std::isfinite(size) || size < 64)
+	for (auto size : view.initialSize) {
+		if (!std::isfinite(size) || size < 64) {
 			fail("initialSize must contain two finite sizes >= 64");
+		}
+	}
 	if (j.contains("initialPosition")) {
 		if (!j.at("initialPosition").is_array() || j.at("initialPosition").size() != 2)
 			fail("initialPosition requires two numbers");

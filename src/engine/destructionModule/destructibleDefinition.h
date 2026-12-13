@@ -57,6 +57,7 @@ struct DestructibleDescriptor {
 	float RelativeEpsilon = 1e-6f;
 	float MinimumVolume = 1e-6f;
 	float InteriorUvScale = 1;
+	float InteriorRelief = 0;
 	unsigned MaximumTriangles = 2048;
 	unsigned MaximumPieces = 32;
 	unsigned MaximumConvexChildren = 32;
@@ -85,6 +86,7 @@ struct DestructibleDescriptor {
 			.field(&DestructibleDescriptor::RelativeEpsilon, "RelativeEpsilon", default_ { 1e-6f })
 			.field(&DestructibleDescriptor::MinimumVolume, "MinimumVolume", default_ { 1e-6f })
 			.field(&DestructibleDescriptor::InteriorUvScale, "InteriorUvScale", default_ { 1.f })
+			.field(&DestructibleDescriptor::InteriorRelief, "InteriorRelief", default_ { 0.f })
 			.field(&DestructibleDescriptor::MaximumTriangles, "MaximumTriangles", default_ { 2048u })
 			.field(&DestructibleDescriptor::MaximumPieces, "MaximumPieces", default_ { 32u })
 			.field(&DestructibleDescriptor::MaximumConvexChildren, "MaximumConvexChildren", default_ { 32u })

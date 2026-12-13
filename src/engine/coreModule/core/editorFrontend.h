@@ -5,6 +5,9 @@
 namespace IKIGAI::RENDER {
 class TextureInterface;
 }
+namespace IKIGAI::UI {
+class ViewHost;
+}
 
 namespace IKIGAI::CORE {
 struct EditorFrame {
@@ -22,5 +25,6 @@ public:
 	virtual ~EditorFrontend() = default;
 	virtual EditorFrameResult draw(const EditorFrame& frame) = 0;
 	virtual void beginFrame(bool) { }
+	virtual void registerViews(UI::ViewHost&) { }
 };
 }

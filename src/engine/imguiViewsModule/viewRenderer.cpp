@@ -1,6 +1,7 @@
 #include "viewRenderer.h"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -51,6 +52,27 @@ void ViewRenderer::drawNode(const Node& n, ViewInstance& instance) {
 	}
 	IdScope id(n.id.c_str());
 	DisabledScope disabled(!n.enabled.read(c).get<bool>());
+	if (n.type == "split") {
+		const auto available = ImGui::GetContentRegionAvail();
+		const float spacing = n.direction == "horizontal" ? ImGui::GetStyle().ItemSpacing.x : ImGui::GetStyle().ItemSpacing.y;
+		const float extent = n.direction == "horizontal" ? available.x : available.y;
+		const float firstExtent = std::max(1.f, (extent - spacing) * static_cast<float>(n.ratio));
+		const float secondExtent = std::max(1.f, extent - spacing - firstExtent);
+		for (size_t i = 0; i < n.children.size(); ++i) {
+			if (i == 1 && n.direction == "horizontal") {
+				ImGui::SameLine();
+			}
+			const auto size = n.direction == "horizontal" ? ImVec2 { i == 0 ? firstExtent : secondExtent, available.y }
+														  : ImVec2 { available.x, i == 0 ? firstExtent : secondExtent };
+			const std::string childId = "##split_" + std::to_string(i);
+			const bool visible = ImGui::BeginChild(childId.c_str(), size, true);
+			if (visible) {
+				drawNode(n.children[i], instance);
+			}
+			ImGui::EndChild();
+		}
+		return;
+	}
 	if (n.type == "row" || n.type == "column" || n.type == "group") {
 		GroupScope group;
 		bool first = true;
@@ -60,8 +82,9 @@ void ViewRenderer::drawNode(const Node& n, ViewInstance& instance) {
 				instance.finishEdits(child.children);
 				continue;
 			}
-			if (n.type == "row" && !first)
+			if (n.type == "row" && !first) {
 				ImGui::SameLine();
+			}
 			drawNode(child, instance);
 			first = false;
 		}

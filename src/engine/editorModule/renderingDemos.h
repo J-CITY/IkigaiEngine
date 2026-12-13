@@ -19,9 +19,11 @@ inline constexpr char Cloth2DPath[] = "/scenes/physics2d-cloth-wind.json";
 inline constexpr char Cloth3DPath[] = "/scenes/physics3d-cloth.json";
 inline constexpr char SoftBodyPath[] = "/scenes/physics3d-soft.json";
 inline constexpr char ParticleEventPath[] = "/scenes/particle-events-demo.json";
+inline constexpr char VfxDemoPath[] = "/scenes/vfx-demo.json";
 inline constexpr char DirectionalSpritePath[] = "/scenes/directional-sprite.json";
 inline constexpr char LayeredSpinePath[] = "/scenes/layered-spine.json";
 inline constexpr char SpineboyMixerPath[] = "/scenes/spineboy-mixer.json";
+inline constexpr char SpineboyGraphPath[] = "/scenes/spineboy-graph.json";
 inline constexpr char DirectionalRigPath[] = "/scenes/directional-rig.json";
 inline constexpr char DirectionalSpinePath[] = "/scenes/directional-spine.json";
 

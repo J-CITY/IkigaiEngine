@@ -1,5 +1,6 @@
 #include "fracturePreparation.h"
 #include "collisionModule/compoundCollider.h"
+#include "fractureRelief.h"
 #include <cmath>
 #include <limits>
 #include <map>
@@ -150,7 +151,15 @@ PreparedFracture prepareFracture(const FractureSnapshot& snapshot, const std::at
 						remainingChildTriangles -= static_cast<unsigned>(child.shape.polyhedron->triangles.size());
 					}
 				}
-				piece.uploads = prepareUploads(piece.mesh);
+				if (snapshot.interiorRelief > 0) {
+					// Neither collision cooking nor subsequent cuts see the extra render triangles.
+					auto renderMesh = piece.mesh;
+					chipFractureEdges(renderMesh, snapshot.settings.interiorMaterial, snapshot.interiorRelief);
+					piece.uploads = prepareUploads(renderMesh);
+				}
+				else {
+					piece.uploads = prepareUploads(piece.mesh);
+				}
 				result.pieces.push_back(std::move(piece));
 			}
 		}

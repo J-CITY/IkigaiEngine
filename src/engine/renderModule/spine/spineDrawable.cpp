@@ -94,6 +94,9 @@ void SpineController::setDefaultMix(float mix) {
 }
 
 bool SpineController::hasAnimation(const std::string& name) {
+	if (!_skeletonData) {
+		return false;
+	}
 	spine::Animation* animation = _skeletonData->findAnimation(name.c_str());
 	if (animation == nullptr) {
 		return false;

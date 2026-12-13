@@ -86,6 +86,31 @@ namespace {
 
 	void sweepLeaf(const COLLISION::ShapeView3D& leaf, Id body, Capsule capsule, Vec3 displacement, float travel, float skin, Vec3 normalAxis,
 		float minAlignment, Hit& closest) {
+		// A long picking ray can overlap a whole block's swept AABB. Clip it
+		// against each convex leaf before running closest-feature queries.
+		if (leaf.shape.kind == Shape::Kind::Convex && capsule.radius == 0 && capsule.height == 0) {
+			const auto bounds = COLLISION::bounds(leaf);
+			const float padding = std::max(0.f, skin) + 1e-4f;
+			float enter = 0;
+			float exit = closest.fraction;
+			for (unsigned axis = 0; axis < 3; ++axis) {
+				const float low = bounds.min[axis] - padding - capsule.feet[axis];
+				const float high = bounds.max[axis] + padding - capsule.feet[axis];
+				if (displacement[axis] == 0.f) {
+					if (low > 0 || high < 0) {
+						return;
+					}
+					continue;
+				}
+				const float first = low / displacement[axis];
+				const float last = high / displacement[axis];
+				enter = std::max(enter, std::min(first, last));
+				exit = std::min(exit, std::max(first, last));
+				if (enter > exit) {
+					return;
+				}
+			}
+		}
 		// Conservative advancement uses a separating normal from this convex leaf.
 		float fraction = 0;
 		for (int iteration = 0; iteration < 48 && fraction <= closest.fraction; ++iteration) {

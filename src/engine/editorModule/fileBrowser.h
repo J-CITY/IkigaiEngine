@@ -30,6 +30,9 @@ struct File {
 		MODEL_RES,
 		INPUT_RES,
 		TRACK_ANIM,
+		STATE_GRAPH,
+		SPINE_GRAPH,
+		RENDER_PIPELINE,
 	};
 	FileType type;
 	std::filesystem::path path;
@@ -51,6 +54,8 @@ private:
 	inline static std::set<std::string> modelResExt = { ".model" };
 	inline static std::set<std::string> inputResExt = { ".input" };
 	inline static std::set<std::string> trackAnimExt = { ".trackanim" };
+	inline static std::set<std::string> stateGraphExt = { ".stategraph" };
+	inline static std::set<std::string> spineGraphExt = { ".spinegraph" };
 
 public:
 	static FileType GetFileType(const std::filesystem::path& path);

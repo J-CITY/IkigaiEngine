@@ -42,6 +42,7 @@ public:
 		return std::tuple {};
 	}
 	std::uint64_t slice(MATH::Vector3f point, MATH::Vector3f normal);
+	std::uint64_t splitDebris(std::uint64_t piece, MATH::Vector3f fallbackNormal);
 	std::uint64_t slicePiece(std::uint64_t piece, MATH::Vector3f point, MATH::Vector3f normal, MATH::Vector3f impulse = {},
 		DESTRUCTION::StaticCutMode mode = DESTRUCTION::StaticCutMode::BothDynamic);
 	// World-space pose. An explicit live piece of a Concave definition is required.

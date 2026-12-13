@@ -134,6 +134,8 @@ set(IKIGAI_MANIFEST_renderModule
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/render.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/render.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/rendererFrame.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderGraph/clusteredLighting.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderGraph/clusteredLighting.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderGraph/computeStage.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderGraph/computeStage.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderGraph/computeStageDescriptor.h"

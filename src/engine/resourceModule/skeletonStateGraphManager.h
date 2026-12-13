@@ -10,6 +10,7 @@ public:
 	using ResourceDeleter = std::function<void(SKELETON::SkeletalStateGraph*)>;
 	static ResourcePtr<SKELETON::SkeletalStateGraph> CreateFromResource(
 		const std::string& path, UTILS::IAllocator* allocator = nullptr, ResourceDeleter deleter = nullptr);
+	static std::shared_ptr<const SKELETON::StateGraphDefinition> CompileDocument(nlohmann::json document);
 
 private:
 	static std::shared_ptr<const SKELETON::StateGraphDefinition> CompileDefinition(nlohmann::json& document);

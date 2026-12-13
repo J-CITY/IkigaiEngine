@@ -75,6 +75,8 @@ public:
 	}
 	PHYSICS::Shape colliderShape() const;
 	Descriptor settings;
+	// Opt a detached scene object into debris settling for the duration of its flight.
+	bool detachedDebris = false;
 	std::optional<Descriptor> synchronizedSettings {};
 	std::shared_ptr<Physics3DLease> runtime;
 	PHYSICS::Vec3 pendingForce, pendingImpulse;

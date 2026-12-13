@@ -30,6 +30,8 @@ function(ikigai_add_physics3d_library)
     target_sources(ikigai_physics3d PRIVATE "${root}/src/engine/destructionModule/supportGraph.cpp")
     target_sources(ikigai_physics3d PRIVATE "${root}/src/engine/destructionModule/supportAnchors.cpp")
     target_sources(ikigai_physics3d PRIVATE "${root}/src/engine/destructionModule/fracturePreparation.cpp"
+        "${root}/src/engine/destructionModule/fractureRelief.cpp"
+        "${root}/src/engine/destructionModule/fractureHierarchy.cpp"
         "${root}/src/engine/destructionModule/destructionRuntime.cpp")
     target_sources(ikigai_physics3d PRIVATE "${root}/src/engine/destructionModule/destructibleDefinition.cpp"
         "${root}/src/engine/destructionModule/destructibleInstance.cpp")
@@ -61,6 +63,8 @@ function(ikigai_configure_physics3d target)
         "engine/destructionModule/destructibleInstance.cpp"
         "engine/destructionModule/destructionRuntime.cpp"
         "engine/destructionModule/fracturePreparation.cpp"
+        "engine/destructionModule/fractureRelief.cpp"
+        "engine/destructionModule/fractureHierarchy.cpp"
         "engine/destructionModule/planeSlicer.cpp"
         "engine/destructionModule/supportAnchors.cpp"
         "engine/destructionModule/supportGraph.cpp")
@@ -78,6 +82,8 @@ function(ikigai_configure_physics3d target)
         ikigai_exclude_sources(sources
             "engine/coreModule/ecs/components/destructibleMeshComponent.cpp"
             "engine/coreModule/ecs/systems/destructionSystem.cpp"
+            "engine/coreModule/ecs/systems/structuralDamageSystem.cpp"
+            "engine/coreModule/ecs/systems/surfaceDamageSystem.cpp"
             "engine/resourceModule/destructibleManager.cpp")
         ikigai_exclude_sources(sources
             "engine/coreModule/ecs/components/ragdollComponent.cpp"

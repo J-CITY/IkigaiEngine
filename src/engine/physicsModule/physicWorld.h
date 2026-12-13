@@ -104,6 +104,7 @@ struct Settings {
 	float cellSize = 2;
 	int substeps = 2, velocityIterations = 12, positionIterations = 12, particleIterations = 6;
 	unsigned maximumContacts = 1024;
+	bool isolateStaticContacts = false;
 };
 struct DebugDraw {
 	std::function<void(Vec3, Vec3, std::uint32_t)> line;

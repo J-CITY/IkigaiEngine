@@ -36,6 +36,40 @@ namespace IKIGAI::RENDER {
 			|| type == ShaderReflection::UniformType::STORAGE_BUFFER;
 	}
 
+	// Preserve the Vulkan binding in mBind for renderer lookups. Use the same native slot for
+	// the MSL function, the command encoder and the SSBO length table. Assign vertex inputs
+	// first, leaving high slots free for fragment-only buffers alongside custom vertex streams.
+	static void AssignMetalBufferSlots(ShaderReflection& reflection) {
+		uint32_t ordinal = 0;
+		for (bool vertex : { true, false }) {
+			for (auto& uniform : reflection.mUniforms) {
+				const bool usedByVertex = (uniform.mShaderMask & static_cast<size_t>(ShaderType::VERTEX)) != 0;
+				if (IsBufferUniform(uniform.mType) && usedByVertex == vertex) {
+					uniform.mRootId = MetalBufferIndexForBinding(ordinal++);
+				}
+			}
+		}
+	}
+
+	static std::map<uint32_t, uint32_t> ConfigureMetalSamplers(spirv_cross::CompilerMSL& compiler, bool bound) {
+		const auto resources = compiler.get_shader_resources();
+		std::vector<uint32_t> samplerBindings;
+		for (const auto& image : resources.sampled_images) {
+			// Layered PBR can add 15 maps to the 16 existing samplers. Match the DX12
+			// linear/clamp policy for layer maps inline, keeping dynamic samplers for the rest.
+			if (bound && resources.sampled_images.size() > 16 && image.name.starts_with("pbr_Layer")) {
+				spirv_cross::MSLConstexprSampler sampler {};
+				sampler.min_filter = spirv_cross::MSL_SAMPLER_FILTER_LINEAR;
+				sampler.mag_filter = spirv_cross::MSL_SAMPLER_FILTER_LINEAR;
+				sampler.mip_filter = spirv_cross::MSL_SAMPLER_MIP_FILTER_LINEAR;
+				compiler.remap_constexpr_sampler(image.id, sampler);
+				continue;
+			}
+			samplerBindings.push_back(compiler.get_decoration(image.id, spv::DecorationBinding));
+		}
+		return MetalSamplerBindings(std::move(samplerBindings));
+	}
+
 	static bool IsTextureUniform(ShaderReflection::UniformType type) {
 		switch (type) {
 		case ShaderReflection::UniformType::SAMPLER_2D:
@@ -190,7 +224,8 @@ namespace IKIGAI::RENDER {
 					spirv[type] = std::move(*words);
 				}
 				else {
-					spirv[type] = CompileGlslToSpirv(type, source, {});
+					// Native Metal binds the runtime length table, unlike the MoltenVK compatibility path.
+					spirv[type] = CompileGlslToSpirv(type, source, {}, bindingMode() == ShaderBindingMode::Bound);
 				}
 			}
 		}
@@ -201,6 +236,9 @@ namespace IKIGAI::RENDER {
 			}
 		}
 
+		if (bindingMode() == ShaderBindingMode::Bound) {
+			AssignMetalBufferSlots(mReflection);
+		}
 		const bool tessellation = (spirv.contains(ShaderType::TESSELLATION_CONTROL) && !spirv[ShaderType::TESSELLATION_CONTROL].empty())
 			|| (spirv.contains(ShaderType::TESSELLATION_EVALUATION) && !spirv[ShaderType::TESSELLATION_EVALUATION].empty());
 
@@ -293,10 +331,7 @@ namespace IKIGAI::RENDER {
 				result.partition = PartitionMode(entry);
 			}
 
-			std::vector<uint32_t> samplerBindings;
-			for (const auto& image : compiler.get_shader_resources().sampled_images)
-				samplerBindings.push_back(compiler.get_decoration(image.id, spv::DecorationBinding));
-			mSamplerBindings[stage] = MetalSamplerBindings(std::move(samplerBindings));
+			mSamplerBindings[stage] = ConfigureMetalSamplers(compiler, bindingMode() == ShaderBindingMode::Bound);
 			bool pushBound = false;
             uint32_t argumentCursor=0;
 			for (const auto& uniform : mReflection.mUniforms) {
@@ -346,7 +381,7 @@ namespace IKIGAI::RENDER {
 				binding.desc_set = static_cast<uint32_t>(uniform.mSet);
 				binding.binding = static_cast<uint32_t>(uniform.mBind);
 				if (IsBufferUniform(uniform.mType)) {
-					binding.msl_buffer = MetalBufferIndexForBinding(static_cast<uint32_t>(uniform.mBind));
+					binding.msl_buffer = static_cast<uint32_t>(uniform.mRootId);
 				} else {
 					binding.msl_texture = static_cast<uint32_t>(uniform.mBind);
 					binding.msl_sampler = samplerBinding(stage, static_cast<uint32_t>(uniform.mBind)).value_or(0);

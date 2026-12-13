@@ -79,6 +79,8 @@ Choose a JSON pipeline per scene or override it with `--pipeline`. The render gr
 
 Use forward or deferred rendering with physically based materials, image-based lighting, and shadow maps. Material and shader assets let a scene use custom shading.
 
+Select [clustered lighting](assets_packs/clustered_lighting/renderPipeline/clustered.json) in the scene or use `--pipeline /renderPipeline/clustered.json`. The preset extends `migrated.json`. A compute shader builds light masks for deferred shading and transparency on desktop OpenGL, Vulkan, DirectX 12 and Metal. The shader pack ships on Windows, Linux, macOS and iOS. With a perspective camera, finite point and spot lights fade to zero over the last 10% of their range. This mode is off by default.
+
 [PBR material descriptor](src/engine/renderModule/materials/pbrMaterialDescriptor.h) · [Lighting pipeline](assets/engine/renderPipeline/lighting-demo.json)
 
 </details>

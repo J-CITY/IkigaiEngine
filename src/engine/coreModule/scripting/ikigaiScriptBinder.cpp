@@ -130,6 +130,9 @@ void IkigaiScriptBinder::bindComponents() {
 		}
 		return vm.makeValue();
 	});
+	method<SpineComponent>("SetGraphBool", [this](SpineComponent& component, const Args& args) {
+		return value(component.setGraphParameter(read<std::string>(args.at(0)), read<bool>(args.at(1))));
+	});
 	type<DirectionalSpriteAnimationComponent>("DirectionalSpriteAnimation");
 	method<DirectionalSpriteAnimationComponent>("Play",
 		[this](DirectionalSpriteAnimationComponent& animation, const Args& args) { return value(animation.play(read<std::string>(args.at(0)))); });

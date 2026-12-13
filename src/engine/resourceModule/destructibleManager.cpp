@@ -137,6 +137,8 @@ bool DestructibleLoader::reloadResource(std::weak_ptr<DestructibleResource> weak
 			auto candidate = load(path);
 			resource->definition = std::move(candidate->definition);
 			resource->materials = std::move(candidate->materials);
+			resource->intactModel.reset();
+			resource->intactBytes = 0;
 			resource->dependencies = std::move(candidate->dependencies);
 			++resource->revision;
 			addFileWatchSubscribe(path, {}, resource);

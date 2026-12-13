@@ -18,6 +18,7 @@
 #include "indirectLighting/temporalDenoiseSettings.h"
 #include "light.h"
 #include "primitiveRender.h"
+#include "renderGraph/clusteredLighting.h"
 #include "renderGraph/computeStageDescriptor.h"
 #include "renderGraph/pipelineExecution.h"
 #include "renderGraph/renderGraphDescriptor.h"
@@ -131,6 +132,8 @@ struct PipelineStage {
 		bool ClearDepth = true;
 		MATH::Vector4f ClearValue = { 0.0f, 0.0f, 0.0f, 1.0f };
 		bool OverrideMaterial = false;
+		bool BatchOpaque = false;
+		bool SingleDirectionalCascade = false;
 		std::string ShadowType;
 		float ShadowRange = 100.0f;
 		int ShadowFace = -1;
@@ -182,6 +185,8 @@ struct PipelineStage {
 				.field(&Self::ClearDepth, "ClearDepth", default_ { true })
 				.field(&Self::ClearValue, "ClearValue", default_ { MATH::Vector4f { 0, 0, 0, 1 } })
 				.field(&Self::OverrideMaterial, "OverrideMaterial", default_ { false })
+				.field(&Self::BatchOpaque, "BatchOpaque", default_ { false })
+				.field(&Self::SingleDirectionalCascade, "SingleDirectionalCascade", default_ { false })
 				.field(&Self::ShadowType, "ShadowType", default_ { std::string {} })
 				.field(&Self::ShadowRange, "ShadowRange", default_ { 100.0f })
 				.field(&Self::ShadowFace, "ShadowFace", default_ { -1 })
@@ -234,6 +239,7 @@ struct PipelineStage {
 		std::vector<size_t> Lights;
 	};
 	ResolvedBindings mResolved;
+	bool mUsesClusteredLighting = false;
 	std::map<std::string, MaterialInterface::UniformData> mDefaults;
 };
 
@@ -373,6 +379,7 @@ struct RenderGraphPipeline {
 		PipelineExecution Execution;
 		// Screen probe gather parameters (hybrid-sp); disabled unless the pipeline enables the block.
 		ScreenProbeSettings ScreenProbes;
+		ClusteredLightingSettings ClusteredLighting;
 		std::optional<SurfaceCacheConfig> SurfaceCache;
 		// Temporal denoiser settings blocks (indirectLighting/temporalDenoiseSettings.h), one uniform buffer per entry.
 		std::vector<TemporalDenoiseSettings> TemporalDenoisers;
@@ -394,6 +401,7 @@ struct RenderGraphPipeline {
 				.field(&Self::Execution, "Execution", default_ { PipelineExecution {} })
 				.field(&Self::StartStages, "StartStages", default_ { decltype(StartStages) {} })
 				.field(&Self::ScreenProbes, "ScreenProbes", default_ { ScreenProbeSettings {} })
+				.field(&Self::ClusteredLighting, "ClusteredLighting", default_ { ClusteredLightingSettings {} })
 				.field(&Self::TemporalDenoisers, "TemporalDenoisers", default_ { std::vector<TemporalDenoiseSettings> {} });
 		}
 	};
@@ -411,6 +419,7 @@ struct RenderGraphPipeline {
 
 	using StagesArr = std::list<std::unique_ptr<PipelineStage>>;
 
+	std::unique_ptr<ClusteredLighting> mClusteredLighting;
 	StagesArr mStartStages;
 	StagesArr mStages;
 	std::shared_ptr<ShaderInterface> mVgVisibilityShader;

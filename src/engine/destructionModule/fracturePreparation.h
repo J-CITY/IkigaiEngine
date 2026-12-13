@@ -26,6 +26,7 @@ struct FractureSnapshot {
 	MATH::Vector3f normal { 1, 0, 0 };
 	std::optional<ConcaveSettings> concave {};
 	std::optional<BoxCutout> cutout {};
+	float interiorRelief = 0;
 };
 struct PieceGeometry {
 	COLLISION::Shape3D shape {};
@@ -44,6 +45,8 @@ struct PreparedPiece {
 		std::vector<unsigned> indices {};
 	};
 	std::vector<UploadBatch> uploads {};
+	// Zero denotes geometry that no longer belongs to a precomputed tree.
+	std::uint32_t hierarchyNode = 0;
 };
 struct PreparedFracture {
 	std::uint64_t source = 0;

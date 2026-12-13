@@ -1,15 +1,19 @@
 #include "spriteComponent.h"
 #include "../../core/core.h"
 #include "../../ecs/object.h"
+#include "coreModule/ecs/components/spineStateGraph.h"
 #include "guiModule/font.h"
 #include "guiModule/guiGeometry.h"
 #include "renderModule/render.h"
+#include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/materialManager.h"
 #include "resourceModule/particleManager.h"
+#include "resourceModule/serviceManager.h"
 #include "resourceModule/shaderManager.h"
 #include "windowModule/window/window.h"
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <renderModule/gameRenderer.h>
 #include <stdexcept>
 
@@ -459,6 +463,7 @@ void SpineComponent::setSpine(SpineRefl data) {
 	skelPath = data.skelPath;
 	atlasPath = data.atlasPath;
 	spine = std::make_shared<RENDER::SPINE::SpineController>(skelPath, atlasPath);
+	reloadGraph();
 
 	spine->setAnimation("idle", true);
 }
@@ -483,12 +488,58 @@ SpineComponent::Descriptor SpineComponent::getDescriptor() const {
 	d.Is3D = mIs3D;
 	d.SkelPath = skelPath;
 	d.AtlasPath = atlasPath;
+	d.GraphPath = graphPath;
 	return d;
 }
 
 SpineComponent::SpineComponent(UTILS::Ref<ECS::Object> obj, const Descriptor& descriptor)
 	: SpineComponent(obj, descriptor.SkelPath, descriptor.AtlasPath) {
 	mIs3D = descriptor.Is3D;
+	graphPath = descriptor.GraphPath;
+}
+
+void SpineComponent::reloadGraph() {
+	graph.reset();
+	mGraphLoadAttempted = false;
+	mLoadedGraphPath.clear();
+}
+
+bool SpineComponent::setGraphParameter(const std::string& name, bool value) {
+	if (!graphPath.empty() && (!graph || mLoadedGraphPath != graphPath)) {
+		updateGraph(0.f);
+	}
+	return graph && graph->setParameter(name, value);
+}
+
+void SpineComponent::updateGraph(float dt) {
+	if (mLoadedGraphPath != graphPath) {
+		reloadGraph();
+		mLoadedGraphPath = graphPath;
+	}
+	if (graphPath.empty() || !spine || !spine->_drawable) {
+		return;
+	}
+	if (!graph && !mGraphLoadAttempted) {
+		mGraphLoadAttempted = true;
+		try {
+			auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getLiveFile(graphPath);
+			if (!file || !file->isValid()) {
+				throw std::runtime_error("Cannot read Spine graph: " + graphPath);
+			}
+			auto descriptor = SpineStateGraph::compile(nlohmann::json::parse(file->readStr()), spine.get());
+			if (descriptor.SkeletonPath != skelPath || descriptor.AtlasPath != atlasPath) {
+				throw std::runtime_error("Spine graph skeleton/atlas does not match the component");
+			}
+			auto candidate = std::make_shared<SpineStateGraph>();
+			candidate->start(std::move(descriptor), *spine);
+			graph = std::move(candidate);
+		} catch (const std::exception& error) {
+			std::cerr << error.what() << std::endl;
+		}
+	}
+	if (graph) {
+		graph->update(dt, *spine);
+	}
 }
 
 SpineComponent::SpineComponent(UTILS::Ref<ECS::Object> obj, const ComponentBase::Descriptor& descriptor)

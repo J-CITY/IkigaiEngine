@@ -15,6 +15,7 @@ struct SliceRequest {
 	StaticCutMode mode = StaticCutMode::BothDynamic;
 	bool localSpace = false;
 	std::optional<BoxCutout> cutout {};
+	bool preferHierarchy = false;
 };
 struct DestructiblePiece {
 	std::uint64_t id = 0;
@@ -27,6 +28,7 @@ struct DestructiblePiece {
 	std::size_t topologyBytes = 0;
 	bool lifetimeLimited = false;
 	std::optional<MATH::Matrix3f> compoundInertiaPerUnitMass {};
+	std::uint32_t hierarchyNode = 0;
 };
 class DestructibleInstance {
 public:

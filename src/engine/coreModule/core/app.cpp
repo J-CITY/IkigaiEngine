@@ -178,7 +178,7 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 		core.editorFrontend->beginFrame(mEditorViewportMode);
 	}
 #if USE_JSON_VIEWS && !defined(OCULUS)
-	if (mGame.showDefaultViews && !mGame.update && core.viewHost && !core.sceneManager->isEditingLocked()) {
+	if (((mGame.showDefaultViews && !mGame.update) || core.editorFrontend) && core.viewHost && !core.sceneManager->isEditingLocked()) {
 		core.viewHost->draw();
 	}
 #endif

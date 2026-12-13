@@ -80,6 +80,59 @@ namespace IKIGAI::RENDER {
 std::shared_ptr<RayTracingProgram> LoadRayTracingProgram(Renderer&, const std::string&);
 
 namespace {
+	// Opt-in for opaque passes whose shaders obtain the complete per-object pose
+	// and tint from engine_InstanceTransforms. Preserve the nearest draw's order.
+	template <typename Submit> void submitOpaque(const OpaqueDrawables& queue, bool batch, const Submit& submit) {
+		if (!batch || queue.size() < 2) {
+			for (const auto& entry : queue) {
+				submit(entry.second);
+			}
+			return;
+		}
+		struct Group {
+			const Drawable* first = nullptr;
+			std::vector<InstanceTransform> transforms {};
+		};
+		std::map<std::pair<const MeshInterface*, const MaterialInterface*>, Group> groups {};
+		const auto eligible = [](const Drawable& d) {
+			return d.mesh && d.material && !d.instances && !d.skeleton && !d.animationPlayable && !d.facialAnimation && !d.mAnimOffset
+				&& !d.mAnimLocalTransform && !d.mAnimGlobalTransform && !d.material->isBlendable() && d.material->getGPUInstances() == 1
+				&& d.material->deformation().Mode == DeformationMode::None && d.mesh->morphTargets().empty() && !d.mesh->vertexLayout();
+		};
+		for (const auto& [distance, d] : queue) {
+			if (!eligible(d)) {
+				continue;
+			}
+			auto& group = groups[{ d.mesh.get(), d.material.get() }];
+			if (!group.first) {
+				group.first = &d;
+			}
+			else {
+				if (group.transforms.empty()) {
+					group.transforms.push_back({ group.first->world, group.first->prevWorld, group.first->tint });
+				}
+				group.transforms.push_back({ d.world, d.prevWorld, d.tint });
+			}
+		}
+		for (const auto& [distance, d] : queue) {
+			auto found = groups.find({ d.mesh.get(), d.material.get() });
+			if (found == groups.end() || !eligible(d) || found->second.transforms.size() > 20000) {
+				submit(d);
+				continue;
+			}
+			auto& group = found->second;
+			if (group.first != &d) {
+				continue;
+			}
+			if (group.transforms.empty()) {
+				submit(d);
+				continue;
+			}
+			auto instanced = d;
+			instanced.instances = std::make_shared<InstanceBatch>(std::move(group.transforms));
+			submit(instanced);
+		}
+	}
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 	constexpr std::string_view OrdinaryGeometryShader = "/shaders/render/portable/gbuffer.shader";
 	constexpr std::string_view OrdinaryEmissiveGeometryShader = "/shaders/render/portable/gbufferEmissive.shader";
@@ -473,6 +526,9 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 			descriptor.ShaderPath = passShader->pbrLayerVariant();
 			descriptor.PbrLayers.Layers.resize(count);
 			variant = mContext.render->createMaterial(descriptor);
+			if (mActiveStage && mActiveStage->mUsesClusteredLighting) {
+				ClusteredLighting::validateBindings(variant->getShader()->getReflection());
+			}
 		}
 		material = variant;
 	}
@@ -558,6 +614,9 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 		}
 #endif
 		if (!gpuMaterialDraw && overrideShader && mActiveStage) {
+			if (mActiveStage->mUsesClusteredLighting) {
+				mRenderPipeline->mClusteredLighting->bind(*render);
+			}
 			const auto shader = material->getShader();
 			if (mActiveStage->mResolved.Shader == shader) {
 				for (const auto& texture : mActiveStage->mResolved.Textures) {
@@ -1044,6 +1103,11 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	viewSnapshot.Near = temporalCamera.Near;
 	viewSnapshot.Far = temporalCamera.Far;
 	mContext.render->addView(std::move(viewSnapshot));
+	if (auto& clusters = mRenderPipeline->mClusteredLighting) {
+		auto profile = mGpuProfiler.measure("ClusteredLighting");
+		clusters->prepare(*mContext.render, mEngineUbo, mLightSSBO, mLights.size(), renderSize.x, renderSize.y, cameraComponent.getNear(),
+			cameraComponent.getFar(), cameraComponent.getProjectionMode() == Camera::ProjectionMode::PERSPECTIVE);
+	}
 	if (mFrameCount == 0) {
 		for (const auto& chunk : chunks) {
 			std::cout << "Render drawables: opaque=" << chunk.opaqueDrawablesForward.size() + chunk.opaqueDrawablesDeferred.size()
@@ -1518,12 +1582,9 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			for (auto& chunk : chunks) {
 				if (stage->mDrawContent == DrawContent::FORWARD || stage->mDrawContent == DrawContent::DEFERRED
 					|| stage->mDrawContent == DrawContent::SHADOW) {
-					for (const auto& [distance, drawable] : chunk.opaqueDrawablesForward) {
-						drawOpaque(drawable);
-					}
-					for (const auto& [distance, drawable] : chunk.opaqueDrawablesDeferred) {
-						drawOpaque(drawable);
-					}
+					const bool batch = stage->mDescriptor.BatchOpaque && !gpuSnapshot;
+					submitOpaque(chunk.opaqueDrawablesForward, batch, drawOpaque);
+					submitOpaque(chunk.opaqueDrawablesDeferred, batch, drawOpaque);
 				}
 				if (stage->mDrawContent == DrawContent::FORWARD || stage->mDrawContent == DrawContent::TRANSPARENT_GEOMETRY) {
 					for (const auto& [distance, drawable] : chunk.transparentDrawablesForward) {
@@ -1708,9 +1769,12 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 		const int faces = lightType == 1 ? 4 : lightType == 0 ? 6 : 1;
 		const int columns = lightType == 1 ? 2 : lightType == 0 ? 3 : 1, rows = faces / columns;
 		const int base = lightType == 1 ? 0 : lightType == 2 ? 4 : 5;
+		const bool singleCascade = lightType == 1 && stage->mDescriptor.SingleDirectionalCascade;
 		if (lightType == 1) {
 			mShadowData.LightIndices.x = static_cast<float>(index);
-			mShadowData.CascadeSplits = { range * .125f, range * .25f, range * .5f, range };
+			// Keep the atlas ABI. Positive view depths all select the outermost tile.
+			const float splitRange = singleCascade ? 0.f : range;
+			mShadowData.CascadeSplits = { splitRange * .125f, splitRange * .25f, splitRange * .5f, range };
 		}
 		if (lightType == 2) {
 			mShadowData.LightIndices.y = static_cast<float>(index);
@@ -1721,7 +1785,8 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 		}
 		const MATH::Vector3f directions[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
 		const MATH::Vector3f ups[6] = { { 0, -1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, -1, 0 }, { 0, -1, 0 } };
-		for (int face = cube ? stage->mDescriptor.ShadowFace : 0; face < (cube ? stage->mDescriptor.ShadowFace + 1 : faces); ++face) {
+		const int firstFace = cube ? stage->mDescriptor.ShadowFace : singleCascade ? 3 : 0;
+		for (int face = firstFace; face < (cube ? firstFace + 1 : faces); ++face) {
 			MATH::Matrix4f view, proj;
 			if (lightType == 1) {
 				const float radius = range * std::pow(2.0f, static_cast<float>(face) - 3.0f);
@@ -1800,12 +1865,9 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 				}
 			};
 			for (const auto& chunk : shadowChunks) {
-				for (const auto& [distance, drawable] : chunk.opaqueDrawablesForward) {
-					drawCaster(drawable);
-				}
-				for (const auto& [distance, drawable] : chunk.opaqueDrawablesDeferred) {
-					drawCaster(drawable);
-				}
+				const bool batch = stage->mDescriptor.BatchOpaque && !gpuScene && !vgCasters;
+				submitOpaque(chunk.opaqueDrawablesForward, batch, drawCaster);
+				submitOpaque(chunk.opaqueDrawablesDeferred, batch, drawCaster);
 			}
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 			if (gpuCasters) {
@@ -1820,6 +1882,10 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 namespace {
 #if !defined(IKIGAI_GL_HAS_SSBO)
 	void PadLightsForEsUbo(std::vector<LightOGL>& lights) {
+		// Native Metal uses variable-length storage buffers even when the platform GL profile has no SSBOs.
+		if (DriverInterface::settings.backend == RenderSettings::Backend::METAL) {
+			return;
+		}
 		if (lights.size() > MAX_LIGHTS) {
 			lights.resize(MAX_LIGHTS);
 		}
@@ -2348,6 +2414,9 @@ static PipelineStage::ResolvedBindings ResolveStageBindings(
 	result.Shader = stage.mMaterial->getShader();
 	result.Generation = result.Shader->generation();
 	const auto& reflection = result.Shader->getReflection();
+	if (stage.mUsesClusteredLighting) {
+		ClusteredLighting::validateBindings(reflection);
+	}
 	using UniformType = ShaderReflection::UniformType;
 	const auto findUniform = [&](const std::string& name) -> const ShaderReflection::Uniform& {
 		const auto id = reflection.mNameToUniforms.identifier(name);
@@ -2620,10 +2689,14 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 		pass.ResolveStages = loadStages(descriptor.ResolveStages);
 	}
 	mStages = loadStages(mDescriptor.Stages);
+	mClusteredLighting = ClusteredLighting::create(*this, renderer);
 	mStageIndex.reserve(mStages.size());
 	for (const auto& stage : mStages) {
 		if (mDescriptor.Graph.Enabled) {
 			ValidateGraphMaterial(*stage, stage->mDescriptor);
+		}
+		if (stage->mUsesClusteredLighting) {
+			stage->mResolved = ResolveStageBindings(*this, *stage, stage->mDescriptor);
 		}
 		mStageIndex.push_back(stage.get());
 	}
@@ -3424,6 +3497,9 @@ void GameRenderer::bindStage(PipelineStage& stage) {
 	}
 	if (reflection.mNameToUniforms.contains("engine_Lights")) {
 		renderer.setStorageBuffer("engine_Lights", mLightSSBO);
+	}
+	if (stage.mUsesClusteredLighting) {
+		mRenderPipeline->mClusteredLighting->bind(renderer);
 	}
 	bindEnvironment(renderer, reflection);
 }

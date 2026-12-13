@@ -478,6 +478,11 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		editorFrontend = platform.createEditor();
 	}
 #if USE_JSON_VIEWS && !defined(OCULUS)
+	UI::ViewHost::ScanExecutor scanViews {};
+#if defined(USE_FILE_WATCHER) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+	// Core joins the task system before destroying the VFS or the view host.
+	scanViews = [tasks = taskManger](std::function<void()> work) { return tasks->dispatch("UI::ScanViews", std::move(work)).accepted(); };
+#endif
 	viewHost = std::make_unique<UI::ViewHost>(
 		[&files = *fileSystem] {
 			std::vector<std::string> paths;
@@ -494,8 +499,12 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 				throw std::runtime_error("Cannot read " + path);
 			}
 			return file->readStr();
-		});
+		},
+		std::move(scanViews));
 	RegisterCameraUiBindings(viewHost->store, *sceneManager, platform.cameraEditing);
+	if (editorFrontend) {
+		editorFrontend->registerViews(*viewHost);
+	}
 #endif
 
 	sceneManager->getCurrentScene().init();

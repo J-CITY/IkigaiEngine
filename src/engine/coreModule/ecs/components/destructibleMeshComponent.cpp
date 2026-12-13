@@ -67,6 +67,23 @@ DestructibleMeshComponent::Descriptor DestructibleMeshComponent::getDescriptor()
 std::uint64_t DestructibleMeshComponent::slice(MATH::Vector3f point, MATH::Vector3f normal) {
 	return slicePiece(0, point, normal);
 }
+std::uint64_t DestructibleMeshComponent::splitDebris(std::uint64_t piece, MATH::Vector3f fallbackNormal) {
+	if (!piece || !PHYSICS_COMMON::finite(fallbackNormal) || fallbackNormal.squareMagnitude() < 1e-12f) {
+		throw std::invalid_argument("Debris split requires a piece and a nonzero world normal");
+	}
+	DESTRUCTION::SliceRequest request {};
+	request.piece = piece;
+	request.normal = fallbackNormal;
+	request.preferHierarchy = true;
+	const auto& live = pieces();
+	const auto found = std::ranges::find(live, piece, &DESTRUCTION::DestructiblePiece::id);
+	if (found != live.end() && mScene && !mSceneLifetime.expired()) {
+		if (const auto* body = mScene->physics3d().body(found->body)) {
+			request.point = body->getPosition();
+		}
+	}
+	return enqueue(request);
+}
 std::uint64_t DestructibleMeshComponent::slicePiece(
 	std::uint64_t piece, MATH::Vector3f point, MATH::Vector3f normal, MATH::Vector3f impulse, DESTRUCTION::StaticCutMode mode) {
 	if (!PHYSICS_COMMON::finite(point) || !PHYSICS_COMMON::finite(normal) || normal.squareMagnitude() < 1e-12f || !PHYSICS_COMMON::finite(impulse)
