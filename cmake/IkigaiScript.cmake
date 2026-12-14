@@ -16,4 +16,14 @@ function(ikigai_add_script_library sdk_dir)
     add_subdirectory("${upstream}" "${CMAKE_BINARY_DIR}/3rd/IkigaiScript" EXCLUDE_FROM_ALL)
     target_compile_features(IkigaiScriptCore PUBLIC cxx_std_20)
     target_compile_definitions(IkigaiScriptCore PRIVATE NOMINMAX)
+
+    if(NOT CMAKE_CROSSCOMPILING)
+        set(engine "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/engine")
+        add_executable(IkigaiScriptCompiler EXCLUDE_FROM_ALL
+            "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../utils/tools/ikigaiScriptCompiler.cpp"
+            "${engine}/utilsModule/stringUtils.cpp")
+        target_include_directories(IkigaiScriptCompiler PRIVATE "${engine}")
+        target_link_libraries(IkigaiScriptCompiler PRIVATE IkigaiScriptCore)
+        set_target_properties(IkigaiScriptCompiler PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tools/$<CONFIG>")
+    endif()
 endfunction()

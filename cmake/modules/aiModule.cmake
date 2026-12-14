@@ -14,4 +14,13 @@ set(IKIGAI_MANIFEST_aiModule
     "${IKIGAI_SOURCE_ROOT}/engine/aiModule/services/builtinServices.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/aiModule/tasks/builtinTasks.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/aiModule/tasks/taskParameters.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/navigation/navMesh.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/navigation/navMesh.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/navigation/voxelGrid.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/navigation/voxelGrid.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/steering.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/steering.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/perception.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/perception.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/aiModule/navigation/astar.h"
 )

@@ -3,6 +3,8 @@
 set(IKIGAI_MANIFEST_scriptModule
     "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/contextPredicate.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/contextPredicate.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/ikigaiScriptLoader.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/ikigaiScriptLoader.h"
     "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/ikigaiScriptRuntime.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/ikigaiScriptRuntime.h"
     "${IKIGAI_SOURCE_ROOT}/engine/scriptModule/luaRuntime.cpp"

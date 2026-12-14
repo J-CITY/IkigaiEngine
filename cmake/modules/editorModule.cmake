@@ -118,4 +118,8 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/timelineAnimationWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/treeWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/treeWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/audioMixerWindow.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/audioMixerWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/tilePainter.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/tilePainter.h"
 )

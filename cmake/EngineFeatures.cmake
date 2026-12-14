@@ -22,6 +22,14 @@ foreach(ikigai_source_list PROJECT_ABSOLUTE_SOURCES PROJECT_SOURCES)
     # (capture, profiler) or are omitted with the ECS glue (AI).
     if(NOT USE_AI)
         ikigai_exclude_sources(${ikigai_source_list} ${IKIGAI_MANIFEST_aiModule}
+            "engine/coreModule/ecs/components/navMeshComponent.cpp"
+            "engine/coreModule/ecs/components/navObstacleComponent.cpp"
+            "engine/coreModule/ecs/components/stimulusComponent.cpp"
+            "engine/coreModule/ecs/components/perceptionComponent.cpp"
+            "engine/coreModule/ecs/components/steeringComponent.cpp"
+            "engine/coreModule/ecs/systems/navigationSystem.cpp"
+            "engine/coreModule/ecs/systems/steeringSystem.cpp"
+            "engine/coreModule/ecs/systems/perceptionSystem.cpp"
             "engine/coreModule/ecs/characterBehaviorHost.cpp"
             "engine/coreModule/ecs/components/behaviorTreeComponent.cpp"
             "engine/coreModule/ecs/components/blackboardComponent.cpp"

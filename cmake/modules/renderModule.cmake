@@ -183,4 +183,6 @@ set(IKIGAI_MANIFEST_renderModule
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/virtualGeometry/virtualMeshPageRequests.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/virtualGeometry/virtualGeometryScene.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/virtualGeometry/virtualGeometryScene.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderer2D.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/renderer2D.h"
 )

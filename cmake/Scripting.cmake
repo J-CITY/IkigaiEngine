@@ -42,6 +42,7 @@ function(ikigai_configure_scripting target)
             "engine/generated/ikigaiScriptComponent.generated.cpp"
             "engine/coreModule/scripting/ikigaiScriptBinder.cpp"
             "engine/coreModule/scripting/ikigaiScriptMathsBinder.cpp"
+            "engine/scriptModule/ikigaiScriptLoader.cpp"
             "engine/scriptModule/ikigaiScriptRuntime.cpp"
             "${CMAKE_BINARY_DIR}/generated/ikigaiScriptComponent.generated.cpp")
         set_property(TARGET ${target} PROPERTY SOURCES "${sources}")

@@ -24,6 +24,7 @@ set(IKIGAI_MODULE_MANIFEST_NAMES
     ragdollModule
     reflectionModule
     renderModule
+    render2dModule
     renderGl
     renderVk
     renderDx12

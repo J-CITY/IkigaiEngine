@@ -7,4 +7,10 @@ set(IKIGAI_MANIFEST_audioModule
     "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioMixerSource.h"
     "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioSource.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioSource.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/speech.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/speech.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioBlend.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioBlend.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioEvents.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/audioModule/audioEvents.h"
 )

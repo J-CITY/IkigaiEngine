@@ -265,6 +265,17 @@ Attach Lua or IkigaiScript components to scenes. Define editor and debug windows
 
 [Scripting module](src/engine/scriptModule) · [JSON view runtime](src/engine/imguiViewsModule)
 
+**IkigaiScript ahead-of-time compilation (AOT)** produces bytecode for the VM. With `USE_IKIGAI_SCRIPT=ON`, native builds expose a separate compiler target. On Windows, run these commands from the repository root.
+
+```powershell
+cmake --build build/windows --config Release --target IkigaiScriptCompiler
+./build/windows/tools/Release/IkigaiScriptCompiler.exe assets/game/scripts/Controller.ik build/windows/stage/scripts/Controller.ikbc
+```
+
+Include the output in game content or the appropriate pack at the virtual path `/scripts/Controller.ikbc`. The staging directory is not mounted automatically. Set `"Path": "Controller.ikbc"` on `IkigaiScriptComponent`. Use the full virtual path in a predicate's `Path` or an IkigaiScript JSON view's `controller.path`.
+
+The extension selects the format. Component names `Controller` and `Controller.ik` still load source. Explicit `.ikbc` paths work without source and report errors without falling back to `.ik`. Recompile the watched `.ikbc` for hot reload. Use trusted files built with the matching engine compiler and rebuild them after VM updates. IKBC v1 stores a single script's initializer and functions. It does not bundle imported modules.
+
 </details>
 
 <details>

@@ -259,6 +259,17 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Модуль скриптов](src/engine/scriptModule) · [Модуль JSON-окон](src/engine/imguiViewsModule)
 
+**Предварительная компиляция IkigaiScript (AOT)** создаёт байткод для виртуальной машины. При `USE_IKIGAI_SCRIPT=ON` компилятор доступен как отдельная цель в нативной сборке. Пример для Windows из корня проекта
+
+```powershell
+cmake --build build/windows --config Release --target IkigaiScriptCompiler
+./build/windows/tools/Release/IkigaiScriptCompiler.exe assets/game/scripts/Controller.ik build/windows/stage/scripts/Controller.ikbc
+```
+
+Включите полученный файл в ресурсы игры или соответствующий пак по виртуальному пути `/scripts/Controller.ikbc`. Каталог `stage` автоматически не монтируется. Укажите `"Path": "Controller.ikbc"` в `IkigaiScriptComponent`. Для предиката укажите полный виртуальный путь в `Path`, для JSON-окна с `backend: "ikigai"` — в `controller.path`.
+
+Формат выбирается явно. Для компонента имена `Controller` и `Controller.ik` по-прежнему загружают исходник. При выборе `.ikbc` исходник не нужен, а при ошибке загрузки движок сообщит о ней без переключения на `.ik`. Для горячей перезагрузки пересоберите сам `.ikbc`. Используйте доверенные файлы, собранные компилятором той же версии движка. При обновлении виртуальной машины пересоберите байткод. Формат IKBC v1 хранит инициализатор и функции одного скрипта. Импортируемые модули в него не упаковываются.
+
 </details>
 
 <details>
