@@ -1,4 +1,5 @@
 #include "aiModule/navigation/pathQuery.h"
+#include "aiModule/steering.h"
 #include "taskParameters.h"
 #include "utilsModule/serviceManager.h"
 #include <cmath>
@@ -139,21 +140,7 @@ namespace {
 		using MoveTask::MoveTask;
 		TaskResult enter(TaskContext& context) override {
 			mDeadline = context.time + mParameters.Timeout;
-			const auto owner = context.host ? context.host->ownerPosition() : std::nullopt;
-			const auto destination = movementTarget(context, mTarget);
-			if (!owner || !destination) {
-				return TaskResult::Failure;
-			}
-			if (const auto* navigation = movementNavigation(context)) {
-				mWaypoints = navigation->findPath(*owner, *destination);
-			}
-			if (!mWaypoints || mWaypoints->empty()) {
-				mWaypoints = StraightLinePathQuery {}.findPath(*owner, *destination);
-			}
-			if (!mWaypoints || mWaypoints->size() < 2) {
-				return TaskResult::Failure;
-			}
-			mWaypoint = 1;
+			mFollower.reset();
 			return tick(context);
 		}
 		TaskResult tick(TaskContext& context) override {
@@ -161,24 +148,40 @@ namespace {
 				return TaskResult::Failure;
 			}
 			const auto owner = context.host->ownerPosition();
-			if (!owner || !mWaypoints || mWaypoint >= mWaypoints->size()) {
+			const auto goal = movementTarget(context, mTarget);
+			if (!owner || !goal) {
 				return TaskResult::Failure;
 			}
-			const auto& destination = mWaypoints->at(mWaypoint);
-			const float x = destination.x - owner->x;
-			const float z = destination.z - owner->z;
-			const float distance = std::sqrt(x * x + z * z);
-			if (distance <= mParameters.AcceptanceRadius) {
-				if (++mWaypoint >= mWaypoints->size()) {
-					return TaskResult::Success;
-				}
+			const auto* query = movementNavigation(context);
+			if (!query) {
+				query = &mDirect;
 			}
-			return moveToward(context, *owner, mWaypoints->at(mWaypoint));
+			auto next = mFollower.next(*query, *owner, *goal, mParameters.AcceptanceRadius);
+			if (!next) {
+				return TaskResult::Failure;
+			}
+			if (mFollower.finished()) {
+				return TaskResult::Success;
+			}
+			auto delta = *next - *owner;
+			if (!query->volumetric()) {
+				delta.y = 0;
+			}
+			float length = MATH::Vector3f::Length(delta);
+			if (length < 1e-5f) {
+				return TaskResult::Failure;
+			}
+			const float speed = std::min(mParameters.Speed, length / std::max(context.step, 1e-5f));
+			std::optional<float> heading;
+			if (std::abs(delta.x) + std::abs(delta.z) > 1e-5f) {
+				heading = std::atan2(delta.x, delta.z) * (180.f / MATH::PI);
+			}
+			return context.host->move(context.token, delta * (speed / length), heading) ? TaskResult::Running : TaskResult::Failure;
 		}
 
 	private:
-		std::optional<std::vector<MATH::Vector3f>> mWaypoints;
-		size_t mWaypoint = 0;
+		StraightLinePathQuery mDirect {};
+		PathFollower mFollower {};
 	};
 	BlackboardKeyId writableKey(const BlackboardSchema& schema, const std::string& name) {
 		const auto key = schema.key(name);

@@ -52,7 +52,7 @@ BehaviorTreeInstance::~BehaviorTreeInstance() {
 	}
 }
 TaskContext BehaviorTreeInstance::context(size_t node) {
-	return { *mBlackboard, mTime, { mInbox, node, mStates[node].generation }, mHost };
+	return { *mBlackboard, mTime, { mInbox, node, mStates[node].generation }, mHost, mStep };
 }
 void BehaviorTreeInstance::record(size_t node, std::string event) {
 	if (mTrace.size() == 128) {
@@ -580,6 +580,7 @@ void BehaviorTreeInstance::update(double dt) {
 		return;
 	}
 	try {
+		mStep = float(dt);
 		mTime += dt;
 		mBlackboard->expireEntities();
 		if (mRestartNextTick) {

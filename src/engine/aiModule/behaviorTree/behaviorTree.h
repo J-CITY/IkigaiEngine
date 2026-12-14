@@ -44,6 +44,12 @@ struct TaskToken {
 class PathQuery {
 public:
 	virtual ~PathQuery() = default;
+	virtual uint64_t revision() const {
+		return 0;
+	}
+	virtual bool volumetric() const {
+		return false;
+	}
 	virtual std::optional<std::vector<MATH::Vector3f>> findPath(MATH::Vector3f from, MATH::Vector3f to) const = 0;
 };
 class ExecutionHost {
@@ -61,6 +67,7 @@ struct TaskContext {
 	double time = 0;
 	TaskToken token {};
 	ExecutionHost* host = nullptr;
+	float step = 0;
 };
 class BehaviorTask {
 public:
@@ -310,6 +317,7 @@ private:
 	std::deque<BehaviorTrace> mTrace;
 	BehaviorCounters mCounters {};
 	double mTime = 0;
+	float mStep = 0;
 	bool mRunning = true;
 	bool mPaused = false;
 	bool mRestartNextTick = false;
