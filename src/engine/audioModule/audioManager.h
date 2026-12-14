@@ -1,8 +1,11 @@
 
 #pragma once
 
+#include <array>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -85,13 +88,24 @@ namespace AUDIO {
 		static ClipCache::iterator reserveClipCacheEntry(ClipCache& cache, const std::string& key);
 		std::shared_ptr<SoLoud::AudioSource> getClip(const SoundConfig& config);
 		void startVoice(SoundResource& source, bool paused, bool reserveForReload);
+		std::unique_ptr<SoLoud::Filter> mReverb {};
+		float mWet = 0.f;
+		struct Channel {
+			std::shared_ptr<AudioMixerSource> mixer {};
+			float volume = 1.f;
+			bool muted = false;
+		};
+		std::array<Channel, static_cast<size_t>(AudioBus::Ambience) + 1> mChannels {};
+		std::shared_ptr<AudioMixerSource> channel(AudioBus bus);
+		void applyChannel(AudioBus bus);
+		bool mGamePaused = false;
 		AudioManagerAL();
 
+	public:
 		bool isReady() const {
 			return mReady && audioEngine;
 		}
 
-	public:
 		struct PreparedReload {
 			SoundResource source;
 			std::string clipKey;
@@ -101,6 +115,24 @@ namespace AUDIO {
 
 		unsigned int playBus(SoLoud::Bus& bus);
 
+		// Clip preparation is safe during scene loading. Playback is owned by the game thread.
+		void prepareClip(SoundResource& source);
+		bool isPlayingVoice(const SoundResource& source) const;
+		void setBusVolume(AudioBus bus, float volume);
+		void muteBus(AudioBus bus, bool muted);
+		float busVolume(AudioBus bus) const;
+		bool busMuted(AudioBus bus) const;
+		bool gamePaused() const {
+			return mGamePaused;
+		}
+		void pauseGame(bool paused);
+		void setReverb(float wet);
+		unsigned voiceCount() const;
+		unsigned activeVoiceCount() const;
+		void fadeOut(SoundResource& source, double seconds);
+		void updateSpatialAudio();
+		void setModulation(SoundResource& source, float gain, float pitch);
+		void setObstruction(SoundResource& source, float obstruction);
 		void addSource(SoundResource& source);
 		void removeSource(SoundResource& source);
 		PreparedReload prepareReload(const SoundResource& current, const SoundConfig& config, uint64_t generation);

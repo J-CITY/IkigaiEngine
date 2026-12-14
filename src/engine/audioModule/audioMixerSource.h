@@ -7,9 +7,9 @@
 #include <unordered_map>
 #include <unordered_set>
 
-
 namespace IKIGAI::AUDIO {
 class SoundResource;
+class AudioManagerAL;
 
 enum class MixerStatus { PLAY, PAUSE, STOP };
 
@@ -31,6 +31,8 @@ class AudioMixerSource {
 public:
 	int bushandle = 0;
 	AudioMixerSource();
+	explicit AudioMixerSource(AudioManagerAL& manager);
+	void setFilter(unsigned slot, SoLoud::Filter* filter);
 
 	void setPreset(const std::string& preset);
 	void stop();

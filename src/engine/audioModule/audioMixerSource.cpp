@@ -5,8 +5,13 @@
 using namespace IKIGAI;
 using namespace IKIGAI::AUDIO;
 
-AudioMixerSource::AudioMixerSource() {
-	bushandle = AudioManagerAL::GetInstance().playBus(bus);
+AudioMixerSource::AudioMixerSource()
+	: AudioMixerSource(AudioManagerAL::GetInstance()) { }
+AudioMixerSource::AudioMixerSource(AudioManagerAL& manager) {
+	bushandle = manager.playBus(bus);
+}
+void AudioMixerSource::setFilter(unsigned slot, SoLoud::Filter* filter) {
+	bus.setFilter(slot, filter);
 }
 
 void AudioMixerSource::setPreset(const std::string& preset) {
