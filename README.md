@@ -20,16 +20,18 @@ Additional platform builds run on demand.
 You’ll need Git, CMake 3.22+, a C++20 toolchain, and internet access for the initial dependency and asset setup. On Windows, install Visual Studio 2022 with the **Desktop development with C++** workload.
 
 ```sh
-git clone --recurse-submodules https://github.com/J-CITY/IkigaiEngine.git
+git clone https://github.com/J-CITY/IkigaiEngine.git
 cd IkigaiEngine
 ```
 
-From the repository root, the following commands build the OpenGL version and open the vector UI demo.
+From the repository root, the following commands build the OpenGL version and open the startup cube.
 
 ```powershell
 .\run.cmd run_vs.py -p win -g opengl --build -t Release
-.\out\windows\Release\IkigaiEngine.exe --render-backend=opengl --scene /scenes/gui-demo.json
+.\out\windows\Release\IkigaiEngine.exe --render-backend=opengl
 ```
+
+The default scene runs from `assets/`. Get optional shaders and demo descriptions with `run.cmd utils/assets/sync_packs.py init`. Use `run.cmd utils/assets/sync_packs.py install demo_sponza` for a published demo archive or `install --all` for all archives. [Content setup](utils/README.md#контент)
 
 On Linux, use `sh ./run.sh run_vs.py -p linux -g opengl --build -t Release`. On macOS, use `sh ./run.sh run_vs.py -p mac -g metal --build -t Release`. The launchers prepare the project’s locked Python environment, platform dependencies, and content.
 
@@ -279,7 +281,7 @@ SoLoud provides 2D and positional 3D playback, streamed audio, and mixer buses.
 
 The virtual file system mounts core assets and feature packs under shared paths. The content service handles ZIP packages and updates, and player profiles store writable data separately from mounted assets.
 
-[Content service](src/engine/resourceModule/contentService.h) · [Player profiles](src/engine/resourceModule/playerProfile.h) · [Asset sync tool](utils/assets/sync_assets.py)
+[Content service](src/engine/resourceModule/contentService.h) · [Player profiles](src/engine/resourceModule/playerProfile.h) · [Asset sync tool](utils/assets/sync_packs.py)
 
 </details>
 

@@ -10,7 +10,6 @@ from pathlib import Path
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 from utils.setup_env import ensure_mac_brew_packages, ensure_render_sdks, is_environment_ready, main as setup_environment
-from utils.assets.sync_assets import ensure_assets
 from utils.environment.ensure_emsdk import ensure_emsdk, emrun_path
 from utils.environment.render_sdk_options import add_render_sdk_arguments, RenderSdkOptions
 from utils.build.cmake_presets import load_configure_preset
@@ -104,7 +103,6 @@ def ensure_environment(platform_arg, skip_setup, render_sdks, graphics_backends,
     if platform_arg == "mac":
         ensure_mac_brew_packages()
     if is_environment_ready(ROOT_DIR, platform_arg):
-        ensure_assets(ROOT_DIR)
         ensure_render_sdks(render_sdks, graphics_backends, generator=generator)
         return
     print("Environment is not ready. Running utils/setup_env.py...")

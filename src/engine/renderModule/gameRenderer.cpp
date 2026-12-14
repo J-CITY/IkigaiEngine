@@ -204,7 +204,13 @@ void GameRenderer::Init() {
 #else
 	mLightSSBO = render->createStorageBuffer(nullptr, 0, 0);
 #endif
-	mEmptyTexture = render->createTexture("/textures/empty.png");
+	TextureResource white {};
+	white.width = 1;
+	white.height = 1;
+	white.channels = 4;
+	white.colorData = { 255, 255, 255, 255 };
+	white.useMipmap = false;
+	mEmptyTexture = render->createTexture(white);
 	TextureResource volume;
 	volume.texType = TextureType::TEXTURE_3D;
 	volume.width = 1;

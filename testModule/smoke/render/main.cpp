@@ -1,3 +1,5 @@
+#include "../../benchmarks/impostors/benchmark.h"
+#include "particleBurst.h"
 #include "captureModule/screenshot.h"
 #include "coreModule/config.h"
 #include "coreModule/core/app.h"
@@ -142,6 +144,14 @@ void run(const Scenario& scenario) {
 
 int main(int argc, char** argv) {
 	try {
+		if (argc == 3 && std::string_view(argv[1]) == "particle-burst") {
+			RunParticleBurstSmoke(argv[2]);
+			return 0;
+		}
+		if (argc == 3 && std::string_view(argv[1]) == "spruce-impostor") {
+			RunImpostorBenchmark(argv[2]);
+			return 0;
+		}
 		for (const auto& scenario : scenarios) {
 			if (argc == 2 && std::string_view(argv[1]) == scenario.name) {
 				run(scenario);

@@ -19,21 +19,42 @@ struct OptionalDemo {
 	bool enabled = true;
 };
 constexpr OptionalDemo optionalDemos[] {
+	{ "Rocket Lander", "/scenes/rocket-lander.json", "/models/lander/landing-platform.gltf", USE_LUA },
+	{ "Ragdoll", "/scenes/ragdoll-demo.json", "/models/physics-demo/mannequin.gltf", USE_PHYSICS_3D },
+	{ "Environment - Landscape and Weather", "/scenes/environment-demo.json", "/models/surface/pine.obj" },
+	{ "Drifting Boat", "/scenes/drifting-boat.json", "/models/rowboat/rowboat.glb", USE_PHYSICS_3D },
+	{ "Vehicle proving ground", "/scenes/vehicle-proving-ground.json", "/models/vehicle/r32/body.glb", USE_PHYSICS_3D },
+	{ "3D Physics", "/scenes/physics-3d-demo.json", "/models/physics-demo/unit-box.gltf", USE_PHYSICS_3D },
+	{ "Destruction Playground", "/scenes/destruction-playground.json", "/models/destruction-demo/column.gltf", USE_PHYSICS_3D },
+	{ "Layered Materials", "/scenes/layered-materials.json", "/textures/layered-demo/edge-wear.ppm" },
+	{ "Layered Materials - Weathered Car", "/scenes/weathered-car.json", "/models/layered-demo/strada-weathered.glb" },
+	{ "Facial Expressions", "/scenes/facial-expressions.json", "/models/face-demo/talking-bust.glb" },
+	{ "2D Physics", "/scenes/physics-2d-demo.json", "/models/physics-demo/unit-box.gltf", USE_PHYSICS_2D },
+	{ "2D Cloth - Wind", Cloth2DPath, nullptr, USE_PHYSICS_2D },
+	{ "3D Cloth - Wind", Cloth3DPath, "/models/physics-demo/unit-box.gltf", USE_PHYSICS_3D },
+	{ "3D Soft Body", SoftBodyPath, "/models/physics-demo/unit-box.gltf", USE_PHYSICS_3D },
+	{ "Voxel Landscape", "/scenes/voxel-coast.json" },
+	{ "GUI - Widget Playground", "/scenes/gui-widgets.json" },
+	{ "GUI - Widgets and Curves", "/scenes/gui-demo.json" },
+	{ "Particles - 2D and 3D", "/scenes/particles-demo.json" },
+	{ "Particles - Events", ParticleEventPath },
 	{ "VFX - Flame, Smoke, Explosion and Lightning", VfxDemoPath },
 	{ "Destruction City", "/scenes/destruction-city.json", "/models/city/road-0.glb", USE_PHYSICS_3D },
-	{ "Spruce Impostor", "/scenes/spruce-impostor.json", nullptr, USE_IKIGAI_SCRIPT },
-	{ "Spruce Forest LOD", "/scenes/spruce-forest.json" },
-	{ "Summer Meadow", "/scenes/summer-meadow.json", "/textures/meadow/birch/birch.frames.json" },
+	{ "Spruce Impostor", "/scenes/spruce-impostor.json", "/models/impostors/spruce.glb", USE_IKIGAI_SCRIPT },
+	{ "Spruce Forest LOD", "/scenes/spruce-forest.json", "/models/impostors/spruce.glb" },
+	{ "Summer Meadow", "/scenes/summer-meadow.json", "/models/meadow/beech.glb" },
 	{ "Sponza - Light Shafts", SponzaLightShaftsPath, "/models/sponza/sponza.obj", USE_IKIGAI_SCRIPT },
-	{ "Directional Sprite", DirectionalSpritePath, nullptr, USE_IKIGAI_SCRIPT },
-	{ "Layered Spine", LayeredSpinePath },
-	{ "Spineboy - Animation Mixer", SpineboyMixerPath, nullptr, USE_IKIGAI_SCRIPT },
-	{ "Spineboy - State Graph", SpineboyGraphPath },
-	{ "Directional Rig", DirectionalRigPath },
-	{ "Directional Spine", DirectionalSpinePath },
-	{ "Lumen-style - Screen Probe GI", ScreenProbeRoomPath },
-	{ "Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath },
-	{ "Fur - Rabbit", FurRabbitPath },
+	{ "Directional Sprite", DirectionalSpritePath, "/textures/locomotion/locomotion.png", USE_IKIGAI_SCRIPT },
+	{ "Layered Spine", LayeredSpinePath, "/spine/layered_robot/layered_robot.png" },
+	{ "Spineboy - Animation Mixer", SpineboyMixerPath, "/spine/spineboy/spineboy-pma.png", USE_IKIGAI_SCRIPT },
+	{ "Spineboy - State Graph", SpineboyGraphPath, "/spine/spineboy/spineboy-pma.png" },
+	{ "Directional Rig", DirectionalRigPath, "/spine/robot_rig/robot_rig.png" },
+	{ "Directional Spine", DirectionalSpinePath, "/spine/robot_motion/robot_motion.png" },
+	{ "Lumen-style - Screen Probe GI", ScreenProbeRoomPath, "/models/physics-demo/unit-box.gltf" },
+	{ "Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath, "/models/geometry-gallery/engraved-ring.vmesh" },
+	{ "Fur - Rabbit", FurRabbitPath, "/models/fur-rabbit/rabbit.glb" },
+	{ "Third Person - Parkour Playground", "/third-person-traversal-demo.json", "/third-person/guy.fbx", USE_PHYSICS_3D },
+	{ "Pica Pica - Hybrid PBR", "/scenes/pica-pica-demo.json", "/models/pica_pica/scene.bin" },
 };
 }
 
@@ -127,34 +148,14 @@ void MenuBar::draw() {
 					}
 				};
 				demo("Startup - Cube", "/scenes/scene.json");
-				demo("Rocket Lander", "/scenes/rocket-lander.json", USE_LUA);
-				demo("Ragdoll", "/scenes/ragdoll-demo.json", USE_PHYSICS_3D);
-				demo("Environment - Landscape and Weather", "/scenes/environment-demo.json");
-				demo("Drifting Boat", "/scenes/drifting-boat.json", USE_PHYSICS_3D);
-				demo("Vehicle proving ground", "/scenes/vehicle-proving-ground.json", USE_PHYSICS_3D);
-				demo("3D Physics", "/scenes/physics-3d-demo.json", USE_PHYSICS_3D);
-				demo("Destruction Playground", "/scenes/destruction-playground.json", USE_PHYSICS_3D);
-				demo("Layered Materials", "/scenes/layered-materials.json");
-				demo("Layered Materials - Weathered Car", "/scenes/weathered-car.json");
-				demo("Facial Expressions", "/scenes/facial-expressions.json");
-				demo("2D Physics", "/scenes/physics-2d-demo.json", USE_PHYSICS_2D);
-				demo("2D Cloth - Wind", Cloth2DPath, USE_PHYSICS_2D);
-				demo("3D Cloth - Wind", Cloth3DPath, USE_PHYSICS_3D);
-				demo("3D Soft Body", SoftBodyPath, USE_PHYSICS_3D);
-				demo("Voxel Landscape", "/scenes/voxel-coast.json");
-				demo("GUI - Widget Playground", "/scenes/gui-widgets.json");
-				demo("GUI - Widgets and Curves", "/scenes/gui-demo.json");
-				demo("Particles - 2D and 3D", "/scenes/particles-demo.json");
-				demo("Particles - Events", ParticleEventPath);
 				for (size_t i = 0; i < std::size(optionalDemos); ++i) {
 					const auto& entry = optionalDemos[i];
-					demo(entry.label, entry.scene, !mAvailable.empty() && mAvailable[i]);
+					const bool installed = !mAvailable.empty() && mAvailable[i];
+					demo(entry.label, entry.scene, installed);
+					if (!installed && entry.enabled && !mAvailable.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+						ImGui::SetTooltip("Check demo resources with utils/assets/sync_packs.py status");
+					}
 				}
-				ImGui::Separator();
-#if USE_PHYSICS_3D
-				demo("Third Person - Parkour Playground", "/third-person-traversal-demo.json");
-#endif
-				demo("Pica Pica - Hybrid PBR", "/scenes/pica-pica-demo.json");
 				ImGui::EndMenu();
 			}
 			ImGui::EndMenu();

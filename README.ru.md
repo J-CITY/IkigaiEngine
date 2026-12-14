@@ -20,16 +20,18 @@ Ikigai Engine — кроссплатформенный игровой движо
 Понадобятся Git, CMake 3.22+, компилятор с поддержкой C++20 и интернет для первоначальной загрузки зависимостей и ресурсов. На Windows установите Visual Studio 2022 с рабочей нагрузкой **«Разработка классических приложений на C++»**.
 
 ```sh
-git clone --recurse-submodules https://github.com/J-CITY/IkigaiEngine.git
+git clone https://github.com/J-CITY/IkigaiEngine.git
 cd IkigaiEngine
 ```
 
-Эти команды из корня репозитория собирают версию с OpenGL и открывают демо векторного интерфейса.
+Эти команды из корня репозитория собирают версию с OpenGL и открывают стартовую сцену с кубом.
 
 ```powershell
 .\run.cmd run_vs.py -p win -g opengl --build -t Release
-.\out\windows\Release\IkigaiEngine.exe --render-backend=opengl --scene /scenes/gui-demo.json
+.\out\windows\Release\IkigaiEngine.exe --render-backend=opengl
 ```
+
+Для запуска достаточно `assets/`. Команда `run.cmd utils/assets/sync_packs.py init` подключает шейдеры и описания демо. Команда `run.cmd utils/assets/sync_packs.py install demo_sponza` скачивает опубликованный архив демо, а `install --all` — все архивы. [Подготовка контента](utils/README.md#контент)
 
 На Linux используйте `sh ./run.sh run_vs.py -p linux -g opengl --build -t Release`. На macOS используйте `sh ./run.sh run_vs.py -p mac -g metal --build -t Release`. Скрипты запуска подготавливают Python-окружение с зафиксированными версиями пакетов, платформенные зависимости и ресурсы.
 
@@ -273,7 +275,7 @@ SoLoud обеспечивает двумерный и позиционный 3D-
 
 Виртуальная файловая система монтирует базовые ресурсы и пакеты возможностей под общими путями. Сервис доставки контента работает с ZIP-пакетами и обновлениями, а профили игроков хранят изменяемые данные отдельно от смонтированных ресурсов.
 
-[Сервис доставки контента](src/engine/resourceModule/contentService.h) · [Профили игроков](src/engine/resourceModule/playerProfile.h) · [Синхронизация ресурсов](utils/assets/sync_assets.py)
+[Сервис доставки контента](src/engine/resourceModule/contentService.h) · [Профили игроков](src/engine/resourceModule/playerProfile.h) · [Синхронизация ресурсов](utils/assets/sync_packs.py)
 
 </details>
 

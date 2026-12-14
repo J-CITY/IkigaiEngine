@@ -13,7 +13,7 @@ import tempfile
 
 PLATFORMS = ("windows", "linux", "macos", "ios", "web", "android", "quest")
 STAGE_MARKER = ".ikigai-content-stage"
-IGNORED = {".git", ".ikigai-assets-stamp.json", "desktop.ini", ".DS_Store", "Thumbs.db"}
+IGNORED = {".git", ".gitignore", ".gitattributes", ".ikigai-assets-stamp.json", "desktop.ini", ".DS_Store", "Thumbs.db"}
 
 
 def is_link(path: Path) -> bool:
@@ -71,9 +71,10 @@ def read_packs(root: Path) -> dict:
     return packs
 
 
-def select_packs(packs: dict, platform: str) -> list[str]:
+def resolve_packs(packs: dict, requested) -> list[str]:
     selected = set()
     visiting = set()
+    ordered = []
 
     def select(pack_id: str):
         if pack_id in selected:
@@ -87,12 +88,19 @@ def select_packs(packs: dict, platform: str) -> list[str]:
             select(dependency)
         visiting.remove(pack_id)
         selected.add(pack_id)
+        ordered.append(pack_id)
 
-    for pack_id, data in packs.items():
-        if platform in data["platforms"] or "*" in data["platforms"]:
-            select(pack_id)
+    for pack_id in requested:
+        if pack_id not in packs:
+            raise ValueError(f"Unknown content pack: {pack_id}")
+        select(pack_id)
+    return ordered
+
+
+def select_packs(packs: dict, platform: str) -> list[str]:
+    requested = [name for name, data in packs.items() if platform in data["platforms"] or "*" in data["platforms"]]
     # Native/Web mounting scans pack directories in alphabetical order.
-    return sorted(selected)
+    return sorted(resolve_packs(packs, requested))
 
 
 def copy_tree(source: Path, destination: Path):
@@ -161,6 +169,8 @@ def iter_drive_archive(root_dir):
     game = root / "assets" / "game"
     for file in asset_files(game):
         yield file, (Path("game") / file.relative_to(game)).as_posix()
+    if (root / "assets_packs" / "binaries.lock.json").is_file():
+        return
     for pack_id in read_packs(root):
         if not pack_id.startswith("demo_"):
             continue
@@ -194,18 +204,20 @@ def merge_drive_payload(payload, root_dir, mirror=False):
     if payload.name == "assets" and not packs.exists():
         packs = payload.parent / "assets_packs"
     targets = {"game": root / "assets" / "game"}
+    separate_packs = (root / "assets_packs" / "binaries.lock.json").is_file()
     targets.update({
         pack_id: root / "assets_packs" / pack_id
-        for pack_id in read_packs(root) if pack_id.startswith("demo_")
+        for pack_id in read_packs(root) if not separate_packs and pack_id.startswith("demo_")
     })
     incoming = {name: {} for name in targets}
     for file in asset_files(game):
         relative = file.relative_to(game)
         name = next((
-            pack_id for pack_id, prefixes in LEGACY_DEMO_PATHS.items() if pack_id in targets
-            and any(relative.is_relative_to(prefix) for prefix in prefixes)
+            pack_id for pack_id, prefixes in LEGACY_DEMO_PATHS.items()
+            if any(relative.is_relative_to(prefix) for prefix in prefixes)
         ), "game")
-        incoming[name][relative] = file
+        if name in incoming:
+            incoming[name][relative] = file
     for name in targets:
         if name == "game":
             continue

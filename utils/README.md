@@ -6,7 +6,7 @@
 
 ```bat
 run.cmd utils/setup_env.py
-run.cmd utils/assets/sync_assets.py ensure
+run.cmd utils/assets/sync_packs.py init
 run.cmd --content python -c "import PIL"
 run.cmd --tests python -c "import jsonschema, numpy"
 ```
@@ -90,7 +90,40 @@ run.cmd utils/setup_env.py win -g vulkan dx12 --dlss-sr --fsr-sr --dlss-fg --fsr
 
 ## Контент
 
-Игровые байты не лежат в git. В репозитории есть `assets/engine` (то, без чего не стартует ни одна платформа) и `assets_packs/*/pack.json`. Тяжёлые демо и `assets/game` приезжают с Google Drive. `utils/assets.source.json` — коммитируемый указатель: режим, id папки, имя zip, sha256, версия, локальный путь (`assets`).
+Стартовая сцена с кубом берёт ресурсы из `assets/engine` и `assets/game`. Обычная сборка через `run_vs.py` и подготовка через `setup_env.py` обходятся без паков и Google Drive.
+
+### Опциональные паки
+
+`assets_packs/` — сабмодуль [IkigaiEngine-Assets](https://github.com/J-CITY/IkigaiEngine-Assets). Для получения текстов используется коммит, зафиксированный движком. Команда `init` также обновляет ранее подключённый сабмодуль после смены версии движка. При первом `install` скрипт подключит отсутствующий сабмодуль сам.
+
+```bat
+run.cmd utils/assets/sync_packs.py init
+run.cmd utils/assets/sync_packs.py status
+run.cmd utils/assets/sync_packs.py install demo_boat demo_sponza
+run.cmd utils/assets/sync_packs.py install --all
+run.cmd utils/assets/sync_packs.py verify --all
+```
+
+Также доступны `run.cmd utils/setup_env.py --with-packs` для текстов и `--with-binaries` для полного комплекта. На Linux и macOS используйте `sh run.sh` вместо `run.cmd`.
+
+Скрипт учитывает зависимости `requires`. Статус `local` означает, что архив ещё нужно опубликовать на Drive или передать отдельно. Для офлайн-установки укажите каталог ZIP через `--cache PATH`. По умолчанию это `utils/.pack/binaries/`. При установке проверяются SHA-256 архива и файлов в нём. Скрипт останавливается при конфликте с локальными изменениями. Команда `verify` возвращает ненулевой код при расхождении с манифестом.
+
+### Публикация бинарных ресурсов
+
+```bat
+run.cmd utils/assets/sync_packs.py pack --all
+run.cmd utils/assets/sync_packs.py push --all
+```
+
+Вместо `--all` можно передать один или несколько идентификаторов паков. Команда `pack` обходит каталоги с `pack.json`, собирает ZIP для каждого пака с бинарными данными и обновляет `assets_packs/binaries.lock.json`. В архив входят также файлы геометрии OBJ, glTF и DAE. Список форматов задан в `assets_packs/tools/sync.py`. При добавлении формата обновите также `assets_packs/.gitignore`.
+
+Установите `rclone`, выполните `rclone config` и подключите Google Drive. Если подключений несколько, запишите имя в локальный `utils/assets.remote.json`, например `{"rcloneRemote":"gdrive"}`. Команда `push` сама выполняет упаковку, отправляет новые ZIP в подкаталог `pack-binaries` папки `driveFolderId` из `utils/assets.source.json` и записывает ID файлов в манифест. Поле `rclonePath` позволяет выбрать другую папку в этом подключении. Для скачивания через `gdown` файлы должны быть доступны по ссылке.
+
+После публикации закоммитьте обновлённый манифест в сабмодуле, отправьте его в GitHub и обновите ссылку на сабмодуль в движке. Старые ZIP нужны при переключении на предыдущие коммиты.
+
+### Прежний источник игровых ресурсов
+
+`sync_assets.py` поддерживает существующие выгрузки `assets/game` по настройкам `utils/assets.source.json`. При наличии `binaries.lock.json` пакетами управляет `sync_packs.py`.
 
 Локальное дерево помечается файлом `assets/.ikigai-assets-stamp.json`. `ensure` сравнивает штамп с `assets.source.json`:
 
@@ -116,8 +149,8 @@ run.cmd utils/assets/sync_assets.py push-mirror
 
 - `pull` (действие по умолчанию). В режиме `folder` качает публичную папку через `gdown`, аккаунт Google не нужен. В режиме `zip` качает файл по `driveFileId` и сверяет SHA-256.
 - `pull-mirror`. То же, но удаляет локальные файлы, которых нет в источнике.
-- `ensure`. Тянет только `missing` и `stale`. Это путь `setup_env.py` и `run_vs.py`.
-- `pack`. Собирает zip в `utils/.pack/` из `assets/game` и байтов паков `demo_*` (`pack.json` в архив не входит: он уже в git). Версия в `assets.source.json` увеличивается на 1, туда же пишется sha256. Файлы `.vmesh` кладутся без сжатия, чтобы страницы геометрии оставались адресуемыми внутри архива. `--use-zip-pull` переключает `mode` на `zip`.
+- `ensure`. Тянет только `missing` и `stale`.
+- `pack`. Собирает zip в `utils/.pack/` из `assets/game`. Версия в `assets.source.json` увеличивается на 1, туда же пишется sha256. Файлы `.vmesh` кладутся без сжатия, чтобы страницы геометрии оставались адресуемыми внутри архива. `--use-zip-pull` переключает `mode` на `zip`.
 - `push` / `push-mirror`. Нужен `rclone` и один раз `rclone config` на этой машине. OAuth остаётся в локальном конфиге rclone. Имя remote берётся из переменной `IKIGAI_RCLONE_REMOTE` или из `utils/assets.remote.json`:
 
 ```json
@@ -148,7 +181,7 @@ run.cmd utils/assets/content_packs.py stage --platform android --layout apk --de
 
 Копируются обычные файлы. Symlink и junction запрещены: стадия не должна утащить в APK или в веб-пакет путь с машины разработчика. Назначение не должно пересекаться с `assets/` и `assets_packs/`. Каталог назначения либо пустой, либо уже помечен `.ikigai-content-stage`. Запись идёт во временный каталог рядом и публикуется переименованием, чтобы оборванная копия не заменила прошлую удачную стадию.
 
-`merge_drive_payload` и `iter_drive_archive` экспортируются для `sync_assets.py`. Они знают старую раскладку Drive, где демо ещё лежали внутри `game/`, и раскладывают их по `assets_packs/demo_*`. Файл из `local/asset-archive/` не возвращается в рабочее дерево, пока его снова не положат на исходный путь.
+`merge_drive_payload` и `iter_drive_archive` экспортируются для `sync_assets.py`. Они знают старую раскладку Drive, где демо ещё лежали внутри `game/`, и импортируют их в `assets_packs/demo_*` только для старой раскладки без манифеста. Файл из `local/asset-archive/` не возвращается в рабочее дерево, пока его снова не положат на исходный путь.
 
 ## Сборка
 

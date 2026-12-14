@@ -136,6 +136,7 @@ target_link_libraries(utils_module PRIVATE ikigai_json_serde)
 ikigai_add_module_test(physics2d_module unit/physics2d/main.cpp ikigai_physics2d basics)
 ikigai_register_test(physics2d_distance_joint physics2d_module distance_joint)
 ikigai_add_module_test(physics_module unit/physics/main.cpp ikigai_physics3d basics)
+ikigai_add_module_test(vehicle_proving_ground scenarios/vehicle/main.cpp ikigai_physics3d)
 ikigai_register_test(physics_hinge physics_module hinge)
 
 ikigai_add_module_test(scene_document unit/scene/main.cpp ikigai_json_serde hierarchy)

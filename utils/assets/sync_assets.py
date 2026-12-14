@@ -285,6 +285,8 @@ def download_folder(url, dest_dir):
         raise RuntimeError(f"Could not list Google Drive folder: {url}")
     print(f"Downloading {len(listed)} files")
     for item in listed:
+        if "pack-binaries" in os.path.normpath(item.path).split(os.sep):
+            continue
         print(f"gdown {item.path}")
         download_drive_file(item.id, item.local_path)
 
@@ -563,6 +565,8 @@ def push(root_dir=None, source=None, mirror=False, dry_run=False):
         args.append("--dry-run")
     if mirror and not dry_run:
         print("Warning: push-mirror uses rclone sync and deletes files on Drive that are not in the local source.")
+    if mirror:
+        args.extend(["--exclude", "/pack-binaries/**"])
     run_rclone(exe, args)
     if dry_run:
         return

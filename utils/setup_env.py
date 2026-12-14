@@ -6,7 +6,7 @@ import subprocess
 if __package__ in (None, ''):
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from utils.assets.sync_assets import ensure_assets
+from utils.assets.sync_packs import prepare_packs
 from utils.environment.render_sdk_options import RenderSdkOptions, add_render_sdk_arguments, render_sdk_options
 from utils.environment.render_sdks import ensure_render_sdks, render_sdks_ready
 
@@ -185,8 +185,8 @@ def update_base_submodules(root_dir, use_lua=True, use_ikigai_script=True):
                             r'^submodule\..*\.path$'], cwd=root_dir, capture_output=True, text=True)
     if paths.returncode not in (0, 1):
         raise subprocess.CalledProcessError(paths.returncode, paths.args, paths.stdout, paths.stderr)
-    selected = [line.split(None, 1)[1] for line in paths.stdout.splitlines()
-                if line.split(None, 1)[1] not in vendor_paths]
+    submodules = [line.split(None, 1)[1] for line in paths.stdout.splitlines()]
+    selected = [path for path in submodules if path != 'assets_packs' and path not in vendor_paths]
     if selected:
         subprocess.run(['git', 'submodule', 'update', '--init', '--recursive', '--', *selected],
                        cwd=root_dir, check=True)
@@ -215,7 +215,8 @@ def is_environment_ready(root_dir=None, platform="win", render_sdks=None, graphi
     return render_sdks_ready(render_sdks, graphics_backends)
 
 
-def main(platform="win", render_sdks=None, graphics_backends=(), generator='Visual Studio 17 2022', use_lua=True, use_ikigai_script=True):
+def main(platform="win", render_sdks=None, graphics_backends=(), generator='Visual Studio 17 2022',
+         use_lua=True, use_ikigai_script=True, with_packs=False, with_binaries=False):
     script_dir = os.path.dirname(os.path.abspath(__file__))
     root_dir = repo_root()
     platform = (platform or "win").lower()
@@ -246,8 +247,8 @@ def main(platform="win", render_sdks=None, graphics_backends=(), generator='Visu
 
     ensure_render_sdks(render_sdks, graphics_backends, generator)
 
-    print("\nChecking game assets...")
-    ensure_assets(root_dir)
+    if with_packs or with_binaries:
+        prepare_packs(["install", "--all"] if with_binaries else ["init"])
 
     print("\nEnvironment setup complete!")
 
@@ -261,5 +262,8 @@ if __name__ == "__main__":
     parser.add_argument('-g', nargs='+', default=['opengl'], choices=('opengl', 'vulkan', 'dx12', 'metal'))
     parser.add_argument('--generator', default='Visual Studio 17 2022', help='Generator for the FSR Vulkan SDK source build')
     add_render_sdk_arguments(parser)
+    parser.add_argument('--with-packs', action='store_true', help='Check out the optional content submodule')
+    parser.add_argument('--with-binaries', action='store_true', help='Also download all pack archives')
     args = parser.parse_args()
-    main(args.platform, render_sdk_options(args), args.g, args.generator)
+    main(args.platform, render_sdk_options(args), args.g, args.generator,
+         with_packs=args.with_packs, with_binaries=args.with_binaries)
