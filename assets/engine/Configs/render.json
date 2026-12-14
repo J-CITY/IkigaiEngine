@@ -1,4 +1,4 @@
 {
   "backend": "VULKAN",
-  "pipeline": "/renderPipeline/environment-clouds.json"
+  "pipeline": "/renderPipeline/startup.json"
 }

@@ -1,0 +1,74 @@
+{
+  "Textures": [
+    {
+      "Name": "StartupColor",
+      "Size": "DISPLAY",
+      "Scale": 1,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_INT",
+        "Channels": 4,
+        "UseMipmap": false
+      }
+    },
+    {
+      "Name": "StartupDepth",
+      "Size": "DISPLAY",
+      "Scale": 1,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "DEPTH",
+        "PixelType": "DEPTH32_FLOAT",
+        "Channels": 1,
+        "UseMipmap": false
+      }
+    }
+  ],
+  "FrameBuffers": [
+    {
+      "Name": "StartupTarget",
+      "Textures": [
+        "StartupColor"
+      ],
+      "Depth": "StartupDepth"
+    }
+  ],
+  "StartStages": [],
+  "Stages": [
+    {
+      "Name": "Forward",
+      "Draw": "FORWARD",
+      "FrameBuffer": "StartupTarget",
+      "ClearColor": true,
+      "ClearDepth": true,
+      "ClearValue": {
+        "X": 0.045,
+        "Y": 0.065,
+        "Z": 0.1,
+        "W": 1.0
+      }
+    },
+    {
+      "Name": "StartupGUI",
+      "Draw": "GUI",
+      "FrameBuffer": "StartupTarget",
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "Present",
+      "Draw": "QUAD",
+      "FrameBuffer": "",
+      "Material": "/materials/render/portable/copy.mat",
+      "Uniforms": {
+        "Scene": "StartupColor"
+      },
+      "ClearColor": true,
+      "ClearDepth": false
+    }
+  ],
+  "Name": "Startup"
+}

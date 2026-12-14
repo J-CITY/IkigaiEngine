@@ -3,6 +3,7 @@
 - Keep reusable examples `src/EcsDemo.h` and `src/ReflectionDemo.h`.
 - Put test, smoke, benchmark scenario drivers and test-only debug implementations in the optional root `testModule/`. Put test scripts in `utils/tests/`. Production targets must build without either directory and must not link the test module.
 - Keep the organized testModule sources in version control. Keep temporary build checks and local test scripts out of version control; add permanent tests as separate tasks. Never move production APIs such as logging, profiling, screenshots or primitive drawing into the test module merely because tests use them.
+- Use a task-specific temporary directory for one-off scripts and intermediate files created for debugging, testing, benchmarking, asset generation, or similar work. Before closing the task, remove the temporary files and directories you created, including ignored files, and verify the cleanup. Keep requested deliverables and files that existed before the task unless the user asks to remove them.
 - The optional out-of-process crash reporter executable lives in `testModule/tools/crashReporter/`; production crash-handling APIs remain in the engine.
 - Format changed C/C++ files with `clang-format --style=file` using the repository `.clang-format`. Do not reformat unrelated files, third-party dependencies or generated code.
 - Use one declaration per field, descriptive names, explicit initialization and separate files for components and systems. Keep nontrivial implementation out of headers.

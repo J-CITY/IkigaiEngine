@@ -1,0 +1,11 @@
+{
+  "ShaderPath": "/shaders/render/portable/startup.shader",
+  "DepthTest": true,
+  "DepthWriting": true,
+  "BackfaceCulling": true,
+  "Blendable": false,
+  "GpuInstances": 1,
+  "Uniforms": {
+    "data_UBOu_Albedo": { "X": 0.12, "Y": 0.55, "Z": 0.92, "W": 1.0 }
+  }
+}

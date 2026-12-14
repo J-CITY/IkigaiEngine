@@ -37,6 +37,9 @@ CMakeCache.txt
 *.ppm
 *.mtl
 *.hdr
+!/assets/engine/models/render-smoke/cube.obj
+!/assets/engine/textures/Debug/Editor/*-white.png
+/utils/assets.remote.json
 local/
 src/engine/generated
 .DS_Store

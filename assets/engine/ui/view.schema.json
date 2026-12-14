@@ -9,6 +9,7 @@
     "version": {"const": 1},
     "id": {"type": "string", "minLength": 1},
     "title": {"type": "string"},
+    "initiallyOpen": {"type": "boolean"},
     "initialSize": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 64}},
     "initialPosition": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
     "controller": {"$ref": "#/$defs/controller"},
@@ -65,9 +66,11 @@
     "node": {
       "type": "object", "additionalProperties": false, "required": ["type", "id"],
       "properties": {
-        "type": {"enum": ["text", "button", "checkbox", "inputText", "sliderFloat", "sliderInt", "combo", "column", "row", "group", "separator", "custom"]},
+        "type": {"enum": ["text", "button", "checkbox", "inputText", "sliderFloat", "sliderInt", "combo", "column", "row", "group", "split", "separator", "custom"]},
         "id": {"type": "string", "minLength": 1}, "label": {"type": "string"},
         "widget": {"type": "string", "minLength": 1},
+        "direction": {"enum": ["horizontal", "vertical"]},
+        "ratio": {"type": "number", "exclusiveMinimum": 0.05, "exclusiveMaximum": 0.95},
         "value": {"oneOf": [{"type": ["boolean", "number", "string"]}, {"$ref": "#/$defs/binding"}]},
         "visible": {"$ref": "#/$defs/booleanRef"}, "enabled": {"$ref": "#/$defs/booleanRef"},
         "min": {"type": "number"}, "max": {"type": "number"},
@@ -79,7 +82,8 @@
         {"if": {"properties": {"type": {"enum": ["checkbox", "inputText", "sliderFloat", "sliderInt", "combo"]}}}, "then": {"required": ["value"], "properties": {"value": {"$ref": "#/$defs/binding"}}}},
         {"if": {"properties": {"type": {"const": "custom"}}}, "then": {"required": ["widget"]}},
         {"if": {"properties": {"type": {"const": "combo"}}}, "then": {"required": ["items"], "properties": {"items": {"minItems": 1}}}},
-        {"if": {"properties": {"type": {"not": {"enum": ["row", "column", "group"]}}}}, "then": {"not": {"required": ["children"]}}}
+        {"if": {"properties": {"type": {"const": "split"}}}, "then": {"required": ["direction", "children"], "properties": {"children": {"minItems": 2, "maxItems": 2}}}},
+        {"if": {"properties": {"type": {"not": {"enum": ["row", "column", "group", "split"]}}}}, "then": {"not": {"required": ["children"]}}}
       ]
     }
   }

@@ -1,5 +1,5 @@
 {
-  "RenderPipeline": "/renderPipeline/environment-clouds.json",
+  "RenderPipeline": "/renderPipeline/startup.json",
   "Objects": [
     {
       "Name": "Camera",
@@ -10,7 +10,7 @@
           "LocalPosition": {
             "X": 0,
             "Y": 0,
-            "Z": -2
+            "Z": -3.5
           },
           "LocalScale": {
             "X": 1,
@@ -127,19 +127,19 @@
             "Z": 0
           },
           "LocalScale": {
-            "X": 1,
-            "Y": 1,
-            "Z": 1
+            "X": 0.5,
+            "Y": 0.5,
+            "Z": 0.5
           },
           "LocalRotation": {
-            "X": 0,
+            "X": -20,
             "Y": 30,
             "Z": 0
           }
         },
         {
           "ModelRendererType": "class IKIGAI::ECS::ModelRenderer",
-          "Path": "models/crate.obj"
+          "Path": "models/render-smoke/cube.obj"
         },
         {
           "MaterialRendererType": "class IKIGAI::ECS::MaterialRenderer",
@@ -147,53 +147,8 @@
             "default"
           ],
           "Materials": [
-            "materials/box.material"
+            "materials/render/portable/startup.mat"
           ]
-        }
-      ]
-    },
-    {
-      "Name": "player",
-      "Id": 22321,
-      "Components": [
-        {
-          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
-          "LocalPosition": {
-            "X": 0,
-            "Y": 0,
-            "Z": 0
-          },
-          "LocalScale": {
-            "X": 1,
-            "Y": 1,
-            "Z": 1
-          },
-          "LocalRotation": {
-            "X": 0,
-            "Y": 30,
-            "Z": 0
-          }
-        },
-        {
-          "ModelRendererType": "class IKIGAI::ECS::ModelRenderer",
-          "Path": "models/RunForward.dae"
-        },
-        {
-          "MaterialRendererType": "class IKIGAI::ECS::MaterialRenderer",
-          "MaterialNames": [
-            "default"
-          ],
-          "Materials": [
-            "materials/player.material"
-          ]
-        },
-        {
-          "SkeletalComponentType": "class IKIGAI::ECS::SkeletalComponent",
-          "SkeletalPath": "/models/RunForward.dae"
-        },
-        {
-          "SkeletalAnimationComponentType": "class IKIGAI::ECS::SkeletalAnimationComponent",
-          "SkeletalPlayablePath": "/animations/player.animation"
         }
       ]
     }

@@ -195,3 +195,6 @@
 [submodule "3rd/ArgParse"]
 	path = 3rd/ArgParse
 	url = https://github.com/J-CITY/ArgParse.git
+[submodule "assets_packs"]
+	path = assets_packs
+	url = https://github.com/J-CITY/IkigaiEngine-Assets.git
