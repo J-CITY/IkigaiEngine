@@ -32,7 +32,7 @@ class IkigaiScriptBinder {
 public:
 	V classValue(const std::shared_ptr<C>& c) {
 		auto result = vm.makeValue(c);
-		result->typeDescriptor.subtype = c->name;
+		result->subtype = c->name;
 		return result;
 	}
 	template <class T> void mathName(const std::string& name) {

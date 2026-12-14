@@ -274,7 +274,7 @@ cmake --build build/windows --config Release --target IkigaiScriptCompiler
 
 Include the output in game content or the appropriate pack at the virtual path `/scripts/Controller.ikbc`. The staging directory is not mounted automatically. Set `"Path": "Controller.ikbc"` on `IkigaiScriptComponent`. Use the full virtual path in a predicate's `Path` or an IkigaiScript JSON view's `controller.path`.
 
-The extension selects the format. Component names `Controller` and `Controller.ik` still load source. Explicit `.ikbc` paths work without source and report errors without falling back to `.ik`. Recompile the watched `.ikbc` for hot reload. Use trusted files built with the matching engine compiler and rebuild them after VM updates. IKBC v1 stores a single script's initializer and functions. It does not bundle imported modules.
+The extension selects the format. Component names `Controller` and `Controller.ik` still load source. Explicit `.ikbc` paths work without source and report errors without falling back to `.ik`. Recompile the watched `.ikbc` for hot reload. Use trusted files built with the matching engine compiler and rebuild them after VM updates. The compiler writes IKBC v5. The loader accepts versions 1 through 5. The compiler needs to know native module names to distinguish module functions from object methods. Register new engine modules in `utils/tools/ikigaiScriptCompiler.cpp` as well as in the runtime. Imported modules are packaged separately.
 
 </details>
 
