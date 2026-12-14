@@ -1,9 +1,0 @@
-{
-  "ShaderPath": "/shaders/vfx/glow.shader",
-  "DepthTest": true,
-  "DepthWriting": false,
-  "BackfaceCulling": false,
-  "Blendable": true,
-  "GpuInstances": 1,
-  "Uniforms": {}
-}

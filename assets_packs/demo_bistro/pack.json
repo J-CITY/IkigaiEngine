@@ -1,9 +1,0 @@
-{
-  "id": "demo_bistro",
-  "platforms": [
-    "windows",
-    "linux",
-    "macos"
-  ],
-  "requires": []
-}

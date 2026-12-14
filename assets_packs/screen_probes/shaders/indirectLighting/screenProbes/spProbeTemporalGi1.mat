@@ -1,7 +1,0 @@
-{
-  "ShaderPath": "/shaders/indirectLighting/screenProbes/spProbeTemporalGi1.shader",
-  "DepthTest": false,
-  "DepthWriting": false,
-  "BackfaceCulling": false,
-  "Uniforms": {}
-}

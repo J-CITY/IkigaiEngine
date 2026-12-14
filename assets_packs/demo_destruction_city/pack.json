@@ -1,5 +1,0 @@
-{
-  "id": "demo_destruction_city",
-  "platforms": ["windows", "linux", "macos"],
-  "requires": ["environment", "post"]
-}

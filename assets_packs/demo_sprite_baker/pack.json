@@ -1,5 +1,0 @@
-{
-  "id": "demo_sprite_baker",
-  "platforms": ["windows", "linux", "macos"],
-  "requires": []
-}

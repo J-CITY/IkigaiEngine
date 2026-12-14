@@ -1,8 +1,0 @@
-{
-  "PathTexture": [
-    "/textures/city/buildings/glazing.png"
-  ],
-  "WrapS": "REPEAT",
-  "WrapT": "REPEAT",
-  "UseMipmap": true
-}

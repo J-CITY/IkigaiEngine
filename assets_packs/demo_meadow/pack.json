@@ -1,5 +1,0 @@
-{
-  "id": "demo_meadow",
-  "platforms": ["windows", "linux", "macos"],
-  "requires": ["weather"]
-}
