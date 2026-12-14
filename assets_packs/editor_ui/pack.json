@@ -1,0 +1,5 @@
+{
+  "id": "editor_ui",
+  "platforms": ["windows", "linux", "macos"],
+  "requires": []
+}

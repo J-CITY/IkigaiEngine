@@ -1,0 +1,420 @@
+{
+  "Version": 1,
+  "Dimension": "3D",
+  "Emitters": [
+    {
+      "Id": "stone0",
+      "SimulationSpace": "world",
+      "Capacity": 52,
+      "Timing": {
+        "Duration": 1,
+        "Loops": 1
+      },
+      "Emission": {
+        "Bursts": [
+          {
+            "Time": 0,
+            "Count": 52
+          }
+        ]
+      },
+      "Spawn": [
+        {
+          "Id": "bed",
+          "Type": "Shape",
+          "Shape": "box",
+          "Size": [
+            0.85,
+            0.012,
+            0.85
+          ]
+        },
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {
+            "Mode": "uniform",
+            "Min": 8,
+            "Max": 15,
+            "RandomChannels": "independent"
+          },
+          "Size": {
+            "Mode": "uniform",
+            "Min": [
+              0.045,
+              0.045,
+              0.045
+            ],
+            "Max": [
+              0.15,
+              0.15,
+              0.15
+            ],
+            "RandomChannels": "independent"
+          },
+          "Orientation": {
+            "Mode": "uniform",
+            "Min": [
+              75,
+              -180,
+              -16
+            ],
+            "Max": [
+              105,
+              180,
+              16
+            ],
+            "RandomChannels": "independent"
+          },
+          "Color": {
+            "Mode": "uniform",
+            "Min": [
+              0.18,
+              0.14,
+              0.1,
+              1.0
+            ],
+            "Max": [
+              0.54,
+              0.43,
+              0.32,
+              1.0
+            ]
+          },
+          "Velocity": {
+            "Mode": "uniform",
+            "Min": [
+              -13,
+              0,
+              -13
+            ],
+            "Max": [
+              13,
+              0,
+              13
+            ],
+            "RandomChannels": "independent"
+          }
+        }
+      ],
+      "Update": [
+        {
+          "Id": "drag",
+          "Type": "Drag",
+          "Value": {
+            "Mode": "constant",
+            "Value": 4.3
+          }
+        },
+        {
+          "Id": "motion",
+          "Type": "IntegrateMotion"
+        },
+        {
+          "Id": "bounce",
+          "Type": "PositionOffsetOverLife",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.014,
+                "Value": [
+                  0,
+                  0.21,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.032,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.04,
+                "Value": [
+                  0,
+                  0.04,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.05,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              }
+            ]
+          }
+        },
+        {
+          "Id": "fade",
+          "Type": "AlphaOverLife",
+          "Operation": "multiplyBase",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.88,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": 0,
+                "Interpolation": "linear"
+              }
+            ]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "mesh3D",
+        "Mesh": "/particles/meshes/shard.obj",
+        "MeshIndex": 0,
+        "Blend": "alpha",
+        "DepthTest": true
+      }
+    },
+    {
+      "Id": "stone1",
+      "SimulationSpace": "world",
+      "Capacity": 17,
+      "Timing": {
+        "Duration": 1,
+        "Loops": 1
+      },
+      "Emission": {
+        "Bursts": [
+          {
+            "Time": 0,
+            "Count": 17
+          }
+        ]
+      },
+      "Spawn": [
+        {
+          "Id": "bed",
+          "Type": "Shape",
+          "Shape": "box",
+          "Size": [
+            0.85,
+            0.012,
+            0.85
+          ]
+        },
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {
+            "Mode": "uniform",
+            "Min": 8,
+            "Max": 15,
+            "RandomChannels": "independent"
+          },
+          "Size": {
+            "Mode": "uniform",
+            "Min": [
+              0.18,
+              0.18,
+              0.18
+            ],
+            "Max": [
+              0.42,
+              0.42,
+              0.42
+            ],
+            "RandomChannels": "independent"
+          },
+          "Orientation": {
+            "Mode": "uniform",
+            "Min": [
+              75,
+              -180,
+              -16
+            ],
+            "Max": [
+              105,
+              180,
+              16
+            ],
+            "RandomChannels": "independent"
+          },
+          "Color": {
+            "Mode": "uniform",
+            "Min": [
+              0.18,
+              0.14,
+              0.1,
+              1.0
+            ],
+            "Max": [
+              0.54,
+              0.43,
+              0.32,
+              1.0
+            ]
+          },
+          "Velocity": {
+            "Mode": "uniform",
+            "Min": [
+              -13,
+              0,
+              -13
+            ],
+            "Max": [
+              13,
+              0,
+              13
+            ],
+            "RandomChannels": "independent"
+          }
+        }
+      ],
+      "Update": [
+        {
+          "Id": "drag",
+          "Type": "Drag",
+          "Value": {
+            "Mode": "constant",
+            "Value": 4.3
+          }
+        },
+        {
+          "Id": "motion",
+          "Type": "IntegrateMotion"
+        },
+        {
+          "Id": "bounce",
+          "Type": "PositionOffsetOverLife",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.014,
+                "Value": [
+                  0,
+                  0.21,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.032,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.04,
+                "Value": [
+                  0,
+                  0.04,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.05,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": [
+                  0,
+                  0,
+                  0
+                ],
+                "Interpolation": "linear"
+              }
+            ]
+          }
+        },
+        {
+          "Id": "fade",
+          "Type": "AlphaOverLife",
+          "Operation": "multiplyBase",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 0.88,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": 0,
+                "Interpolation": "linear"
+              }
+            ]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "mesh3D",
+        "Mesh": "/particles/meshes/shard.obj",
+        "MeshIndex": 0,
+        "Blend": "alpha",
+        "DepthTest": true
+      }
+    }
+  ]
+}

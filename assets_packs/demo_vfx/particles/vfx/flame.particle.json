@@ -1,0 +1,88 @@
+{
+  "Version": 1,
+  "Dimension": "3D",
+  "Emitters": [
+    {
+      "Id": "fire",
+      "SimulationSpace": "local",
+      "Capacity": 2,
+      "Timing": {"Duration": 60, "Loops": 0},
+      "Emission": {"Bursts": [{"Time": 0, "Count": 1}]},
+      "Spawn": [
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {"Mode": "constant", "Value": 60},
+          "Size": {"Mode": "constant", "Value": [2.95, 4.55]}
+        }
+      ],
+      "Update": [
+        {"Id": "motion", "Type": "IntegrateMotion"},
+        {
+          "Id": "tint",
+          "Type": "ColorOverLife",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [{"Time": 0, "Value": [0, 1, 1, 1]}, {"Time": 1, "Value": [60, 1, 1, 1]}]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "billboard3D",
+        "Material": "/materials/vfx/flame.mat",
+        "Blend": "additive",
+        "Order": 2,
+        "Pivot": [0.5, 0.06]
+      }
+    },
+    {
+      "Id": "embers",
+      "SimulationSpace": "local",
+      "Capacity": 80,
+      "Timing": {"Duration": 1, "Loops": 0},
+      "Emission": {"Rate": {"Mode": "constant", "Value": 34}},
+      "Spawn": [
+        {
+          "Id": "origin",
+          "Type": "Shape",
+          "Shape": "box",
+          "Size": [0.96, 0.1, 0.2],
+          "Offset": [0, 0.16, 0]
+        },
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {"Mode": "uniform", "Min": 0.65, "Max": 1.9},
+          "Size": {"Mode": "uniform", "Min": [0.035, 0.08], "Max": [0.082, 0.22]},
+          "Color": {"Mode": "uniform", "Min": [1, 0.18, 0.01, 0.74], "Max": [1, 0.85, 0.18, 1]},
+          "Velocity": {"Mode": "uniform", "Min": [-0.54, 1.4, -0.08], "Max": [0.54, 2.8, 0.08], "RandomChannels": "independent"}
+        }
+      ],
+      "Update": [
+        {
+          "Id": "drag",
+          "Type": "Drag",
+          "Value": {"Mode": "constant", "Value": 0.32}
+        },
+        {"Id": "motion", "Type": "IntegrateMotion"},
+        {
+          "Id": "fade",
+          "Type": "AlphaOverLife",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [{"Time": 0, "Value": 1}, {"Time": 0.5, "Value": 0.95}, {"Time": 1, "Value": 0}]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "billboard3D",
+        "Material": "/materials/vfx/glow.mat",
+        "Blend": "additive",
+        "Order": 5,
+        "Alignment": "velocity"
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+textures/locomotion/locomotion.png
+textures/locomotion/locomotion_*.png
+spine/layered_robot/layered_robot*.png
+spine/robot_rig/robot_rig*.png
+spine/robot_motion/robot_motion*.png
+spine/car/car*.png
+spine/drone/drone*.png
+spine/spider/spider*.png
+spine/dragon/dragon*.png

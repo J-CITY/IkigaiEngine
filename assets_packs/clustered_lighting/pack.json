@@ -1,0 +1,5 @@
+{
+  "id": "clustered_lighting",
+  "platforms": ["windows", "linux", "macos", "ios"],
+  "requires": []
+}

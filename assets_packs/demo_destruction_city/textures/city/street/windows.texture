@@ -1,0 +1,8 @@
+{
+  "PathTexture": [
+    "/textures/city/street/windows.png"
+  ],
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT",
+  "UseMipmap": true
+}

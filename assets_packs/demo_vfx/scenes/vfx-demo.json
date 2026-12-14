@@ -1,0 +1,118 @@
+{
+  "RenderPipeline": "/renderPipeline/particles-demo.json",
+  "Objects": [
+    {
+      "Name": "Camera",
+      "Id": 1,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 1.8, "Z": -10},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "CameraComponentType": "class IKIGAI::ECS::CameraComponent",
+          "Mode": "ORTHOGRAPHIC",
+          "Size": 4.5,
+          "Fov": 55,
+          "Near": 0.1,
+          "Far": 100,
+          "GeometryCulling": false,
+          "GeometryBVHCulling": false,
+          "LightCulling": false
+        }
+      ]
+    },
+    {
+      "Name": "Stage",
+      "Id": 10,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": 0, "Y": 0, "Z": 2},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "ParticleSystem3DComponentType": "class IKIGAI::ECS::ParticleSystem3DComponent",
+          "EffectPath": "/particles/vfx/stage.particle.json",
+          "Seed": 100,
+          "AutoPlay": true
+        }
+      ]
+    },
+    {
+      "Name": "Flame",
+      "Id": 11,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": 4.35, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "ParticleSystem3DComponentType": "class IKIGAI::ECS::ParticleSystem3DComponent",
+          "EffectPath": "/particles/vfx/flame.particle.json",
+          "Seed": 101,
+          "AutoPlay": true
+        }
+      ]
+    },
+    {
+      "Name": "Smoke",
+      "Id": 12,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": 1.45, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "ParticleSystem3DComponentType": "class IKIGAI::ECS::ParticleSystem3DComponent",
+          "EffectPath": "/particles/vfx/smoke.particle.json",
+          "Seed": 102,
+          "AutoPlay": true
+        }
+      ]
+    },
+    {
+      "Name": "Explosion",
+      "Id": 13,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": -1.45, "Y": 1.25, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "ParticleSystem3DComponentType": "class IKIGAI::ECS::ParticleSystem3DComponent",
+          "EffectPath": "/particles/vfx/explosion.particle.json",
+          "Seed": 103,
+          "AutoPlay": true
+        }
+      ]
+    },
+    {
+      "Name": "Lightning",
+      "Id": 14,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {"X": -4.35, "Y": 0, "Z": 0},
+          "LocalRotation": {"X": 0, "Y": 0, "Z": 0},
+          "LocalScale": {"X": 1, "Y": 1, "Z": 1}
+        },
+        {
+          "ParticleSystem3DComponentType": "class IKIGAI::ECS::ParticleSystem3DComponent",
+          "EffectPath": "/particles/vfx/lightning.particle.json",
+          "Seed": 104,
+          "AutoPlay": true
+        }
+      ]
+    }
+  ]
+}

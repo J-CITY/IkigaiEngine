@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "format": "ikigai",
+  "size": [
+    256,
+    256
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        130.9254984467175,
+        235.10823780703117
+      ]
+    },
+    {
+      "yaw": 30.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        130.87431540158812,
+        235.1624759082398
+      ]
+    },
+    {
+      "yaw": 60.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        130.05296197772046,
+        235.20854901051567
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        128.68151889026558,
+        235.23412348677897
+      ]
+    },
+    {
+      "yaw": 120.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        127.12746335156818,
+        235.2323320102199
+      ]
+    },
+    {
+      "yaw": 150.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        125.80720362325353,
+        235.20366838527457
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        125.07450155328247,
+        235.15580380643962
+      ]
+    },
+    {
+      "yaw": 210.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        125.12568459841188,
+        235.101565705231
+      ]
+    },
+    {
+      "yaw": 240.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 8,
+      "pivot": [
+        125.94703820171429,
+        235.0554926029551
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 9,
+      "pivot": [
+        127.31848102001703,
+        235.02991812669177
+      ]
+    },
+    {
+      "yaw": 300.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 10,
+      "pivot": [
+        128.87253611012756,
+        235.03170960325087
+      ]
+    },
+    {
+      "yaw": 330.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 11,
+      "pivot": [
+        130.19279601787696,
+        235.06037322819617
+      ]
+    }
+  ],
+  "mode": "static",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "pose_v000_f0000",
+      "clip": "pose",
+      "view": 0,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        67,
+        22
+      ],
+      "rect": [
+        1054,
+        4,
+        123,
+        216
+      ]
+    },
+    {
+      "name": "pose_v001_f0000",
+      "clip": "pose",
+      "view": 1,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        75,
+        21
+      ],
+      "rect": [
+        530,
+        4,
+        120,
+        217
+      ]
+    },
+    {
+      "name": "pose_v002_f0000",
+      "clip": "pose",
+      "view": 2,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        68,
+        22
+      ],
+      "rect": [
+        785,
+        4,
+        127,
+        216
+      ]
+    },
+    {
+      "name": "pose_v003_f0000",
+      "clip": "pose",
+      "view": 3,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        69,
+        22
+      ],
+      "rect": [
+        1185,
+        4,
+        120,
+        216
+      ]
+    },
+    {
+      "name": "pose_v004_f0000",
+      "clip": "pose",
+      "view": 4,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        69,
+        22
+      ],
+      "rect": [
+        1313,
+        4,
+        117,
+        216
+      ]
+    },
+    {
+      "name": "pose_v005_f0000",
+      "clip": "pose",
+      "view": 5,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        66,
+        21
+      ],
+      "rect": [
+        4,
+        4,
+        125,
+        217
+      ]
+    },
+    {
+      "name": "pose_v006_f0000",
+      "clip": "pose",
+      "view": 6,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        66,
+        21
+      ],
+      "rect": [
+        137,
+        4,
+        124,
+        217
+      ]
+    },
+    {
+      "name": "pose_v007_f0000",
+      "clip": "pose",
+      "view": 7,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        61,
+        21
+      ],
+      "rect": [
+        401,
+        4,
+        121,
+        217
+      ]
+    },
+    {
+      "name": "pose_v008_f0000",
+      "clip": "pose",
+      "view": 8,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        61,
+        22
+      ],
+      "rect": [
+        920,
+        4,
+        126,
+        216
+      ]
+    },
+    {
+      "name": "pose_v009_f0000",
+      "clip": "pose",
+      "view": 9,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        68,
+        21
+      ],
+      "rect": [
+        658,
+        4,
+        119,
+        217
+      ]
+    },
+    {
+      "name": "pose_v010_f0000",
+      "clip": "pose",
+      "view": 10,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        70,
+        22
+      ],
+      "rect": [
+        1438,
+        4,
+        117,
+        216
+      ]
+    },
+    {
+      "name": "pose_v011_f0000",
+      "clip": "pose",
+      "view": 11,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "birch.png",
+      "offset": [
+        66,
+        21
+      ],
+      "rect": [
+        269,
+        4,
+        124,
+        217
+      ]
+    }
+  ],
+  "worldWidth": 21.25952321670907,
+  "pages": [
+    {
+      "image": "birch.png",
+      "width": 1559,
+      "height": 225,
+      "albedo": "birch_albedo.png",
+      "normal": "birch_normal.png"
+    }
+  ],
+  "viewTable": "birch_views.png",
+  "generator": "sprite_baker",
+  "files": {
+    "birch.atlas": "ade67bcb98afc8f0de225b8acbd58fd2952babd67c7aff0f69337e41d97ec911",
+    "birch.png": "334fb3a67615d55f3989b3e1b7ecc1a6911777d4c5981b88560105cf9a8a19c3",
+    "birch_albedo.png": "17850a6bcfecee7cddd43cc2df3285e48cd7ab464343df47ec5a415aa968c44d",
+    "birch_normal.png": "6754e70d3e22de2fc1bb1b644013935f75cb29fc8f84f59d08210ad1421c1dfc",
+    "birch_views.png": "350063036db1079d19013020138e583e320c9bddf3bbf277ef2b3428d843bed1"
+  }
+}

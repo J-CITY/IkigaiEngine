@@ -1,0 +1,6 @@
+Boat by DJMaesen
+https://sketchfab.com/3d-models/boat-5cdc4fc134e84a8d97fb2d3ffaf5c5fb
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adaptations for this scene include baking node transforms, converting to metres,
+packaging geometry as GLB, and downsampling the supplied textures.

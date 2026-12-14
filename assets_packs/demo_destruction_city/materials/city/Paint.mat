@@ -1,0 +1,32 @@
+{
+  "ShaderPath": "/shaders/city/road.shader",
+  "DepthTest": true,
+  "DepthWriting": true,
+  "BackfaceCulling": true,
+  "Blendable": false,
+  "GpuInstances": 1,
+  "Uniforms": {
+    "data_UBOu_Albedo": {
+      "X": 1.82,
+      "Y": 1.8,
+      "Z": 1.6,
+      "W": 1
+    },
+    "data_UBOu_TextureTiling": {
+      "X": 1,
+      "Y": 1
+    },
+    "data_UBOu_TextureOffset": {
+      "X": 0,
+      "Y": 0
+    },
+    "data_UBOu_Roughness": 0.86,
+    "data_UBOu_Metallic": 0.0,
+    "data_UBOu_EnableNormalMapping": true,
+    "u_AlbedoMap": "/textures/city/asphalt.texture",
+    "u_NormalMap": "/textures/city/asphalt-normal.texture",
+    "u_GravelMap": "/textures/city/gravel.texture",
+    "u_GravelNormalMap": "/textures/city/gravel-normal.texture",
+    "u_GravelRoughnessMap": "/textures/city/gravel-rough.texture"
+  }
+}

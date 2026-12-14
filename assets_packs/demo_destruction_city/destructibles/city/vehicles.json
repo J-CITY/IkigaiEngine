@@ -1,0 +1,9 @@
+{
+  "WheelTag": "CityWheel",
+  "PanelTag": "CityPanel",
+  "WheelThreshold": 0.62,
+  "PanelThreshold": 0.54,
+  "BulletScale": 0.28,
+  "AreaScale": 1.25,
+  "ReleaseSpeed": 5.5
+}

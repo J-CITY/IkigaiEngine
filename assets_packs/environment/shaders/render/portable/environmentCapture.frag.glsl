@@ -46,5 +46,9 @@ vec3 d=rotateY(faceDirection(canonicalUV(UV),data_UBO.Face),data_UBO.Rotation);
 vec3 sun=normalize(data_UBO.SunDirection.xyz),sunColor=data_UBO.SunColor.rgb;float sunIntensity=data_UBO.SunDirection.w;
 for(int i=0;i<engine_Lights.lights.length();++i) if(engine_Lights.lights[i].type==1) {sun=normalize(-engine_Lights.lights[i].forward);sunColor=engine_Lights.lights[i].color;sunIntensity=engine_Lights.lights[i].intensity;break;}
 vec2 e=vec2(atan(d.z,d.x)/(2*3.14159265)+.5,asin(clamp(d.y,-1,1))/3.14159265+.5);
-Color=vec4((data_UBO.Mode==0 ? proceduralSky(d,sun,sunColor,sunIntensity) : texture(Equirectangular,e).rgb)*data_UBO.Intensity,1);
+vec3 radiance=data_UBO.Mode==0 ? proceduralSky(d,sun,sunColor,sunIntensity) : texture(Equirectangular,e).rgb;
+// Mode 2 uses a separate directional light for direct sunlight. Bound the
+// solar disc before sparse irradiance integration to avoid isolated hot samples.
+if(data_UBO.Mode==2) radiance*=min(1.,8./max(.001,max(radiance.r,max(radiance.g,radiance.b))));
+Color=vec4(radiance*data_UBO.Intensity,1);
 }

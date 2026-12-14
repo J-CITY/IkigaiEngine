@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "format": "ikigai",
+  "size": [
+    256,
+    256
+  ],
+  "views": [
+    {
+      "yaw": 0.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 0,
+      "pivot": [
+        123.96129365785546,
+        235.11242773534366
+      ]
+    },
+    {
+      "yaw": 30.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 1,
+      "pivot": [
+        126.0059676404665,
+        235.05601281339153
+      ]
+    },
+    {
+      "yaw": 60.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 2,
+      "pivot": [
+        128.5849411254902,
+        235.04283214545313
+      ]
+    },
+    {
+      "yaw": 90.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 3,
+      "pivot": [
+        131.00718004486563,
+        235.0764282959081
+      ]
+    },
+    {
+      "yaw": 120.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 4,
+      "pivot": [
+        132.62364733769914,
+        235.14778685210962
+      ]
+    },
+    {
+      "yaw": 150.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 5,
+      "pivot": [
+        133.00121214452795,
+        235.23778960863788
+      ]
+    },
+    {
+      "yaw": 180.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 6,
+      "pivot": [
+        132.03870608227334,
+        235.32232051689897
+      ]
+    },
+    {
+      "yaw": 210.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 7,
+      "pivot": [
+        129.9940324894691,
+        235.3787354388511
+      ]
+    },
+    {
+      "yaw": 240.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 8,
+      "pivot": [
+        127.4150586146386,
+        235.3919161067895
+      ]
+    },
+    {
+      "yaw": 270.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 9,
+      "pivot": [
+        124.99282021500557,
+        235.35831995633453
+      ]
+    },
+    {
+      "yaw": 300.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 10,
+      "pivot": [
+        123.3763531820433,
+        235.286961400133
+      ]
+    },
+    {
+      "yaw": 330.0,
+      "elevation": 2,
+      "ring": 0,
+      "direction": 11,
+      "pivot": [
+        122.99878785547206,
+        235.19695864360472
+      ]
+    }
+  ],
+  "mode": "static",
+  "turnFps": 20,
+  "frames": [
+    {
+      "name": "pose_v000_f0000",
+      "clip": "pose",
+      "view": 0,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        59,
+        22
+      ],
+      "rect": [
+        451,
+        4,
+        137,
+        216
+      ]
+    },
+    {
+      "name": "pose_v001_f0000",
+      "clip": "pose",
+      "view": 1,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        60,
+        21
+      ],
+      "rect": [
+        4,
+        4,
+        138,
+        217
+      ]
+    },
+    {
+      "name": "pose_v002_f0000",
+      "clip": "pose",
+      "view": 2,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        56,
+        22
+      ],
+      "rect": [
+        301,
+        4,
+        142,
+        216
+      ]
+    },
+    {
+      "name": "pose_v003_f0000",
+      "clip": "pose",
+      "view": 3,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        52,
+        23
+      ],
+      "rect": [
+        596,
+        4,
+        152,
+        215
+      ]
+    },
+    {
+      "name": "pose_v004_f0000",
+      "clip": "pose",
+      "view": 4,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        62,
+        22
+      ],
+      "rect": [
+        150,
+        4,
+        143,
+        216
+      ]
+    },
+    {
+      "name": "pose_v005_f0000",
+      "clip": "pose",
+      "view": 5,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        64,
+        23
+      ],
+      "rect": [
+        1049,
+        4,
+        130,
+        215
+      ]
+    },
+    {
+      "name": "pose_v006_f0000",
+      "clip": "pose",
+      "view": 6,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        62,
+        23
+      ],
+      "rect": [
+        907,
+        4,
+        134,
+        215
+      ]
+    },
+    {
+      "name": "pose_v007_f0000",
+      "clip": "pose",
+      "view": 7,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        58,
+        24
+      ],
+      "rect": [
+        1483,
+        4,
+        140,
+        214
+      ]
+    },
+    {
+      "name": "pose_v008_f0000",
+      "clip": "pose",
+      "view": 8,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        58,
+        24
+      ],
+      "rect": [
+        1631,
+        4,
+        140,
+        214
+      ]
+    },
+    {
+      "name": "pose_v009_f0000",
+      "clip": "pose",
+      "view": 9,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        52,
+        24
+      ],
+      "rect": [
+        1323,
+        4,
+        152,
+        214
+      ]
+    },
+    {
+      "name": "pose_v010_f0000",
+      "clip": "pose",
+      "view": 10,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        51,
+        23
+      ],
+      "rect": [
+        756,
+        4,
+        143,
+        215
+      ]
+    },
+    {
+      "name": "pose_v011_f0000",
+      "clip": "pose",
+      "view": 11,
+      "frame": 1,
+      "duration": 0.05,
+      "image": "beech.png",
+      "offset": [
+        61,
+        23
+      ],
+      "rect": [
+        1187,
+        4,
+        128,
+        215
+      ]
+    }
+  ],
+  "worldWidth": 29.358367302285675,
+  "pages": [
+    {
+      "image": "beech.png",
+      "width": 1775,
+      "height": 225,
+      "albedo": "beech_albedo.png",
+      "normal": "beech_normal.png"
+    }
+  ],
+  "viewTable": "beech_views.png",
+  "generator": "sprite_baker",
+  "files": {
+    "beech.atlas": "8007c3ee9a8e75e79327ac4aa73706ac72a076b90b053ca549a161e2ba6f7b52",
+    "beech.png": "78ee7069d6c6c0705530e0294a2075c0cf906bc325cff9c73087e4cb8330e6fc",
+    "beech_albedo.png": "c8f15a3a2f79b7769e13c9f2323e99359a036b536f08a2420a0624abf997df9e",
+    "beech_normal.png": "b5e1390b9aa5bfedb82279b828034a00d84dca08dd22d761683fbc60b0eb6ebf",
+    "beech_views.png": "fcb210f29a25883e8d2b0b4702b8e6c89b4ef1d21c6213b87e788caf8a3392ce"
+  }
+}

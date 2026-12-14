@@ -1,0 +1,16 @@
+{
+  "##parent": "/renderPipeline/migrated.json",
+  "##patch": [
+    { "op": "replace", "path": "/Name", "value": "ClusteredDeferred" },
+    {
+      "op": "add",
+      "path": "/ClusteredLighting",
+      "value": {
+        "Enabled": true,
+        "TileSize": 64,
+        "DepthSlices": 24,
+        "MaxMaskMiB": 16
+      }
+    }
+  ]
+}

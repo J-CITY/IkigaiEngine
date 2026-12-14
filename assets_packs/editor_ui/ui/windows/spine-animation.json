@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../assets/engine/ui/view.schema.json",
+  "version": 1,
+  "id": "spine_animation",
+  "title": "Spine Animation",
+  "initiallyOpen": false,
+  "initialSize": [1280, 790],
+  "controller": { "backend": "native", "name": "spine_animation" },
+  "children": [
+    { "type": "text", "id": "resource", "value": { "bind": "spine.resource" } },
+    {
+      "type": "row", "id": "toolbar", "children": [
+        { "type": "button", "id": "save", "label": "Save", "onClick": { "command": "spine.save" } },
+        { "type": "button", "id": "reload", "label": "Reload", "onClick": { "command": "spine.reload" } },
+        { "type": "button", "id": "undo", "label": "Undo", "onClick": { "command": "spine.undo" } },
+        { "type": "button", "id": "redo", "label": "Redo", "onClick": { "command": "spine.redo" } },
+        { "type": "text", "id": "status", "value": { "bind": "spine.status" } }
+      ]
+    },
+    {
+      "type": "split", "id": "vertical_workspace", "direction": "vertical", "ratio": 0.72,
+      "children": [
+        {
+          "type": "split", "id": "main_workspace", "direction": "horizontal", "ratio": 0.20,
+          "children": [
+            { "type": "custom", "id": "assets", "widget": "spine.assets" },
+            {
+              "type": "split", "id": "graph_and_details", "direction": "horizontal", "ratio": 0.69,
+              "children": [
+                { "type": "custom", "id": "graph", "widget": "spine.graph" },
+                { "type": "custom", "id": "details", "widget": "spine.details" }
+              ]
+            }
+          ]
+        },
+        { "type": "custom", "id": "preview", "widget": "spine.preview" }
+      ]
+    }
+  ]
+}

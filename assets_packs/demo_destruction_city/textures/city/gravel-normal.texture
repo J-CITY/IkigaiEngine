@@ -1,0 +1,8 @@
+{
+  "PathTexture": [
+    "/textures/city/gravel-normal.jpg"
+  ],
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT",
+  "UseMipmap": true
+}

@@ -1,0 +1,316 @@
+{
+  "Version": 1,
+  "Dimension": "3D",
+  "Emitters": [
+    {
+      "Id": "impact",
+      "SimulationSpace": "world",
+      "Capacity": 64,
+      "Timing": {
+        "Duration": 1,
+        "Loops": 1
+      },
+      "Emission": {
+        "Bursts": [
+          {
+            "Time": 0,
+            "Count": 64
+          }
+        ]
+      },
+      "Spawn": [
+        {
+          "Id": "origin",
+          "Type": "Shape",
+          "Shape": "sphere",
+          "Radius": 0.39
+        },
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {
+            "Mode": "uniform",
+            "Min": 0.44,
+            "Max": 1.18,
+            "RandomChannels": "independent"
+          },
+          "Size": {
+            "Mode": "uniform",
+            "Min": [
+              0.025,
+              0.045,
+              0.016
+            ],
+            "Max": [
+              0.16,
+              0.21,
+              0.19
+            ],
+            "RandomChannels": "independent"
+          },
+          "Color": {
+            "Mode": "uniform",
+            "Min": [
+              0.22,
+              0.16,
+              0.11,
+              0.89
+            ],
+            "Max": [
+              0.66,
+              0.53,
+              0.42,
+              1.0
+            ]
+          },
+          "Velocity": {
+            "Mode": "uniform",
+            "Min": [
+              -3.2,
+              -0.25,
+              -3.2
+            ],
+            "Max": [
+              3.2,
+              3.8,
+              3.2
+            ],
+            "RandomChannels": "independent"
+          },
+          "Orientation": {
+            "Mode": "uniform",
+            "Min": [
+              -180,
+              -180,
+              -180
+            ],
+            "Max": [
+              180,
+              180,
+              180
+            ],
+            "RandomChannels": "independent"
+          }
+        }
+      ],
+      "Update": [
+        {
+          "Id": "gravity",
+          "Type": "Acceleration",
+          "Value": {
+            "Mode": "constant",
+            "Value": [
+              0,
+              -9.81,
+              0
+            ]
+          }
+        },
+        {
+          "Id": "spin",
+          "Type": "AngularVelocity3D",
+          "Value": {
+            "Mode": "uniform",
+            "Min": [
+              -540,
+              -540,
+              -540
+            ],
+            "Max": [
+              540,
+              540,
+              540
+            ],
+            "RandomChannels": "independent"
+          }
+        },
+        {
+          "Id": "motion",
+          "Type": "IntegrateMotion"
+        },
+        {
+          "Id": "fade",
+          "Type": "AlphaOverLife",
+          "Operation": "multiplyBase",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": 0
+              }
+            ]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "mesh3D",
+        "Mesh": "/particles/meshes/shard.obj",
+        "MeshIndex": 0,
+        "Blend": "alpha",
+        "DepthTest": true
+      }
+    },
+    {
+      "Id": "chunks",
+      "SimulationSpace": "world",
+      "Capacity": 14,
+      "Timing": {
+        "Duration": 1,
+        "Loops": 1
+      },
+      "Emission": {
+        "Bursts": [
+          {
+            "Time": 0,
+            "Count": 14
+          }
+        ]
+      },
+      "Spawn": [
+        {
+          "Id": "origin",
+          "Type": "Shape",
+          "Shape": "sphere",
+          "Radius": 0.78
+        },
+        {
+          "Id": "init",
+          "Type": "Initialize",
+          "Lifetime": {
+            "Mode": "uniform",
+            "Min": 0.75,
+            "Max": 1.48,
+            "RandomChannels": "independent"
+          },
+          "Size": {
+            "Mode": "uniform",
+            "Min": [
+              0.16,
+              0.23,
+              0.16
+            ],
+            "Max": [
+              0.44,
+              0.46,
+              0.4
+            ],
+            "RandomChannels": "independent"
+          },
+          "Color": {
+            "Mode": "uniform",
+            "Min": [
+              0.22,
+              0.16,
+              0.11,
+              0.89
+            ],
+            "Max": [
+              0.66,
+              0.53,
+              0.42,
+              1.0
+            ]
+          },
+          "Velocity": {
+            "Mode": "uniform",
+            "Min": [
+              -3.2,
+              -0.25,
+              -3.2
+            ],
+            "Max": [
+              3.2,
+              3.8,
+              3.2
+            ],
+            "RandomChannels": "independent"
+          },
+          "Orientation": {
+            "Mode": "uniform",
+            "Min": [
+              -180,
+              -180,
+              -180
+            ],
+            "Max": [
+              180,
+              180,
+              180
+            ],
+            "RandomChannels": "independent"
+          }
+        }
+      ],
+      "Update": [
+        {
+          "Id": "gravity",
+          "Type": "Acceleration",
+          "Value": {
+            "Mode": "constant",
+            "Value": [
+              0,
+              -9.81,
+              0
+            ]
+          }
+        },
+        {
+          "Id": "spin",
+          "Type": "AngularVelocity3D",
+          "Value": {
+            "Mode": "uniform",
+            "Min": [
+              -540,
+              -540,
+              -540
+            ],
+            "Max": [
+              540,
+              540,
+              540
+            ],
+            "RandomChannels": "independent"
+          }
+        },
+        {
+          "Id": "motion",
+          "Type": "IntegrateMotion"
+        },
+        {
+          "Id": "fade",
+          "Type": "AlphaOverLife",
+          "Operation": "multiplyBase",
+          "Value": {
+            "Mode": "curve",
+            "Domain": "particleNormalizedAge",
+            "Keys": [
+              {
+                "Time": 0,
+                "Value": 1,
+                "Interpolation": "linear"
+              },
+              {
+                "Time": 1,
+                "Value": 0
+              }
+            ]
+          }
+        }
+      ],
+      "Renderer": {
+        "Type": "mesh3D",
+        "Mesh": "/particles/meshes/shard.obj",
+        "MeshIndex": 0,
+        "Blend": "alpha",
+        "DepthTest": true
+      }
+    }
+  ]
+}

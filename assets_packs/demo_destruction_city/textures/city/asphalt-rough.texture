@@ -1,0 +1,8 @@
+{
+  "PathTexture": [
+    "/textures/city/asphalt-rough.jpg"
+  ],
+  "WrapS": "REPEAT",
+  "WrapT": "REPEAT",
+  "UseMipmap": true
+}
