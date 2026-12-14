@@ -3,6 +3,7 @@
 #include <string>
 
 namespace IKIGAI::SCRIPTING {
-// The host supplies raw text by path. Runtimes normalize it before evaluation.
-using ReadScriptText = std::optional<std::string>(const std::string& path);
+// Preserve all bytes, including embedded NULs. Only source text is normalized.
+using ReadScriptBytes = std::optional<std::string>(const std::string& path);
+using ReadScriptText = ReadScriptBytes;
 }

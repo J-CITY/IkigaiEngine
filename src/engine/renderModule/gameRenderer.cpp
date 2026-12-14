@@ -1,5 +1,6 @@
 #include "gameRenderer.h"
 #include "coreModule/ecs/components/facialAnimationComponent.h"
+#include "coreModule/ecs/components/nineSliceComponent.h"
 #include "coreModule/ecs/systems/environmentSystem.h"
 #include "diagnostics/renderStatistics.h"
 #include "environmentModule/surfaceWeather.h"
@@ -15,6 +16,7 @@
 #include "renderGraph/screenProbeStage.h"
 #include "renderModule/virtualGeometry/virtualGeometryRenderer.h"
 #include "renderModule/virtualGeometry/virtualMeshAsset.h"
+#include "renderer2D.h"
 #include "traceModule/trace.h"
 #include "utilsModule/time/loadTimer.h"
 #include "virtualGeometry/virtualGeometryPostStage.h"
@@ -3660,6 +3662,9 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 		mVectorRenderer = std::make_shared<VECTOR::VectorRenderer>();
 	}
 	mVectorRenderer->beginFrame(worldVectors);
+	if (!worldVectors) {
+		drawWorld2D(scene, renderer, *mVectorRenderer, guiSize, MATH::Matrix4f::Transpose(projection), *mGuiSpriteMaterial, mLit2DMaterial);
+	}
 	Scissor guiClip;
 	bool guiClipped = false;
 	auto submit = [&](std::vector<Vertex> vertices, const std::vector<unsigned>& indices, const std::shared_ptr<TextureInterface>& texture,
@@ -3739,8 +3744,22 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 			// Image decoders store images bottom-up; GUI coordinates grow downwards.
 			uv.mY = 1 - uv.mY;
 			uv.mH = -uv.mH;
-			submit(quad(0, 0, size.x, size.y, uv, sprite->mColor), { 0, 1, 2, 2, 3, 0 }, sprite->mTexture, mGuiSpriteMaterial,
-				sprite->mIs3D ? transform.getWorldMatrix() : matrix, sprite->mIs3D);
+			if (auto nine = object->getComponent<ECS::NineSliceComponent>()) {
+				const auto& settings = nine->settings();
+				const auto target = MATH::Vector2f { settings.Size.x > 0 ? settings.Size.x : size.x, settings.Size.y > 0 ? settings.Size.y : size.y };
+				const auto pixels
+					= MATH::Vector2f { std::abs(uv.mW) * sprite->mTexture->getWidth(), std::abs(uv.mH) * sprite->mTexture->getHeight() };
+				for (const auto& patch : DRAW2D::slice(target, { uv.mX, uv.mY, uv.mW, uv.mH }, pixels, settings.Margins, settings.Fill)) {
+					const auto& b = patch.box;
+					const auto& t = patch.uv;
+					submit(quad(b.x, b.y, b.z, b.w, { t.x, t.y, t.z, t.w }, sprite->mColor), { 0, 1, 2, 2, 3, 0 }, sprite->mTexture,
+						mGuiSpriteMaterial, sprite->mIs3D ? transform.getWorldMatrix() : matrix, sprite->mIs3D);
+				}
+			}
+			else {
+				submit(quad(0, 0, size.x, size.y, uv, sprite->mColor), { 0, 1, 2, 2, 3, 0 }, sprite->mTexture, mGuiSpriteMaterial,
+					sprite->mIs3D ? transform.getWorldMatrix() : matrix, sprite->mIs3D);
+			}
 		}
 		if (auto label = object->getComponent<ECS::LabelComponent>(); !worldVectors && label && label->mFont && label->mFont->texture) {
 			std::vector<Vertex> vertices;

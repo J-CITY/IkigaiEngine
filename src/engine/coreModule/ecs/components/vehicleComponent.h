@@ -176,8 +176,8 @@ private:
 	std::weak_ptr<Object> mCabinVisual {};
 	std::array<std::weak_ptr<Object>, 4> mTireEffects {};
 	std::array<std::weak_ptr<Object>, 2> mExhaustEffects {};
-	std::weak_ptr<Object> mIdleAudio {};
-	std::weak_ptr<Object> mLoadAudio {};
+	std::optional<size_t> mRpmParameter {};
+	std::optional<size_t> mLoadParameter {};
 	std::array<std::weak_ptr<Object>, 4> mWheelVisuals {};
 	std::array<std::weak_ptr<Object>, 4> mRollingVisuals {};
 };

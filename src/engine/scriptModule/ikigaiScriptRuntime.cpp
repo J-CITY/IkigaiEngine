@@ -1,8 +1,8 @@
 #if USE_IKIGAI_SCRIPT
 #include "ikigaiScriptRuntime.h"
+#include "ikigaiScriptLoader.h"
 #include "scriptVfsPath.h"
 #include "utilsModule/log/loggerDefine.h"
-#include "utilsModule/stringUtils.h"
 #include <Library/exception.h>
 #include <Library/ikigaiScript.h>
 
@@ -26,36 +26,30 @@ struct IkigaiScriptRuntime::State {
 };
 
 bool IkigaiScriptRuntime::loadFromVfs(const InstallBindings& installBindings) {
-	healthy = true;
+	healthy = false;
 	try {
 		state = std::make_unique<State>();
 		state->bindings = installBindings(state->vm);
 
 		const auto filename = IkigaiScriptVfsPath(path);
-		const auto source = readText(filename);
-		if (!source) {
+		const auto bytes = readBytes(filename);
+		if (!bytes) {
 			throw std::runtime_error("Cannot open " + filename);
 		}
-		state->source = UTILS::NormalizeTextInput(*source);
-		healthy = !state->vm.evaluate(state->source) && state->vm.__EXEPTION__ == IkigaiScript::ExceptionType::None;
-		if (!healthy) {
-			throw std::runtime_error(
-				state->vm.__DEBUG_OUT__.empty() ? "Script evaluation failed (see interpreter diagnostic)" : state->vm.__DEBUG_OUT__);
-		}
+		loadIkigaiScript(state->vm, filename, *bytes, state->source);
+		healthy = true;
 		return true;
 	} catch (const IkigaiScript::Exception& e) {
 		reportScriptError(path, "load", e.errStr);
-		healthy = false;
 	} catch (const std::exception& e) {
 		reportScriptError(path, "load", e.what());
-		healthy = false;
 	}
 	return false;
 }
 
-IkigaiScriptRuntime::IkigaiScriptRuntime(const std::string& script, ReadScriptText& readText, const InstallBindings& installBindings)
+IkigaiScriptRuntime::IkigaiScriptRuntime(const std::string& script, ReadScriptBytes& readBytes, const InstallBindings& installBindings)
 	: path(script)
-	, readText(readText) {
+	, readBytes(readBytes) {
 	loadFromVfs(installBindings);
 }
 IkigaiScriptRuntime::~IkigaiScriptRuntime() = default;

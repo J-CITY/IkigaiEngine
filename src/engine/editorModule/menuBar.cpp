@@ -19,6 +19,10 @@ struct OptionalDemo {
 	bool enabled = true;
 };
 constexpr OptionalDemo optionalDemos[] {
+#if USE_AI
+	{ "AI - Dynamic NavMesh", "/scenes/navigation-gate.json", "/models/physics-demo/unit-box.gltf" },
+	{ "AI - 3D Flight", "/scenes/navigation-flight.json", "/models/physics-demo/unit-box.gltf" },
+#endif
 	{ "Rocket Lander", "/scenes/rocket-lander.json", "/models/lander/landing-platform.gltf", USE_LUA },
 	{ "Ragdoll", "/scenes/ragdoll-demo.json", "/models/physics-demo/mannequin.gltf", USE_PHYSICS_3D },
 	{ "Environment - Landscape and Weather", "/scenes/environment-demo.json", "/models/surface/pine.obj" },

@@ -26,6 +26,8 @@ struct SpriteRegions {
 	bool operator==(const SpriteRegions&) const = default;
 };
 struct SpriteLighting {
+	std::shared_ptr<RENDER::UniformBufferInterface> flatLights {};
+	std::shared_ptr<RENDER::TextureInterface> emission {};
 	std::array<std::shared_ptr<RENDER::TextureInterface>, 3> projectionPages {};
 	std::shared_ptr<RENDER::TextureInterface> normal;
 	std::shared_ptr<RENDER::TextureInterface> orm;

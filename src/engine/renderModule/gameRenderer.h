@@ -616,6 +616,7 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	std::map<std::tuple<ShaderInterface::Id, uint64_t, unsigned>, std::shared_ptr<MaterialInterface>> mPbrPassMaterials;
 	PipelineStage* mActiveStage = nullptr;
 	std::shared_ptr<MaterialInterface> mGuiSpriteMaterial;
+	std::shared_ptr<MaterialInterface> mLit2DMaterial {};
 	std::shared_ptr<MaterialInterface> mSpineBlendMaterial;
 	std::shared_ptr<MaterialInterface> mLitSpriteMaterial;
 	std::shared_ptr<MaterialInterface> mGuiTextMaterial;

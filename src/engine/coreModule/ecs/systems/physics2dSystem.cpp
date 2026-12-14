@@ -2,13 +2,30 @@
 #if USE_PHYSICS_2D
 #include "coreModule/ecs/components/cloth2dComponent.h"
 #include "coreModule/ecs/components/forceField2dComponent.h"
+#include "coreModule/ecs/components/parallaxLayerComponent.h"
 #include "coreModule/ecs/components/physics2dComponent.h"
+#include "coreModule/ecs/components/tileMapComponent.h"
 #include "sceneModule/scene.h"
 #include <stdexcept>
 
 using namespace IKIGAI;
 using namespace IKIGAI::ECS;
 namespace P = IKIGAI::PHYSICS2D;
+namespace IKIGAI::ECS {
+struct TileColliders {
+	std::weak_ptr<P::World> world {};
+	uint64_t revision = 0;
+	MATH::Vector2f origin {};
+	std::vector<P::Id> ids {};
+	~TileColliders() {
+		if (auto physics = world.lock()) {
+			for (auto id : ids) {
+				physics->destroyBody(id);
+			}
+		}
+	}
+};
+}
 namespace {
 P::Vec2 vec(MATH::Vector2f v) {
 	return { v.x, v.y };
@@ -19,6 +36,46 @@ float angle(const Object& o) {
 P::Vec2 position(const Object& o) {
 	auto p = o.tryGetTransform()->getLocalPosition();
 	return { p.x, p.y };
+}
+void synchronizeMap(Object& owner, TileMapComponent& map, const std::shared_ptr<P::World>& world) {
+	const auto& s = map.settings();
+	if (!s.Collision) {
+		map.colliders.reset();
+		return;
+	}
+	auto m = owner.tryGetTransform()->getWorldMatrix();
+	if (owner.hasParent() || owner.getComponent<ParallaxLayerComponent>() || std::abs(m(0, 0) - 1) > 1e-5f || std::abs(m(1, 1) - 1) > 1e-5f
+		|| std::abs(m(0, 1)) > 1e-5f || std::abs(m(1, 0)) > 1e-5f) {
+		throw std::invalid_argument("Tile collision requires a stationary, axis-aligned root with unit scale");
+	}
+	const MATH::Vector2f offset { m(0, 3), m(1, 3) };
+	const auto& grid = map.grid();
+	if (map.colliders && map.colliders->world.lock() == world && map.colliders->revision == grid.revision() && map.colliders->origin == offset) {
+		return;
+	}
+	auto next = std::make_shared<TileColliders>();
+	next->world = world;
+	next->origin = offset;
+	next->revision = grid.revision();
+	// One static box per horizontal run. Empty and navigable cells create no bodies.
+	for (int y = 0; y < s.Height; ++y) {
+		for (int x = 0; x < s.Width;) {
+			if (!grid.blocked({ x, y })) {
+				++x;
+				continue;
+			}
+			const int start = x;
+			while (x < s.Width && grid.blocked({ x, y })) {
+				++x;
+			}
+			P::BodyDef def;
+			def.type = P::BodyType::Static;
+			def.position = { offset.x + (start + x) * .5f * s.CellSize.x, offset.y + (y + .5f) * s.CellSize.y };
+			def.shape = P::Shape::box({ (x - start) * .5f * s.CellSize.x, s.CellSize.y * .5f });
+			next->ids.push_back(world->createBody(def));
+		}
+	}
+	map.colliders = std::move(next);
 }
 void gridDimensions(int w, int h, float spacing) {
 	if (w < 1 || h < 1 || w > 128 || h > 128 || !std::isfinite(spacing) || spacing <= 0) {
@@ -79,6 +136,9 @@ void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 	for (auto& object : objects) {
 		auto& o = *object;
 		if (!o.isAlive() || !o.getIsActive()) {
+			if (auto map = o.getComponent<TileMapComponent>()) {
+				map->colliders.reset();
+			}
 			release<Joint2DComponent>(o);
 			release<Physics2DComponent>(o);
 			release<SoftBody2DComponent>(o);
@@ -86,6 +146,9 @@ void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			release<ForceField2DComponent>(o);
 			release<Cloth2DComponent>(o);
 			continue;
+		}
+		if (auto map = o.getComponent<TileMapComponent>()) {
+			synchronizeMap(o, *map, mSimulation);
 		}
 		auto rigid = o.getComponent<Physics2DComponent>();
 		auto soft = o.getComponent<SoftBody2DComponent>();

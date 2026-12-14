@@ -22,7 +22,11 @@ inline std::string LuaScriptVfsPath(const std::string& scriptName) {
 	return NormalizeScriptVfsPath(scriptName, ".lua", "scripts/");
 }
 
+inline bool IsIkigaiBytecode(std::string_view path) {
+	return path.ends_with(".ikbc");
+}
+
 inline std::string IkigaiScriptVfsPath(const std::string& scriptName) {
-	return NormalizeScriptVfsPath(scriptName, ".ik", "scripts/");
+	return NormalizeScriptVfsPath(scriptName, IsIkigaiBytecode(scriptName) ? ".ikbc" : ".ik", "scripts/");
 }
 }

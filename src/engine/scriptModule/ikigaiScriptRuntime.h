@@ -16,13 +16,13 @@ private:
 	struct State;
 	std::unique_ptr<State> state;
 	std::string path;
-	ReadScriptText& readText;
+	ReadScriptBytes& readBytes;
 	bool healthy = false;
 
 	bool loadFromVfs(const InstallBindings& installBindings);
 
 public:
-	IkigaiScriptRuntime(const std::string& script, ReadScriptText& readText, const InstallBindings& installBindings);
+	IkigaiScriptRuntime(const std::string& script, ReadScriptBytes& readBytes, const InstallBindings& installBindings);
 	~IkigaiScriptRuntime();
 	bool reload(const InstallBindings& installBindings);
 	bool isOk() const {

@@ -1,5 +1,12 @@
 #if USE_IKIGAI_SCRIPT
 #include "ikigaiScriptBinder.h"
+#include "audioBindings.h"
+#if USE_AI
+#include "coreModule/ecs/components/navMeshComponent.h"
+#include "coreModule/ecs/components/perceptionComponent.h"
+#include "coreModule/ecs/components/steeringComponent.h"
+#include "coreModule/ecs/components/stimulusComponent.h"
+#endif
 #include "coreModule/ecs/components/ambientLight.h"
 #include "coreModule/ecs/components/ambientSphereLight.h"
 #include "coreModule/ecs/components/cameraComponent.h"
@@ -9,6 +16,7 @@
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "coreModule/ecs/components/pointLight.h"
 #include "coreModule/ecs/components/spotLight.h"
+#include "coreModule/ecs/components/tileMapComponent.h"
 #include "coreModule/ecs/object.h"
 #include "coreModule/gui/components/guiComboBoxComponent.h"
 #include "coreModule/gui/components/guiWidgetComponents.h"
@@ -55,6 +63,84 @@ IkigaiScriptBinder::V IkigaiScriptBinder::object(Object& owner) {
 }
 void IkigaiScriptBinder::bindActor() {
 	type<Object>("Object");
+#if USE_AI
+	method<Object>("FindPath3D", [this](Object& o, const Args& args) {
+		List result;
+		if (auto nav = o.getComponent<NavMeshComponent>(); nav && nav->query()) {
+			if (auto path = nav->query()->findPath(read<Vector3f>(args.at(0)), read<Vector3f>(args.at(1)))) {
+				for (auto p : *path) {
+					result.push_back(value(p));
+				}
+			}
+		}
+		return vm.makeValue(result);
+	});
+	method<Object>("SetAIGoal", [this](Object& o, const Args& args) {
+		auto agent = o.getComponent<SteeringComponent>();
+		if (agent) {
+			agent->setGoal(read<Vector3f>(args.at(0)));
+		}
+		return value(bool(agent));
+	});
+	method<Object>("StopAI", [this](Object& o, const Args&) {
+		auto agent = o.getComponent<SteeringComponent>();
+		if (agent) {
+			agent->stop();
+		}
+		return value(bool(agent));
+	});
+	method<Object>("GetSteeringVelocity", [this](Object& o, const Args&) {
+		auto agent = o.getComponent<SteeringComponent>();
+		return value(agent ? agent->velocity : Vector3f {});
+	});
+	method<Object>("EmitNoise", [this](Object& o, const Args& args) {
+		auto source = o.getComponent<StimulusComponent>();
+		if (source) {
+			source->emit(read<float>(args.at(0)), read<float>(args.at(1)));
+		}
+		return value(bool(source));
+	});
+	method<Object>("GetPerceivedId", [this](Object& o, const Args&) {
+		auto sensor = o.getComponent<PerceptionComponent>();
+		return value(sensor ? sensor->contact.id : 0);
+	});
+	method<Object>("GetLastKnownPosition", [this](Object& o, const Args&) {
+		auto sensor = o.getComponent<PerceptionComponent>();
+		return value(sensor ? sensor->contact.position : Vector3f {});
+	});
+	method<Object>("CanSeeTarget", [this](Object& o, const Args&) {
+		auto sensor = o.getComponent<PerceptionComponent>();
+		return value(sensor && sensor->contact.seen);
+	});
+	method<Object>("CanHearTarget", [this](Object& o, const Args&) {
+		auto sensor = o.getComponent<PerceptionComponent>();
+		return value(sensor && sensor->contact.heard);
+	});
+#endif
+	method<Object>("GetTile", [this](Object& o, const Args& args) {
+		auto map = o.getComponent<TileMapComponent>();
+		return value(map ? map->grid().get({ read<int>(args.at(0)), read<int>(args.at(1)) }) : 0);
+	});
+	method<Object>("SetTile", [this](Object& o, const Args& args) {
+		auto map = o.getComponent<TileMapComponent>();
+		return value(map && map->grid().set({ read<int>(args.at(0)), read<int>(args.at(1)) }, read<int>(args.at(2))));
+	});
+	method<Object>("FindTilePath", [this](Object& o, const Args& args) {
+		List result;
+		if (auto map = o.getComponent<TileMapComponent>()) {
+			auto path = map->grid().path(
+				{ read<int>(args.at(0)), read<int>(args.at(1)) }, { read<int>(args.at(2)), read<int>(args.at(3)) }, read<bool>(args.at(4)));
+			for (auto c : path) {
+				result.push_back(value(Vector2f { float(c.x), float(c.y) }));
+			}
+		}
+		return vm.makeValue(result);
+	});
+	method<Object>("Speak", [this](Object& o, const Args& a) { return value(Audio::speakOn(o, read<std::string>(a.at(0)))); });
+	method<Object>("StopSpeech", [this](Object& o, const Args&) { return value(Audio::stopSpeech(o)); });
+	method<Object>("PlayAttached", [this](Object& o, const Args& a) { return value(Audio::playAttached(o, read<std::string>(a.at(0)))); });
+	method<Object>("SetAudioParameter",
+		[this](Object& o, const Args& a) { return value(Audio::setParameter(o, read<std::string>(a.at(0)), read<float>(a.at(1)))); });
 	member("GetName", &Object::getName);
 	member("SetName", &Object::setName);
 	member("GetTag", &Object::getTag);
@@ -214,6 +300,19 @@ void IkigaiScriptBinder::bindComponents() {
 	member("SetRadius", &AmbientSphereLight::setRadius);
 }
 void IkigaiScriptBinder::bindGlobals(bool (*cameraControlAllowed)()) {
+	function("Audio", "SetBusVolume", [this](const Args& a) { return value(Audio::setBusVolume(read<std::string>(a.at(0)), read<float>(a.at(1)))); });
+	function("Audio", "MuteBus", [this](const Args& a) { return value(Audio::muteBus(read<std::string>(a.at(0)), read<bool>(a.at(1)))); });
+	function("Audio", "PauseGame", [this](const Args& a) {
+		Audio::pauseGame(read<bool>(a.at(0)));
+		return vm.makeValue();
+	});
+	function("Audio", "Play", [this](const Args& a) { return value(Audio::play(read<std::string>(a.at(0)))); });
+	function("Audio", "PlayAt", [this](const Args& a) {
+		return value(Audio::playAt(read<std::string>(a.at(0)), read<float>(a.at(1)), read<float>(a.at(2)), read<float>(a.at(3))));
+	});
+	function("Audio", "Speak", [this](const Args& a) { return value(Audio::speak(read<std::string>(a.at(0)))); });
+	function("Audio", "Music", [this](const Args& a) { return value(Audio::music(read<std::string>(a.at(0)), read<float>(a.at(1)))); });
+	function("Audio", "Stop", [this](const Args& a) { return value(Audio::stop(read<uint32_t>(a.at(0)))); });
 	function("Window", "GetPixelSize", [this](const Args&) {
 		const auto size = ServiceManager::Get<WINDOW::Window>().getPixelSize();
 		return value(Vector2f(static_cast<float>(size.x), static_cast<float>(size.y)));

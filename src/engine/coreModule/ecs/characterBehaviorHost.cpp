@@ -76,6 +76,25 @@ bool CharacterBehaviorHost::move(const TaskToken& token, MATH::Vector3f velocity
 	mControlling = true;
 	return true;
 }
+void CharacterBehaviorHost::setNavigation(std::shared_ptr<const PathQuery> query) {
+	mRequiresNavigation |= bool(query);
+	mNavigation = std::move(query);
+}
+const PathQuery* CharacterBehaviorHost::navigation() const {
+	class Unavailable final : public PathQuery {
+	public:
+		std::optional<std::vector<MATH::Vector3f>> findPath(MATH::Vector3f, MATH::Vector3f) const override {
+			return std::nullopt;
+		}
+	};
+	static const Unavailable unavailable;
+	// Never fall back to direct movement after disabling the scene surface.
+	// CharacterMotor is grounded and cannot execute a flight path.
+	if ((!mNavigation && mRequiresNavigation) || (mNavigation && mNavigation->volumetric())) {
+		return &unavailable;
+	}
+	return mNavigation.get();
+}
 void CharacterBehaviorHost::apply() {
 #if USE_PHYSICS_3D
 	if (mMotor) {

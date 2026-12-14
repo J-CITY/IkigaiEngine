@@ -32,16 +32,17 @@ COROUTINE::Task<ResourcePtr<AUDIO::SoundResource>> AudioSourceLoader::createReso
 	control->check();
 	co_await COROUTINE::NextFrame();
 	control->check();
-	const auto desiredState = config.state;
-	config.state = AUDIO::SoundStatus::STOP;
 	auto resource = CreateFromResource(config, nullptr, createCacheDeleter(path));
-	resource->data.state = desiredState;
 	if (candidate.descriptor && !PublishConfig(path, candidate)) {
 		throw ResourceLoadCancelled();
 	}
+	resource->path = path;
 	auto published = registerResource(path, std::move(resource), control.get());
 	addFileWatchSubscribe(path, { path, config.pathSoundSource }, published);
 	co_return published;
+}
+ResourcePtr<AUDIO::SoundResource> AudioSourceLoader::loadClip(const std::string& path) {
+	return loadResource(path, path.ends_with(".sound") ? ELoadingType::RESOURCE : ELoadingType::FILE);
 }
 using SoundDeleter = std::function<void(AUDIO::SoundResource*)>;
 
@@ -56,7 +57,7 @@ ResourcePtr<AUDIO::SoundResource> AudioSourceLoader::CreateFromFile(const std::s
 	config.isLooped = false;
 
 	auto resource = MEMORY::MakeSharedWithDeleter<AUDIO::SoundResource, MEMORY::Category::Audio>(allocator, std::move(deleter), path, config);
-	AUDIO::AudioManagerAL::GetInstance().addSource(*resource);
+	AUDIO::AudioManagerAL::GetInstance().prepareClip(*resource);
 	resource->path = path;
 
 	return resource;
@@ -75,7 +76,7 @@ ResourcePtr<AUDIO::SoundResource> AudioSourceLoader::CreateFromResource(
 	auto resource
 		= MEMORY::MakeSharedWithDeleter<AUDIO::SoundResource, MEMORY::Category::Audio>(allocator, std::move(deleter), config.pathSoundSource, config);
 
-	AUDIO::AudioManagerAL::GetInstance().addSource(*resource);
+	AUDIO::AudioManagerAL::GetInstance().prepareClip(*resource);
 	resource->path = config.pathSoundSource;
 
 	// AddFileWatchSubscribe(path, config.pathSoundSource, resource);
@@ -108,6 +109,9 @@ ResourcePtr<AUDIO::SoundResource> AudioSourceLoader::createResource(const std::s
 	else if (type == ELoadingType::FILE) {
 		res = CreateFromFile(path, nullptr, createCacheDeleter(path));
 	}
+	if (res) {
+		res->path = path;
+	}
 	{ // FileWatch
 		paths.insert(path);
 		addFileWatchSubscribe(path, paths, res);
@@ -130,6 +134,7 @@ bool AudioSourceLoader::reloadResource(std::weak_ptr<AUDIO::SoundResource> weakR
 		}
 		auto& audio = AUDIO::AudioManagerAL::GetInstance();
 		auto replacement = audio.prepareReload(*sound, config, generation);
+		replacement.source.path = sound->path;
 		const auto swap = [&]() noexcept {
 			sound->swapReloadedSource(replacement.source);
 			return true;

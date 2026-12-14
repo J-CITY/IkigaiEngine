@@ -1,6 +1,6 @@
 #include "vehicleComponent.h"
 #if USE_PHYSICS_3D
-#include "audioComponent.h"
+#include "audioBlendComponent.h"
 #include "coreModule/ecs/componentCatalog.h"
 #include "particleSystemComponent.h"
 #include "physics3dComponent.h"
@@ -172,8 +172,10 @@ void VehicleComponent::onStart() {
 	auto& shell = pivot ? *pivot : obj.get();
 	mChassisVisual = shell.findUniqueChild("Chassis");
 	mCabinVisual = shell.findUniqueChild("Cabin");
-	mIdleAudio = obj->findUniqueChild("Engine idle");
-	mLoadAudio = obj->findUniqueChild("Engine load");
+	if (auto audio = obj->getComponent<AudioBlendComponent>()) {
+		mRpmParameter = audio->parameters().resolve("RPM");
+		mLoadParameter = audio->parameters().resolve("Load");
+	}
 	mExhaustEffects[0] = shell.findUniqueChild("Left exhaust");
 	mExhaustEffects[1] = shell.findUniqueChild("Right exhaust");
 	constexpr std::array tireNames { "Front left spray", "Front right spray", "Rear left spray", "Rear right spray" };
@@ -307,19 +309,14 @@ void VehicleComponent::present(const PHYSICS::Vehicle& vehicle) {
 		}
 	}
 	const float load = std::abs(vehicle.throttle);
-	const float rpm = vehicle.state.engineRpm;
-	const float loadBlend = std::clamp((rpm - 1100.f) / 2400.f, 0.f, 1.f);
-	auto mixVoice = [](const std::weak_ptr<Object>& ref, float volume, float pitch) {
-		if (auto source = ref.lock()) {
-			if (auto audio = source->getComponent<AudioComponent>(); audio && audio->res && audio->res->id) {
-				audio->setVolume(volume);
-				AUDIO::AudioManagerAL::GetInstance().setPlaybackSpeed(*audio->res, pitch);
-			}
+	if (auto audio = obj->getComponent<AudioBlendComponent>()) {
+		if (mRpmParameter) {
+			audio->parameters().set(*mRpmParameter, vehicle.state.engineRpm);
 		}
-	};
-	// Reference speeds of the idle and load loops from the JDM V6 bank.
-	mixVoice(mIdleAudio, .42f * (1.f - loadBlend), std::clamp(rpm / 1130.f, .25f, 4.f));
-	mixVoice(mLoadAudio, (.23f + .25f * load) * loadBlend, std::clamp(rpm / 5240.f, .15f, 3.5f));
+		if (mLoadParameter) {
+			audio->parameters().set(*mLoadParameter, load);
+		}
+	}
 	for (size_t i = 0; i < mExhaustEffects.size(); ++i) {
 		if (auto nozzle = mExhaustEffects[i].lock()) {
 			const MATH::Vector3f position { (i == 0 ? -1.f : 1.f) * h.x * .65f, -h.y * .65f, -h.z - .04f };

@@ -3,7 +3,6 @@
 #include "reflectionModule/reflection_macros.h"
 #include <audioModule/audioManager.h>
 
-
 #include "pointLight.h"
 
 namespace IKIGAI::ECS {
@@ -26,6 +25,9 @@ public:
 	AudioComponent(UTILS::Ref<ECS::Object> _obj);
 	void onStart() override;
 	void onDestroy() override;
+	void onUpdate(std::chrono::duration<double>) override;
+	void onEnable() override;
+	void onDisable() override;
 
 	AudioComponent(UTILS::Ref<ECS::Object> _obj, std::string& path);
 	AudioComponent(UTILS::Ref<ECS::Object> _obj, const Descriptor& descriptor);
@@ -57,6 +59,12 @@ public:
 
 	[[nodiscard]] Descriptor getDescriptor() const;
 
+private:
+	std::shared_ptr<AUDIO::SoundResource> mPrepared {};
+	bool mStarted = false;
+	bool mEnabled = true;
+	void syncPlayback();
+
 public:
 	IKI_PROPERTY(Name = SourcePath, Type = std::string, Getter = getSourcePath, Setter = setSourcePath, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
 		EditWidget = STRING)
@@ -66,7 +74,7 @@ public:
 	IKI_PROPERTY(Name = Volume, Type = float, Getter = getVolume, Setter = setVolume, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
 		EditRange = MATH::Vector2f { 0.0f, 1.0f }, EditStep = 0.01f, EditWidget = DRAG_FLOAT)
 	IKI_PROPERTY(Name = Pan, Type = float, Getter = getPan, Setter = setPan, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
-		EditRange = MATH::Vector2f { 0.0f, 100.0f }, EditStep = 1.0f, EditWidget = DRAG_FLOAT)
+		EditRange = MATH::Vector2f { -1.0f, 1.0f }, EditStep = 0.01f, EditWidget = DRAG_FLOAT)
 	IKI_PROPERTY(Name = State, Type = AUDIO::SoundStatus, Getter = getState, Setter = setState, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
 		EditWidget = COMBO)
 	static auto GetMembers() {
@@ -95,8 +103,8 @@ public:
 			IKIGAI::UTILS::MakeMemberInfo("Pan", &AudioComponent::getPan, &AudioComponent::setPan,
 				UTILS::Meta_t {
 				{ UTILS::MetaParam::FLAGS, UTILS::MetaInfo::USE_IN_EDITOR_COMPONENT_INSPECTOR },
-				{ UTILS::MetaParam::EDIT_RANGE, MATH::Vector2f { 0.0f, 100.0f } },
-				{ UTILS::MetaParam::EDIT_STEP, 1.0f },
+				{ UTILS::MetaParam::EDIT_RANGE, MATH::Vector2f { -1.0f, 1.0f } },
+				{ UTILS::MetaParam::EDIT_STEP, 0.01f },
 				{ UTILS::MetaParam::EDIT_WIDGET, UTILS::WidgetType::DRAG_FLOAT },
 				}),
 			IKIGAI::UTILS::MakeMemberInfo("State", &AudioComponent::getState, &AudioComponent::setState,
@@ -117,6 +125,8 @@ public:
 		IKI_PROPERTY(SEREALIZE(name = "AudioListenerComponentType"))
 		std::string Type;
 	};
+	// Higher values override the deterministic entity order, e.g. for a cutscene camera.
+	int priority = 0;
 	AudioListenerComponent(UTILS::Ref<ECS::Object> obj);
 	AudioListenerComponent(UTILS::Ref<ECS::Object> obj, const ComponentBase::Descriptor& descriptor)
 		: AudioListenerComponent(obj) { };
@@ -125,7 +135,7 @@ public:
 
 public:
 	static auto GetMembers() {
-		return std::tuple { };
+		return std::tuple {};
 	}
 };
 

@@ -402,6 +402,11 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 		}
 		renderer.setUniformBuffer("engine_Gui", c.projection);
 		renderer.setTexture("Image", b.texture);
+		if (b.lighting.flatLights) {
+			renderer.setUniformBuffer("engine_Lighting2D", b.lighting.flatLights);
+			renderer.setTexture("NormalMap", b.lighting.normal ? b.lighting.normal : b.texture);
+			renderer.setTexture("EmissionMap", b.lighting.emission ? b.lighting.emission : b.texture);
+		}
 		if (b.lighting.projectionPages[0]) {
 			constexpr const char* names[] = { "ImageB", "ImageC", "ImageD" };
 			for (size_t page = 0; page < 3; ++page) {

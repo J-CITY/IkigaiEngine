@@ -77,6 +77,9 @@ public:
 	void setWeight(const std::string& name, float value);
 	// Temporary presentation layer over the authored weights and active clip.
 	void setWeightOverride(const std::string& name, std::optional<float> value);
+	bool hasTarget(const std::string& name) const {
+		return mTargets.contains(name);
+	}
 	float weight(const std::string& name) const;
 	void clearWeights();
 	void play(const std::string& name);

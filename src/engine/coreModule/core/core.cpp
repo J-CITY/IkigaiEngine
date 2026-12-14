@@ -66,6 +66,7 @@
 #include "sceneResourcePreparation.h"
 #include "windowModule/inputManager/inputActions.h"
 #include "windowModule/inputManager/inputManager.h"
+#include <audioModule/audioEvents.h>
 #include <audioModule/audioManager.h>
 
 #include <renderModule/backends/interface/driverInterface.h>
@@ -367,6 +368,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	const auto batchExecutor = ECS::makeTaskSystemBatchExecutor(taskManger);
 	world = std::make_unique<ECS::World>(ECS::ArchetypeLayout::PerColumn, batchExecutor);
 	sceneManager->setLoadingSceneBatchExecutor(batchExecutor);
+	sceneManager->sceneUnloadEvent.add([] { AUDIO::AudioEvents::instance().clear(); });
 
 #ifndef __EMSCRIPTEN__
 	IKIGAI_VERIFY(taskManger->setup(), "Core startup failed to start task executors");
@@ -518,6 +520,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 }
 
 Core::~Core() {
+	AUDIO::AudioEvents::instance().clear();
 #ifdef USE_FILE_WATCHER
 	RESOURCES::FileWatcher::getInstance()->stop();
 #endif

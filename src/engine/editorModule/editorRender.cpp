@@ -20,13 +20,15 @@
 #include "utilsModule/log/loggerDefine.h"
 #ifdef USE_EDITOR
 #include "IconsFontAwesome5.h"
+#include "audioMixerWindow.h"
 #include "cameraControlWindow.h"
 #include "componentManagerWindow.h"
 #include "coreModule/config.h"
 #include "coreModule/ecs/components/facialAnimationComponent.h"
 #include "coreModule/ecs/components/modelRenderer.h"
-#include "destructionEditor.h"
+#include "coreModule/ecs/components/speechComponent.h"
 #include "destructionCity.h"
+#include "destructionEditor.h"
 #include "editorLayout.h"
 #include "editorModule/imguiHelper/ImGuiFileBrowser.h"
 #include "editorTheme.h"
@@ -39,6 +41,7 @@
 #include "misc/cpp/imgui_stdlib.h"
 #include "pbrMaterialEditor.h"
 #include "physicsDebugWindow.h"
+#include "tilePainter.h"
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/materialRenderer.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
@@ -672,6 +675,8 @@ void drawWaterWindow(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 	ImGui::End();
 }
 struct FaceControls {
+	IKIGAI::AUDIO::SpeechSettings settings {};
+	bool voiceLoaded = false;
 	std::unique_ptr<FacialSpeech> speech {};
 	char text[1024] = "Hello! It is good to see you.";
 	std::string error {};
@@ -718,24 +723,41 @@ void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& con
 	const bool expanded = ImGui::Begin("Facial Expressions", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings);
 	try {
 		facial->bind(*renderer->getModel());
+		const auto speaker = object->getComponent<ECS::SpeechComponent>();
+		if (speaker && !controls.voiceLoaded) {
+			controls.settings = speaker->getDescriptor().Voice;
+			controls.voiceLoaded = true;
+		}
 		const bool hadSpeech = static_cast<bool>(controls.speech);
+		const bool playing = speaker ? speaker->playing() : hadSpeech;
 		if (expanded) {
+			drawSpeechSettings(controls.settings);
 			ImGui::TextUnformatted("Phrase");
 			ImGui::SetNextItemWidth(ImGui::GetFontSize() * 17);
 			const bool submit = ImGui::InputText("##Phrase", controls.text, sizeof(controls.text), ImGuiInputTextFlags_EnterReturnsTrue);
 			ImGui::BeginDisabled(controls.text[0] == '\0');
-			if (ImGui::Button(controls.speech ? "Restart" : "Speak") || submit) {
+			if (ImGui::Button(playing ? "Restart" : "Speak") || submit) {
 				controls.error.clear();
 				try {
-					controls.speech = std::make_unique<FacialSpeech>(controls.text);
+					if (speaker) {
+						if (!speaker->speak(controls.text, controls.settings)) {
+							controls.error = "Audio output is unavailable.";
+						}
+					}
+					else {
+						controls.speech = std::make_unique<FacialSpeech>(controls.text, controls.settings);
+					}
 				} catch (const std::exception& error) {
 					controls.error = error.what();
 				}
 			}
 			ImGui::EndDisabled();
 			ImGui::SameLine();
-			ImGui::BeginDisabled(!controls.speech);
+			ImGui::BeginDisabled(!playing);
 			if (ImGui::Button("Stop")) {
+				if (speaker) {
+					speaker->stop();
+				}
 				controls.speech.reset();
 			}
 			ImGui::EndDisabled();
@@ -765,6 +787,9 @@ void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& con
 			}
 			ImGui::PopItemWidth();
 			ImGui::EndGroup();
+		}
+		if (speaker) {
+			speaker->syncMouth();
 		}
 		if (controls.speech) {
 			const auto pose = controls.speech->sample();
@@ -801,6 +826,8 @@ struct EditorRender::Internal {
 	SpineInspector mSpineInspector;
 	SpineShowcase mSpineShowcase;
 	FaceControls mFaceControls {};
+	AudioMixerWindow mAudioMixer {};
+	TilePainter mTilePainter {};
 	bool mWaterOpen = false;
 	bool mVehicleOpen = false;
 	bool mWorkspaceVisible = true;
@@ -1121,15 +1148,18 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	const bool rocketLander = path == "scenes/rocket-lander.json";
 	const bool vehicleDemo = path == "scenes/vehicle-proving-ground.json";
 	const bool boatDemo = path == "scenes/drifting-boat.json";
-	const bool focusedDemo = facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D || cloth3D
-		|| softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite || layeredSpine
-		|| path == std::string_view(SpineboyMixerPath).substr(1) || path == std::string_view(SponzaLightShaftsPath).substr(1);
+	const bool navigationDemo = path == "scenes/navigation-gate.json" || path == "scenes/navigation-flight.json";
+	const bool focusedDemo = navigationDemo || facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D
+		|| cloth3D || softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite
+		|| layeredSpine || path == "scenes/lantern-terrace.json" || path == std::string_view(SpineboyMixerPath).substr(1)
+		|| path == std::string_view(SponzaLightShaftsPath).substr(1);
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
 		GlobalState.mSelectObject.reset();
 		historyScene = manager.getCurrentScene().lifetime;
 		mData->mScreenProbeRoom.reset();
 		mData->mFaceControls.speech.reset();
+		mData->mFaceControls.voiceLoaded = false;
 		mData->mFaceControls.error.clear();
 		mData->mWaterOpen = boatDemo;
 		mData->mVehicleOpen = vehicleDemo;
@@ -1196,6 +1226,8 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			ImGui::MenuItem("Scene Editing", nullptr, &mData->mSceneTransform.enabled);
 			ImGui::MenuItem("Object Markers", nullptr, &mData->mSceneTransform.showMarkers);
 			ImGui::MenuItem("Editor Panels", nullptr, &mData->mWorkspaceVisible);
+			ImGui::MenuItem("Audio mixer", nullptr, &mData->mAudioMixer.open);
+			ImGui::MenuItem("Tile painter", nullptr, &mData->mTilePainter.open);
 			bool profilerOpen = mData->mProfiler.isOpen();
 			if (ImGui::MenuItem("Profiler", nullptr, &profilerOpen)) {
 				mData->mProfiler.setOpen(profilerOpen);
@@ -1225,6 +1257,10 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		ImGui::EndMainMenuBar();
 	}
 	drawToolbar(frame.viewportMode, frameResult);
+	mData->mAudioMixer.draw();
+	if (manager.hasCurrentScene()) {
+		mData->mTilePainter.draw(manager.getCurrentScene());
+	}
 	mData->mDockspaceId = frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
 	if (mData->mDockspaceId != 0 && (mData->mWorkspaceVisible || mData->mResetLayout) && (!mData->mLayoutInitialized || mData->mResetLayout)) {
 		auto* dockNode = ImGui::DockBuilderGetNode(mData->mDockspaceId);
@@ -1258,7 +1294,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		drawGuiAnimationGraphEditor();
 	}
 	if (manager.hasCurrentScene()) {
-		if ((!rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo) || mData->mWorkspaceVisible
+		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo) || mData->mWorkspaceVisible
 			|| mData->mSceneTransform.enabled) {
 			SceneTransformTool::Viewport viewport {
 				{ GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },

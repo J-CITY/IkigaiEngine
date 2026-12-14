@@ -5,6 +5,7 @@
 #include <sol/sol.hpp>
 #endif
 #if USE_IKIGAI_SCRIPT
+#include "scriptModule/ikigaiScriptLoader.h"
 #include <Library/ikigaiScript.h>
 #endif
 
@@ -223,9 +224,8 @@ namespace {
 		}
 
 	public:
-		IkController(const std::string& input, std::shared_ptr<Controller> host)
-			: ScriptController(std::move(host))
-			, source(UTILS::NormalizeTextInput(input)) {
+		IkController(const std::string& path, const std::string& input, std::shared_ptr<Controller> host)
+			: ScriptController(std::move(host)) {
 			auto bridge = vm.newModule("Host", 0, { });
 			vm.newFunction("Get", bridge, IkigaiScript::Lambda([this](const IkigaiScript::List& args) {
 				if (args.size() != 1)
@@ -253,12 +253,7 @@ namespace {
 				api.invoke(name, values);
 				return vm.makeValue();
 			}));
-			try {
-				if (vm.evaluate(source) || vm.__EXEPTION__ != IkigaiScript::ExceptionType::None)
-					throw std::runtime_error(vm.__DEBUG_OUT__);
-			} catch (const IkigaiScript::Exception& e) {
-				throw std::runtime_error(e.errStr);
-			}
+			SCRIPTING::loadIkigaiScript(vm, path, input, source);
 		}
 		~IkController() override {
 			vm.clearState();
@@ -278,7 +273,7 @@ std::shared_ptr<Controller> CreateScriptController(const Json& descriptor, const
 	}
 	else if (backend == "ikigai") {
 #if USE_IKIGAI_SCRIPT
-		result = std::make_shared<IkController>(source, std::move(host));
+		result = std::make_shared<IkController>(descriptor.value("path", std::string()), source, std::move(host));
 #else
 		throw std::runtime_error("IkigaiScript UI controller requested, but USE_IKIGAI_SCRIPT is disabled");
 #endif

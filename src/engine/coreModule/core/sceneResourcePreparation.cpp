@@ -9,7 +9,9 @@
 #include "coreModule/ecs/components/particleSystemComponent.h"
 #include "coreModule/ecs/components/skeletalAnimationComponent.h"
 #include "coreModule/ecs/components/skeletalComponent.h"
+#include "coreModule/ecs/components/sprite2DComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
+#include "coreModule/ecs/components/tileMapComponent.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "coreModule/gui/components/vectorComponents.h"
 #include "resourceModule/audioSourceManager.h"
@@ -115,6 +117,13 @@ Task<> PrepareComponent(const D& descriptor, std::shared_ptr<SceneLoadState> sta
 			}
 		}
 	}
+	else if constexpr (std::is_same_v<D, ECS::Sprite2DComponent::Descriptor> || std::is_same_v<D, ECS::TileMapComponent::Descriptor>) {
+		for (const auto* path : { &descriptor.Texture, &descriptor.NormalMap, &descriptor.EmissionMap }) {
+			if (!path->empty()) {
+				co_await HoldResource(ServiceManager::Get<TextureLoader>().requestSprite(*path), state, resources);
+			}
+		}
+	}
 	else if constexpr (std::is_same_v<D, ECS::SpriteComponent::Descriptor>) {
 		if (!descriptor.TexturePath.empty()) {
 			co_await HoldResource(ServiceManager::Get<TextureLoader>().requestSprite(descriptor.TexturePath), state, resources);
@@ -186,6 +195,8 @@ void EnsureComponentPreparers() {
 		RegisterComponentPreparer<ECS::FoliageComponent>();
 		RegisterComponentPreparer<ECS::MaterialRenderer>();
 		RegisterComponentPreparer<ECS::SpriteComponent>();
+		RegisterComponentPreparer<ECS::Sprite2DComponent>();
+		RegisterComponentPreparer<ECS::TileMapComponent>();
 #if USE_PHYSICS_3D
 		RegisterComponentPreparer<ECS::RagdollComponent>();
 		RegisterComponentPreparer<ECS::DestructibleMeshComponent>();

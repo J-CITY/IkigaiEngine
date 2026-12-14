@@ -8,12 +8,12 @@
 #include <memory>
 #include <string>
 
-
 namespace IKIGAI::RESOURCES {
 using AudioDeleter = std::function<void(AUDIO::SoundResource*)>;
 
 class AudioSourceLoader : public ResourceManager<AUDIO::SoundResource, AUDIO::SoundConfig> {
 public:
+	ResourcePtr<AUDIO::SoundResource> loadClip(const std::string& path);
 	// Load without cache and file watching
 	static ResourcePtr<AUDIO::SoundResource> CreateFromFile(
 		const std::string& path, UTILS::IAllocator* allocator = nullptr, AudioDeleter deleter = nullptr);

@@ -1,12 +1,13 @@
 #include "contextPredicate.h"
 #if USE_IKIGAI_SCRIPT
-#include "utilsModule/stringUtils.h"
+#include "ikigaiScriptLoader.h"
 #include <Library/ikigaiScript.h>
 #endif
 
 namespace IKIGAI::SCRIPTING {
 struct ContextPredicate::State {
 #if USE_IKIGAI_SCRIPT
+	std::string source;
 	IkigaiScript::IkigaiScriptInterpreter vm;
 	IkigaiScript::FunctionRef function;
 	~State() {
@@ -15,16 +16,14 @@ struct ContextPredicate::State {
 	}
 #endif
 };
-ContextPredicate::ContextPredicate(const std::string& path, const std::string& name, ReadScriptText& readText)
+ContextPredicate::ContextPredicate(const std::string& path, const std::string& name, ReadScriptBytes& readBytes)
 	: state(std::make_unique<State>()) {
 #if USE_IKIGAI_SCRIPT
-	const auto source = readText(path);
-	if (!source) {
+	const auto bytes = readBytes(path);
+	if (!bytes) {
 		throw std::runtime_error("Cannot read predicate script: " + path);
 	}
-	if (state->vm.evaluate(UTILS::NormalizeTextInput(*source)) || state->vm.__EXEPTION__ != IkigaiScript::ExceptionType::None) {
-		throw std::runtime_error("Predicate script compilation failed: " + path + ": " + state->vm.__DEBUG_OUT__);
-	}
+	loadIkigaiScript(state->vm, path, *bytes, state->source);
 	const auto& functions = state->vm.getGlobalScope()->functions;
 	auto fn = functions.find(name);
 	if (fn == functions.end()) {
@@ -34,7 +33,7 @@ ContextPredicate::ContextPredicate(const std::string& path, const std::string& n
 #else
 	(void)path;
 	(void)name;
-	(void)readText;
+	(void)readBytes;
 	throw std::runtime_error("Predicate scripts require USE_IKIGAI_SCRIPT");
 #endif
 }

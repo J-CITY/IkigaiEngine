@@ -30,7 +30,7 @@ public:
 		return std::tuple {};
 	}
 	void applyCommands(SCENE_SYSTEM::Scene&);
-	void update(SCENE_SYSTEM::Scene&, double dt);
+	void update(SCENE_SYSTEM::Scene&, double dt, std::shared_ptr<const AI::PathQuery> navigation = {});
 	void pause(bool);
 	void stop();
 	void restart();

@@ -1,5 +1,13 @@
 #if USE_LUA
 #include "luaGlobalsBinder.h"
+#include "audioBindings.h"
+#if USE_AI
+#include "coreModule/ecs/components/navMeshComponent.h"
+#include "coreModule/ecs/components/perceptionComponent.h"
+#include "coreModule/ecs/components/steeringComponent.h"
+#include "coreModule/ecs/components/stimulusComponent.h"
+#endif
+#include "coreModule/ecs/components/tileMapComponent.h"
 
 #include <sol/sol.hpp>
 
@@ -22,6 +30,85 @@ void LuaGlobalsBinder::BindGlobals(sol::state& p_luaState) {
 	using namespace IKIGAI::MATH;
 	using namespace IKIGAI::ECS;
 	using namespace IKIGAI::SCENE_SYSTEM;
+
+#if USE_AI
+	auto ai = p_luaState.create_named_table("AI");
+	ai.set_function("FindPath3D", [](Object& o, Vector3f from, Vector3f to, sol::this_state state) {
+		sol::state_view lua(state);
+		auto result = lua.create_table();
+		if (auto nav = o.getComponent<NavMeshComponent>(); nav && nav->query()) {
+			if (auto path = nav->query()->findPath(from, to)) {
+				for (auto p : *path) {
+					result.add(p);
+				}
+			}
+		}
+		return result;
+	});
+	ai.set_function("SetGoal", [](Object& o, Vector3f point) {
+		auto agent = o.getComponent<SteeringComponent>();
+		if (agent) {
+			agent->setGoal(point);
+		}
+		return bool(agent);
+	});
+	ai.set_function("Stop", [](Object& o) {
+		auto agent = o.getComponent<SteeringComponent>();
+		if (agent) {
+			agent->stop();
+		}
+		return bool(agent);
+	});
+	ai.set_function("Velocity", [](Object& o) {
+		auto agent = o.getComponent<SteeringComponent>();
+		return agent ? agent->velocity : Vector3f {};
+	});
+	ai.set_function("EmitNoise", [](Object& o, float radius, float duration) {
+		auto source = o.getComponent<StimulusComponent>();
+		if (source) {
+			source->emit(radius, duration);
+		}
+		return bool(source);
+	});
+	ai.set_function("Perception", [](Object& o, sol::this_state state) {
+		auto sensor = o.getComponent<PerceptionComponent>();
+		const auto contact = sensor ? sensor->contact : IKIGAI::AI::Contact {};
+		return sol::state_view(state).create_table_with(
+			"id", contact.id, "position", contact.position, "seen", contact.seen, "heard", contact.heard, "age", contact.age);
+	});
+#endif
+	auto tiles = p_luaState.create_named_table("Tiles");
+	tiles.set_function("Get", [](Object& o, int x, int y) {
+		auto map = o.getComponent<TileMapComponent>();
+		return map ? map->grid().get({ x, y }) : 0;
+	});
+	tiles.set_function("Set", [](Object& o, int x, int y, int id) {
+		auto map = o.getComponent<TileMapComponent>();
+		return map && map->grid().set({ x, y }, id);
+	});
+	tiles.set_function("FindPath", [](Object& o, int x, int y, int tx, int ty, bool diagonal, sol::this_state state) {
+		sol::state_view lua(state);
+		auto result = lua.create_table();
+		if (auto map = o.getComponent<TileMapComponent>()) {
+			for (auto c : map->grid().path({ x, y }, { tx, ty }, diagonal)) {
+				result.add(lua.create_table_with("x", c.x, "y", c.y));
+			}
+		}
+		return result;
+	});
+	auto audio = p_luaState.create_named_table("Audio");
+	audio.set_function("SetBusVolume", &Audio::setBusVolume);
+	audio.set_function("MuteBus", &Audio::muteBus);
+	audio.set_function("PauseGame", &Audio::pauseGame);
+	audio.set_function("Play", &Audio::play);
+	audio.set_function("PlayAt", &Audio::playAt);
+	audio.set_function("PlayAttached", &Audio::playAttached);
+	audio.set_function("Speak", &Audio::speak);
+	audio.set_function("SpeakOn", &Audio::speakOn);
+	audio.set_function("StopSpeech", &Audio::stopSpeech);
+	audio.set_function("Music", &Audio::music);
+	audio.set_function("Stop", &Audio::stop);
+	audio.set_function("SetParameter", &Audio::setParameter);
 
 	// auto CreateActorOverload = sol::overload
 	//(

@@ -2,6 +2,7 @@
 #include "blackboardComponent.h"
 #include "coreModule/ecs/characterBehaviorHost.h"
 #include "coreModule/ecs/componentReference.inl"
+#include "perceptionComponent.h"
 #include "resourceModule/behaviorTreeManager.h"
 #include <iostream>
 
@@ -14,6 +15,65 @@ struct BehaviorTreeComponent::State {
 	uint64_t revision = 0;
 	uint64_t observedRevision = 0;
 	std::unique_ptr<AI::CharacterBehaviorHost> host;
+	UTILS::WeakPtr<PerceptionComponent> sensor {};
+	std::optional<AI::BlackboardKeyId> targetKey {};
+	std::optional<AI::BlackboardKeyId> positionKey {};
+	std::optional<AI::BlackboardKeyId> seenKey {};
+	std::optional<AI::BlackboardKeyId> heardKey {};
+	void bindSensor(UTILS::WeakPtr<PerceptionComponent> component) {
+		sensor = component;
+		if (!sensor) {
+			return;
+		}
+		const auto& settings = sensor->settings();
+		auto resolve = [&](const std::string& name, AI::BlackboardType type) -> std::optional<AI::BlackboardKeyId> {
+			if (name.empty()) {
+				return {};
+			}
+			const auto& schema = board->board->schema();
+			const auto key = schema.key(name);
+			if (schema.keys[key].Type != type || schema.keys[key].Access != AI::KeyAccess::Local) {
+				throw std::runtime_error("Invalid perception output: " + name);
+			}
+			return key;
+		};
+		targetKey = resolve(settings.TargetKey, AI::BlackboardType::EntityRef);
+		positionKey = resolve(settings.PositionKey, AI::BlackboardType::Vector3);
+		seenKey = resolve(settings.SeenKey, AI::BlackboardType::Bool);
+		heardKey = resolve(settings.HeardKey, AI::BlackboardType::Bool);
+		if (seenKey && seenKey == heardKey) {
+			throw std::runtime_error("SeenKey and HeardKey must be different");
+		}
+	}
+	void publish(SCENE_SYSTEM::Scene& scene) {
+		auto& destination = *board->board;
+		const auto contact = sensor ? sensor->contact : AI::Contact {};
+		if (seenKey) {
+			destination.write(*seenKey, contact.seen);
+		}
+		if (heardKey) {
+			destination.write(*heardKey, contact.heard);
+		}
+		if (positionKey) {
+			if (contact.id) {
+				destination.write(*positionKey, contact.position);
+			}
+			else {
+				destination.clear(*positionKey);
+			}
+		}
+		if (targetKey) {
+			auto object = contact.seen ? scene.findObjectByID(Entity(Entity::ID(contact.id))) : nullptr;
+			if (object) {
+				destination.write(*targetKey, AI::EntityRef { uint64_t(contact.id), object, +[](const std::shared_ptr<void>& ptr) {
+																 return std::static_pointer_cast<Object>(ptr)->isAlive();
+															 } });
+			}
+			else {
+				destination.clear(*targetKey);
+			}
+		}
+	}
 	// Destroy instance before its host and Blackboard storage.
 	std::unique_ptr<AI::BehaviorTreeInstance> instance;
 };
@@ -43,7 +103,7 @@ void BehaviorTreeComponent::applyCommands(SCENE_SYSTEM::Scene&) {
 	}
 	mState->host->apply();
 }
-void BehaviorTreeComponent::update(SCENE_SYSTEM::Scene& scene, double dt) {
+void BehaviorTreeComponent::update(SCENE_SYSTEM::Scene& scene, double dt, std::shared_ptr<const AI::PathQuery> navigation) {
 	if (settings.Tree.empty()) {
 		if (mState) {
 			stop();
@@ -78,6 +138,7 @@ void BehaviorTreeComponent::update(SCENE_SYSTEM::Scene& scene, double dt) {
 				candidate->observedRevision = resource->revision;
 				candidate->target = boardComponent;
 				candidate->board = boardComponent->prepare(scene, resource->definition->schema);
+				candidate->bindSensor(obj->getComponent<PerceptionComponent>());
 				candidate->host = std::make_unique<AI::CharacterBehaviorHost>(obj->shared_from_this());
 				candidate->host->bind(scene, settings.Motor);
 				candidate->instance
@@ -100,6 +161,11 @@ void BehaviorTreeComponent::update(SCENE_SYSTEM::Scene& scene, double dt) {
 			}
 		}
 		BlackboardComponent::synchronize(scene, *mState->board);
+		mState->host->setNavigation(std::move(navigation));
+		if (auto sensor = obj->getComponent<PerceptionComponent>(); sensor && (!mState->sensor || sensor.get() != mState->sensor.get())) {
+			mState->bindSensor(sensor);
+		}
+		mState->publish(scene);
 		mState->instance->update(dt);
 	} catch (const std::exception& error) {
 		mError = error.what();
