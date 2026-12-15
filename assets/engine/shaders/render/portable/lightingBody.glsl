@@ -9,6 +9,7 @@ vec4 CameraParams; vec4 FrameState;
 layout(std140,set=0,binding=5) uniform ShadowData {
 mat4 Matrices[11]; vec4 CascadeSplits; vec4 LightIndices;
 vec4 PointPositionRange; vec4 Settings;
+vec4 CascadeFilter; vec4 Penumbra; vec4 ShadowPages[16];
 } engine_ShadowData;
 layout(location=0) in vec2 UV;
 layout(location=0) out vec4 Color;
@@ -49,13 +50,13 @@ float visibility=0;
 for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) visibility+=step(depth-engine_ShadowData.Settings.x,texture(atlas,clamp(uv+vec2(x,y)*texel,low,high)).r);
 return visibility/9;
 }
-float shadowFor(int index,vec3 p) {
+#define IKIGAI_SHADOW engine_ShadowData
+#include "../lib/cascadedShadow.glsl"
+#undef IKIGAI_SHADOW
+
+float shadowFor(int index,vec3 p,vec3 n) {
 if(index==int(engine_ShadowData.LightIndices.x)) {
-float depth=viewDepth(p); int c=0;
-if(depth>engine_ShadowData.CascadeSplits.x)c=1;
-if(depth>engine_ShadowData.CascadeSplits.y)c=2;
-if(depth>engine_ShadowData.CascadeSplits.z)c=3;
-return shadowPCF(c,p,DirectionalShadow,vec2(c%2,c/2),vec2(2));
+return directionalVisibility(p,n);
 }
 if(index==int(engine_ShadowData.LightIndices.y)) return shadowPCF(4,p,SpotShadow,vec2(0),vec2(1));
 if(index==int(engine_ShadowData.LightIndices.z)) {
@@ -67,11 +68,26 @@ return shadowPCF(5+face,p,PointShadow,vec2(face%3,face/3),vec2(3,2));
 } return 1;
 }
 
+#include "../lib/rectLight.glsl"
 void main() {
+#ifdef IKIGAI_MATERIAL_OPTICS
+Scattered=vec4(0);
+#endif
 float d=texture(Depth,UV).r; if(d>=0.999999) { Color=vec4(data_UBO.Background,1); return; }
 vec3 p=worldPosition(UV,d),n=normalize(texture(Normals,UV).xyz);
 vec4 a=texture(Albedo,UV); float rough=texture(Roughness,UV).r;
 vec3 v=normalize(engine_UBO.ViewPos-p),result=a.rgb*data_UBO.Ambient*(texture(AO,UV).r*texture(Roughness,UV).g);
+#ifdef IKIGAI_MATERIAL_OPTICS
+ivec2 pixel=ivec2(gl_FragCoord.xy);
+int model=surfaceModel(texelFetch(Normals,pixel,0).w);
+vec3 parameters=vec3(texelFetch(MotionParameters,pixel,0).zw,texelFetch(Roughness,pixel,0).w);
+vec3 scatter=vec3(0);
+if(model==SUBSURFACE) {
+    scatter=result;
+    result=vec3(0);
+}
+if(model==TOON) result+=toonRim(a.rgb,n,v,parameters);
+#endif
 #ifdef IKIGAI_CLUSTERED_LIGHTING
 LightCursor cursor = clusterLights(p);
 for (int i = nextLight(cursor); i >= 0; i = nextLight(cursor)) {
@@ -81,8 +97,18 @@ for(int i=0;i<engine_Lights.lights.length();++i) {
 Light light=engine_Lights.lights[i];
 if(light.type==3 || light.type==4) {
 bool affected=light.type==3 ? all(lessThanEqual(abs(p-light.pos),abs(vec3(light.constant,light.linear,light.quadratic)))) : distance(p,light.pos)<=light.constant;
-if(affected) result+=a.rgb*light.color*light.intensity*(texture(AO,UV).r*texture(Roughness,UV).g);
+if(affected) {
+vec3 ambient=a.rgb*light.color*light.intensity*(texture(AO,UV).r*texture(Roughness,UV).g);
+#ifdef IKIGAI_MATERIAL_OPTICS
+if(model==SUBSURFACE) scatter+=ambient; else
+#endif
+result+=ambient;
+}
 continue;
+}
+if (light.type == RECT_LIGHT) {
+    result += rectLighting(light, p, n, v, a, rough);
+    continue;
 }
 if(light.type<0||light.type>2) continue;
 vec3 delta=light.pos-p; float distance=max(length(delta),1e-4);
@@ -103,10 +129,22 @@ float k=(rough+1)*(rough+1)/8;
 float geometry=(nv/max(nv*(1-k)+k,1e-5))*(nl/max(nl*(1-k)+k,1e-5));
 vec3 fresnel=f0+(1-f0)*pow(1-hv,5);
 vec3 spec=distribution*geometry*fresnel/max(4*nv*nl,1e-5);
-float shadow=shadowFor(i,p);
+float shadow=shadowFor(i,p,n);
 if(light.type==1 && environmentIsSunLight(i)) shadow*=environmentCloudShadow(p,l);
 if(light.type==1) shadow*=texture(ScreenShadow,UV).r;
 vec3 transmitted=thinSurfaceLight(a.rgb,a.a,clamp(1-texture(Roughness,UV).a,0,1),n,v,l);
+#ifdef IKIGAI_MATERIAL_OPTICS
+vec3 incident=environmentSurfaceLight(p,light.type,i,light.color*light.intensity)*attenuation*shadow;
+result+=surfaceLighting(model,parameters,a,rough,n,v,l,fresnel,spec,transmitted,incident,scatter);
+#else
 result+=(((1-fresnel)*a.rgb*(1-a.a)/3.14159265+spec)*nl+transmitted)*environmentSurfaceLight(p,light.type,i,light.color*light.intensity)*attenuation*shadow;
-} Color=vec4(max(result,vec3(0)),1);
+#endif
+}
+#ifdef IKIGAI_MATERIAL_OPTICS
+if(model==SUBSURFACE) Scattered=vec4(max(scatter,vec3(0)),parameters.y);
+if(model==CLEAR_COAT && environmentEnabled()) {
+    result+=coatSky(n,v,parameters.xy,environmentSky(reflect(-v,n)));
+}
+#endif
+Color=vec4(max(result,vec3(0)),1);
 }

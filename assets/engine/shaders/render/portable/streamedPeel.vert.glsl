@@ -51,9 +51,18 @@ mat3 k=mat3(0,axis.z,-axis.y,-axis.z,0,axis.x,axis.y,-axis.x,0);
 TBN=(mat3(1)+k+k*k/max(1+cosine,.001))*TBN;
 }
 vec3 previousShell=deformLocal(morphPosition(Position,true),morphNormal(Normal,true));
-vec3 previousWorld=(instancePreviousModel()*skin*vec4(previousShell,1)).xyz;
+vec4 previousLocal=skin*vec4(previousShell,1);
+vec3 previousWorld=(instancePreviousModel()*previousLocal).xyz;
+vec3 previousOriginal=previousWorld;
 vec3 previousRoot=(instancePreviousModel()*skin*vec4(localRoot,1)).xyz;
 previousWorld=deformWorld(previousWorld,previousRoot,deformationWeight(Position),true);
-PreviousClip=engine_Frame.PreviousViewProjection*vec4(previousWorld,1);
-gl_Position=engine_UBO.Projection*engine_UBO.View*world;
+if (engine_InstanceMeta.Parameters.z > 0.5) {
+    vec3 current=relativeVertex(instanceModel(),local,engine_UBO.ViewPos,world.xyz-originalWorld);
+    vec3 prior=relativeVertex(instancePreviousModel(),previousLocal,engine_InstanceMeta.PreviousCamera.xyz,previousWorld-previousOriginal);
+    PreviousClip=engine_InstanceMeta.PreviousRelativeViewProjection*vec4(prior,1);
+    gl_Position=engine_UBO.Projection*vec4(mat3(engine_UBO.View)*current,local.w);
+} else {
+    PreviousClip=engine_Frame.PreviousViewProjection*vec4(previousWorld,1);
+    gl_Position=engine_UBO.Projection*engine_UBO.View*world;
+}
 }

@@ -14,6 +14,7 @@ layout(std430,set=0,binding=1) readonly buffer Lights { Light lights[]; } engine
 layout(std140,set=0,binding=5) uniform ShadowData {
 mat4 Matrices[11]; vec4 CascadeSplits; vec4 LightIndices;
 vec4 PointPositionRange; vec4 Settings;
+vec4 CascadeFilter; vec4 Penumbra; vec4 ShadowPages[16];
 } engine_ShadowData;
 layout(location=0) in vec2 UV;
 layout(location=0) out vec4 Color;
@@ -50,13 +51,13 @@ float visibility=0;
 for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) visibility+=step(depth-engine_ShadowData.Settings.x,texture(atlas,clamp(uv+vec2(x,y)*texel,low,high)).r);
 return visibility/9;
 }
-float shadowFor(int index,vec3 p) {
+#define IKIGAI_SHADOW engine_ShadowData
+#include "../lib/cascadedShadow.glsl"
+#undef IKIGAI_SHADOW
+
+float shadowFor(int index,vec3 p,vec3 n) {
 if(index==int(engine_ShadowData.LightIndices.x)) {
-float depth=viewDepth(p); int c=0;
-if(depth>engine_ShadowData.CascadeSplits.x)c=1;
-if(depth>engine_ShadowData.CascadeSplits.y)c=2;
-if(depth>engine_ShadowData.CascadeSplits.z)c=3;
-return shadowPCF(c,p,DirectionalShadow,vec2(c%2,c/2),vec2(2));
+return directionalVisibility(p,n);
 }
 if(index==int(engine_ShadowData.LightIndices.y)) return shadowPCF(4,p,SpotShadow,vec2(0),vec2(1));
 if(index==int(engine_ShadowData.LightIndices.z)) {
@@ -77,6 +78,6 @@ vec3 sun=normalize(-engine_Lights.lights[index].forward);float g=clamp(data_UBO.
 float phase=(1-g*g)/(12.5663706*pow(max(1+g*g-2*g*dot(ray,sun),1e-4),1.5));
 float scattering=0;int count=clamp(data_UBO.Samples,1,64);
 for(int i=0;i<64;++i) {if(i>=count) break;float t=(float(i)+.5)*distance/float(count);
-scattering+=shadowFor(index,engine_UBO.ViewPos+ray*t)*exp(-data_UBO.Density*t)*distance/float(count);}
+scattering+=shadowFor(index,engine_UBO.ViewPos+ray*t,vec3(0))*exp(-data_UBO.Density*t)*distance/float(count);}
 Color.rgb+=scattering*data_UBO.Density*phase*engine_Lights.lights[index].color*engine_Lights.lights[index].intensity*data_UBO.Strength;
 }

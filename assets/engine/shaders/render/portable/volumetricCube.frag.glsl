@@ -14,6 +14,7 @@ layout(std430,set=0,binding=1) readonly buffer Lights { Light lights[]; } engine
 layout(std140,set=0,binding=5) uniform ShadowData {
 mat4 Matrices[11]; vec4 CascadeSplits; vec4 LightIndices;
 vec4 PointPositionRange; vec4 Settings;
+vec4 CascadeFilter; vec4 Penumbra; vec4 ShadowPages[16];
 } engine_ShadowData;
 layout(location=0) in vec2 UV;
 layout(location=0) out vec4 Color;
@@ -69,13 +70,13 @@ float visibility=0;
 for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) visibility+=step(depth-engine_ShadowData.Settings.x,texture(atlas,clamp(uv+vec2(x,y)*texel,low,high)).r);
 return visibility/9;
 }
-float shadowFor(int index,vec3 p) {
+#define IKIGAI_SHADOW engine_ShadowData
+#include "../lib/cascadedShadow.glsl"
+#undef IKIGAI_SHADOW
+
+float shadowFor(int index,vec3 p,vec3 n) {
 if(index==int(engine_ShadowData.LightIndices.x)) {
-float depth=viewDepth(p); int c=0;
-if(depth>engine_ShadowData.CascadeSplits.x)c=1;
-if(depth>engine_ShadowData.CascadeSplits.y)c=2;
-if(depth>engine_ShadowData.CascadeSplits.z)c=3;
-return shadowPCF(c,p,DirectionalShadow,vec2(c%2,c/2),vec2(2));
+return directionalVisibility(p,n);
 }
 if(index==int(engine_ShadowData.LightIndices.y)) return shadowPCF(4,p,SpotShadow,vec2(0),vec2(1));
 if(index==int(engine_ShadowData.LightIndices.z)) {
@@ -84,7 +85,7 @@ return pointVisibility(p);
 }
 
 float shadowSurface(int i,vec3 p,vec3 n) {
-return shadowFor(i,p+(i==int(engine_ShadowData.LightIndices.z)?n*max(point_UBO.NormalBias,0):vec3(0)));
+return shadowFor(i,p+(i==int(engine_ShadowData.LightIndices.z)?n*max(point_UBO.NormalBias,0):vec3(0)),n);
 }
 
 float phase(float c,float g) {return (1-g*g)/(12.5663706*pow(max(1+g*g-2*g*c,.001),1.5));}
@@ -112,7 +113,7 @@ vec3 l=light.type==1?normalize(-light.forward):deltaLight/d;
 float attenuation=light.type==1?1:1/max(light.constant+light.linear*d+light.quadratic*d*d,1e-4);
 if(light.type==0 && i==int(engine_ShadowData.LightIndices.z)) attenuation*=1-smoothstep(engine_ShadowData.PointPositionRange.w*.8,engine_ShadowData.PointPositionRange.w,d);
 if(light.type==2) {float outer=cos(radians(light.outerCutoff)),inner=cos(radians(light.cutoff));attenuation*=clamp((dot(-l,normalize(light.forward))-outer)/max(inner-outer,1e-4),0,1);}
-incident+=light.color*light.intensity*attenuation*shadowFor(i,p)*phase(dot(l,ray),g);
+incident+=light.color*light.intensity*attenuation*shadowFor(i,p,vec3(0))*phase(dot(l,ray),g);
 }
 L+=T*(1-stepT)*clamp(data_UBO.ScatteringAlbedo,0,1)*incident;T*=stepT;
 } Color=vec4(max(L,vec3(0)),clamp(T,0,1));

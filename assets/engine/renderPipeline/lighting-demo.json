@@ -348,8 +348,40 @@
       }
     },
     {
-      "Name": "AO",
+      "Name": "GtaoDepth",
       "Scale": 0.5,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "GtaoRaw",
+      "Scale": 0.5,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "AO",
+      "Scale": 1,
       "History": false,
       "Resource": {
         "Width": 0,
@@ -1938,6 +1970,20 @@
       "Depth": "SpotShadow"
     },
     {
+      "Name": "GtaoDepth",
+      "Textures": [
+        "GtaoDepth"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "GtaoRaw",
+      "Textures": [
+        "GtaoRaw"
+      ],
+      "Depth": ""
+    },
+    {
       "Name": "AO",
       "Textures": [
         "AO"
@@ -3202,7 +3248,8 @@
       "Name": "LayeredScene",
       "Textures": [
         "LayeredScene"
-      ]
+      ],
+      "Depth": "Depth"
     }
   ],
   "Buffers": [],
@@ -3225,12 +3272,37 @@
       "Bypass": {}
     },
     {
-      "Name": "SSAO",
+      "Name": "GtaoDepth",
       "Draw": "QUAD",
-      "Material": "/materials/render/portable/ssao.mat",
+      "Material": "/materials/render/portable/gtaoDepth.mat",
+      "FrameBuffer": "GtaoDepth",
+      "Uniforms": {
+        "Depth": "Depth"
+      },
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "GtaoRaw",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/gtao.mat",
+      "FrameBuffer": "GtaoRaw",
+      "Uniforms": {
+        "Depth": "Depth",
+        "Normals": "Normals",
+        "HalfDepth": "GtaoDepth"
+      },
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "GtaoFilter",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/gtaoFilter.mat",
       "FrameBuffer": "AO",
       "Uniforms": {
         "Depth": "Depth",
+        "RawAO": "GtaoRaw",
         "Normals": "Normals"
       },
       "ClearColor": true,
@@ -3281,6 +3353,7 @@
     {
       "Name": "Transparent0Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent0Capture",
       "Uniforms": {
@@ -3303,6 +3376,7 @@
     {
       "Name": "Transparent1Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent1Capture",
       "Uniforms": {
@@ -3325,6 +3399,7 @@
     {
       "Name": "Transparent2Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent2Capture",
       "Uniforms": {
@@ -3347,6 +3422,7 @@
     {
       "Name": "Transparent3Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent3Capture",
       "Uniforms": {
@@ -3369,6 +3445,7 @@
     {
       "Name": "Transparent4Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent4Capture",
       "Uniforms": {
@@ -3647,6 +3724,7 @@
     {
       "Name": "TransparentCompose",
       "Draw": "QUAD",
+      "DrawParticles": true,
       "Material": "/materials/render/portable/streamedTransparentCompose4.mat",
       "FrameBuffer": "LayeredScene",
       "Uniforms": {
@@ -5736,6 +5814,7 @@
           "ClearDepth": true,
           "OverrideMaterial": true,
           "ShadowType": "directional",
+          "ShadowFilter": { "PcssCascades": 2, "AngularRadiusDegrees": 0.5 },
           "ShadowRange": 100.0,
           "ClearValue": {
             "X": 1,

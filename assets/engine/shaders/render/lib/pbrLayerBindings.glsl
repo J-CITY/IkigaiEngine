@@ -1,6 +1,8 @@
 layout(std140, set=0, binding=6) uniform PbrLayerParameters {
     vec4 Alpha;
     vec4 Base;
+    vec4 BaseMapping;
+    vec4 BaseTrace;
 #if IKIGAI_PBR_LAYER_COUNT > 0
     vec4 Layer0Color;
     vec4 Layer0Factors;
@@ -8,6 +10,8 @@ layout(std140, set=0, binding=6) uniform PbrLayerParameters {
     vec4 Layer0MaskUV;
     vec4 Layer0Blend;
     vec4 Layer0Height;
+    vec4 Layer0Mapping;
+    vec4 Layer0Trace;
 #endif
 #if IKIGAI_PBR_LAYER_COUNT > 1
     vec4 Layer1Color;
@@ -16,6 +20,8 @@ layout(std140, set=0, binding=6) uniform PbrLayerParameters {
     vec4 Layer1MaskUV;
     vec4 Layer1Blend;
     vec4 Layer1Height;
+    vec4 Layer1Mapping;
+    vec4 Layer1Trace;
 #endif
 #if IKIGAI_PBR_LAYER_COUNT > 2
     vec4 Layer2Color;
@@ -24,6 +30,8 @@ layout(std140, set=0, binding=6) uniform PbrLayerParameters {
     vec4 Layer2MaskUV;
     vec4 Layer2Blend;
     vec4 Layer2Height;
+    vec4 Layer2Mapping;
+    vec4 Layer2Trace;
 #endif
 } pbr_Layers;
 #if IKIGAI_PBR_LAYER_COUNT > 0

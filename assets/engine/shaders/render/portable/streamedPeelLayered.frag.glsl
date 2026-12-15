@@ -33,7 +33,7 @@ if(gl_FragCoord.z>texture(OpaqueDepth,screen).r+1e-6) discard;
 if(data_UBO.Layer>0 && gl_FragCoord.z<=texture(PreviousDepth,screen).r+1e-6) discard;
 PbrSurface surface=EvaluatePbrSurface(UV);
 if(PbrDiscard(surface.opacity)) discard;
-vec3 weatherNormal=normalize(TBN*surface.normal)*(gl_FrontFacing?1:-1);
+vec3 weatherNormal=pbrWorldNormal(surface.normal)*(gl_FrontFacing?1:-1);
 surfaceWeather(surface.color,surface.roughness,weatherNormal,World);
 NormalOut=vec4(weatherNormal,surface.opacity);
 AlbedoOut=vec4(surface.color,surface.metallic);

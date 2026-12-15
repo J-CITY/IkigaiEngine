@@ -61,6 +61,13 @@ void main() {
     InstanceVariation = instanceVariation();
     SurfaceShell = 0.0;
     World = (model * local).xyz;
-    PreviousClip = engine_Frame.PreviousViewProjection * instancePreviousModel() * local;
-    gl_Position = engine_UBO.Projection * engine_UBO.View * vec4(World, 1);
+    if (engine_InstanceMeta.Parameters.z > 0.5) {
+        vec3 current = relativeVertex(model, local, engine_UBO.ViewPos, vec3(0));
+        vec3 prior = relativeVertex(instancePreviousModel(), local, engine_InstanceMeta.PreviousCamera.xyz, vec3(0));
+        PreviousClip = engine_InstanceMeta.PreviousRelativeViewProjection * vec4(prior, 1);
+        gl_Position = engine_UBO.Projection * vec4(mat3(engine_UBO.View) * current, 1);
+    } else {
+        PreviousClip = engine_Frame.PreviousViewProjection * instancePreviousModel() * local;
+        gl_Position = engine_UBO.Projection * engine_UBO.View * vec4(World, 1);
+    }
 }

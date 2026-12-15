@@ -10,7 +10,9 @@ layout(std140,set=0,binding=5) uniform ParticleData { mat4 Projection; } engine_
 layout(location=0) out vec2 UV;
 layout(location=1) out vec4 Tint;
 layout(location=2) out vec3 WorldPosition;
+layout(location=3) out vec2 ParticleCorner;
 void main() {
+    ParticleCorner=Corner;
     UV=Region.xy+Corner*Region.zw;
     Tint=VertexColor;
     WorldPosition=Origin+Right*(Corner.x-Pivot.x)+Up*(Corner.y-Pivot.y);

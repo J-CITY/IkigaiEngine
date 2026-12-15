@@ -12,7 +12,20 @@ layout(std140,set=0,binding=40) uniform EnvironmentState {
     vec4 WeatherState;
     vec4 Timing;
     vec4 CloudShadowMap; // center xz, half extent, valid
+    vec4 WaterBounds;
+    vec4 WaterOptics;
+    vec4 WaterScattering;
+    vec4 WaterWaveA;
+    vec4 WaterWaveB;
+    vec4 WaterWaveC;
     vec4 AtmosphereLut; // transmittance valid, sky-view valid, reference height, aerial valid
+    vec4 HeightFog; // density, base height, exponential falloff, start distance
+    vec4 HeightFogColor; // linear in-scatter, maximum opacity
+    vec4 Snow; // procedural snow detail, exposed-ground track strength, reserved
+    vec4 FogCount;
+    vec4 FogCenterDensity[8];
+    vec4 FogHalfSize[8];
+    vec4 FogColor[8];
 } engine_Environment;
 
 bool environmentEnabled() { return engine_Environment.Atmosphere.x > .5; }
@@ -112,7 +125,41 @@ vec3 environmentSky(vec3 direction) {
     return environmentSkyDirect(direction);
 }
 
-vec3 environmentFog(vec3 color,vec3 world,vec3 camera) {
+vec3 environmentHeightFog(vec3 color,float cameraY,float worldY,float distance) {
+    vec4 fog=engine_Environment.HeightFog;
+    if(fog.x<=0.0 || distance<=fog.w) return color;
+    // Integrate from the lower endpoint. exp(-span) stays bounded for steep downhill rays.
+    float startY=mix(cameraY,worldY,fog.w/distance);
+    float span=abs(worldY-startY)*fog.z;
+    float mean=span<.001 ? 1.0-.5*span : (1.0-exp(-span))/span;
+    float thickness=fog.x*(distance-fog.w)*mean*exp(clamp((fog.y-min(startY,worldY))*fog.z,-60.0,60.0));
+    vec4 tint=engine_Environment.HeightFogColor;
+    return mix(color,tint.rgb,min(tint.w,1.0-exp(-thickness)));
+}
+vec3 environmentLocalFog(vec3 color,vec3 camera,vec3 world,float distance) {
+    color=environmentHeightFog(color,camera.y,world.y,distance);
+    int count=int(engine_Environment.FogCount.x);
+    if(count==0) return color;
+    vec3 ray=(world-camera)/distance;
+    vec3 inverseRay=1.0/mix(ray,vec3(1e-7),lessThan(abs(ray),vec3(1e-7)));
+    vec3 scattering=vec3(0);
+    float depth=0.0;
+    for(int i=0;i<count;++i) {
+        vec4 box=engine_Environment.FogCenterDensity[i];
+        vec3 extent=engine_Environment.FogHalfSize[i].xyz;
+        vec3 a=(box.xyz-camera-extent)*inverseRay;
+        vec3 b=(box.xyz-camera+extent)*inverseRay;
+        vec3 nearPlane=min(a,b),farPlane=max(a,b);
+        float entry=max(0.0,max(nearPlane.x,max(nearPlane.y,nearPlane.z)));
+        float exitDistance=min(distance,min(farPlane.x,min(farPlane.y,farPlane.z)));
+        float thickness=max(0.0,exitDistance-entry)*box.w;
+        scattering+=engine_Environment.FogColor[i].rgb*thickness;
+        depth+=thickness;
+    }
+    // Treat overlapping boxes as a single mixed medium, independent of their authoring order.
+    return mix(color,scattering/max(depth,1e-6),1.0-exp(-depth));
+}
+vec3 environmentAirFog(vec3 color,vec3 world,vec3 camera) {
     if(!environmentEnabled()) return color;
     vec3 delta=world-camera;
     float distance=length(delta);
@@ -120,7 +167,7 @@ vec3 environmentFog(vec3 color,vec3 world,vec3 camera) {
 #ifndef IKIGAI_ATMOSPHERE_BAKING
     if(engine_Environment.AtmosphereLut.w>.5) {
         AtmosphereSegment aerial=atmosphereAerialPerspective(delta/distance,distance);
-        return color*aerial.Transmittance+aerial.Radiance;
+        return environmentLocalFog(color*aerial.Transmittance+aerial.Radiance,camera,world,distance);
     }
 #endif
     float opacity=1-exp(-distance*engine_Environment.Atmosphere.w);
@@ -129,6 +176,23 @@ vec3 environmentFog(vec3 color,vec3 world,vec3 camera) {
     // The solar disc is a distant emitter, not local in-scattering in the fog.
     if(engine_Environment.AtmosphereLut.y>.5) scattering=atmosphereSkyScattering(delta/distance);
 #endif
-    return mix(color,scattering,clamp(opacity,0,1));
+    return environmentLocalFog(mix(color,scattering,clamp(opacity,0,1)),camera,world,distance);
+}
+
+#include "waterAttenuation.glsl"
+// Both the deferred sky pass and forward transparent lighting traverse
+// the same two media, with scattering applied in far-to-near order.
+vec3 environmentFogPath(vec3 color, vec3 world, vec3 camera, float path) {
+    if (path <= 0.0) return environmentAirFog(color, world, camera);
+    vec3 airStart = camera + normalize(world - camera) * path;
+    return underwaterScatter(environmentAirFog(color, world, airStart), path);
+}
+
+vec3 environmentFog(vec3 color, vec3 world, vec3 camera) {
+    float path = 0.0;
+    if (engine_Environment.WaterOptics.y > 0.0) {
+        path = underwaterLength(camera, world - camera, opticalWaterLevel(world.xz) - world.y);
+    }
+    return environmentFogPath(color, world, camera, path);
 }
 #endif

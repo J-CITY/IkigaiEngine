@@ -16,6 +16,7 @@ layout(std430,set=0,binding=1) readonly buffer Lights { Light lights[]; } engine
 layout(std140,set=0,binding=5) uniform ShadowData {
 mat4 Matrices[11]; vec4 CascadeSplits; vec4 LightIndices;
 vec4 PointPositionRange; vec4 Settings;
+vec4 CascadeFilter; vec4 Penumbra; vec4 ShadowPages[16];
 } engine_ShadowData;
 layout(location=0) in vec2 UV;
 layout(location=0) out vec4 Color;
@@ -76,13 +77,13 @@ float visibility=0;
 for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) visibility+=step(depth-engine_ShadowData.Settings.x,texture(atlas,clamp(uv+vec2(x,y)*texel,low,high)).r);
 return visibility/9;
 }
-float shadowFor(int index,vec3 p) {
+#define IKIGAI_SHADOW engine_ShadowData
+#include "../lib/cascadedShadow.glsl"
+#undef IKIGAI_SHADOW
+
+float shadowFor(int index,vec3 p,vec3 n) {
 if(index==int(engine_ShadowData.LightIndices.x)) {
-float depth=viewDepth(p); int c=0;
-if(depth>engine_ShadowData.CascadeSplits.x)c=1;
-if(depth>engine_ShadowData.CascadeSplits.y)c=2;
-if(depth>engine_ShadowData.CascadeSplits.z)c=3;
-return shadowPCF(c,p,DirectionalShadow,vec2(c%2,c/2),vec2(2));
+return directionalVisibility(p,n);
 }
 if(index==int(engine_ShadowData.LightIndices.y)) return shadowPCF(4,p,SpotShadow,vec2(0),vec2(1));
 if(index==int(engine_ShadowData.LightIndices.z)) {
@@ -91,9 +92,10 @@ return pointVisibility(p);
 }
 
 float shadowSurface(int i,vec3 p,vec3 n) {
-return shadowFor(i,p+(i==int(engine_ShadowData.LightIndices.z)?n*max(point_UBO.NormalBias,0):vec3(0)));
+return shadowFor(i,p+(i==int(engine_ShadowData.LightIndices.z)?n*max(point_UBO.NormalBias,0):vec3(0)),n);
 }
 
+#include "../lib/rectLight.glsl"
 void main() {
 float d=texture(Depth,UV).r; if(d>=0.999999) { Color=vec4(data_UBO.Background,1); return; }
 vec3 p=worldPosition(UV,d),n=normalize(texture(Normals,UV).xyz);
@@ -105,6 +107,10 @@ if(light.type==3 || light.type==4) {
 bool affected=light.type==3 ? all(lessThanEqual(abs(p-light.pos),abs(vec3(light.constant,light.linear,light.quadratic)))) : distance(p,light.pos)<=light.constant;
 if(affected) result+=a.rgb*light.color*light.intensity*(texture(AO,UV).r*texture(Roughness,UV).g);
 continue;
+}
+if (light.type == RECT_LIGHT) {
+    result += rectLighting(light, p, n, v, a, rough);
+    continue;
 }
 if(light.type<0||light.type>2) continue;
 vec3 delta=light.pos-p; float distance=max(length(delta),1e-4);

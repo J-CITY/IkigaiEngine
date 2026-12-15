@@ -22,6 +22,7 @@
     },
     "data_UBOu_Metallic": 0.0,
     "data_UBOu_Roughness": 0.6,
+    "data_UBOu_DecalChannels": 0.0,
     "data_UBOu_EnableNormalMapping": false
   }
 }

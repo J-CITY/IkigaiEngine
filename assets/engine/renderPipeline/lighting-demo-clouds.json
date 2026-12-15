@@ -19023,7 +19023,8 @@
       "Name": "LayeredScene",
       "Textures": [
         "LayeredScene"
-      ]
+      ],
+      "Depth": "Depth"
     }
   ],
   "Buffers": [],
@@ -19102,6 +19103,7 @@
     {
       "Name": "Transparent0Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent0Capture",
       "Uniforms": {
@@ -19124,6 +19126,7 @@
     {
       "Name": "Transparent1Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent1Capture",
       "Uniforms": {
@@ -19146,6 +19149,7 @@
     {
       "Name": "Transparent2Capture",
       "Draw": "TRANSPARENT_GEOMETRY",
+      "DrawParticles": false,
       "Material": "/materials/render/portable/streamedPeel.mat",
       "FrameBuffer": "Transparent2Capture",
       "Uniforms": {
@@ -19430,6 +19434,7 @@
     {
       "Name": "TransparentCompose",
       "Draw": "QUAD",
+      "DrawParticles": true,
       "Material": "/materials/render/portable/streamedTransparentCompose2.mat",
       "FrameBuffer": "LayeredScene",
       "Uniforms": {

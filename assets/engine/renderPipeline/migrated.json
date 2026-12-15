@@ -4,6 +4,7 @@
   "Textures": [
     {
       "Name": "Normals",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -20,6 +21,7 @@
     },
     {
       "Name": "Albedo",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -36,6 +38,7 @@
     },
     {
       "Name": "Roughness",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -52,6 +55,7 @@
     },
     {
       "Name": "Velocity",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -68,6 +72,7 @@
     },
     {
       "Name": "Depth",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -179,8 +184,43 @@
       }
     },
     {
-      "Name": "AO",
+      "Name": "GtaoDepth",
+      "Size": "RENDER",
       "Scale": 0.5,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "GtaoRaw",
+      "Size": "RENDER",
+      "Scale": 0.5,
+      "History": false,
+      "Resource": {
+        "Width": 0,
+        "Height": 0,
+        "TexType": "TEXTURE_2D",
+        "PixelType": "RGBA_FLOAT",
+        "IsFloat": true,
+        "UseMipmap": false,
+        "Channels": 4,
+        "MinFilter": "NEAREST",
+        "MagFilter": "NEAREST"
+      }
+    },
+    {
+      "Name": "AO",
+      "Size": "RENDER",
+      "Scale": 1,
       "History": false,
       "Resource": {
         "Width": 0,
@@ -196,6 +236,7 @@
     },
     {
       "Name": "ScreenShadow",
+      "Size": "RENDER",
       "Scale": 0.5,
       "History": false,
       "Resource": {
@@ -212,6 +253,7 @@
     },
     {
       "Name": "Lighting",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -228,6 +270,7 @@
     },
     {
       "Name": "Reflection",
+      "Size": "RENDER",
       "Scale": 0.5,
       "History": false,
       "Resource": {
@@ -244,6 +287,7 @@
     },
     {
       "Name": "Indirect",
+      "Size": "RENDER",
       "Scale": 0.5,
       "History": false,
       "Resource": {
@@ -260,6 +304,7 @@
     },
     {
       "Name": "Composed",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -324,6 +369,7 @@
     },
     {
       "Name": "DepthHistory",
+      "Size": "RENDER",
       "Scale": 1,
       "History": true,
       "Resource": {
@@ -388,6 +434,7 @@
     },
     {
       "Name": "Optional_volumetricLight",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -404,6 +451,7 @@
     },
     {
       "Name": "Optional_godRays",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -420,6 +468,7 @@
     },
     {
       "Name": "Optional_depthOfField",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -436,6 +485,7 @@
     },
     {
       "Name": "Optional_fog",
+      "Size": "RENDER",
       "Scale": 1,
       "History": false,
       "Resource": {
@@ -642,6 +692,20 @@
         "PointShadowColor"
       ],
       "Depth": "PointShadow"
+    },
+    {
+      "Name": "GtaoDepth",
+      "Textures": [
+        "GtaoDepth"
+      ],
+      "Depth": ""
+    },
+    {
+      "Name": "GtaoRaw",
+      "Textures": [
+        "GtaoRaw"
+      ],
+      "Depth": ""
     },
     {
       "Name": "AO",
@@ -852,6 +916,7 @@
       "ClearDepth": true,
       "OverrideMaterial": true,
       "ShadowType": "directional",
+      "ShadowFilter": { "PcssCascades": 2, "AngularRadiusDegrees": 0.5 },
       "ShadowRange": 100.0,
       "ClearValue": {
         "X": 1,
@@ -913,12 +978,37 @@
       }
     },
     {
-      "Name": "SSAO",
+      "Name": "GtaoDepth",
       "Draw": "QUAD",
-      "Material": "/materials/render/portable/ssao.mat",
+      "Material": "/materials/render/portable/gtaoDepth.mat",
+      "FrameBuffer": "GtaoDepth",
+      "Uniforms": {
+        "Depth": "Depth"
+      },
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "GtaoRaw",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/gtao.mat",
+      "FrameBuffer": "GtaoRaw",
+      "Uniforms": {
+        "Depth": "Depth",
+        "Normals": "Normals",
+        "HalfDepth": "GtaoDepth"
+      },
+      "ClearColor": false,
+      "ClearDepth": false
+    },
+    {
+      "Name": "GtaoFilter",
+      "Draw": "QUAD",
+      "Material": "/materials/render/portable/gtaoFilter.mat",
       "FrameBuffer": "AO",
       "Uniforms": {
         "Depth": "Depth",
+        "RawAO": "GtaoRaw",
         "Normals": "Normals"
       },
       "ClearColor": true,

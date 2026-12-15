@@ -9,6 +9,7 @@ vec4 CameraParams; vec4 FrameState;
 } engine_Frame;
 layout(std140,set=0,binding=5) uniform CurrentShadow {
 mat4 Matrices[4]; vec4 CascadeSplits; vec4 PositionRange; vec4 Settings; vec4 LightInfo;
+vec4 CascadeFilter; vec4 Penumbra; vec4 ShadowPages[16];
 } engine_CurrentShadow;
 layout(location=0) in vec2 UV;
 layout(location=0) out vec4 Color;
@@ -77,24 +78,24 @@ for(int y=-1;y<=1;++y) for(int x=-1;x<=1;++x) visibility+=step(depth-engine_Curr
 return visibility/9;
 }
 
-float shadowFor(int index,vec3 p) {
+#define IKIGAI_SHADOW engine_CurrentShadow
+#include "../lib/cascadedShadow.glsl"
+#undef IKIGAI_SHADOW
+
+float shadowFor(int index,vec3 p,vec3 n) {
 if(engine_CurrentShadow.LightInfo.z<.5) return 1;
 int type=int(engine_CurrentShadow.LightInfo.y);
 if(type==1) {
-float depth=viewDepth(p);int c=0;
-if(depth>engine_CurrentShadow.CascadeSplits.x)c=1;
-if(depth>engine_CurrentShadow.CascadeSplits.y)c=2;
-if(depth>engine_CurrentShadow.CascadeSplits.z)c=3;
-return shadowPCF(c,p,DirectionalShadow,vec2(c%2,c/2),vec2(2));
+return directionalVisibility(p,n);
 }
 if(type==2) return shadowPCF(0,p,SpotShadow,vec2(0),vec2(1));
 return pointVisibility(p);
 }
 float shadowSurface(int index,vec3 p,vec3 n) {
-return shadowFor(index,p+(int(engine_CurrentShadow.LightInfo.y)==0?n*max(point_UBO.NormalBias,0):vec3(0)));
+return shadowFor(index,p+(int(engine_CurrentShadow.LightInfo.y)==0?n*max(point_UBO.NormalBias,0):vec3(0)),n);
 }
 
 void main() {
 vec3 p=engine_CurrentShadow.PositionRange.xyz+faceDirection(UV,data_UBO.Face)*data_UBO.Distance;
-float visibility=shadowFor(int(engine_CurrentShadow.LightInfo.x),p);Color=vec4(vec3(visibility),1);
+float visibility=shadowFor(int(engine_CurrentShadow.LightInfo.x),p,vec3(0));Color=vec4(vec3(visibility),1);
 }

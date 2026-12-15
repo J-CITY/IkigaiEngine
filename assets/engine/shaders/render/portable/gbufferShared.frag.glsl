@@ -19,7 +19,10 @@ layout(set=0,binding=8) uniform sampler2D u_AlbedoMap;
 layout(set=0,binding=9) uniform sampler2D u_NormalMap;
 layout(std140,set=0,binding=4) uniform Parameters {
 vec4 u_Albedo; vec2 u_TextureTiling; vec2 u_TextureOffset;
-float u_Metallic; float u_Roughness; bool u_EnableNormalMapping;
+float u_Metallic; float u_Roughness; bool u_EnableNormalMapping; float u_DecalChannels;
+#ifdef IKIGAI_LIGHTMAP_UV
+vec4 u_LightmapScaleOffset;
+#endif
 } data_UBO;
 #endif
 layout(location=1) out vec4 NormalOut;
@@ -43,18 +46,23 @@ if(material.Textures.z!=0u) n=normalize(TBN*(texture(engine_GpuMaterialTextures[
 if(data_UBO.u_EnableNormalMapping) n=normalize(TBN*(texture(u_NormalMap,uv).xyz*2-1));
 #endif
 if(!gl_FrontFacing) n=-n;
-NormalOut=vec4(n,1);
 #ifdef IKIGAI_GPU_MATERIALS
 #define GBUFFER_METALLIC material.Surface.x
 #define GBUFFER_ROUGHNESS material.Surface.y
+#define GBUFFER_DECAL_CHANNELS material.Surface.z
 #else
 #define GBUFFER_METALLIC data_UBO.u_Metallic
 #define GBUFFER_ROUGHNESS data_UBO.u_Roughness
+#define GBUFFER_DECAL_CHANNELS data_UBO.u_DecalChannels
 #endif
 AlbedoOut=vec4(pow(max(albedo.rgb,vec3(0)),vec3(2.2)),clamp(GBUFFER_METALLIC,0,1));
 RoughOut=vec4(clamp(GBUFFER_ROUGHNESS,0.04,1),1,-(engine_UBO.View*vec4(World,1)).z,1);
 surfaceWeather(AlbedoOut.rgb,RoughOut.r,n,World);
+NormalOut=vec4(n,1.0+8.0*round(clamp(GBUFFER_DECAL_CHANNELS,0.0,7.0)));
 vec2 previous=PreviousClip.xy/max(abs(PreviousClip.w),1e-5)*sign(PreviousClip.w)*0.5+0.5;
 previous.y=mix(previous.y,1-previous.y,engine_Frame.CameraParams.w);
 VelocityOut=vec4(engine_Frame.FrameState.x>0.5 ? gl_FragCoord.xy/engine_UBO.ViewportSize-previous-engine_Frame.FrameState.zw : vec2(0),0,1);
+#ifdef IKIGAI_LIGHTMAP_UV
+VelocityOut.zw = encodeLightmapUv(data_UBO.u_LightmapScaleOffset);
+#endif
 }

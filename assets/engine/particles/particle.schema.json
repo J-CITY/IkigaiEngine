@@ -552,6 +552,10 @@
         },
         "Orientation": {
           "$ref": "#/$defs/source"
+        },
+        "Enabled": {
+          "type": "boolean",
+          "default": true
         }
       },
       "required": [
@@ -668,6 +672,103 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 65535
+        },
+        "SoftParticles": {
+          "type": "boolean",
+          "default": false
+        },
+        "SoftDistance": {
+          "type": "number",
+          "default": 0.35,
+          "exclusiveMinimum": 0
+        },
+        "Lighting": {
+          "enum": [
+            "unlit",
+            "ambient",
+            "directional",
+            "local"
+          ],
+          "default": "unlit"
+        },
+        "Distortion": {
+          "type": "boolean",
+          "default": false
+        },
+        "DistortionStrength": {
+          "type": "number",
+          "default": 0.01,
+          "exclusiveMinimum": 0
+        },
+        "MaxDistance": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0
+        },
+        "FadeStart": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0
+        },
+        "FrustumCulling": {
+          "type": "boolean",
+          "default": false
+        },
+        "SortByDepth": {
+          "type": "boolean",
+          "default": true
+        },
+        "Ribbon": {
+          "type": "boolean",
+          "default": false
+        },
+        "RibbonWidth": {
+          "type": "number",
+          "default": 1,
+          "exclusiveMinimum": 0
+        },
+        "TileLength": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0
+        },
+        "BreakDistance": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0
+        },
+        "WorldUp": {
+          "type": "boolean",
+          "default": false
+        },
+        "MaxPoints": {
+          "type": "integer",
+          "default": 256,
+          "minimum": 2,
+          "maximum": 65536
+        },
+        "ImpactDecal": {
+          "type": "boolean",
+          "default": false
+        },
+        "DecalLifetime": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 3
+        },
+        "DecalSize": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 0.25
+        },
+        "DecalLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "default": 128
+        },
+        "DecalTexture": {
+          "type": "string"
         }
       },
       "required": [
@@ -902,6 +1003,187 @@
           "items": {
             "$ref": "#/$defs/eventRoute"
           }
+        },
+        "Effects": {
+          "type": "object",
+          "properties": {
+            "Collision": {
+              "type": "boolean",
+              "default": false
+            },
+            "CollisionSource": {
+              "enum": [
+                "plane",
+                "heightfield"
+              ],
+              "default": "plane"
+            },
+            "CollisionResponse": {
+              "enum": [
+                "bounce",
+                "kill"
+              ],
+              "default": "bounce"
+            },
+            "PlaneHeight": {
+              "type": "number",
+              "default": 0
+            },
+            "Radius": {
+              "type": "number",
+              "default": 0,
+              "minimum": 0
+            },
+            "Restitution": {
+              "type": "number",
+              "default": 0.4,
+              "minimum": 0,
+              "maximum": 1
+            },
+            "Friction": {
+              "type": "number",
+              "default": 0.25,
+              "minimum": 0,
+              "maximum": 1
+            },
+            "MaxBounces": {
+              "type": "integer",
+              "default": 3,
+              "minimum": 0,
+              "maximum": 65535
+            },
+            "KillBelowSpeed": {
+              "type": "number",
+              "default": 0,
+              "minimum": 0
+            },
+            "Wind": {
+              "type": "boolean",
+              "default": false
+            },
+            "WindStrength": {
+              "type": "number",
+              "default": 1,
+              "minimum": 0
+            },
+            "Vortex": {
+              "type": "boolean",
+              "default": false
+            },
+            "VortexStrength": {
+              "type": "number",
+              "default": 1
+            },
+            "Attraction": {
+              "type": "boolean",
+              "default": false
+            },
+            "AttractionStrength": {
+              "type": "number",
+              "default": 1
+            },
+            "Turbulence": {
+              "type": "boolean",
+              "default": false
+            },
+            "TurbulenceStrength": {
+              "type": "number",
+              "default": 1
+            },
+            "Frequency": {
+              "type": "number",
+              "default": 1,
+              "exclusiveMinimum": 0
+            },
+            "VectorField": {
+              "type": "boolean",
+              "default": false
+            },
+            "FieldType": {
+              "enum": [
+                "vortex",
+                "curl",
+                "grid"
+              ],
+              "default": "vortex"
+            },
+            "FieldStrength": {
+              "type": "number",
+              "default": 1
+            },
+            "FieldSize": {
+              "type": "number",
+              "default": 10,
+              "exclusiveMinimum": 0
+            },
+            "FieldResolution": {
+              "type": "integer",
+              "default": 16,
+              "minimum": 2,
+              "maximum": 64
+            },
+            "FieldRepeat": {
+              "type": "boolean",
+              "default": false
+            },
+            "FollowFlow": {
+              "type": "boolean",
+              "default": false
+            },
+            "DistanceEmission": {
+              "type": "boolean",
+              "default": false
+            },
+            "RatePerMeter": {
+              "type": "number",
+              "default": 1,
+              "exclusiveMinimum": 0
+            },
+            "Prewarm": {
+              "type": "number",
+              "default": 0,
+              "minimum": 0,
+              "maximum": 10
+            },
+            "Center": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "FieldSamples": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "minItems": 8,
+              "maxItems": 262144
+            },
+            "ParticleBudget": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            },
+            "LodStart": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            },
+            "LodEnd": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -943,7 +1225,8 @@
         "On": {
           "enum": [
             "birth",
-            "death"
+            "death",
+            "collision"
           ]
         },
         "Emitter": {
