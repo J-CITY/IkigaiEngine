@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <coreModule/ecs/object.h>
@@ -16,6 +17,7 @@ namespace IKIGAI::GUI {
 class GuiObject;
 }
 namespace IKIGAI::SCENE_SYSTEM {
+class SceneStreaming;
 class Scene : public RESOURCES::Serializable {
 public:
 	struct Descriptor {
@@ -130,7 +132,10 @@ public:
 	std::uint64_t renderTopologyRevision = 0;
 	const DOCUMENT::Instance* prefabFor(int objectId) const;
 	bool isPrefabRoot(int objectId) const;
-	nlohmann::json serializeObjects() const;
+	nlohmann::json serializeObjects(bool includeStreamed = true) const;
+	[[nodiscard]] const SceneStreaming* streaming() const noexcept {
+		return mStreaming.get();
+	}
 	void capturePrefabBaselines();
 	void unpackPrefab(int rootId);
 	std::shared_ptr<ECS::Object> appendDocument(const DOCUMENT::Expanded& document);
@@ -139,6 +144,9 @@ public:
 
 private:
 	friend class SceneManager;
+	friend class SceneStreaming;
+	std::unique_ptr<SceneStreaming> mStreaming;
+	void removeObjects(const std::unordered_set<int>& ids);
 	std::shared_ptr<ECS::Object> insertObject(std::shared_ptr<ECS::Object> object, std::size_t index);
 	void refreshObjectIndices(std::size_t first) noexcept;
 	std::shared_ptr<ECS::Object> appendDocument(const DOCUMENT::Expanded& document, std::span<const SceneObjectDescriptor> descriptors);

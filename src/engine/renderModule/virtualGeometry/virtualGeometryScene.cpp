@@ -23,9 +23,9 @@ std::vector<VG::VirtualGeometryInstance> CollectVirtualGeometryInstances(SCENE_S
 		instance.Asset = component.getAsset();
 		instance.Fallback = component.getFallbackModel();
 		instance.Materials = component.getMaterials();
-		instance.World = transform.getWorldMatrix();
+		instance.World = transform.getRenderMatrix();
 		instance.PreviousWorld = component.advanceHistory(instance.World, frame);
-		instance.Position = transform.getWorldPosition();
+		instance.Position = transform.getRenderPosition();
 		instance.InstanceId = static_cast<uint64_t>(object.getID().getUniqueId());
 		instance.ErrorThreshold = component.getErrorThreshold();
 		instance.DebugMode = component.getDebugMode();

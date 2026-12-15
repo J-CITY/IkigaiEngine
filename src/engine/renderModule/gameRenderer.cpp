@@ -7,6 +7,7 @@
 #include "frustum.h"
 #include "gpuScene.h"
 #include "gpuSceneMaterials.h"
+#include "hairRenderer.h"
 #include "indirectLighting/temporalDenoiseStage.h"
 #include "instanceBatch.h"
 #include "particles/particleRenderer.h"
@@ -48,6 +49,7 @@
 #include "coreModule/ecs/components/spineDirectionalComponent.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "coreModule/gui/components/vectorComponents.h"
+#include "guiClipMesh.h"
 #include "guiModule/font.h"
 #include "guiModule/guiGeometry.h"
 #include "renderModule/backends/interface/driverInterface.h"
@@ -67,6 +69,7 @@
 #include <exception>
 #include <functional>
 #include <iostream>
+#include <numbers>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -82,6 +85,66 @@ namespace IKIGAI::RENDER {
 std::shared_ptr<RayTracingProgram> LoadRayTracingProgram(Renderer&, const std::string&);
 
 namespace {
+	void updateTextureStreaming(const std::vector<RenderChunk>& chunks, const MATH::Matrix4f& viewProjection, float projectionPixels) {
+		auto& streaming = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>().streaming();
+		if (streaming.empty()) {
+			return;
+		}
+		// Group after visibility extraction and before instancing. Use the largest
+		// projected sphere sharing each material, including explicit instances.
+		std::map<const MaterialInterface*, float> diameters;
+		const auto collect = [&](const auto& queue) {
+			for (const auto& [distance, drawable] : queue) {
+				if (!drawable.material || !drawable.mesh) {
+					continue;
+				}
+				auto& diameter = diameters[drawable.material.get()];
+				const auto& sphere = drawable.mesh->getBoundingSphere();
+				const auto measure = [&](const MATH::Matrix4f& world) {
+					const auto center = world * MATH::Vector4f(sphere.position, 1.f);
+					const float depth = (viewProjection * center).w;
+					if (depth <= 0) {
+						return;
+					}
+					const auto* matrix = world.getData();
+					float scaleSquared = 0;
+					for (int column = 0; column < 3; ++column) {
+						const MATH::Vector3f axis { matrix[column], matrix[4 + column], matrix[8 + column] };
+						scaleSquared = std::max(scaleSquared, axis.dot(axis));
+					}
+					diameter = std::max(diameter, projectionPixels * sphere.radius * std::sqrt(scaleSquared) / std::max(.001f, depth));
+				};
+				if (drawable.instances) {
+					for (const auto& transform : drawable.instances->transforms()) {
+						measure(transform.World);
+					}
+				}
+				else {
+					measure(drawable.world);
+				}
+			}
+		};
+		for (const auto& chunk : chunks) {
+			collect(chunk.opaqueDrawablesForward);
+			collect(chunk.opaqueDrawablesDeferred);
+			collect(chunk.transparentDrawablesForward);
+			collect(chunk.transparentDrawablesDeferred);
+		}
+		for (const auto& [material, diameter] : diameters) {
+			if (const auto shader = material->getShader()) {
+				for (const auto& uniform : shader->getReflection().mUniforms) {
+					if (uniform.mType == ShaderReflection::UniformType::SAMPLER_2D) {
+						const auto* texture = std::get_if<std::shared_ptr<TextureInterface>>(material->findUniform(uniform.mName));
+						if (texture && *texture) {
+							streaming.request(**texture, diameter);
+						}
+					}
+				}
+			}
+		}
+		streaming.update();
+	}
+
 	// Opt-in for opaque passes whose shaders obtain the complete per-object pose
 	// and tint from engine_InstanceTransforms. Preserve the nearest draw's order.
 	template <typename Submit> void submitOpaque(const OpaqueDrawables& queue, bool batch, const Submit& submit) {
@@ -398,7 +461,18 @@ void GameRenderer::renderScene() {
 		const auto& transform = mainCameraComponent->obj->getTransform();
 		const auto& cameraPosition = transform->getWorldPosition();
 		const auto& cameraRotation = transform->getWorldRotation();
-		mainCameraComponent->getCamera().cacheMatrices(winWidth, winHeight, cameraPosition, cameraRotation);
+		auto& camera = mainCameraComponent->getCamera();
+		if (scene.streaming()) {
+			// Form the basis at zero. At large distances adding a unit look vector to the eye loses rotation precision.
+			camera.cacheProjectionMatrix(winWidth, winHeight);
+			const auto rotation
+				= MATH::Matrix4f::CreateView(MATH::Vector3f {}, cameraRotation * MATH::Vector3f::Forward, cameraRotation * MATH::Vector3f::Up);
+			camera.cacheViewMatrix(rotation * MATH::Matrix4f::Translation(-cameraPosition));
+			camera.cacheFrustum(camera.getViewMatrix(), camera.getProjectionMatrix());
+		}
+		else {
+			camera.cacheMatrices(winWidth, winHeight, cameraPosition, cameraRotation);
+		}
 
 		// const auto glState = mDriver->fetchGLState();
 		renderScene(scene, *mainCameraComponent, input.sourcePath);
@@ -670,13 +744,18 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 		}
 		if (reflected.contains("engine_Surface")) {
 			auto state = surfaceGpu(deformation, shellCount);
+			// CPU-deformed hair uses the negative mode in the portable forward pass.
+			if (drawable.hairCards) {
+				state.Parameters.x = -1.f;
+			}
 			state.Pivot.w = float(drawable.OwnerId);
 			mContext.render->updateUniformBuffer(mSurfaceUbo, state);
 			render->setUniformBuffer("engine_Surface", mSurfaceUbo);
 		}
 		if (reflected.contains("engine_InstanceTransforms")) {
 			const float instanceSource = indirect ? 1.f : drawable.instances ? float(drawable.instances->transforms().size()) : 0.f;
-			const InstanceMetaGpu state { { instanceSource, float(shellCount), 0, 0 }, drawable.tint };
+			const InstanceMetaGpu state { { instanceSource, float(shellCount), mCameraRelative ? 1.f : 0.f, 0 }, drawable.tint,
+				mPreviousRelativeViewProjection, mPreviousRelativeCamera };
 			mContext.render->updateUniformBuffer(mInstanceMetaUbo, state);
 			render->setUniformBuffer("engine_InstanceMeta", mInstanceMetaUbo);
 			render->setStorageBuffer("engine_InstanceTransforms",
@@ -769,10 +848,14 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	// Draw lists are local to view recording. Recorded commands own their payloads and resource handles.
 	mDrawableArena.reset();
 	const auto drawableDomain = mDrawableArena.domain();
-	mGpuProfiler.beginFrame();
+	// Timestamp readback resets driver queries and must run on the graphics thread.
+	const bool requestTiming = mRenderPipeline->mSupportsRenderScale && DriverInterface::settings.upscaler.resolution.dynamic
+		&& DriverInterface::settings.execution == RenderSettings::Execution::IMMEDIATE;
+	mGpuProfiler.beginFrame(requestTiming);
 	auto frameProfile = mGpuProfiler.measure("Frame");
 	RenderStatistics::Get().beginFrame();
 	ParticleRenderer::prepareGpuBursts(scene, *mContext.render);
+	auto* hairDebug = HairRenderer::prepare(scene);
 	auto renderSceneCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("GameRenderer::renderScene") : nullptr;
 #if USE_PHYSICS_3D
 	if (!mDeformableRenderer) {
@@ -799,6 +882,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		updateLights(scene);
 	}
 	updateEnvironment(scene);
+	updateLocalLighting(scene);
+	mRenderPipeline->mPostProcess.update(scene, uboData.ViewPos, *mContext.render, mEmptyTexture);
 	const float previousTime = uboData.Time;
 	uboData.Time = static_cast<float>(TIME::Timer::GetInstance().getTimeSinceStart().count());
 	auto sz = presentationSize();
@@ -809,7 +894,9 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	if (mFrameCount % 60 == 0) {
 		mRenderPipeline->pollSettings(*mContext.render);
 	}
-	mRenderPipeline->prepareUpscaler(*mContext.render, sz.x, sz.y);
+	mRenderPipeline->mFrameTimingAvailable = requestTiming && mGpuProfiler.frameTimingAvailable();
+	mRenderPipeline->prepareUpscaler(
+		*mContext.render, sz.x, sz.y, mRenderPipeline->mFrameTimingAvailable ? mGpuProfiler.latestFrameMilliseconds() : std::nullopt);
 	auto* presentationDriver = mContext.render->getDriver();
 	const auto fgStages = std::count_if(mRenderPipeline->mStages.begin(), mRenderPipeline->mStages.end(),
 		[](auto& s) { return s->mDescriptor.Enabled && s->mDrawContent == DrawContent::FRAME_GENERATION; });
@@ -825,7 +912,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	uboData.ViewportSize = { float(renderSize.x), float(renderSize.y) };
 	auto unjitteredViewProjection = projection * cameraComponent.getCamera().getViewMatrix();
 	const auto unjitteredProjection = projection;
-	if (mPreviousCamera != &cameraComponent) {
+	const bool relative = scene.streaming() && !dynamic_cast<ECS::VrCameraComponent*>(&cameraComponent);
+	if (mPreviousCamera != &cameraComponent || mCameraRelative != relative) {
 		mRenderPipeline->mHistory.invalidate(HistoryReason::CameraCut);
 	}
 	else {
@@ -839,6 +927,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			mRenderPipeline->mHistory.invalidate(HistoryReason::CameraCut);
 		}
 	}
+	mCameraRelative = relative;
 	const bool taaEnabled = mRenderPipeline->mDescriptor.TemporalJitter
 		&& std::any_of(mRenderPipeline->mStages.begin(), mRenderPipeline->mStages.end(),
 			[](const auto& stage) { return stage->mDescriptor.Enabled && stage->mName == "TAA"; });
@@ -851,17 +940,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		projection = jitter * projection;
 	}
 	else if (taaEnabled) {
-		auto halton = [](unsigned index, unsigned base) {
-			float fraction = 1, result = 0;
-			while (index) {
-				fraction /= base;
-				result += fraction * (index % base);
-				index /= base;
-			}
-			return result;
-		};
-		const auto index = static_cast<unsigned>(mFrameCount % 8) + 1;
-		mJitter = { halton(index, 2) - .5f, halton(index, 3) - .5f };
+		const float ratio = float(displaySize.x) / renderSize.x;
+		mJitter = UpscalerHaltonJitter(mFrameCount, std::max(8u, static_cast<unsigned>(std::ceil(8 * ratio * ratio))));
 		auto jitter = MATH::Matrix4f::Identity;
 		jitter(0, 3) = mJitter.x * 2 / renderSize.x;
 		jitter(1, 3) = (DriverInterface::settings.backend == RenderSettings::Backend::OPENGL ? 2.f : -2.f) * mJitter.y / renderSize.y;
@@ -872,6 +952,16 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	const auto viewProjection = projection * cameraComponent.getCamera().getViewMatrix();
 	mFrameData.InvViewProjection = MATH::Matrix4f::Transpose(MATH::Matrix4f::Inverse(viewProjection));
 	const bool temporalValid = mRenderPipeline->mHistory.isValid(HistoryEffect::Presentation);
+	auto rotationView = cameraComponent.getCamera().getViewMatrix();
+	rotationView(0, 3) = 0;
+	rotationView(1, 3) = 0;
+	rotationView(2, 3) = 0;
+	const auto relativeProjection = MATH::Matrix4f::Transpose(projection * rotationView);
+	const MATH::Vector4f relativeCamera { uboData.ViewPos.x, uboData.ViewPos.y, uboData.ViewPos.z, 0.f };
+	if (!temporalValid) {
+		mPreviousRelativeViewProjection = relativeProjection;
+		mPreviousRelativeCamera = relativeCamera;
+	}
 	mFrameData.PreviousViewProjection = MATH::Matrix4f::Transpose(temporalValid ? mPreviousViewProjection : viewProjection);
 	mFrameData.PreviousModel = MATH::Matrix4f::Identity;
 	const float zeroToOne = DriverInterface::settings.backend == RenderSettings::Backend::OPENGL ? 0.0f : 1.0f;
@@ -900,6 +990,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 
 	const auto& cameraPosition = cameraComponent.obj->getTransform()->getWorldPosition();
 	auto chunks = mSceneRenderData.findDrawables(scene, cameraPosition, cameraComponent.getCamera(), nullptr, mEmptyMaterial, drawableDomain);
+	updateTextureStreaming(chunks, unjitteredViewProjection, std::abs(projection(1, 1)) * renderSize.y);
 	GpuSceneSnapshot* gpuSnapshot = nullptr;
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 	GpuSceneSnapshot ordinary;
@@ -1207,7 +1298,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		const bool writesMotion = content == DrawContent::DEFERRED || content == DrawContent::GPU_SCENE_OCCLUSION_POST
 			|| content == DrawContent::VIRTUAL_GEOMETRY_POST || content == DrawContent::VIRTUAL_GEOMETRY_RESOLVE
 			|| stage->mName == "PrepareUpscaleVelocity" || stage->mName == "PrepareFrameGenMotion";
-		setFrameState(writesMotion ? cameraFrameState : lightingFrameState);
+		setFrameState(writesMotion || mRenderPipeline->mPostProcess.usesCameraHistory(stage) ? cameraFrameState : lightingFrameState);
 		auto stageProfile = mGpuProfiler.measure(stage->mName);
 		auto stageStatistics = RenderStatistics::Get().measureStage(stage->mName);
 		auto stageCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Stage::" + stage->mName) : nullptr;
@@ -1297,7 +1388,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 			} restoreCapture { mCaptureLightIndex };
 			for (size_t i = 0; i < mLights.size(); ++i) {
 				const auto& light = mLights[i];
-				if (light.type < 0 || light.type > 2 || light.intensity <= 0) {
+				const bool rectangle = light.type == static_cast<int>(Light::Type::RECTANGLE) - 1;
+				if (light.type < 0 || (light.type > 2 && !rectangle) || light.intensity <= 0) {
 					continue;
 				}
 				const int id = i < mLightObjectIds.size() ? mLightObjectIds[i] : -1;
@@ -1352,9 +1444,12 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 					mCurrentShadow.Matrices[c] = mShadowData.Matrices[light.type == 2 ? 4 : c];
 				}
 				mCurrentShadow.CascadeSplits = mShadowData.CascadeSplits;
+				mCurrentShadow.CascadeFilter = mShadowData.CascadeFilter;
+				mCurrentShadow.Penumbra = mShadowData.Penumbra;
+				std::ranges::copy(mShadowData.ShadowPages, mCurrentShadow.ShadowPages);
 				mCurrentShadow.PositionRange = { light.pos[0], light.pos[1], light.pos[2], farPlane };
 				mCurrentShadow.Settings = { mShadowData.Settings.x, nearPlane, farPlane, 0 };
-				const bool volume = pass.Descriptor.VolumeLightLimit < 0 || used < pass.Descriptor.VolumeLightLimit;
+				const bool volume = !rectangle && (pass.Descriptor.VolumeLightLimit < 0 || used < pass.Descriptor.VolumeLightLimit);
 				mCurrentShadow.LightInfo = { static_cast<float>(i), static_cast<float>(light.type), shadowAvailable ? 1.f : 0.f, volume ? 1.f : 0.f };
 				// Each queued resolve owns a distinct immutable buffer snapshot.
 				mCurrentShadowUbo = mContext.render->createUniformBuffer<CurrentShadowUBO>(mCurrentShadow);
@@ -1509,7 +1604,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 				mRenderPipeline->mUpscalerStatus.Supported = false;
 				mRenderPipeline->mUpscalerStatus.Reason = error.what();
 				mRenderPipeline->mUpscalerFailed = true;
-				mRenderPipeline->mHistory.invalidate(HistoryReason::ResourceUpdate, historyEffectBit(HistoryEffect::Upscaler));
+				mRenderPipeline->mHistory.invalidate(
+					HistoryReason::ResourceUpdate, historyEffectBit(HistoryEffect::Upscaler) | historyEffectBit(HistoryEffect::Presentation));
 				std::cerr << "UPSCALER_FALLBACK " << error.what() << '\n';
 				// Draw the stage's spatial fallback for this already-rendered frame.
 			}
@@ -1527,6 +1623,9 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		render.resetScissor();
 		render.setClearColor(stage->mDescriptor.ClearValue);
 		render.clear(stage->mDescriptor.ClearColor, stage->mDescriptor.ClearDepth, false);
+		if (stage->mName == "TAA" && stage->mDefaults.contains("data_UBOJitter")) {
+			stage->mDefaults.at("data_UBOJitter") = mJitter;
+		}
 		if (stage->mName == "PrepareFrameGenMotion") {
 			// G-buffer motion excludes projection jitter for both native
 			// TAA and upscalers. Frame generation uses that same motion.
@@ -1539,6 +1638,9 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		if (stage->mMaterial) {
 			bindStage(*stage);
 		}
+		if (stage->mResolved.ProjectedDecalsBinding) {
+			bindProjectedDecals(scene, cameraComponent.getCamera().getFrustum(), *stage->mResolved.ProjectedDecalsBinding);
+		}
 		setDrawStage(*stage);
 		if (stage->mDrawContent == DrawContent::SHADOW) {
 			GpuScene* gpuShadows = nullptr;
@@ -1547,7 +1649,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 				gpuShadows = mGpuScene.get();
 			}
 #endif
-			captureShadows(*stage, shadowChunks, cameraPosition, size, gpuShadows);
+			captureShadows(*stage, shadowChunks, cameraPosition, unjitteredViewProjection, size, gpuShadows);
 		}
 		else if (stage->mDrawContent == DrawContent::QUAD || stage->mDrawContent == DrawContent::UPSCALE) {
 			if (!stage->mMaterial) {
@@ -1612,14 +1714,19 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 				mVirtualGeometry->drawGeometry(render, { mEngineUbo, mFrameUbo, mEmptyTexture });
 			}
 		}
-		if (stage->mDrawContent == DrawContent::TRANSPARENT_GEOMETRY || stage->mDrawContent == DrawContent::FORWARD) {
+		const bool defaultParticles = stage->mDrawContent == DrawContent::TRANSPARENT_GEOMETRY || stage->mDrawContent == DrawContent::FORWARD;
+		if (stage->mDescriptor.DrawParticles.value_or(defaultParticles)) {
 			if (!mParticleRenderer) {
 				mParticleRenderer = std::make_shared<ParticleRenderer>();
 			}
-			mParticleRenderer->drawWorld(scene, render, uboData.View, uboData.View * uboData.Projection);
+			mParticleRenderer->drawWorld(scene, render, uboData.View, uboData.View * uboData.Projection,
+				{ outputFrameBuffer, mFullscreenMesh, mEngineUbo, mFrameUbo, mLights, mEnvironmentState });
 		}
 		if (stage == spriteStage) {
 			renderDirectionalSprites(scene, cameraComponent.getProjectionMode() == Camera::ProjectionMode::ORTHOGRAPHIC);
+			if (hairDebug) {
+				hairDebug->render(render, MATH::Matrix4f::Transpose(uboData.View * uboData.Projection), size, PrimitiveSpace::World);
+			}
 		}
 		mOverrideMaterial.reset();
 		mActiveStage = nullptr;
@@ -1721,6 +1828,8 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		++mRaySample;
 	}
 	mPreviousViewProjection = viewProjection;
+	mPreviousRelativeViewProjection = relativeProjection;
+	mPreviousRelativeCamera = relativeCamera;
 	mPreviousJitter = mJitter;
 	mPreviousUnjitteredViewProjection = unjitteredViewProjection;
 	mPreviousCamera = &cameraComponent;
@@ -1730,8 +1839,34 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 	}
 }
 
+namespace {
+	// Skinned, morphing and instanced bounds can exceed the source mesh. Keep these
+	// on their existing conservative path. For rigid casters, project the local
+	// bounding sphere onto each page axis, including arbitrary scale and shear.
+	bool IntersectsShadowPage(const Drawable& drawable, const MATH::Matrix4f& pageViewProjection) {
+		if (!drawable.mesh || drawable.instances || drawable.skeleton || drawable.animationPlayable || drawable.facialAnimation
+			|| drawable.mesh->vertexLayout() || !drawable.mesh->morphTargets().empty()
+			|| drawable.material->deformation().Mode != DeformationMode::None || drawable.material->getGPUInstances() != 1) {
+			return true;
+		}
+		const auto& sphere = drawable.mesh->getBoundingSphere();
+		if (!(sphere.radius > 0.f)) {
+			return true;
+		}
+		auto projection = pageViewProjection * drawable.world;
+		const auto center = projection * MATH::Vector4f(sphere.position, 1.f);
+		for (uint8_t axis = 0; axis < 2; ++axis) {
+			const MATH::Vector3f row { projection(axis, 0), projection(axis, 1), projection(axis, 2) };
+			if (std::abs(center[axis]) > 1.f + sphere.radius * MATH::Vector3f::Length(row)) {
+				return false;
+			}
+		}
+		return true;
+	}
+}
+
 void GameRenderer::captureShadows(PipelineStage& active, const std::vector<RenderChunk>& shadowChunks, const MATH::Vector3f& cameraPosition,
-	const MATH::Vector2f& size, GpuScene* gpuScene) {
+	const MATH::Matrix4f& cameraViewProjection, const MATH::Vector2f& size, GpuScene* gpuScene) {
 	auto* stage = &active;
 	auto& render = *mContext.render;
 
@@ -1780,9 +1915,15 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 		const bool singleCascade = lightType == 1 && stage->mDescriptor.SingleDirectionalCascade;
 		if (lightType == 1) {
 			mShadowData.LightIndices.x = static_cast<float>(index);
-			// Keep the atlas ABI. Positive view depths all select the outermost tile.
+			// Keep the 2x2 atlas layout even when only the outermost tile is rendered.
+			const auto& filter = stage->mDescriptor.ShadowFilter;
+			const auto fractions = filter.CascadeFractions;
 			const float splitRange = singleCascade ? 0.f : range;
-			mShadowData.CascadeSplits = { splitRange * .125f, splitRange * .25f, splitRange * .5f, range };
+			mShadowData.CascadeSplits = { splitRange * fractions.x, splitRange * fractions.y, splitRange * fractions.z, range };
+			mShadowData.CascadeFilter = { filter.BiasTexels, filter.NormalBiasTexels, filter.SlopeBiasTexels, filter.BlendFraction };
+			const float angularRadius = filter.AngularRadiusDegrees * std::numbers::pi_v<float> / 180.f;
+			mShadowData.Penumbra = { std::tan(angularRadius), filter.MaxRadiusTexels, static_cast<float>(filter.PcssCascades), range * 2.f };
+			mShadowData.ShadowPages[0].x = 0.f;
 		}
 		if (lightType == 2) {
 			mShadowData.LightIndices.y = static_cast<float>(index);
@@ -1796,12 +1937,26 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 		const int firstFace = cube ? stage->mDescriptor.ShadowFace : singleCascade ? 3 : 0;
 		for (int face = firstFace; face < (cube ? firstFace + 1 : faces); ++face) {
 			MATH::Matrix4f view, proj;
+			const bool requestPages
+				= lightType == 1 && face == 0 && stage->mDescriptor.VirtualShadowMap.Enabled && VirtualShadowPages::supports(size);
 			if (lightType == 1) {
-				const float radius = range * std::pow(2.0f, static_cast<float>(face) - 3.0f);
-				const auto eye = cameraPosition - direction * range;
+				const float radius = mShadowData.CascadeSplits[face];
 				const auto up = std::abs(direction.y) > .95f ? MATH::Vector3f(0, 0, 1) : MATH::Vector3f(0, 1, 0);
-				view = MATH::Matrix4f::CreateView(eye, cameraPosition, up);
-				proj = MATH::Matrix4f::CreateOrthographic(-radius, radius, -radius, radius, .1f, range * 2);
+				// Derive the light basis independently of camera coordinates. Snap the translation
+				// in light space using each tile's actual resolution, before culling casters.
+				view = MATH::Matrix4f::CreateView(-direction, MATH::Vector3f {}, up);
+				for (std::uint8_t axis = 0; axis < 3; ++axis) {
+					const MATH::Vector3f basis { view(axis, 0), view(axis, 1), view(axis, 2) };
+					view(axis, 3) = -MATH::Vector3f::Dot(cameraPosition, basis);
+					if (axis < 2 && stage->mDescriptor.ShadowFilter.Stabilize) {
+						const float pixels = axis == 0 ? size.x : size.y;
+						const float resolution = requestPages ? pixels - 2.f * VirtualShadowPages::Border * VirtualShadowPages::Grid : pixels * .5f;
+						const float texel = 2.f * radius / std::max(1.f, resolution);
+						view(axis, 3) = std::round(view(axis, 3) / texel) * texel;
+					}
+				}
+				view(2, 3) -= range;
+				proj = MATH::Matrix4f::CreateOrthographic(-radius, radius, -radius, radius, 0.f, range * 2.f);
 			}
 			else {
 				const auto dir = lightType == 0 ? directions[face] : direction;
@@ -1811,20 +1966,15 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 				// Near is a radial cutoff, while projection clips axially.
 				proj = MATH::Matrix4f::CreatePerspective(fov, 1.0f, cube ? nearPlane / std::sqrt(3.0f) : nearPlane, range);
 			}
-#if defined(IKIGAI_USE_GPU_DRIVEN)
-			bool gpuCasters = false;
-			if (gpuScene) {
-				Frustum frustum;
-				frustum.make(proj * view);
-				gpuCasters = gpuScene->recordShadow(render, frustum);
+			const bool explicitApi = DriverInterface::settings.backend != RenderSettings::Backend::OPENGL;
+			const auto fullViewProjection = proj * view;
+			VirtualShadowPages pages;
+			if (requestPages) {
+				pages = RequestVirtualShadowPages(stage->mDescriptor.VirtualShadowMap, cameraViewProjection, explicitApi, cameraPosition,
+					mShadowData.CascadeSplits.x, fullViewProjection, size, mShadowData.ShadowPages);
 			}
-#endif
-			Frustum vgFrustum;
 			const bool vgCasters = lightType == 1 && stage->mVgShadowShader && mVirtualGeometry && mVirtualGeometry->settings().Enabled;
-			if (vgCasters) {
-				vgFrustum.make(proj * view);
-			}
-			if (DriverInterface::settings.backend != RenderSettings::Backend::OPENGL) {
+			if (explicitApi) {
 				auto correction = MATH::Matrix4f::Identity;
 				correction(2, 2) = .5f;
 				correction(2, 3) = .5f;
@@ -1832,56 +1982,77 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 			}
 			// Cube addressing has the same -Y face rule on all APIs. Explicit APIs
 			// reverse the viewport Y convention; compensate only capture projection.
-			if (cube && DriverInterface::settings.backend != RenderSettings::Backend::OPENGL) {
+			if (cube && explicitApi) {
 				auto flip = MATH::Matrix4f::Identity;
 				flip(1, 1) = -1;
 				proj = flip * proj;
 			}
-			const auto vp = MATH::Matrix4f::Transpose(proj * view);
-			mShadowData.Matrices[base + face] = vp;
-			mShadowPassUbo = render.createUniformBuffer<MATH::Matrix4f>(vp);
-			if (cube) {
-				mPointShadowPassUbo = render.createUniformBuffer<PointShadowPassUBO>(
-					{ vp, { position.x, position.y, position.z, range }, { nearPlane, range, 0, 0 } });
-				render.setViewport({ { 0, 0 }, size });
-			}
-			else {
-				render.setViewport(
-					{ { size.x / columns * (face % columns), size.y / rows * (face / columns) }, { size.x / columns, size.y / rows } });
-			}
-			if (vgCasters) {
-				VG::VirtualGeometryView shadowView;
-				shadowView.Frustum = vgFrustum.getPlanes();
-				shadowView.Orthographic = true;
-				shadowView.ProjectionScale = size.y / rows * proj(1, 1) * 0.5f;
-				const Depth depth { stage->mMaterial->isDepthTest() ? stage->mMaterial->getDepthFunc() : DepthFunction::ALWAYS,
-					stage->mMaterial->isDepthWriting() };
-				mVirtualGeometryShadows.record(
-					render, shadowView, stage->mDescriptor.VirtualGeometryShadows, stage->mVgShadowShader, mShadowPassUbo, depth);
-			}
-			const auto drawCaster = [&](const Drawable& drawable) {
-				if (drawable.material && drawable.material->isCastShadow()) {
-					if (vgCasters && mVirtualGeometryShadows.replaces(drawable)) {
-						return;
-					}
-#if defined(IKIGAI_USE_GPU_DRIVEN)
-					if (gpuCasters && gpuScene->containsShadow(drawable)) {
-						return;
-					}
-#endif
-					drawDrawable(drawable);
+			// Receivers address the entire virtual tile. Only the caster pass gets
+			// the cropped matrix. Rebuild all requested pages after each atlas clear.
+			const auto receiverMatrix = proj * view;
+			mShadowData.Matrices[base + face] = MATH::Matrix4f::Transpose(receiverMatrix);
+			for (uint32_t slot = 0; slot < std::max(1u, pages.Count); ++slot) {
+				const bool paged = pages.Count != 0;
+				auto crop = paged ? pages.crop(slot) : MATH::Matrix4f::Identity;
+				const auto casterMatrix = paged ? crop * fullViewProjection : fullViewProjection;
+				Frustum frustum;
+				if (gpuScene || vgCasters) {
+					frustum.make(casterMatrix);
 				}
-			};
-			for (const auto& chunk : shadowChunks) {
-				const bool batch = stage->mDescriptor.BatchOpaque && !gpuScene && !vgCasters;
-				submitOpaque(chunk.opaqueDrawablesForward, batch, drawCaster);
-				submitOpaque(chunk.opaqueDrawablesDeferred, batch, drawCaster);
-			}
 #if defined(IKIGAI_USE_GPU_DRIVEN)
-			if (gpuCasters) {
-				drawGpuScene(true);
-			}
+				const bool gpuCasters = gpuScene && gpuScene->recordShadow(render, frustum);
 #endif
+				const auto vp = paged ? MATH::Matrix4f::Transpose(crop * receiverMatrix) : mShadowData.Matrices[base + face];
+				mShadowPassUbo = render.createUniformBuffer<MATH::Matrix4f>(vp);
+				if (cube) {
+					mPointShadowPassUbo = render.createUniformBuffer<PointShadowPassUBO>(
+						{ vp, { position.x, position.y, position.z, range }, { nearPlane, range, 0, 0 } });
+					render.setViewport({ { 0, 0 }, size });
+				}
+				else if (paged) {
+					render.setViewport({ pages.origin(slot), pages.Size });
+				}
+				else {
+					render.setViewport(
+						{ { size.x / columns * (face % columns), size.y / rows * (face / columns) }, { size.x / columns, size.y / rows } });
+				}
+				if (vgCasters) {
+					VG::VirtualGeometryView shadowView;
+					shadowView.Frustum = frustum.getPlanes();
+					shadowView.Orthographic = true;
+					shadowView.ProjectionScale = (paged ? pages.Size.y : size.y / rows) * crop(1, 1) * proj(1, 1) * 0.5f;
+					const Depth depth { stage->mMaterial->isDepthTest() ? stage->mMaterial->getDepthFunc() : DepthFunction::ALWAYS,
+						stage->mMaterial->isDepthWriting() };
+					mVirtualGeometryShadows.record(
+						render, shadowView, stage->mDescriptor.VirtualGeometryShadows, stage->mVgShadowShader, mShadowPassUbo, depth);
+				}
+				const auto drawCaster = [&](const Drawable& drawable) {
+					if (drawable.material && drawable.material->isCastShadow()) {
+						if (vgCasters && mVirtualGeometryShadows.replaces(drawable)) {
+							return;
+						}
+#if defined(IKIGAI_USE_GPU_DRIVEN)
+						if (gpuCasters && gpuScene->containsShadow(drawable)) {
+							return;
+						}
+#endif
+						if (paged && !IntersectsShadowPage(drawable, casterMatrix)) {
+							return;
+						}
+						drawDrawable(drawable);
+					}
+				};
+				for (const auto& chunk : shadowChunks) {
+					const bool batch = stage->mDescriptor.BatchOpaque && !gpuScene && !vgCasters;
+					submitOpaque(chunk.opaqueDrawablesForward, batch, drawCaster);
+					submitOpaque(chunk.opaqueDrawablesDeferred, batch, drawCaster);
+				}
+#if defined(IKIGAI_USE_GPU_DRIVEN)
+				if (gpuCasters) {
+					drawGpuScene(true);
+				}
+#endif
+			}
 		}
 	}
 	mContext.render->updateUniformBuffer(mShadowUbo, mShadowData);
@@ -2099,7 +2270,7 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 
 namespace IKIGAI::RENDER {
 // Validate resolved capture settings before a reload can mutate stages/resources.
-static void ValidatePointCube(const RenderGraphPipeline::Descriptor& desc) {
+static void ValidateShadowSettings(const RenderGraphPipeline::Descriptor& desc) {
 	for (const auto& stage : desc.StartStages) {
 		if (stage.ShadowType == "pointCube") {
 			throw std::runtime_error("Point cube capture must run every frame, not in StartStages");
@@ -2109,6 +2280,25 @@ static void ValidatePointCube(const RenderGraphPipeline::Descriptor& desc) {
 	std::map<std::string, std::tuple<int, float, float>> contracts;
 	for (const auto* stages : { &desc.StartStages, &desc.Stages }) {
 		for (const auto& stage : *stages) {
+			if (stage.VirtualShadowMap.Enabled
+				&& (stages == &desc.StartStages || stage.Draw != DrawContent::SHADOW || stage.ShadowType != "directional"
+					|| stage.SingleDirectionalCascade || stage.Once || stage.UpdateInterval != 1 || !stage.ClearColor || !stage.ClearDepth
+					|| stage.ClearValue.x != 1.f || !stage.VirtualShadowMap.MaxPages
+					|| stage.VirtualShadowMap.MaxPages > VirtualShadowPages::Capacity)) {
+				throw std::runtime_error("VirtualShadowMap requires a cleared per-frame directional CSM stage with 1 to 16 pages: " + stage.Name);
+			}
+			if (stage.ShadowType == "directional") {
+				const auto& filter = stage.ShadowFilter;
+				const auto splits = filter.CascadeFractions;
+				const auto within = [](float x, float low, float high) { return x >= low && x <= high; };
+				if (!std::isfinite(stage.ShadowRange) || stage.ShadowRange <= .1f
+					|| !(splits.x > 0 && splits.x < splits.y && splits.y < splits.z && splits.z < 1) || !within(filter.BlendFraction, 0, .5f)
+					|| !within(filter.BiasTexels, 0, 16) || !within(filter.NormalBiasTexels, 0, 16) || !within(filter.SlopeBiasTexels, 0, 16)
+					|| filter.PcssCascades < 0 || filter.PcssCascades > 4 || !within(filter.AngularRadiusDegrees, 0, 45)
+					|| !within(filter.MaxRadiusTexels, 1, 64)) {
+					throw std::runtime_error("Invalid directional shadow settings: " + stage.Name);
+				}
+			}
 			if (stage.ShadowType != "pointCube") {
 				continue;
 			}
@@ -2211,6 +2401,7 @@ static RenderGraphPipeline::Descriptor ResolvePipelineSettings(const RenderGraph
 		}
 		apply(result.unwrap());
 	}
+	RenderGraphPipeline::configureProjectedDecals(resolved);
 	std::vector<std::vector<PipelineStage::Descriptor>*> groups = { &resolved.StartStages, &resolved.Stages };
 	for (auto& pass : resolved.LightPasses) {
 		groups.push_back(&pass.InitStages);
@@ -2283,7 +2474,7 @@ static RenderGraphPipeline::Descriptor ResolvePipelineSettings(const RenderGraph
 			throw std::runtime_error("Unknown light pass: " + stage.LightPass);
 		}
 	}
-	ValidatePointCube(validation);
+	ValidateShadowSettings(validation);
 	auto rejectFG = [](const auto& stages) {
 		for (const auto& stage : stages) {
 			if (stage.Draw == DrawContent::FRAME_GENERATION) {
@@ -2433,6 +2624,27 @@ static PipelineStage::ResolvedBindings ResolveStageBindings(
 		}
 		return reflection.mUniforms.at(reflection.mNameToUniforms.at(id));
 	};
+	if (reflection.mNameToUniforms.contains("engine_LocalLighting")) {
+		const auto& buffer = findUniform("engine_LocalLighting");
+		if (buffer.mType != UniformType::UNIFORM_BUFFER || buffer.mSet != 0 || buffer.mSize != 45 * 16) {
+			throw std::invalid_argument(descriptor.Name + ": invalid local lighting buffer");
+		}
+		result.LocalLightingBinding = buffer.mBind;
+		for (size_t i = 0; i < result.ReflectionBindings.size(); ++i) {
+			const auto& sampler = findUniform("engine_Reflection" + std::to_string(i));
+			if (sampler.mType != UniformType::SAMPLER_2D || sampler.mSet != 0) {
+				throw std::invalid_argument(descriptor.Name + ": invalid reflection atlas");
+			}
+			result.ReflectionBindings[i] = sampler.mBind;
+		}
+	}
+	if (reflection.mNameToUniforms.contains("engine_Decals")) {
+		const auto& uniform = findUniform("engine_Decals");
+		if (uniform.mType != UniformType::UNIFORM_BUFFER || uniform.mSet != 0) {
+			throw std::invalid_argument(descriptor.Name + ": invalid projected decal buffer");
+		}
+		result.ProjectedDecalsBinding = uniform.mBind;
+	}
 	for (const auto& [name, value] : descriptor.Uniforms) {
 		if (const auto* texture = std::get_if<std::string>(&value)) {
 			const auto& uniform = findUniform(name);
@@ -2666,6 +2878,9 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 		mSettingsWriteTime = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().lastWriteTime(descriptor.SettingsAsset);
 	}
 	for (const auto& texture : mDescriptor.Textures) {
+		if (texture.Size == TextureDesc::SizeBase::RENDER && !texture.Resource.width && !texture.Resource.height) {
+			mSupportsRenderScale = true;
+		}
 		mTextures.try_emplace(texture.Name);
 		if (texture.History) {
 			mTextures.try_emplace(texture.Name + "Previous");
@@ -2707,6 +2922,7 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 			stage->mResolved = ResolveStageBindings(*this, *stage, stage->mDescriptor);
 		}
 		mStageIndex.push_back(stage.get());
+		mPostProcess.resolve(*stage);
 	}
 	mGraphBarriers = resolveGraphBarriers(mDescriptor, mGraphPlan);
 }
@@ -2938,7 +3154,7 @@ void RenderGraphPipeline::pollResourceUpdates() {
 	}
 }
 
-void RenderGraphPipeline::prepareUpscaler(Renderer& renderer, int width, int height) {
+void RenderGraphPipeline::prepareUpscaler(Renderer& renderer, int width, int height, std::optional<double> gpuMilliseconds) {
 	if (width <= 0 || height <= 0) {
 		return;
 	}
@@ -2955,9 +3171,17 @@ void RenderGraphPipeline::prepareUpscaler(Renderer& renderer, int width, int hei
 			upscaleStage = stage.get();
 		}
 	}
-	mRenderSize = { width, height };
 	const bool changed
 		= !mUpscalerSettingsLoaded || settings.technology != mUpscalerSettings.technology || settings.quality != mUpscalerSettings.quality;
+	const bool resetScale = changed || mSize.x != width || mSize.y != height || settings.resolution != mUpscalerSettings.resolution;
+	const float scale = mScaleController.update(settings.resolution, gpuMilliseconds, resetScale);
+	const auto scaled = [scale](MATH::Vector2i nominal, MATH::Vector2i minimum) {
+		const float factor = std::max({ scale, float(minimum.x) / nominal.x, float(minimum.y) / nominal.y });
+		return MATH::Vector2i { std::clamp(int(std::round(nominal.x * factor)), minimum.x, nominal.x),
+			std::clamp(int(std::round(nominal.y * factor)), minimum.y, nominal.y) };
+	};
+	const MATH::Vector2i display { width, height };
+	mRenderSize = mSupportsRenderScale ? scaled(display, { 1, 1 }) : display;
 	mUpscalerSettings = settings;
 	if (changed) {
 		mUpscalerSettingsLoaded = true;
@@ -2966,6 +3190,9 @@ void RenderGraphPipeline::prepareUpscaler(Renderer& renderer, int width, int hei
 		mHistory.invalidate(HistoryReason::PipelineReload);
 	}
 	if (mUpscalerFailed) {
+		if (mUpscaler) {
+			mHistory.invalidate(HistoryReason::PipelineReload);
+		}
 		mUpscaler.reset();
 	}
 	if (settings.technology == UpscalerType::OFF || !upscaleStage) {
@@ -2992,17 +3219,22 @@ void RenderGraphPipeline::prepareUpscaler(Renderer& renderer, int width, int hei
 				mUpscaler = renderer.getDriver()->createUpscaler(settings.technology);
 			}
 		}
-		const MATH::Vector2i display { width, height };
 		auto render = mUpscaler->renderSize(display, settings.quality);
 		if (render.x <= 0 || render.y <= 0 || render.x > width || render.y > height) {
 			throw UnsupportedUpscaler("SDK returned invalid render size");
 		}
-		mUpscaler->configure(render, display, settings.quality);
-		mRenderSize = render;
+		const auto minimum = mUpscaler->minimumRenderSize();
+		if (minimum.x < 1 || minimum.y < 1 || minimum.x > render.x || minimum.y > render.y) {
+			throw UnsupportedUpscaler("SDK returned invalid render range");
+		}
+		// Keep the context at the quality preset's ceiling. Supply the actual extent per dispatch.
+		mUpscaler->configure(render, display, settings.quality, settings.resolution.dynamic || settings.resolution.scale < 1);
+		mRenderSize = scaled(render, minimum);
 		mUpscalerStatus = mUpscaler->capabilities();
 	} catch (const UnsupportedUpscaler& error) {
 		mUpscaler.reset();
 		mUpscalerFailed = true;
+		mHistory.invalidate(HistoryReason::PipelineReload);
 		mUpscalerStatus = { false, false, settings.technology, {}, error.what() };
 		if (upscaleStage->mDescriptor.Unsupported == "ERROR") {
 			throw;
@@ -3110,8 +3342,12 @@ void RenderGraphPipeline::resize(Renderer& renderer, int width, int height) {
 		if (textures.contains(t.Name)) {
 			throw std::runtime_error("Duplicate pipeline texture: " + t.Name);
 		}
-		if (t.Persistent && mAllocatedTextures.contains(t.Name)
-			&& (t.Size == TextureDesc::SizeBase::FIXED || (t.Resource.width && t.Resource.height))) {
+		const bool fixedExtent = t.Size == TextureDesc::SizeBase::FIXED || (t.Resource.width && t.Resource.height);
+		const bool scaleOnly = mSize.x == width && mSize.y == height && !mDescriptor.Graph.Aliasing;
+		// Main-view scale changes do not invalidate fixed shadow maps or display-size allocations.
+		// History validity is still reset below, including when the backing images are reused.
+		if (mAllocatedTextures.contains(t.Name)
+			&& ((t.Persistent && fixedExtent) || (scaleOnly && (fixedExtent || t.Size == TextureDesc::SizeBase::DISPLAY)))) {
 			textures[t.Name] = mAllocatedTextures.at(t.Name);
 			if (t.History) {
 				textures[t.Name + "Previous"] = mAllocatedTextures.at(t.Name + "Previous");
@@ -3310,6 +3546,10 @@ RenderGraphPipeline::StagesArr RenderGraphPipeline::loadStages(const std::vector
 		}
 		if (desc.Draw == DrawContent::VIRTUAL_GEOMETRY_POST || desc.Draw == DrawContent::GPU_SCENE_OCCLUSION_POST) {
 			ValidateGeometryOcclusionPostStage(desc);
+		}
+		if (desc.DrawParticles.value_or(false) && desc.Draw != DrawContent::QUAD && desc.Draw != DrawContent::TRANSPARENT_GEOMETRY
+			&& desc.Draw != DrawContent::FORWARD) {
+			throw std::invalid_argument("DrawParticles requires a color stage (QUAD, TRANSPARENT_GEOMETRY or FORWARD): " + desc.Name);
 		}
 		stage->mDescriptor = desc;
 		stage->mName = desc.Name;
@@ -3510,6 +3750,7 @@ void GameRenderer::bindStage(PipelineStage& stage) {
 		mRenderPipeline->mClusteredLighting->bind(renderer);
 	}
 	bindEnvironment(renderer, reflection);
+	bindLocalLighting(renderer, stage.mResolved);
 }
 
 void GameRenderer::renderDirectionalSprites(SCENE_SYSTEM::Scene& scene, bool orthographic) {
@@ -3667,10 +3908,14 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 	}
 	Scissor guiClip;
 	bool guiClipped = false;
+	GUI::ClipBounds bounds {};
+	std::vector<GUI::DrawClip> layers;
+	std::shared_ptr<const ShaderMask> shaderMask;
+	bool overflow = false;
 	auto submit = [&](std::vector<Vertex> vertices, const std::vector<unsigned>& indices, const std::shared_ptr<TextureInterface>& texture,
 					  const std::shared_ptr<MaterialInterface>& material, const MATH::Matrix4f& transform, bool is3D,
 					  Blending blend = Blending(BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA),
-					  VECTOR::SpriteLighting sampling = {}) {
+					  VECTOR::SpriteLighting sampling = {}, bool premultiplied = false) {
 		if (!texture || vertices.empty()) {
 			return;
 		}
@@ -3678,9 +3923,24 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 			auto p = transform * MATH::Vector4f(v.position.x, v.position.y, v.position.z, 1);
 			v.position = { p.x, p.y, p.z };
 		}
-		mVectorRenderer->enqueue(std::move(vertices), indices, texture, material->getShader(),
+		const bool clip = !is3D && overflow;
+		MaskBinding mask {};
+		if (!is3D && shaderMask) {
+			mask.stack = shaderMask;
+			if (material == mGuiTextMaterial) {
+				mask.source = MaskSource::Label;
+			}
+			else if (sampling.projectionPages[0]) {
+				mask.source = premultiplied ? MaskSource::SpinePremultiplied : MaskSource::Spine;
+			}
+			else {
+				mask.source = premultiplied ? MaskSource::Premultiplied : MaskSource::Sprite;
+			}
+		}
+		const auto clipped = clip ? clipGuiMesh(vertices, indices, bounds, premultiplied) : std::vector<unsigned> {};
+		mVectorRenderer->enqueue(std::move(vertices), clip ? clipped : indices, texture, material->getShader(),
 			is3D ? uboData.View * uboData.Projection : MATH::Matrix4f::Transpose(projection), blend, { DepthFunction::ALWAYS, false }, guiClip,
-			guiClipped, false, {}, std::move(sampling));
+			guiClipped, false, {}, std::move(sampling), std::move(mask));
 	};
 	auto quad = [](float x, float y, float w, float h, AtlasRect uv, MATH::Vector4f color) {
 		std::vector<Vertex> vertices = { Vertex({ x, y, 0 }, { uv.mX, uv.mY }), Vertex({ x + w, y, 0 }, { uv.mX + uv.mW, uv.mY }),
@@ -3712,11 +3972,21 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 		const auto& object = entry.object;
 		const auto& canvasCorrection = entry.canvas.correction;
 		const bool world = entry.canvas.worldSpace;
-		const auto bounds = GUI::clipBounds(*object, guiSize, worldVectors ? &cameraMatrix : nullptr);
+		const auto* camera = worldVectors ? &cameraMatrix : nullptr;
+		bounds = GUI::clipBounds(*object, guiSize, camera, &layers);
+		if (bounds.empty()) {
+			continue;
+		}
+		shaderMask = prepareShaderMask(layers);
+		overflow = !layers.empty() && !shaderMask;
+		if (overflow) {
+			bounds = GUI::meshClipBounds(*object, guiSize, camera);
+		}
 		if (bounds.empty()) {
 			continue;
 		}
 		guiClipped = bounds.clipped;
+
 		guiClip = { { bounds.minimum.x * targetScale.x, bounds.minimum.y * targetScale.y },
 			{ (bounds.maximum.x - bounds.minimum.x) * targetScale.x, (bounds.maximum.y - bounds.minimum.y) * targetScale.y } };
 		if (!worldVectors && (object->getComponent<ECS::ParticleSystem2DComponent>() || object->getComponent<ECS::SpriteParticleComponent>())) {
@@ -3735,7 +4005,8 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 			sprite = animatedSprite.get();
 		}
 		if (!worldVectors && sprite && sprite->mTexture) {
-			const auto size = transform.getLocalSize();
+			const auto resolved = GUI::layoutSize(*object);
+			const auto size = resolved.value_or(transform.getLocalSize());
 			auto uv = sprite->mTexture->getPieceUV(sprite->mTexturePiece);
 			if (animatedSprite) {
 				animatedSprite->updateAnim();
@@ -3746,7 +4017,8 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 			uv.mH = -uv.mH;
 			if (auto nine = object->getComponent<ECS::NineSliceComponent>()) {
 				const auto& settings = nine->settings();
-				const auto target = MATH::Vector2f { settings.Size.x > 0 ? settings.Size.x : size.x, settings.Size.y > 0 ? settings.Size.y : size.y };
+				const auto target = resolved.value_or(
+					MATH::Vector2f { settings.Size.x > 0 ? settings.Size.x : size.x, settings.Size.y > 0 ? settings.Size.y : size.y });
 				const auto pixels
 					= MATH::Vector2f { std::abs(uv.mW) * sprite->mTexture->getWidth(), std::abs(uv.mH) * sprite->mTexture->getHeight() };
 				for (const auto& patch : DRAW2D::slice(target, { uv.mX, uv.mY, uv.mW, uv.mH }, pixels, settings.Margins, settings.Fill)) {
@@ -3827,7 +4099,7 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 				}
 				submit(std::move(vertices), indices, SPINE::SpineTextureLoader::getTexture(state.texture),
 					mixed ? mSpineBlendMaterial : mGuiSpriteMaterial, spineMatrix, component->mIs3D, { state.blendSrc, state.blendDst },
-					std::move(sampling));
+					std::move(sampling), skeleton->getUsePremultipliedAlpha());
 			};
 			skeleton->draw();
 			skeleton->submit = {};
@@ -3870,10 +4142,11 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 				vertex.tangent = { v.uvMax.x, v.uvMax.y, 0 };
 				vertices.push_back(vertex);
 			}
-			mVectorRenderer->enqueue(std::move(vertices), draw.mesh->indices, draw.texture, material->getShader(),
+			const auto clipped = overflow ? clipGuiMesh(vertices, draw.mesh->indices, bounds) : std::vector<unsigned> {};
+			mVectorRenderer->enqueue(std::move(vertices), overflow ? clipped : draw.mesh->indices, draw.texture, material->getShader(),
 				world ? uboData.View * uboData.Projection : MATH::Matrix4f::Transpose(projection), { BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA },
 				{ world && entry.canvas.depthTest ? DepthFunction::LESS_EQUAL : DepthFunction::ALWAYS, false }, guiClip, guiClipped, draw.sdf,
-				draw.effects);
+				draw.effects, {}, shaderMask ? MaskBinding { shaderMask, draw.sdf ? MaskSource::Sdf : MaskSource::Vector } : MaskBinding {});
 		}
 	}
 	mVectorRenderer->flush(renderer);

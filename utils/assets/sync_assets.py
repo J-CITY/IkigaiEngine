@@ -522,8 +522,9 @@ def pack(root_dir=None, source=None, use_zip_pull=False, dry_run=False):
         else:
             from content_packs import iter_drive_archive
         for file_path, archived in iter_drive_archive(root_dir):
-            # Virtual geometry pages must remain directly addressable inside the archive.
-            compression = zipfile.ZIP_STORED if str(file_path).lower().endswith(".vmesh") else zipfile.ZIP_DEFLATED
+            # Geometry pages and audio decoders need random access inside the archive.
+            seekable = str(file_path).lower().endswith((".vmesh", ".wav", ".ogg", ".flac", ".mp3"))
+            compression = zipfile.ZIP_STORED if seekable else zipfile.ZIP_DEFLATED
             archive.write(file_path, archived, compress_type=compression)
 
     source["version"] = version

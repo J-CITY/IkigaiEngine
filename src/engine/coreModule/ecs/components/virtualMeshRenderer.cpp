@@ -25,9 +25,6 @@ VirtualMeshRenderer::VirtualMeshRenderer(UTILS::Ref<Object> object, const Descri
 	setErrorThreshold(descriptor.ErrorThreshold);
 	setDebugMode(descriptor.DebugMode);
 	mFallbackModelPath = descriptor.FallbackModel;
-	if (descriptor.StreamPages && descriptor.VisibilityBuffers) {
-		throw std::invalid_argument("StreamPages and VisibilityBuffers cannot be enabled together");
-	}
 	mStreamPages = descriptor.StreamPages;
 	mVisibilityBuffers = descriptor.VisibilityBuffers;
 	setMaterials(descriptor.Materials);
@@ -61,7 +58,7 @@ void VirtualMeshRenderer::setPath(const std::string& path) {
 		try {
 			auto& loader = RESOURCES::ServiceManager::Get<VG::VirtualMeshLoader>();
 			if (mStreamPages) {
-				mAsset = loader.loadStreamedResource(path);
+				mAsset = loader.loadStreamedResource(path, mVisibilityBuffers);
 			}
 			else if (mVisibilityBuffers) {
 				mAsset = loader.loadVisibilityResource(path);
@@ -90,9 +87,6 @@ void VirtualMeshRenderer::setPath(const std::string& path) {
 }
 
 void VirtualMeshRenderer::setStreamPages(bool enabled) {
-	if (enabled && mVisibilityBuffers) {
-		throw std::invalid_argument("StreamPages and VisibilityBuffers cannot be enabled together");
-	}
 	if (mStreamPages == enabled) {
 		return;
 	}

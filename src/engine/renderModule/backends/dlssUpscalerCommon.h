@@ -1,7 +1,8 @@
 // Included inside each backend's anonymous namespace after native NGX helpers.
 void ngxCheck(NVSDK_NGX_Result code, const char* call) {
-	if (NVSDK_NGX_FAILED(code))
+	if (NVSDK_NGX_FAILED(code)) {
 		throw UnsupportedUpscaler(std::string(call) + " failed: " + std::to_string(static_cast<unsigned>(code)));
+	}
 }
 NVSDK_NGX_PerfQuality_Value ngxQuality(UpscalerQuality quality) {
 	switch (quality) {
@@ -28,48 +29,58 @@ struct NgxRuntime {
 		Initialized = true;
 	}
 	~NgxRuntime() {
-		if (Caps)
+		if (Caps) {
 			NGX_CALL(DestroyParameters)(Caps);
-		if (Initialized)
+		}
+		if (Initialized) {
 			shutdownNgx(Driver);
+		}
 	}
 	void checkSupport() {
-		if (!Caps)
+		if (!Caps) {
 			ngxCheck(NGX_CALL(GetCapabilityParameters)(&Caps), "NGX capability query");
+		}
 		int available = 0;
 		ngxCheck(Caps->Get(NVSDK_NGX_Parameter_SuperSampling_Available, &available), "DLSS availability");
-		if (!available)
+		if (!available) {
 			throw UnsupportedUpscaler("DLSS Super Resolution unavailable on the selected GPU/driver");
+		}
 	}
 };
 struct NgxContext {
 	std::shared_ptr<NgxRuntime> Runtime;
 	NVSDK_NGX_Parameter* Parameters = nullptr;
 	NVSDK_NGX_Handle* Feature = nullptr;
-	NVSDK_NGX_DLSS_Create_Params Description { };
+	NVSDK_NGX_DLSS_Create_Params Description {};
 	~NgxContext() {
-		if (Feature)
+		if (Feature) {
 			NGX_CALL(ReleaseFeature)(Feature);
-		if (Parameters)
+		}
+		if (Parameters) {
 			NGX_CALL(DestroyParameters)(Parameters);
+		}
 	}
 };
 class DlssUpscaler final : public UpscalerInterface {
 	UpscalerDriver& mDriver;
 	std::shared_ptr<NgxRuntime> mRuntime;
 	std::shared_ptr<NgxContext> mContext;
-	MATH::Vector2i mRender { }, mDisplay { };
+	MATH::Vector2i mRender {}, mDisplay {};
 	UpscalerQuality mQuality = UpscalerQuality::QUALITY;
+	MATH::Vector2i mMinimum = {};
+	bool mVariableInput = false;
 	void release() {
-		if (mContext)
+		if (mContext) {
 			deferUpscaler(mDriver, std::move(mContext));
+		}
 	}
 
 public:
 	explicit DlssUpscaler(UpscalerDriver& driver)
 		: mDriver(driver) {
-		if (!driver.mDlssRuntime)
+		if (!driver.mDlssRuntime) {
 			driver.mDlssRuntime = std::make_shared<NgxRuntime>(driver);
+		}
 		mRuntime = std::static_pointer_cast<NgxRuntime>(driver.mDlssRuntime);
 		mRuntime->checkSupport();
 	}
@@ -77,7 +88,7 @@ public:
 		release();
 	}
 	UpscalerCapabilities capabilities() const override {
-		return { true, false, UpscalerType::DLSS, "DLSS Super Resolution (NGX)", { } };
+		return { true, false, UpscalerType::DLSS, "DLSS Super Resolution (NGX)", {} };
 	}
 	MATH::Vector2i renderSize(MATH::Vector2i display, UpscalerQuality quality) override {
 		unsigned w = 0, h = 0, maxW = 0, maxH = 0, minW = 0, minH = 0;
@@ -85,11 +96,17 @@ public:
 		ngxCheck(
 			NGX_DLSS_GET_OPTIMAL_SETTINGS(mRuntime->Caps, display.x, display.y, ngxQuality(quality), &w, &h, &maxW, &maxH, &minW, &minH, &sharpness),
 			"DLSS optimal settings");
+		mMinimum = { int(minW && minW <= w ? minW : w), int(minH && minH <= h ? minH : h) };
 		return { static_cast<int>(w), static_cast<int>(h) };
 	}
-	void configure(MATH::Vector2i render, MATH::Vector2i display, UpscalerQuality quality) override {
-		if (mContext && render == mRender && display == mDisplay && quality == mQuality)
+	MATH::Vector2i minimumRenderSize() const override {
+		return mMinimum;
+	}
+	void configure(MATH::Vector2i render, MATH::Vector2i display, UpscalerQuality quality, bool variableInput) override {
+		mVariableInput = variableInput;
+		if (mContext && render == mRender && display == mDisplay && quality == mQuality) {
 			return;
+		}
 		auto context = std::make_shared<NgxContext>();
 		context->Runtime = mRuntime;
 		ngxCheck(NGX_CALL(AllocateParameters)(&context->Parameters), "NGX allocate parameters");
@@ -114,8 +131,11 @@ public:
 	}
 	void dispatch(const UpscaleFrameInputs& f) override {
 		ValidateUpscalerTextures(f);
-		if (!mContext || f.RenderSize != mRender || f.DisplaySize != mDisplay)
+		const auto minimum = mVariableInput ? mMinimum : mRender;
+		if (!mContext || f.DisplaySize != mDisplay || f.RenderSize.x > mRender.x || f.RenderSize.y > mRender.y || f.RenderSize.x < minimum.x
+			|| f.RenderSize.y < minimum.y) {
 			throw std::runtime_error("DLSS context dimensions mismatch");
+		}
 		// NGX feature creation and evaluation both record work into this frame.
 		pinUpscalerContext(mDriver, mContext);
 		beginUpscaler(mDriver);

@@ -31,7 +31,7 @@ public:
 	static auto GetMembers() {
 		return std::tuple {};
 	}
-	void tick(double dt);
+	void tick(double dt, const PARTICLES::ParticleEnvironment& environment = {});
 	void play();
 	void pause();
 	void resume();

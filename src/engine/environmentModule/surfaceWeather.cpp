@@ -3,10 +3,11 @@
 #include <cmath>
 
 namespace IKIGAI::ENVIRONMENT {
-void SurfaceWeatherRuntime::update(
-	const Settings& settings, const GpuState& state, MATH::Vector3f anchor, float dt, const WeatherRuntime::Trace& trace) {
+void SurfaceWeatherRuntime::update(const Settings& settings, const GpuState& state, MATH::Vector3f anchor, float dt,
+	const WeatherRuntime::Trace& trace, std::span<const SurfaceContact> contacts) {
 	mQueries = 0;
 	dt = std::isfinite(dt) ? std::clamp(dt, 0.0f, .25f) : 0;
+	mTracks.update(settings.SurfaceTracks, state.WeatherState.y, anchor, dt, contacts, mGpu.Tracks);
 	if (!trace || settings.SurfaceWeatherQueryBudget == 0 || !std::isfinite(anchor.x) || !std::isfinite(anchor.y) || !std::isfinite(anchor.z)) {
 		mGpu.Grid.w = 0;
 		mInitialized = false;
@@ -69,14 +70,19 @@ void SurfaceWeatherRuntime::update(
 		cell.x = height;
 		cell.w = 1;
 	}
+	const float snowDelta = settings.snowChange(state.WeatherState.y) * dt;
 	for (auto& cell : mGpu.Cells) {
+		if (!settings.SnowAccumulation) {
+			cell.z = 0.f;
+		}
 		if (cell.w < .5f) {
 			continue;
 		}
 		cell.y
 			= std::clamp(cell.y + (state.WeatherState.x * settings.WetnessRate - settings.DryingRate * (1 - state.WeatherState.x)) * dt, 0.0f, 1.0f);
-		cell.z = std::clamp(
-			cell.z + (state.WeatherState.y * settings.SnowAccumulationRate - settings.SnowMeltRate * (1 - state.WeatherState.y)) * dt, 0.0f, 1.0f);
+		if (settings.SnowAccumulation) {
+			cell.z = std::clamp(cell.z + snowDelta, 0.0f, 1.0f);
+		}
 	}
 }
 const SurfaceWeatherGpu& SurfaceWeatherRuntime::gpu() const {

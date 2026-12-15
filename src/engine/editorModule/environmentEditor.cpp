@@ -53,6 +53,40 @@ void DrawEnvironmentEditor(ECS::EnvironmentComponent& component) {
 	changed |= ImGui::SliderFloat("Turbidity", &settings.Turbidity, 1, 20);
 	changed |= ImGui::SliderFloat("Atmosphere density", &settings.AtmosphereDensity, .01f, 3);
 	changed |= ImGui::SliderFloat("Haze density", &settings.FogDensity, 0, .01f, "%.4f");
+	auto& fog = settings.HeightFog;
+	changed |= ImGui::Checkbox("Height fog", &fog.Enabled);
+	if (fog.Enabled) {
+		changed |= ImGui::SliderFloat("Height fog density", &fog.Density, 0, 1, "%.4f", ImGuiSliderFlags_Logarithmic);
+		changed |= ImGui::DragFloat("Base height", &fog.BaseHeight, .1f, -1e6f, 1e6f);
+		changed |= ImGui::SliderFloat("Height falloff", &fog.HeightFalloff, 0, 2, "%.4f");
+		changed |= ImGui::DragFloat("Fog start distance", &fog.StartDistance, .1f, 0.f, 1e6f);
+		changed |= ImGui::SliderFloat("Maximum fog opacity", &fog.MaxOpacity, 0.f, 1.f);
+		changed |= ImGui::ColorEdit3("Height fog color", &fog.Color.x);
+	}
+	if (ImGui::TreeNode("Local fog volumes")) {
+		for (size_t index = 0; index < settings.LocalFog.size(); ++index) {
+			auto& volume = settings.LocalFog[index];
+			ImGui::PushID(int(index));
+			ImGui::Text("Box %zu", index + 1);
+			changed |= ImGui::Checkbox("Enabled", &volume.Enabled);
+			changed |= ImGui::DragFloat3("Center", &volume.Center.x, .1f, -1e6f, 1e6f);
+			changed |= ImGui::DragFloat3("Half size", &volume.HalfSize.x, .1f, .001f, 1e6f);
+			changed |= ImGui::SliderFloat("Density", &volume.Density, 0.f, 10.f, "%.4f", ImGuiSliderFlags_Logarithmic);
+			changed |= ImGui::ColorEdit3("Color", &volume.Color.x);
+			const bool remove = ImGui::Button("Remove box");
+			ImGui::PopID();
+			if (remove) {
+				settings.LocalFog.erase(settings.LocalFog.begin() + index);
+				changed = true;
+				break;
+			}
+		}
+		if (settings.LocalFog.size() < ENVIRONMENT::MaxFogVolumes && ImGui::Button("Add box")) {
+			settings.LocalFog.emplace_back().Enabled = true;
+			changed = true;
+		}
+		ImGui::TreePop();
+	}
 	changed |= ImGui::SliderFloat("Sky update interval (seconds)", &settings.AtmosphereUpdateSeconds, 0, 1, "%.2f");
 	changed |= ImGui::SliderFloat("Sky sun direction threshold", &settings.AtmosphereSunThreshold, .0001f, .05f, "%.4f");
 	changed |= ImGui::SliderFloat("Sky height threshold (world units)", &settings.AtmosphereHeightThreshold, .1f, 20, "%.1f");
@@ -80,6 +114,25 @@ void DrawEnvironmentEditor(ECS::EnvironmentComponent& component) {
 	}
 	changed |= ImGui::SliderFloat("Precipitation intensity", &settings.PrecipitationIntensity, 0, 1);
 	changed |= ImGui::SliderFloat("Transition (seconds)", &settings.TransitionSeconds, 0, 30);
+	changed |= ImGui::Checkbox("Accumulate snow", &settings.SnowAccumulation);
+	if (settings.SnowAccumulation) {
+		changed |= ImGui::Checkbox("Snow grain and normals", &settings.SnowDetail);
+		changed |= ImGui::SliderFloat("Snow accumulation rate", &settings.SnowAccumulationRate, 0, 1);
+		changed |= ImGui::SliderFloat("Snow melt rate", &settings.SnowMeltRate, 0, 1);
+		changed |= ImGui::Checkbox("Temperature affects snow", &settings.TemperatureEnabled);
+		if (settings.TemperatureEnabled) {
+			changed |= ImGui::SliderFloat("Temperature (C)", &settings.Temperature, -50, 50);
+		}
+	}
+	auto& tracks = settings.SurfaceTracks;
+	changed |= ImGui::Checkbox("Surface tracks", &tracks.Enabled);
+	if (tracks.Enabled) {
+		changed |= ImGui::SliderFloat("Track radius around camera", &tracks.Radius, 1, 128);
+		changed |= ImGui::SliderFloat("Track recovery (seconds)", &tracks.RecoverySeconds, .01f, 3600, "%.2f", ImGuiSliderFlags_Logarithmic);
+		changed |= ImGui::SliderFloat("Snow refill rate", &tracks.SnowRefillRate, 0, 1);
+		changed |= ImGui::SliderFloat("Bare ground track strength", &tracks.GroundStrength, 0, 1);
+		ImGui::Text("Active track stamps %.0f", component.surfaceWeather().gpu().Tracks.Grid.w);
+	}
 	changed |= ImGui::SliderFloat("Surface weather radius (world units)", &settings.SurfaceWeatherRadius, 1, 128);
 	int surfaceQueries = int(settings.SurfaceWeatherQueryBudget);
 	if (ImGui::SliderInt("Surface shelter queries per update", &surfaceQueries, 0, 256)) {
@@ -120,6 +173,15 @@ void DrawVegetationInteractorEditor(ECS::VegetationInteractorComponent& componen
 	ImGui::SliderFloat("Interaction strength", &component.settings.Strength, 0, 5);
 	ImGui::SliderFloat("Recovery (seconds)", &component.settings.RecoverySeconds, 0, 5);
 	ImGui::DragFloat3("Capsule offset", &component.settings.Offset.x, .01f);
+	ImGui::Checkbox("Leave surface tracks", &component.settings.SurfaceTracks);
+	if (component.settings.SurfaceTracks) {
+		ImGui::Checkbox("Continuous wheel track", &component.settings.ContinuousTrack);
+		ImGui::SliderFloat("Track radius", &component.settings.TrackRadius, .01f, 5.f);
+		if (!component.settings.ContinuousTrack) {
+			ImGui::SliderFloat("Foot axis length", &component.settings.FootLength, 0.f, 10.f);
+		}
+		ImGui::SliderFloat("Track strength", &component.settings.TrackStrength, 0.f, 1.f);
+	}
 }
 }
 #endif

@@ -4,6 +4,7 @@
 #include "stateGraphIr.h"
 #include "utilsModule/environment.h"
 #include <map>
+#include <string_view>
 #include <vector>
 
 namespace IKIGAI::SKELETON {
@@ -35,7 +36,12 @@ class StateGraphRuntime : public DATA::StateMachineInstance {
 public:
 	StateGraphRuntime(std::shared_ptr<const StateGraphDefinition>, std::shared_ptr<UTILS::Environment>);
 	StateGraphRuntime(const StateGraphRuntime&);
-	void update(float dt);
+	bool update(float dt, bool updatePose = true);
+	size_t curveSlot(std::string_view name) const;
+	float curve(size_t slot) const;
+	float clockTime() const {
+		return mClockTime;
+	}
 	Pose* getPose() {
 		return &mOutput;
 	}
@@ -86,9 +92,14 @@ private:
 	Pose sampleNode(uint16_t nodeIndex, float time, float dt);
 	float sampleTime(uint16_t clipIndex, float time) const;
 	void updateBindings(float dt);
-	void dispatchClockEvents(float previousTime, float currentTime, float rate);
+	void dispatchClockEvents(double previousTime, double currentTime);
+	void cancelIntervals();
+	void sampleCurves(float seconds);
 	void applyRootMotionExtraction(Pose& pose);
 	void applyLayerStack(Pose& pose, float time, float dt);
+	Pose sampleCurrentPose(float dt);
+	void startInertialization();
+	void applyInertialization(Pose& pose, float dt, bool entering);
 	std::shared_ptr<const StateGraphDefinition> mDefinition;
 	std::shared_ptr<UTILS::Environment> mEnvironment;
 	std::map<std::string, std::shared_ptr<AnimSample>> mSamples;
@@ -98,16 +109,34 @@ private:
 	std::vector<size_t> mParameterSlots;
 	DATA::Value readExpressionSlot(size_t) const;
 	std::map<std::string, std::pair<float, float>> mSavedTimes;
-	float mPlaybackTime = 0, mPreviousPlaybackTime = 0;
+	float mPlaybackTime = 0;
+	float mPreviousPlaybackTime = 0;
 	size_t mStateIndex = 0;
-	std::vector<uint8_t> mFiredEvents;
+	float mExternalTime = 0;
+	float mClockTime = 0.f;
+	bool mClockStart = true;
+	std::vector<AnimationEventDispatch> mActiveIntervals {};
 	Keyframe mBindRootPose {};
 	Keyframe mLastRootPose {};
 	bool mHasBindRoot = false;
 	RootMotionSample mRootMotion {};
 	std::vector<AnimationEventDispatch> mPendingEvents;
 	bool mSnapshotBlend = false;
-	Pose mOutput {}, mPreviousPose {}, mLayerScratch {};
+	Pose mOutput {};
+	Pose mPreviousPose {};
+	Pose mLayerScratch {};
+	struct InertialJoint {
+		Keyframe history {};
+		MATH::Vector3f displacement {};
+		MATH::Vector3f velocity {};
+		MATH::Vector3f angle {};
+		MATH::Vector3f angularVelocity {};
+		MATH::Vector3f scale {};
+		MATH::Vector3f scaleVelocity {};
+	};
+	std::vector<InertialJoint> mInertia {};
+	float mPoseElapsed = 0.f;
+	float mLastSampleDuration = 0.f;
 	std::string mLastTransition;
 	MATH::Vector3f mPoseOffset {};
 	AnimBlend mBlend;

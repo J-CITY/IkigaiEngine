@@ -48,7 +48,7 @@ namespace PHYSICS {
 		}
 		void calculateDerivedData();
 
-		bool integrate(float duration);
+		bool integrate(float duration, bool advancePose = true);
 
 		void setMass(const float mass);
 

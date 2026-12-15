@@ -3,6 +3,7 @@
 #include "component.h"
 #include "mathModule/math.h"
 #include "physics2dModule/physics2d.h"
+#include "physicsMaterial.h"
 #include "reflectionModule/reflection_macros.h"
 
 namespace IKIGAI::ECS {
@@ -24,6 +25,14 @@ public:
 	struct Descriptor : ComponentBase::Descriptor {
 		std::string Type;
 		int BodyMode = 1;
+		bool IsTrigger = false;
+		int Layer = 1;
+		int Mask = -1;
+		bool Continuous = false;
+		float CcdMotionThreshold = 0.f;
+		bool Interpolate = false;
+		std::string PhysicsMaterialPath = std::string {};
+
 		int ShapeKind = 1;
 		float Radius = 0.5f;
 		MATH::Vector2f HalfSize = MATH::Vector2f(0.5f, 0.5f);
@@ -38,11 +47,18 @@ public:
 		template <class Context> static constexpr auto serde(Context& context, Descriptor& value) {
 			serde::serde_struct(context, value)
 				.field(&Descriptor::Type, "Physics2DComponentType")
+				.field(&Descriptor::IsTrigger, "IsTrigger", serde::attribute::default_ { false })
+				.field(&Descriptor::Layer, "Layer", serde::attribute::default_ { 1 })
+				.field(&Descriptor::Mask, "Mask", serde::attribute::default_ { -1 })
+				.field(&Descriptor::Continuous, "Continuous", serde::attribute::default_ { false })
+				.field(&Descriptor::CcdMotionThreshold, "CcdMotionThreshold", serde::attribute::default_ { 0.f })
+				.field(&Descriptor::Interpolate, "Interpolate", serde::attribute::default_ { false })
+				.field(&Descriptor::PhysicsMaterialPath, "PhysicsMaterialPath", serde::attribute::default_ { std::string {} })
 				.field(&Descriptor::BodyMode, "BodyMode", serde::attribute::default_ { 1 })
 				.field(&Descriptor::ShapeKind, "ShapeKind", serde::attribute::default_ { 1 })
 				.field(&Descriptor::Radius, "Radius", serde::attribute::default_ { 0.5f })
 				.field(&Descriptor::HalfSize, "HalfSize", serde::attribute::default_ { MATH::Vector2f(0.5f, 0.5f) })
-				.field(&Descriptor::Vertices, "Vertices", serde::attribute::default_ { std::vector<MATH::Vector2f> { } })
+				.field(&Descriptor::Vertices, "Vertices", serde::attribute::default_ { std::vector<MATH::Vector2f> {} })
 				.field(&Descriptor::Mass, "Mass", serde::attribute::default_ { 1.0f })
 				.field(&Descriptor::Friction, "Friction", serde::attribute::default_ { 0.5f })
 				.field(&Descriptor::Restitution, "Restitution", serde::attribute::default_ { 0.1f })
@@ -145,6 +161,62 @@ public:
 		: Physics2DComponent(obj, static_cast<const Descriptor&>(descriptor)) { }
 	Descriptor getDescriptor() const;
 	Descriptor settings;
+	PhysicsMaterialBinding materialBinding {};
+	bool getIsTrigger() const {
+		return settings.IsTrigger;
+	}
+	void setIsTrigger(bool value) {
+		settings.IsTrigger = value;
+	}
+	IKI_PROPERTY(
+		Name = IsTrigger, Type = bool, Getter = getIsTrigger, Setter = setIsTrigger, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
+	int getLayer() const {
+		return settings.Layer;
+	}
+	void setLayer(int value) {
+		settings.Layer = value;
+	}
+	IKI_PROPERTY(Name = Layer, Type = int, Getter = getLayer, Setter = setLayer, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_INT)
+	int getMask() const {
+		return settings.Mask;
+	}
+	void setMask(int value) {
+		settings.Mask = value;
+	}
+	IKI_PROPERTY(Name = Mask, Type = int, Getter = getMask, Setter = setMask, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_INT)
+	bool getContinuous() const {
+		return settings.Continuous;
+	}
+	void setContinuous(bool value) {
+		settings.Continuous = value;
+	}
+	IKI_PROPERTY(Name = Continuous, Type = bool, Getter = getContinuous, Setter = setContinuous, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
+		EditWidget = BOOL)
+	float getCcdMotionThreshold() const {
+		return settings.CcdMotionThreshold;
+	}
+	void setCcdMotionThreshold(float value) {
+		settings.CcdMotionThreshold = value;
+	}
+	IKI_PROPERTY(Name = CcdMotionThreshold, Type = float, Getter = getCcdMotionThreshold, Setter = setCcdMotionThreshold,
+		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_FLOAT)
+	bool getInterpolate() const {
+		return settings.Interpolate;
+	}
+	void setInterpolate(bool value) {
+		settings.Interpolate = value;
+	}
+	IKI_PROPERTY(Name = Interpolate, Type = bool, Getter = getInterpolate, Setter = setInterpolate, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
+		EditWidget = BOOL)
+	std::string getPhysicsMaterialPath() const {
+		return settings.PhysicsMaterialPath;
+	}
+	void setPhysicsMaterialPath(std::string value) {
+		settings.PhysicsMaterialPath = value;
+	}
+	IKI_PROPERTY(Name = PhysicsMaterialPath, Type = std::string, Getter = getPhysicsMaterialPath, Setter = setPhysicsMaterialPath,
+		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = STRING)
+
 	std::shared_ptr<Physics2DLease> runtime;
 	PHYSICS2D::Id simulationId() const {
 		return runtime ? runtime->id : 0;

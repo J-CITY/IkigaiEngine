@@ -48,6 +48,7 @@ public:
 
 private:
 	friend class GuiWidgetSystem;
+	friend class GuiBindingSystem;
 	Descriptor mSettings {};
 	std::weak_ptr<Object> mMark {};
 	bool mValueChanged = false;
@@ -99,6 +100,7 @@ public:
 
 private:
 	friend class GuiWidgetSystem;
+	friend class GuiBindingSystem;
 	Descriptor mSettings {};
 	std::weak_ptr<Object> mThumb {};
 	std::optional<std::int64_t> mDragPointer {};
@@ -148,6 +150,7 @@ public:
 
 private:
 	friend class GuiWidgetSystem;
+	friend class GuiBindingSystem;
 	void setDisplayedValue(float value);
 	Descriptor mSettings {};
 	std::weak_ptr<Object> mFill {};
@@ -224,6 +227,7 @@ public:
 	[[nodiscard]] Descriptor getDescriptor() const;
 
 	[[nodiscard]] MATH::Vector2f offset() const;
+	[[nodiscard]] bool scrolls(const Object& child) const;
 	void setOffset(MATH::Vector2f offset);
 	void bindContent(Object& child);
 	void resolveVisuals();

@@ -33,7 +33,8 @@ namespace {
 		boundary.Amplitude = settings.Blend.BoundaryNoise;
 		boundary.Frequency = settings.Blend.NoiseFrequency;
 		boundary.Octaves = 2;
-		const float elevation = height(settings, x, z) + height(boundary, x, z);
+		const float elevation = height(settings, x, z)
+			+ height(boundary, static_cast<float>(settings.SampleOffsetX + x), static_cast<float>(settings.SampleOffsetZ + z));
 		Coverage result;
 		if (settings.Blend.Enabled) {
 			for (unsigned index = 1; index < settings.Layers.size(); ++index) {

@@ -8,10 +8,15 @@
 #include "coreModule/ecs/components/skeletalAnimationComponent.h"
 #include "coreModule/ecs/components/skeletalComponent.h"
 #include "sceneModule/scene.h"
+#include "skeletalModule/characterAnimation.h"
 
 namespace IKIGAI::ECS {
 namespace {
 	using Frame = SKELETON::RagdollFrame;
+	bool needsAnimation(const RagdollComponent::Descriptor& settings, const SKELETON::RagdollDefinition& definition) {
+		return settings.DriveFrequencyHz != 0 || settings.PhysicsBlend != 1
+			|| std::ranges::any_of(definition.segments, [](const auto& segment) { return segment.physicsWeight < 1; });
+	}
 	void setRoot(Object& object, Frame root) {
 		if (auto parent = object.getParent()) {
 			root.position = MATH::Matrix4f::Inverse(parent->tryGetTransform()->getWorldMatrix()) * root.position;
@@ -158,6 +163,7 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 				}
 			}
 			auto instance = std::make_shared<SKELETON::RagdollInstance>(c.mDefinition);
+			c.mCurrentPose = pose;
 			instance->activate(
 				scene.physics3dShared(), pose, root, c.mSamples > 1 ? &c.mPreviousPose : nullptr, c.mSamples > 1 ? &c.mPreviousRoot : nullptr, dt);
 			c.mSavedLocalPosition = object->tryGetTransform()->getLocalPosition();
@@ -172,6 +178,12 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 		}
 		c.mActivateRequested = false;
 		if (c.state() == RagdollState::Simulated) {
+			float blend = c.settings.PhysicsBlend;
+			if (c.mRecovery) {
+				const auto& recovery = *c.mRecovery;
+				blend *= 1.f - SKELETON::CHARACTER::smooth(0, 1, (recovery.elapsed + dt) / recovery.duration);
+			}
+			c.mInstance->drive(c.mCurrentPose, dt, c.settings.DriveFrequencyHz, c.settings.DampingRatio, c.settings.MaxTorque, blend);
 			for (const auto& pending : c.mImpulses) {
 				c.mInstance->applyImpulse(pending.segment, pending.impulse, pending.point);
 			}
@@ -191,14 +203,33 @@ void RagdollSystem::afterPhysics(SCENE_SYSTEM::Scene& scene) {
 				continue;
 			}
 			c->mInstance->interpolate(1);
-			setRoot(*object, c->mInstance->simulationRoot());
+			if (c->mRecovery) {
+				auto& recovery = *c->mRecovery;
+				recovery.elapsed += c->mFixedDt;
+				if (recovery.elapsed >= recovery.duration) {
+					const auto landing = c->presentationRoot(c->mInstance->simulationRoot());
+					c->mSavedMotorPosition = recovery.feet;
+					if (c->mMotor) {
+						auto& motor = static_cast<CharacterMotorComponent&>(*c->mMotor);
+						motor.heading = motor.desiredHeading = recovery.heading;
+						auto root = frame(motor.obj.get());
+						root.position = recovery.feet;
+						setRoot(motor.obj.get(), root);
+					}
+					c->release(true);
+					setRoot(*object, landing);
+					continue;
+				}
+			}
+			setRoot(*object, c->presentationRoot(c->mInstance->simulationRoot()));
 		}
 	}
 }
 void RagdollSystem::afterAnimation(SCENE_SYSTEM::Scene& scene, float dt) {
 	for (auto& object : scene.getObjects()) {
 		auto c = object->getComponent<RagdollComponent>();
-		if (!c || !object->getIsActive() || c->settings.Definition.empty() || c->state() == RagdollState::Simulated) {
+		if (!c || !object->getIsActive() || c->settings.Definition.empty()
+			|| (c->state() == RagdollState::Simulated && !c->mRecovery && !needsAnimation(c->settings, *c->mDefinition))) {
 			continue;
 		}
 		auto animator = object->getComponent<SkeletalAnimationComponent>();
@@ -223,10 +254,11 @@ void RagdollSystem::update(SCENE_SYSTEM::Scene& scene, float dt) {
 		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->state() == RagdollState::Simulated) {
 			c->mRemainder += dt;
 			c->mInstance->interpolate(c->mRemainder / c->mFixedDt);
-			setRoot(*object, c->mInstance->root());
+			const auto root = c->presentationRoot(c->mInstance->root());
+			setRoot(*object, root);
 			if (c->mMotor) {
 				auto& motor = static_cast<CharacterMotorComponent&>(*c->mMotor);
-				motor.rendered = c->mInstance->root().position;
+				motor.rendered = root.position;
 			}
 			if (auto model = object->getComponent<ModelRenderer>()) {
 				object->componentChangedEvent.run(model.get());

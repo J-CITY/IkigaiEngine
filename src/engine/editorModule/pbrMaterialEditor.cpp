@@ -8,6 +8,7 @@
 #include "renderModule/backends/interface/materialInterface.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/jsonLoader.h"
+#include "resourceModule/materialManager.h"
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/scene.h"
 #include <algorithm>
@@ -16,6 +17,109 @@
 
 namespace IKIGAI::EDITOR {
 namespace {
+	using MaterialDescriptor = RENDER::MaterialResource;
+	using Json = nlohmann::json;
+
+	MaterialDescriptor readMaterial(const std::string& path) {
+		auto loaded = UTILS::FromJson<MaterialDescriptor>(path);
+		if (loaded.isErr()) {
+			throw std::runtime_error(path + " " + loaded.unwrapErr().text);
+		}
+		auto result = loaded.unwrap();
+		result.path = path;
+		return result;
+	}
+
+	void drawOverrides(MaterialDescriptor& draft, const MaterialDescriptor& parent) {
+		ImGui::TextWrapped("Parent %s", draft.parentPath.c_str());
+		if (ImGui::Button("Reset all to parent")) {
+			const auto source = draft.path;
+			draft = parent;
+			draft.parentPath = parent.path;
+			draft.path = source;
+		}
+		if (!ImGui::CollapsingHeader("Parameter overrides")) {
+			return;
+		}
+		const auto resetOperations = RESOURCES::MaterialLoader::ResetOperations(draft, parent);
+		if (resetOperations.empty()) {
+			ImGui::TextDisabled("All parameters inherited");
+		}
+		for (const auto& operation : resetOperations) {
+			const auto path = operation.at("path").get<std::string>();
+			ImGui::PushID(path.c_str());
+			const bool reset = ImGui::SmallButton("Reset");
+			ImGui::PopID();
+			ImGui::SameLine();
+			ImGui::TextUnformatted(path.c_str());
+			if (reset) {
+				const auto source = draft.path;
+				auto updated = serde::serialize<Json>(draft).patch(Json::array({ operation }));
+				draft = serde::deserialize<MaterialDescriptor>(updated);
+				draft.path = source;
+				break;
+			}
+		}
+	}
+
+	void drawUniforms(MaterialDescriptor& draft) {
+		for (auto& [key, value] : draft.Uniforms) {
+			std::visit(
+				[&](auto& entry) {
+					using Value = std::decay_t<decltype(entry)>;
+					const auto* label = key.c_str();
+					if constexpr (std::is_same_v<Value, bool>) {
+						ImGui::Checkbox(label, &entry);
+					}
+					else if constexpr (std::is_same_v<Value, float>) {
+						ImGui::DragFloat(label, &entry, .01f);
+					}
+					else if constexpr (std::is_same_v<Value, int>) {
+						ImGui::InputInt(label, &entry);
+					}
+					else if constexpr (std::is_same_v<Value, MATH::Vector2f>) {
+						ImGui::DragFloat2(label, &entry.x, .01f);
+					}
+					else if constexpr (std::is_same_v<Value, MATH::Vector3f>) {
+						ImGui::DragFloat3(label, &entry.x, .01f);
+					}
+					else if constexpr (std::is_same_v<Value, MATH::Vector4f>) {
+						ImGui::DragFloat4(label, &entry.x, .01f);
+					}
+					else if constexpr (std::is_same_v<Value, std::string>) {
+						ImGui::InputText(label, &entry);
+					}
+				},
+				value);
+		}
+	}
+
+	void drawMapping(RENDER::PbrMappingDescriptor& mapping) {
+		int projection = static_cast<int>(mapping.Projection);
+		if (ImGui::Combo("Projection", &projection, "UV\0World triplanar\0Object triplanar\0")) {
+			mapping.Projection = static_cast<RENDER::PbrProjection>(projection);
+			if (mapping.Projection != RENDER::PbrProjection::UV) {
+				mapping.Parallax = RENDER::PbrParallaxMode::None;
+			}
+		}
+		if (mapping.Projection != RENDER::PbrProjection::UV) {
+			ImGui::SliderFloat("Projection sharpness", &mapping.Sharpness, 1.0f, 32.0f);
+			return;
+		}
+		int mode = static_cast<int>(mapping.Parallax);
+		if (ImGui::Combo("Parallax", &mode, "None\0Simple\0Occlusion\0")) {
+			mapping.Parallax = static_cast<RENDER::PbrParallaxMode>(mode);
+		}
+		if (mapping.Parallax != RENDER::PbrParallaxMode::None) {
+			ImGui::SliderFloat("Parallax depth", &mapping.Depth, 0.0f, .25f);
+			ImGui::DragFloat("Fade distance", &mapping.FadeDistance, .1f, .01f, 1e6f);
+			if (mapping.Parallax == RENDER::PbrParallaxMode::Occlusion) {
+				ImGui::SliderInt("Min steps", &mapping.MinSteps, 1, mapping.MaxSteps);
+				ImGui::SliderInt("Max steps", &mapping.MaxSteps, mapping.MinSteps, 64);
+			}
+		}
+	}
+
 	void drawLayer(RENDER::PbrLayerDescriptor& layer) {
 		ImGui::Checkbox("Enabled", &layer.Enabled);
 		ImGui::ColorEdit4("Color", &layer.Color.x);
@@ -28,6 +132,7 @@ namespace {
 		ImGui::InputText("Normal map", &layer.NormalMap);
 		ImGui::InputText("ORM map (R=AO, G=roughness, B=metallic)", &layer.OrmMap);
 		ImGui::InputText("Height map", &layer.HeightMap);
+		drawMapping(layer.Mapping);
 		ImGui::InputText("Mask map", &layer.MaskMap);
 		ImGui::DragFloat2("Tiling", &layer.Tiling.x, 0.05f, 0.001f, 1000.0f);
 		ImGui::DragFloat2("Offset", &layer.Offset.x, 0.01f);
@@ -164,7 +269,7 @@ void DrawCarLayerCheats(SCENE_SYSTEM::Scene& scene) {
 		if (changed) {
 			// MaterialLoader shares assets. Give this car its own instance on first edit.
 			if (paint != preview.lock()) {
-				paint = RENDER::DriverInterface::Get()->createMaterial(paint->getDescriptor());
+				paint = RESOURCES::MaterialLoader::CreateInstance(*paint);
 				renderer->setMaterial(0, paint);
 				preview = paint;
 			}
@@ -176,13 +281,10 @@ void DrawCarLayerCheats(SCENE_SYSTEM::Scene& scene) {
 void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 	static const RENDER::MaterialInterface* selected = nullptr;
 	static RENDER::MaterialResource draft;
+	static RENDER::MaterialResource parent;
+	static std::string instancePath;
 	static std::string error;
 	static std::shared_future<void> save;
-	if (selected != &material) {
-		selected = &material;
-		draft = material.getDescriptor();
-		error.clear();
-	}
 	if (save.valid() && save.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
 		try {
 			save.get();
@@ -192,31 +294,59 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 		save = {};
 	}
 	ImGui::TextUnformatted(material.getPath().c_str());
-	ImGui::TextUnformatted("Apply previews the material on the selected object. Save writes the .mat file.");
+	ImGui::TextWrapped("Apply updates every object sharing this material. Save also writes the .mat file.");
 	const bool apply = ImGui::Button("Apply");
 	ImGui::SameLine();
-	const bool write = ImGui::Button("Save") && !save.valid();
+	ImGui::BeginDisabled(save.valid() || material.getPath().empty());
+	const bool write = ImGui::Button("Save");
 	ImGui::SameLine();
 	const bool reload = ImGui::Button("Reload");
+	ImGui::EndDisabled();
 	try {
-		if (reload) {
-			auto loaded = UTILS::FromJson<RENDER::MaterialResource>(material.getPath());
-			if (loaded.isErr()) {
-				throw std::runtime_error(loaded.unwrapErr().text);
+		auto& files = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
+		const bool fileBacked = !material.getPath().empty() && files.isFileExist(material.getPath());
+		if (reload || selected != &material || draft.path != material.getPath()) {
+			// Reading the source avoids turning shader-generated GPU defaults into overrides.
+			auto updated = fileBacked ? readMaterial(material.getPath()) : material.getDescriptor();
+			if (!updated.parentPath.empty()) {
+				parent = readMaterial(updated.parentPath);
 			}
-			draft = loaded.unwrap();
-			draft.path = material.getPath();
-		}
-		if (apply || write || reload) {
-			material.create(draft);
+			draft = std::move(updated);
+			selected = &material;
+			instancePath.clear();
 			error.clear();
-			if (write) {
-				auto serialized = UTILS::ToJson(material.getDescriptor());
-				if (serialized.isErr()) {
-					throw std::runtime_error(serialized.unwrapErr().text);
-				}
-				save = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().writeTextAtomic(material.getPath(), serialized.unwrap().dump(2));
+		}
+		if (!draft.parentPath.empty()) {
+			drawOverrides(draft, parent);
+		}
+		bool create = false;
+		if (fileBacked && ImGui::CollapsingHeader("New material instance")) {
+			ImGui::InputText("New .mat path", &instancePath);
+			ImGui::BeginDisabled(save.valid() || instancePath.empty());
+			create = ImGui::Button("Save draft as child");
+			ImGui::EndDisabled();
+		}
+		if (apply || write || reload || create) {
+			if (!draft.parentPath.empty() && serde::serialize<Json>(parent) != serde::serialize<Json>(readMaterial(draft.parentPath))) {
+				throw std::runtime_error("Parent changed. Reload before editing this instance.");
 			}
+			auto candidate = draft;
+			if (create) {
+				candidate.path = RESOURCES::FileSystem::normalizePath(instancePath);
+				candidate.parentPath = material.getPath();
+				if (!candidate.path.ends_with(".mat") || files.isFileExist(candidate.path)) {
+					throw std::runtime_error("Choose a new .mat path.");
+				}
+			}
+			const auto serialized = write || create ? RESOURCES::MaterialLoader::Serialize(candidate).dump(2) : std::string();
+			auto replacement = RENDER::DriverInterface::Get()->createMaterial(candidate);
+			if (!replacement || (!create && !material.adoptReloadedMaterial(*replacement))) {
+				throw std::runtime_error("Could not apply material.");
+			}
+			if (!serialized.empty()) {
+				save = files.writeTextAtomic(candidate.path, serialized);
+			}
+			error.clear();
 		}
 	} catch (const std::exception& exception) {
 		error = exception.what();
@@ -224,20 +354,40 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 	if (!error.empty()) {
 		ImGui::TextWrapped("%s", error.c_str());
 	}
+	if (selected != &material || draft.path != material.getPath()) {
+		return;
+	}
+	if (ImGui::CollapsingHeader("Uniforms")) {
+		drawUniforms(draft);
+	}
+	if (!material.getShader()->supportsPbrLayers()) {
+		return;
+	}
 
 	if (ImGui::CollapsingHeader("Base PBR", ImGuiTreeNodeFlags_DefaultOpen)) {
-		auto& color = draft.Uniforms["data_UBOu_Albedo"];
-		if (!std::holds_alternative<MATH::Vector4f>(color)) {
-			color = MATH::Vector4f { 1, 1, 1, 1 };
+		MATH::Vector4f color { 1, 1, 1, 1 };
+		if (const auto found = draft.Uniforms.find("data_UBOu_Albedo"); found != draft.Uniforms.end()) {
+			if (const auto* value = std::get_if<MATH::Vector4f>(&found->second)) {
+				color = *value;
+			}
 		}
-		ImGui::ColorEdit4("Base color", &std::get<MATH::Vector4f>(color).x);
+		if (ImGui::ColorEdit4("Base color", &color.x)) {
+			draft.Uniforms["data_UBOu_Albedo"] = color;
+		}
 		for (const auto* property : { "Metallic", "Roughness" }) {
 			const auto key = std::string("data_UBOu_") + property;
-			auto& value = draft.Uniforms[key];
-			if (!std::holds_alternative<float>(value)) {
-				value = 1.0f;
+			float factor = 1.f;
+			if (const auto found = draft.Uniforms.find(key); found != draft.Uniforms.end()) {
+				if (const auto* value = std::get_if<float>(&found->second)) {
+					factor = *value;
+				}
+				else if (const auto* integer = std::get_if<int>(&found->second)) {
+					factor = static_cast<float>(*integer);
+				}
 			}
-			ImGui::SliderFloat(property, &std::get<float>(value), 0.0f, 1.0f);
+			if (ImGui::SliderFloat(property, &factor, 0.0f, 1.0f)) {
+				draft.Uniforms[key] = factor;
+			}
 		}
 		for (const auto* name : { "u_AlbedoMap", "u_NormalMap", "u_MetallicMap", "u_RoughnessMap", "u_AmbientOcclusionMap", "u_HeightMap" }) {
 			std::string path;
@@ -296,8 +446,9 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 	}
 	ImGui::SliderFloat("Alpha cutoff", &draft.PbrLayers.AlphaCutoff, 0.0f, 1.0f);
 	ImGui::DragFloat("Base height scale", &draft.PbrLayers.BaseHeightScale, .01f, 0.0f, 65536.0f);
+	drawMapping(draft.PbrLayers.Mapping);
 	ImGui::DragFloat("Base height bias", &draft.PbrLayers.BaseHeightBias, .01f);
-	if (draft.PbrLayers.Layers.size() < 3 && ImGui::Button("Add layer")) {
+	if (draft.parentPath.empty() && draft.PbrLayers.Layers.size() < 3 && ImGui::Button("Add layer")) {
 		draft.PbrLayers.Layers.emplace_back();
 	}
 	for (size_t index = 0; index < draft.PbrLayers.Layers.size(); ++index) {
@@ -305,13 +456,13 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 		const auto title = "Layer " + std::to_string(index + 1);
 		if (ImGui::TreeNode(title.c_str())) {
 			auto& layers = draft.PbrLayers.Layers;
-			if (index > 0 && ImGui::Button("Move up")) {
+			if (draft.parentPath.empty() && index > 0 && ImGui::Button("Move up")) {
 				std::swap(layers[index], layers[index - 1]);
 			}
-			if (index + 1 < layers.size() && ImGui::Button("Move down")) {
+			if (draft.parentPath.empty() && index + 1 < layers.size() && ImGui::Button("Move down")) {
 				std::swap(layers[index], layers[index + 1]);
 			}
-			const bool remove = ImGui::Button("Remove");
+			const bool remove = draft.parentPath.empty() && ImGui::Button("Remove");
 			if (!remove) {
 				drawLayer(layers[index]);
 			}

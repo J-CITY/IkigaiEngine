@@ -1,12 +1,13 @@
 #include "profillerWindow.h"
 #ifdef USE_EDITOR
-#include "imgui.h"
 #include "editorModule/imguiHelper/imgui_widget_flamegraph.h"
+#include "imgui.h"
 #include "profilerModule/profiler.h"
 #include "renderModule/diagnostics/renderStatistics.h"
 #include "renderModule/gameRenderer.h"
 #include "renderModule/virtualGeometry/virtualGeometryRenderer.h"
 #include "resourceModule/serviceManager.h"
+#include "resourceModule/textureManager.h"
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -17,6 +18,49 @@
 
 namespace IKIGAI::EDITOR {
 namespace {
+	void drawStreaming() {
+		if (!RESOURCES::ServiceManager::Check<RESOURCES::TextureLoader>()) {
+			return;
+		}
+		auto& streaming = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>().streaming();
+		constexpr uint64_t mib = 1024 * 1024;
+		int budget = static_cast<int>(streaming.budgetBytes() / mib);
+		if (ImGui::InputInt("Texture budget (MiB)", &budget, 16, 128)) {
+			streaming.setBudgetBytes(uint64_t(std::max(0, budget)) * mib);
+		}
+		int limit = static_cast<int>(streaming.uploadLimitBytes() / mib);
+		if (ImGui::InputInt("Max mip upload (MiB)", &limit, 4, 32)) {
+			streaming.setUploadLimitBytes(uint64_t(std::max(0, limit)) * mib);
+		}
+		const auto rows = streaming.snapshot();
+		uint64_t total = 0;
+		for (const auto& row : rows) {
+			total += row.bytes;
+		}
+		ImGui::Text("Estimated resident %.2f MiB across %zu streamed textures", double(total) / mib, rows.size());
+		if (ImGui::BeginTable("Texture residency", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerH)) {
+			for (const char* label : { "Asset", "Resident mip", "Target mip", "Coarsest mip", "MiB", "Error" }) {
+				ImGui::TableSetupColumn(label);
+			}
+			ImGui::TableHeadersRow();
+			for (const auto& row : rows) {
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(row.path.c_str());
+				ImGui::TableNextColumn();
+				ImGui::Text("%u", row.residentMip);
+				ImGui::TableNextColumn();
+				ImGui::Text("%u", row.targetMip);
+				ImGui::TableNextColumn();
+				ImGui::Text("%u", row.floorMip);
+				ImGui::TableNextColumn();
+				ImGui::Text("%.3f", double(row.bytes) / mib);
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(row.error.c_str());
+			}
+			ImGui::EndTable();
+		}
+	}
+
 struct FlameData { const std::vector<PROFILER::ProfilerReport::Node>* nodes; };
 void ProfilerValueGetter(float* start, float* end, ImU8* level, const char** caption, const void* data, int index) {
     const auto& node = (*static_cast<const FlameData*>(data)->nodes)[index];
@@ -87,7 +131,11 @@ void ProfillerWindow::draw() {
             if (ImGui::BeginTabItem("Memory")) { drawMemory(); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Frame time")) { drawFrameTime(); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem("Draw statistics")) { drawRenderStatistics(); ImGui::EndTabItem(); }
-            ImGui::EndTabBar();
+			if (ImGui::BeginTabItem("Texture streaming")) {
+				drawStreaming();
+				ImGui::EndTabItem();
+			}
+			ImGui::EndTabBar();
         }
     }
     ImGui::End();

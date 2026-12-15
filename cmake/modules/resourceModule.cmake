@@ -1,6 +1,13 @@
 # Explicit source manifest for resourceModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
 set(IKIGAI_MANIFEST_resourceModule
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/jsonInheritance.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/assetDependencyGraph.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/assetDependencyGraph.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/assetDependencyScanner.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/resourcePackDescriptor.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/shaderInclude.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/shaderInclude.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/audioSourceManager.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/audioSourceManager.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/behaviorTreeManager.cpp"
@@ -38,6 +45,8 @@ set(IKIGAI_MANIFEST_resourceModule
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/modelManager.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/virtualMeshLoader.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/virtualMeshLoader.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/parser/assimpAnimation.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/parser/assimpAnimation.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/parser/assimpParser.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/parser/assimpParser.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/parser/importedModel.h"
@@ -74,6 +83,8 @@ set(IKIGAI_MANIFEST_resourceModule
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/skeletonStateGraphManager.h"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/textureManager.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/textureManager.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/textureStreaming.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/resourceModule/textureStreaming.h"
 )
 
 if(TARGET ikigai_vmesh_cooker)

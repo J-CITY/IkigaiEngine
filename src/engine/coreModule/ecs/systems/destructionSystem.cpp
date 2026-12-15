@@ -9,6 +9,7 @@
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/physicsComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
+#include "coreModule/ecs/components/ropeComponent.h"
 #include "coreModule/ecs/components/skeletalComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/object.h"
@@ -161,7 +162,7 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 				|| object->getComponent<SurfaceComponent>() || object->getComponent<ChunkModelRenderer>() || object->getComponent<ModelRenderer>()
 				|| object->getComponent<ModelLODRenderer>() || object->getComponent<SkeletalComponent>() || object->getComponent<Physics3DComponent>()
 				|| object->getComponent<PhysicsComponent>() || object->getComponent<RagdollComponent>() || object->getComponent<SoftBody3DComponent>()
-				|| object->getComponent<Cloth3DComponent>() || object->getComponent<Fluid3DComponent>())) {
+				|| object->getComponent<Cloth3DComponent>() || object->getComponent<RopeComponent>() || object->getComponent<Fluid3DComponent>())) {
 			c.release(false);
 			c.mFailed = true;
 			c.mStatus = DESTRUCTION::SliceStatus::UnsupportedMesh;
@@ -191,8 +192,8 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 				}
 				if (object->getComponent<Physics3DComponent>() || object->getComponent<PhysicsComponent>() || object->getComponent<RagdollComponent>()
 					|| object->getComponent<SoftBody3DComponent>() || object->getComponent<Cloth3DComponent>()
-					|| object->getComponent<Fluid3DComponent>() || object->getComponent<SkeletalComponent>() || object->getComponent<ModelRenderer>()
-					|| object->getComponent<ModelLODRenderer>() || object->getComponent<SurfaceComponent>()
+					|| object->getComponent<RopeComponent>() || object->getComponent<Fluid3DComponent>() || object->getComponent<SkeletalComponent>()
+					|| object->getComponent<ModelRenderer>() || object->getComponent<ModelLODRenderer>() || object->getComponent<SurfaceComponent>()
 					|| object->getComponent<ChunkModelRenderer>()) {
 					throw std::runtime_error("Destructible requires exclusive ownership of root render and physics representation");
 				}

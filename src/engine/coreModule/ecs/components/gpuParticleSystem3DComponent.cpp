@@ -33,13 +33,13 @@ GpuParticleSystem3DComponent::Descriptor GpuParticleSystem3DComponent::getDescri
 	result.Type = GetType<GpuParticleSystem3DComponent>();
 	return result;
 }
-void GpuParticleSystem3DComponent::tick(double dt) {
+void GpuParticleSystem3DComponent::tick(double dt, const PARTICLES::ParticleEnvironment& environment) {
 	auto transform = obj->getTransform()->getWorldMatrix();
 	if (mGpu) {
 		mGpu->tick(dt, transform);
 	}
 	else if (mCpu) {
-		mCpu->update(dt, transform);
+		mCpu->update(dt, transform, environment);
 	}
 }
 void GpuParticleSystem3DComponent::play() {

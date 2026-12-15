@@ -4,6 +4,7 @@
 #include "coreModule/ecs/object.h"
 #include "skeletalAnimationComponent.h"
 #include "skeletalComponent.h"
+#include "skeletalModule/characterAnimation.h"
 #include "skeletalStateGraphComponent.h"
 #include "traversalComponent.h"
 #include <algorithm>
@@ -27,6 +28,25 @@ RagdollComponent::Descriptor RagdollComponent::getDescriptor() const {
 void RagdollComponent::activate() {
 	mActivateRequested = true;
 	mResetRequested = false;
+	mRecovery.reset();
+}
+void RagdollComponent::recoverAt(MATH::Vector3f feet, float headingDegrees, float durationSeconds) {
+	if (state() != RagdollState::Simulated || !PHYSICS_COMMON::finite(feet) || !std::isfinite(headingDegrees) || !std::isfinite(durationSeconds)
+		|| durationSeconds <= 0) {
+		throw std::invalid_argument("Recovery requires a simulated ragdoll and a valid landing frame and duration");
+	}
+	mRecovery = Recovery { feet, headingDegrees, durationSeconds };
+	mResetRequested = false;
+}
+SKELETON::RagdollFrame RagdollComponent::presentationRoot(SKELETON::RagdollFrame simulated) const {
+	if (!mRecovery) {
+		return simulated;
+	}
+	const auto& recovery = *mRecovery;
+	const float weight = SKELETON::CHARACTER::smooth(0, 1, recovery.elapsed / recovery.duration);
+	const auto rotation = MATH::QuaternionF(MATH::Vector3f { 0, recovery.heading, 0 });
+	return { MATH::Vector3f::Lerp(simulated.position, recovery.feet, weight),
+		MATH::QuaternionF::Normalize(MATH::QuaternionF::Slerp(simulated.rotation, rotation, weight)) };
 }
 void RagdollComponent::relocate(MATH::Vector3f position, MATH::QuaternionF rotation) {
 	if (mInstance) {
@@ -53,13 +73,15 @@ RagdollState RagdollComponent::state() const {
 const std::string& RagdollComponent::lastError() const {
 	return mLastError;
 }
-void RagdollComponent::release() {
+void RagdollComponent::release(bool preservePlayback) {
 	if (mInstance) {
 		if (auto skeleton = obj->getComponent<SkeletalComponent>()) {
 			skeleton->clearPoseOverride(mInstance.get());
 		}
-		obj->tryGetTransform()->setLocalPosition(mSavedLocalPosition);
-		obj->tryGetTransform()->setLocalRotation(mSavedLocalRotation);
+		if (!preservePlayback) {
+			obj->tryGetTransform()->setLocalPosition(mSavedLocalPosition);
+			obj->tryGetTransform()->setLocalRotation(mSavedLocalRotation);
+		}
 		if (mMotor) {
 			auto& motor = static_cast<CharacterMotorComponent&>(*mMotor);
 			motor.motor.reset(mSavedMotorPosition);
@@ -72,13 +94,16 @@ void RagdollComponent::release() {
 				traversal->poseOffset = {};
 			}
 		}
-		if (auto graph = obj->getComponent<SkeletalStateGraphComponent>()) {
-			graph->onDisable();
-		}
-		else if (auto animator = obj->getComponent<SkeletalAnimationComponent>(); animator && !animator->getStateGraph().empty()) {
-			animator->setAnimation(animator->getStateGraph());
+		if (!preservePlayback) {
+			if (auto graph = obj->getComponent<SkeletalStateGraphComponent>()) {
+				graph->onDisable();
+			}
+			else if (auto animator = obj->getComponent<SkeletalAnimationComponent>(); animator && !animator->getStateGraph().empty()) {
+				animator->setAnimation(animator->getStateGraph());
+			}
 		}
 	}
+	mRecovery.reset();
 	mInstance.reset();
 	mMotor = nullptr;
 	mSamples = 0;

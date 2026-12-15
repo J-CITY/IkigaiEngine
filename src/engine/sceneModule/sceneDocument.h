@@ -22,6 +22,7 @@ struct Instance {
 	Json entry;
 	// Default expanded objects (asset + nested prefabs, before instance Overrides).
 	Json baseline = Json::array();
+	std::string variantParent {};
 };
 
 inline int Id(const Json& value) {
@@ -226,12 +227,14 @@ inline Json WriteMap(const IdMap& ids) {
 void MergeLegacyRootOverrides(Json& patch, const Json& legacy);
 Json OverridesForLocal(const Json& entry, int localId, int localRoot);
 void ApplyObjectOverrides(Json& object, const Json& overrides);
+void RemapOverride(Json& patch, const IdMap& ids);
 
 inline Json ComponentTypes(const Json& object) {
 	Json types = Json::array();
 	for (const auto& component : object.at("Components")) {
 		types.push_back(ComponentTypeKey(component));
 	}
+	std::sort(types.begin(), types.end());
 	return types;
 }
 
@@ -242,59 +245,7 @@ inline bool SameStructure(const Json& baseline, const Json& current, bool compar
 	return ComponentTypes(baseline) == ComponentTypes(current);
 }
 
-inline Json DiffObject(const Json& baseline, const Json& current) {
-	Json patch = Json::object();
-	for (const char* key : { "Name", "Tag", "IsActive", "IsVisible" }) {
-		const bool baseHas = baseline.contains(key);
-		const bool curHas = current.contains(key);
-		if (baseHas != curHas || (baseHas && baseline.at(key) != current.at(key))) {
-			if (curHas) {
-				patch[key] = current.at(key);
-			}
-		}
-	}
-	const auto baseTransform = Transform(const_cast<Json&>(baseline));
-	const auto curTransform = Transform(const_cast<Json&>(current));
-	Json transformPatch = Json::object();
-	for (const char* key : { "LocalPosition", "LocalRotation", "LocalScale" }) {
-		const bool baseHas = baseTransform.contains(key);
-		const bool curHas = curTransform.contains(key);
-		if (baseHas != curHas || (baseHas && baseTransform.at(key) != curTransform.at(key))) {
-			if (curHas) {
-				transformPatch[key] = curTransform.at(key);
-			}
-		}
-	}
-	if (!transformPatch.empty()) {
-		patch["Transform"] = std::move(transformPatch);
-	}
-	Json componentPatch = Json::object();
-	std::map<std::string, Json> baseByType;
-	for (const auto& component : baseline.at("Components")) {
-		baseByType.emplace(ComponentTypeKey(component), component);
-	}
-	for (const auto& component : current.at("Components")) {
-		const auto type = ComponentTypeKey(component);
-		const auto& baseComponent = baseByType.at(type);
-		Json fields = Json::object();
-		for (auto it = component.begin(); it != component.end(); ++it) {
-			if (it.key() == type) {
-				continue;
-			}
-			const bool baseHas = baseComponent.contains(it.key());
-			if (!baseHas || baseComponent.at(it.key()) != it.value()) {
-				fields[it.key()] = it.value();
-			}
-		}
-		if (!fields.empty()) {
-			componentPatch[type] = std::move(fields);
-		}
-	}
-	if (!componentPatch.empty()) {
-		patch["Components"] = std::move(componentPatch);
-	}
-	return patch;
-}
+Json DiffObject(const Json& baseline, const Json& current);
 
 struct Expanded {
 	Json objects = Json::array();

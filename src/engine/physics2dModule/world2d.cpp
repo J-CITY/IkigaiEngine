@@ -76,6 +76,9 @@ Id World::createBody(const BodyDef& def) {
 	Body b;
 	static_cast<BodyDef&>(b) = def;
 	b.shape = def.shape.kind == Shape::Kind::Circle ? Shape::circle(def.shape.radius) : Shape::polygon(def.shape.vertices);
+	require(std::isfinite(def.ccdMotionThreshold) && def.ccdMotionThreshold >= 0, "Invalid CCD threshold");
+	b.previousPosition = b.position;
+	b.previousAngle = b.angle;
 	b.id = mNextId++;
 	if (dynamic(b)) {
 		b.inverseMass = 1 / b.mass;
@@ -116,6 +119,7 @@ void World::destroyBody(Id id) {
 	mBodies.erase(id);
 }
 void World::clear() {
+	mTriggers = {};
 	mPipeline.broadPhase->reset(settings.cellSize);
 	mBodies.clear();
 	mJoints.clear();
@@ -192,6 +196,8 @@ void World::teleport(Id id, Vec2 p, float angle) {
 		wake(id);
 		b->position = p;
 		b->angle = angle;
+		b->previousAngle = angle;
+		b->previousPosition = p;
 	}
 }
 void World::setVelocity(Id id, Vec2 v, float angular) {
@@ -212,6 +218,7 @@ void World::findContacts() {
 	std::vector<std::pair<Id, Id>> pairs;
 	broad.pairs(pairs);
 	PHYSICS_COMMON::canonicalPairs(pairs);
+	mTriggers.current.clear();
 	std::set<std::pair<Id, Id>> exceptions;
 	for (const auto& [id, j] : mJoints)
 		if (!j.collideConnected)
@@ -228,9 +235,15 @@ void World::findContacts() {
 		Contact c;
 		if (!detect(a, b, c))
 			continue;
+		if (a.isTrigger || b.isTrigger) {
+			mTriggers.current.emplace(aid, bid);
+			mTriggers.touched.emplace(aid, bid);
+			continue;
+		}
 		if (a.sleeping && dynamic(b) && !b.sleeping
-			&& (length(b.velocity) > settings.sleepLinearSpeed || std::abs(b.angularVelocity) > settings.sleepAngularSpeed))
+			&& (length(b.velocity) > settings.sleepLinearSpeed || std::abs(b.angularVelocity) > settings.sleepAngularSpeed)) {
 			wake(a.id);
+		}
 		if (b.sleeping && dynamic(a) && !a.sleeping
 			&& (length(a.velocity) > settings.sleepLinearSpeed || std::abs(a.angularVelocity) > settings.sleepAngularSpeed))
 			wake(b.id);
@@ -388,6 +401,13 @@ void World::step(float dt) {
 			&& std::isfinite(settings.contactSlop) && settings.contactSlop >= 0 && settings.sleepLinearSpeed >= 0 && settings.sleepAngularSpeed >= 0
 			&& settings.sleepDelay >= 0,
 		"Invalid physics settings");
+	bool continuous = false;
+	for (auto& [id, b] : mBodies) {
+		b.previousPosition = b.position;
+		b.previousAngle = b.angle;
+		continuous |= b.continuous && dynamic(b);
+	}
+	mTriggers.touched.clear();
 	const float h = dt / settings.substeps;
 	for (auto& [id, f] : forces.fields())
 		f.validate();
@@ -416,9 +436,14 @@ void World::step(float dt) {
 				b.angularVelocity += (b.torque + torque) * b.inverseInertia * h;
 				b.velocity *= 1 / (1 + b.linearDamping * h);
 				b.angularVelocity /= 1 + b.angularDamping * h;
-				b.position += b.velocity * h;
-				b.angle += b.angularVelocity * h;
+				if (!continuous) {
+					b.position += b.velocity * h;
+					b.angle += b.angularVelocity * h;
+				}
 			}
+		}
+		if (continuous) {
+			advanceContinuous(h);
 		}
 		findContacts();
 		for (int i = 0; i < settings.velocityIterations; ++i) {
@@ -447,6 +472,8 @@ void World::step(float dt) {
 		updateSleeping(h);
 		mTime += h;
 	}
+	mTriggers.events.clear();
+	PHYSICS_COMMON::publishTriggers(mTriggers, [&](Id a, Id b, PHYSICS_COMMON::TriggerPhase phase) { mTriggers.events.push_back({ a, b, phase }); });
 	for (auto& [id, b] : mBodies) {
 		b.force = { };
 		b.torque = 0;
@@ -454,7 +481,7 @@ void World::step(float dt) {
 }
 void World::debugDraw(const DebugDraw& draw) const {
 	for (const auto& [id, b] : mBodies) {
-		auto colour = !dynamic(b) ? 0x909090ffu : b.sleeping ? 0x70a0ffffu : 0x50e080ffu;
+		auto colour = b.isTrigger ? 0xffb020ffu : !dynamic(b) ? 0x909090ffu : b.sleeping ? 0x70a0ffffu : 0x50e080ffu;
 		if (b.shape.kind == Shape::Kind::Circle) {
 			if (draw.circle)
 				draw.circle(b.position, b.shape.radius, colour);

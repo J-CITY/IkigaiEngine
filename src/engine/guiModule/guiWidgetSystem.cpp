@@ -1,10 +1,15 @@
 #include "guiWidgetSystem.h"
 
 #include "coreModule/ecs/object.h"
+#include "coreModule/gui/components/flexLayoutComponent.h"
+#include "coreModule/gui/components/guiBindingComponent.h"
+#include "coreModule/gui/components/guiLocaleComponent.h"
+#include "coreModule/gui/components/guiSelectionComponent.h"
 #include "coreModule/gui/components/guiWidgetComponents.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "coreModule/gui/components/vectorComponents.h"
 #include "guiEvent.h"
+#include "guiGeometry.h"
 #include "resourceModule/serviceManager.h"
 
 #include <algorithm>
@@ -40,7 +45,8 @@ namespace {
 	MATH::Vector2f contentSize(const Object& content, MATH::Vector2f size) {
 		const auto& components = std::as_const(*content.getWorld().getComponentManager());
 		const auto* layout = components.tryGetComponent<LayoutComponent>(content.getID());
-		const auto& fallback = layout ? layout->mContentSize : content.getTransform()->getTransform().getLocalSize();
+		const auto* flex = components.tryGetComponent<FlexLayoutComponent>(content.getID());
+		const auto& fallback = flex ? flex->contentSize : layout ? layout->mContentSize : content.getTransform()->getTransform().getLocalSize();
 		if (size.x == 0.0f) {
 			size.x = fallback.x;
 		}
@@ -59,15 +65,48 @@ GuiWidgetSystem::GuiWidgetSystem() {
 	runAfter("GuiInputSystem");
 
 	const auto* components = RESOURCES::ServiceManager::Get<World>().getComponentManager();
-	mReads = { components->getComponentType<ClipComponent>(), components->getComponentType<LayoutComponent>() };
-	mWrites = { components->getComponentType<CheckboxComponent>(), components->getComponentType<SliderComponent>(),
-		components->getComponentType<ProgressBarComponent>(), components->getComponentType<LoadingSpinnerComponent>(),
-		components->getComponentType<ScrollViewComponent>(), components->getComponentType<TransformComponent>(),
-		components->getComponentType<VectorShapeComponent>(), components->getComponentType<InteractionComponent>() };
+	mReads = { components->getComponentType<ClipComponent>(), components->getComponentType<LayoutComponent>(),
+		components->getComponentType<FlexLayoutComponent>() };
+	mWrites = { components->getComponentType<GuiLocaleComponent>(), components->getComponentType<GuiSelectionComponent>(),
+		components->getComponentType<GuiBindingComponent>(), components->getComponentType<CheckboxComponent>(),
+		components->getComponentType<SliderComponent>(), components->getComponentType<ProgressBarComponent>(),
+		components->getComponentType<LoadingSpinnerComponent>(), components->getComponentType<ScrollViewComponent>(),
+		components->getComponentType<TransformComponent>(), components->getComponentType<VectorShapeComponent>(),
+		components->getComponentType<InteractionComponent>() };
 }
 
 void GuiWidgetSystem::onUpdate(World& world, CommandBuffer& commands, std::chrono::duration<double> elapsed) {
 	auto& components = *world.getComponentManager();
+	for (auto& binding : components.getComponentsArray<GuiBindingComponent>()) {
+		if (binding.target() != GuiTarget::Activate || !enabled(binding.obj.get())) {
+			continue;
+		}
+		if (auto button = binding.obj->getComponent<InteractionComponent>(); button && button->mEnabled) {
+			for (const auto& event : button->guiEvents()) {
+				if (event.type == GUI::EventType::Activate) {
+					binding.commit(GuiTarget::Activate, true);
+				}
+			}
+		}
+	}
+	// Resolve the whole group before updating any marks, regardless of storage order.
+	for (auto& group : components.getComponentsArray<GuiSelectionComponent>()) {
+		if (!enabled(group.obj.get())) {
+			continue;
+		}
+		for (const auto& child : group.obj->getChildren()) {
+			if (!child || !enabled(*child) || !child->getComponent<CheckboxComponent>()) {
+				continue;
+			}
+			if (auto button = child->getComponent<InteractionComponent>(); button && button->mEnabled) {
+				for (const auto& event : button->guiEvents()) {
+					if (event.type == GUI::EventType::Activate) {
+						group.select(*child);
+					}
+				}
+			}
+		}
+	}
 	for (auto& checkbox : components.getComponentsArray<CheckboxComponent>()) {
 		updateCheckbox(checkbox, checkbox.obj, commands);
 	}
@@ -94,7 +133,10 @@ void GuiWidgetSystem::updateCheckbox(CheckboxComponent& checkbox, Object& object
 	if (interaction) {
 		for (const auto& event : interaction->guiEvents()) {
 			if (event.type == GUI::EventType::Activate) {
-				checkbox.setChecked(!checkbox.isChecked());
+				auto parent = object.getParent();
+				if (!parent || !parent->getComponent<GuiSelectionComponent>()) {
+					checkbox.setChecked(!checkbox.isChecked());
+				}
 				cause = event;
 			}
 		}
@@ -103,6 +145,9 @@ void GuiWidgetSystem::updateCheckbox(CheckboxComponent& checkbox, Object& object
 		mark->setVisible(checkbox.isChecked());
 	}
 	if (std::exchange(checkbox.mValueChanged, false)) {
+		if (auto binding = object.getComponent<GuiBindingComponent>(); cause && binding) {
+			binding->commit(GuiTarget::Checkbox, checkbox.isChecked());
+		}
 		publishValueChanged(commands, interaction, cause);
 	}
 }
@@ -147,12 +192,20 @@ void GuiWidgetSystem::updateSlider(SliderComponent& slider, Object& object, Comm
 	if (auto thumb = attachedChild(slider.mThumb, object)) {
 		auto transform = thumb->getTransform();
 		auto position = transform->getLocalPosition();
-		(horizontal ? position.x : position.y) = extent * (horizontal ? slider.fraction() : 1.0f - slider.fraction());
+		if (horizontal) {
+			position.x = extent * slider.fraction();
+		}
+		else {
+			position.y = (GUI::canvasGeometry(object).worldSpace ? -extent : extent) * (1.f - slider.fraction());
+		}
 		if (position != transform->getLocalPosition()) {
 			transform->setLocalPosition(position);
 		}
 	}
 	if (std::exchange(slider.mValueChanged, false)) {
+		if (auto binding = object.getComponent<GuiBindingComponent>(); cause && binding) {
+			binding->commit(GuiTarget::Slider, slider.value());
+		}
 		publishValueChanged(commands, interaction, cause);
 	}
 }
@@ -211,8 +264,9 @@ void GuiWidgetSystem::updateScrollView(ScrollViewComponent& scrollView, Object& 
 	}
 	auto interaction = object.getComponent<InteractionComponent>();
 	const auto size = contentSize(*content, scrollView.mSettings.ContentSize);
-	const float horizontalRange = scrollView.mSettings.ScrollHorizontal ? std::max(0.0f, size.x - viewport->mWidth) : 0.0f;
-	const float verticalRange = scrollView.mSettings.ScrollVertical ? std::max(0.0f, size.y - viewport->mHeight) : 0.0f;
+	const auto bounds = GUI::layoutSize(object).value_or(MATH::Vector2f(viewport->mWidth, viewport->mHeight));
+	const float horizontalRange = scrollView.mSettings.ScrollHorizontal ? std::max(0.0f, size.x - bounds.x) : 0.0f;
+	const float verticalRange = scrollView.mSettings.ScrollVertical ? std::max(0.0f, size.y - bounds.y) : 0.0f;
 	const auto clampOffset = [horizontalRange, verticalRange](MATH::Vector2f offset) {
 		return MATH::Vector2f { std::clamp(offset.x, 0.0f, horizontalRange), std::clamp(offset.y, 0.0f, verticalRange) };
 	};
@@ -249,8 +303,8 @@ void GuiWidgetSystem::updateScrollView(ScrollViewComponent& scrollView, Object& 
 	}
 	auto transform = content->getTransform();
 	const auto& offset = scrollView.mSettings.Offset;
-	const MATH::Vector3f position { -offset.x, -offset.y, transform->getLocalPosition().z };
-	if (position != transform->getLocalPosition()) {
+	const MATH::Vector3f position { -offset.x, GUI::canvasGeometry(object).worldSpace ? offset.y : -offset.y, transform->getLocalPosition().z };
+	if (!GUI::layoutSize(*content) && position != transform->getLocalPosition()) {
 		transform->setLocalPosition(position);
 	}
 	if (scrollView.mAppliedOffset != offset) {

@@ -47,7 +47,7 @@ namespace {
 		}
 		throw std::runtime_error("State graph: unknown parameter type " + type);
 	}
-	CompiledClipMeta readClipMeta(const std::string& name, const ClipDescriptor& clip) {
+	CompiledClipMeta readClipMeta(const std::string& name, const ClipDescriptor& clip, float duration, const StateGraphIR& ir) {
 		CompiledClipMeta meta;
 		meta.name = name;
 		meta.loop = clip.Loop;
@@ -55,9 +55,29 @@ namespace {
 		meta.rootMode = parseClipRootMode(clip.RootMode);
 		meta.rootMotion = parseRootMotionPolicy(clip.RootMotion);
 		meta.removeYaw = clip.RemoveYaw;
-		for (const auto& event : clip.Events) {
-			require(std::isfinite(event.Time), "invalid clip event time in " + name);
-			meta.events.push_back({ event.Time, event.Name });
+		for (size_t index = 0; index < clip.Events.size(); ++index) {
+			const auto& event = clip.Events[index];
+			require(!event.Name.empty() && event.Time >= 0 && event.Time <= duration && std::isfinite(event.Value), "invalid clip event in " + name);
+			const auto phase = event.EndTime ? AnimationEventPhase::Begin : AnimationEventPhase::Instant;
+			meta.events.push_back({ event.Time, event.Name, phase, event.Value, event.Text, index });
+			if (event.EndTime) {
+				require(*event.EndTime > event.Time && *event.EndTime <= duration, "invalid event EndTime in " + name);
+				meta.events.push_back({ *event.EndTime, event.Name, AnimationEventPhase::End, event.Value, event.Text, index });
+			}
+		}
+		std::stable_sort(
+			meta.events.begin(), meta.events.end(), [](const auto& left, const auto& right) { return left.timeSeconds < right.timeSeconds; });
+		for (const auto& [curveName, keys] : clip.Curves) {
+			require(!keys.empty(), "empty curve " + curveName + " in " + name);
+			ClipCurve curve {};
+			curve.slot = ir.curveSlots.at(curveName);
+			for (const auto& key : keys) {
+				require(
+					key.Time >= 0 && key.Time <= duration && std::isfinite(key.Value) && (curve.keys.empty() || key.Time > curve.keys.back().time),
+					"invalid curve " + curveName + " in " + name);
+				curve.keys.push_back({ key.Time, key.Value });
+			}
+			meta.curves.push_back(std::move(curve));
 		}
 		return meta;
 	}
@@ -84,6 +104,17 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 	result->dependencies = descriptor.Dependencies;
 	result->dependencies.push_back(descriptor.SkeletonPath);
 	const auto& bindings = descriptor.Bindings;
+	require(descriptor.PoseBudget >= 0, "PoseBudget cannot be negative");
+	result->ir.poseBudget = size_t(descriptor.PoseBudget);
+	result->ir.sharePoses = descriptor.SharePoses;
+	for (const auto& level : descriptor.PoseLods) {
+		const float distanceSquared = level.Distance * level.Distance;
+		require(level.Distance >= 0 && std::isfinite(distanceSquared) && level.Frequency > 0 && std::isfinite(level.Frequency)
+				&& std::isfinite(1.f / level.Frequency)
+				&& (result->ir.poseLods.empty() || distanceSquared > result->ir.poseLods.back().distanceSquared),
+			"invalid or unordered PoseLods");
+		result->ir.poseLods.push_back({ distanceSquared, 1.f / level.Frequency });
+	}
 	for (const auto& [name, parameter] : descriptor.Parameters) {
 		const auto value = parameterValue(parameter);
 		const bool trigger = parameter.Type == "trigger";
@@ -91,6 +122,25 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 	}
 	for (const auto* name : { "StateTime", "NormalizedTime", "Duration", "Finished" }) {
 		require(!descriptor.Parameters.contains(name) && !bindings.contains(name), "reserved parameter name " + std::string(name));
+	}
+	for (const auto& parameter : result->parameters) {
+		const auto type = std::visit([](auto value) { return DATA::typeOf(DATA::Value(value)); }, parameter.defaultValue);
+		result->symbols.emplace(parameter.name, DATA::Symbol { result->symbols.size(), type });
+	}
+	result->parameterCount = result->symbols.size();
+	result->builtinStart = result->symbols.size();
+	for (const auto* name : { "StateTime", "NormalizedTime", "Duration", "Finished" }) {
+		result->symbols.emplace(
+			name, DATA::Symbol { result->symbols.size(), std::string_view(name) == "Finished" ? DATA::ValueType::Bool : DATA::ValueType::Float });
+	}
+	for (const auto& [clipName, clip] : descriptor.Clips) {
+		for (const auto& [name, keys] : clip.Curves) {
+			const std::string symbol = "Curve." + name;
+			require(!name.empty() && !descriptor.Parameters.contains(symbol) && !bindings.contains(symbol), "invalid curve name in " + clipName);
+			const size_t slot = result->symbols.size();
+			result->ir.curveSlots.emplace(name, slot);
+			result->symbols.emplace(symbol, DATA::Symbol { slot, DATA::ValueType::Float });
+		}
 	}
 	std::set<std::string> visiting;
 	std::function<void(const Json&, int)> expression;
@@ -102,7 +152,7 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 		}
 		if (e.is_string()) {
 			const auto name = e.get<std::string>();
-			if (name == "StateTime" || name == "NormalizedTime" || name == "Finished" || name == "Duration") {
+			if (result->symbols.contains(name)) {
 				return;
 			}
 			if (bindings.contains(name)) {
@@ -163,7 +213,9 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 				require(trimmedName(prepared->channels[i].jointName) == trimmedName(skeleton->joints()[i].name), "clip joint mismatch: " + name);
 			}
 		}
-		auto meta = readClipMeta(name, c);
+		const auto duration = static_cast<float>(source->durationInTicks / source->ticksPerSecond);
+		require(std::isfinite(duration) && duration > 0, "invalid clip duration: " + name);
+		auto meta = readClipMeta(name, c, duration, result->ir);
 		const auto mode = meta.rootMode;
 		if (root >= 0 && root < int(prepared->channels.size())) {
 			auto& channel = prepared->channels[root];
@@ -244,16 +296,6 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 	};
 	for (const auto& [name, c] : clips) {
 		matchPhase(name);
-	}
-	for (const auto& parameter : result->parameters) {
-		const auto type = std::visit([](auto value) { return DATA::typeOf(DATA::Value(value)); }, parameter.defaultValue);
-		result->symbols.emplace(parameter.name, DATA::Symbol { result->symbols.size(), type });
-	}
-	result->parameterCount = result->symbols.size();
-	result->builtinStart = result->symbols.size();
-	for (const auto* name : { "StateTime", "NormalizedTime", "Duration", "Finished" }) {
-		result->symbols.emplace(
-			name, DATA::Symbol { result->symbols.size(), std::string_view(name) == "Finished" ? DATA::ValueType::Bool : DATA::ValueType::Float });
 	}
 	std::set<std::string> building;
 	std::function<void(const std::string&)> compileBinding;
@@ -351,6 +393,7 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 		state.applyPoseOffset = s.ApplyPoseOffset;
 		state.preserveTime = s.PreserveTime;
 		state.lockTransitions = s.LockTransitions;
+		state.inertialize = s.Inertialize;
 		state.syncGroup = s.SyncGroup;
 		result->ir.stateByName[name] = result->ir.states.size();
 		result->ir.states.push_back(std::move(state));
@@ -369,6 +412,7 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 	}
 	auto edge = [&](const StateGraphTransitionDescriptor& transition) {
 		require(states.contains(transition.Target), "unknown transition target");
+		require(std::isfinite(transition.BlendTime) && transition.BlendTime >= 0, "invalid transition BlendTime");
 		expression(transition.When, 0);
 		require(std::isfinite(transition.BlendTime) && transition.BlendTime >= 0, "invalid BlendTime");
 		std::vector<size_t> consumeSlots;

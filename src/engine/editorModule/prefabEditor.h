@@ -4,6 +4,7 @@
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "sceneModule/sceneManager.h"
+#include "sceneModule/sceneStreaming.h"
 #include <algorithm>
 #include <utility>
 
@@ -12,8 +13,12 @@ inline std::string error;
 inline SCENE_SYSTEM::SceneManager& Manager() {
 	return RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>();
 }
+inline bool Streamed(const ECS::Object& object) {
+	const auto* streaming = Manager().getCurrentScene().streaming();
+	return streaming && streaming->owns(object);
+}
 inline bool Member(const ECS::Object& object) {
-	return Manager().getCurrentScene().prefabFor(object.getIDInt());
+	return Streamed(object) || Manager().getCurrentScene().prefabFor(object.getIDInt());
 }
 inline bool Locked(const ECS::Object& object) {
 	return Member(object) && !Manager().getCurrentScene().isPrefabRoot(object.getIDInt());
@@ -178,14 +183,16 @@ inline void Move(int id, int parentId, int position = -1) {
 			scene.restoreObjectPosition(id, objectIndex, oldPosition);
 		}));
 }
-inline int dialogMode = 0, dialogRoot = 0;
+enum class DialogMode { Create, Instantiate, Variant };
+inline DialogMode dialogMode = DialogMode::Create;
+inline int dialogRoot = 0;
 inline std::string dialogPath = "/prefabs/new.prefab.json";
 inline bool openDialog = false;
 inline std::weak_ptr<void> dialogLifetime;
 inline SCENE_SYSTEM::SceneLoadHandle pending;
 inline std::weak_ptr<void> pendingLifetime;
 inline std::function<void()> deferred;
-inline void Open(int mode, int root = -1) {
+inline void Open(DialogMode mode, int root = -1) {
 	dialogMode = mode;
 	dialogRoot = root;
 	openDialog = true;
@@ -222,7 +229,10 @@ inline void Draw() {
 		openDialog = false;
 	}
 	if (ImGui::BeginPopupModal("Prefab file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-		ImGui::TextUnformatted(dialogMode == 1 ? "Create prefab from selected subtree" : "Instantiate prefab");
+		const bool variant = dialogMode == DialogMode::Variant;
+		ImGui::TextUnformatted(variant			   ? "Save current overrides as a prefab variant"
+				: dialogMode == DialogMode::Create ? "Create prefab from selected subtree"
+												   : "Instantiate prefab");
 		ImGui::SetNextItemWidth(420);
 		ImGui::InputText("VFS path", &dialogPath);
 		if (ImGui::Button("OK")) {
@@ -230,13 +240,16 @@ inline void Draw() {
 				if (dialogLifetime.expired()) {
 					throw std::runtime_error("Scene changed; open the dialog again");
 				}
-				if (dialogMode == 1) {
+				if (dialogMode != DialogMode::Instantiate) {
+					if (variant && !Manager().getCurrentScene().isPrefabRoot(dialogRoot)) {
+						throw std::runtime_error("Select a prefab root");
+					}
 					auto previous = Snapshot(dialogRoot).instances;
 					Manager().createPrefab(dialogRoot, dialogPath);
 					auto instance = *Manager().getCurrentScene().prefabFor(dialogRoot);
 					const int root = dialogRoot;
 					EditorRender::GlobalState.mCommandHistory.addCommand(std::make_unique<Command>(
-						"Create Prefab",
+						variant ? "Create Prefab Variant" : "Create Prefab",
 						[instance, previous](auto& scene) {
 							for (const auto& nested : previous) {
 								scene.unpackPrefab(SCENE_SYSTEM::DOCUMENT::Id(nested.entry.at("Id")));

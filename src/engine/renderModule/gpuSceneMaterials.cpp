@@ -111,6 +111,9 @@ GpuSceneMaterialIds GpuSceneMaterials::update(
 			candidate.Data.UvTransform = { tiling.x, tiling.y, offset.x, offset.y };
 			candidate.Data.Surface[0] = ResolveUniform<float>(*material, defaults, "data_UBOu_Metallic", "u_Metallic");
 			candidate.Data.Surface[1] = ResolveUniform<float>(*material, defaults, "data_UBOu_Roughness", "u_Roughness");
+			if (const auto* channels = material->findUniform("data_UBOu_DecalChannels")) {
+				candidate.Data.Surface[2] = std::get<float>(*channels);
+			}
 			candidate.Data.Textures[2] = ResolveUniform<bool>(*material, defaults, "data_UBOu_EnableNormalMapping", "u_EnableNormalMapping") ? 1 : 0;
 			candidate.Albedo = ResolveUniform<Texture>(*material, defaults, "u_AlbedoMap", "u_DiffuseMap");
 			if (candidate.Data.Textures[2]) {

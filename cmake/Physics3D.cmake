@@ -19,6 +19,7 @@ function(ikigai_add_physics3d_library)
         "${root}/src/engine/physicsModule/vehicle.cpp"
         "${root}/src/engine/physicsModule/body.cpp"
         "${root}/src/engine/physicsModule/contacts.cpp"
+        "${root}/src/engine/physicsModule/continuous3d.cpp"
         "${root}/src/engine/physicsModule/characterQueries.cpp"
         "${root}/src/engine/physicsModule/narrowPhase.cpp"
         "${root}/src/engine/physicsModule/physicWorld.cpp"
@@ -71,6 +72,7 @@ function(ikigai_configure_physics3d target)
     ikigai_exclude_sources(sources
         "engine/physicsModule/vehicle.cpp"
         "engine/physicsModule/body.cpp"
+        "engine/physicsModule/continuous3d.cpp"
         "engine/physicsModule/characterQueries.cpp"
         "engine/physicsModule/contacts.cpp"
         "engine/physicsModule/narrowPhase.cpp"
@@ -95,6 +97,7 @@ function(ikigai_configure_physics3d target)
             "engine/ragdollModule/ragdollInstance.h")
         ikigai_exclude_sources(sources
             "engine/physicsModule/body.cpp"
+            "engine/physicsModule/continuous3d.cpp"
             "engine/physicsModule/characterQueries.cpp"
             "engine/physicsModule/contacts.cpp"
             "engine/physicsModule/forceGenerator.cpp"
@@ -107,6 +110,7 @@ function(ikigai_configure_physics3d target)
         ikigai_exclude_sources(sources
             "engine/coreModule/ecs/components/physicsGrabComponent.cpp"
             "engine/coreModule/ecs/components/physics3dComponent.cpp"
+            "engine/coreModule/ecs/components/ropeComponent.cpp"
             "engine/coreModule/ecs/components/physicsComponent.cpp"
             "engine/coreModule/ecs/systems/physics3dSystem.cpp"
             "engine/renderModule/physics/deformableRenderer.cpp")

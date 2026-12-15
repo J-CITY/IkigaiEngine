@@ -1,5 +1,6 @@
 #include "environmentSystem.h"
 #include "coreModule/ecs/components/environmentComponent.h"
+#include "coreModule/ecs/components/vegetationInteractorComponent.h"
 #include "sceneModule/scene.h"
 #if USE_PHYSICS_3D
 #include "physicsModule/characterMotor.h"
@@ -35,10 +36,28 @@ void EnvironmentSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 				return {};
 			};
 #endif
-			component->weather().update(
-				component->simulationSettings(), component->runtime().gpu(), camera->obj->getTransform()->getWorldPosition(), float(dt), trace);
-			component->surfaceWeather().update(
-				component->simulationSettings(), component->runtime().gpu(), camera->obj->getTransform()->getWorldPosition(), float(dt), trace);
+			const auto settings = component->simulationSettings();
+			const auto anchor = camera->obj->getTransform()->getWorldPosition();
+			std::vector<ENVIRONMENT::SurfaceContact> contacts;
+			if (settings.SurfaceTracks.Enabled) {
+				for (const auto& object : scene.getObjects()) {
+					if (!object->isAlive() || !object->getIsActive()) {
+						continue;
+					}
+					auto source = object->getComponent<VegetationInteractorComponent>();
+					if (!source || !source->settings.SurfaceTracks) {
+						continue;
+					}
+					const auto& proxy = source->settings;
+					const auto& world = object->getTransform()->getWorldMatrix();
+					const auto point = world * proxy.Offset;
+					const auto forward = world * (proxy.Offset + MATH::Vector3f { 0, 0, 1 }) - point;
+					contacts.push_back(
+						{ object->getIDInt(), point, forward, proxy.TrackRadius, proxy.FootLength, proxy.TrackStrength, proxy.ContinuousTrack });
+				}
+			}
+			component->weather().update(settings, component->runtime().gpu(), anchor, float(dt), trace);
+			component->surfaceWeather().update(settings, component->runtime().gpu(), anchor, float(dt), trace, contacts);
 		}
 	}
 }

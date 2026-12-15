@@ -1,4 +1,10 @@
 #include "particleSimulationSystem.h"
+#include "coreModule/ecs/components/environmentComponent.h"
+#include "coreModule/ecs/components/surfaceComponent.h"
+#include "environmentSystem.h"
+#include "surfaceModule/surfaceGenerator.h"
+#include "trailSystem.h"
+#include <type_traits>
 
 #include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
@@ -49,6 +55,7 @@ namespace {
 		std::span<const ParticleUpdate> updates = {};
 		std::size_t chunkSize = 0;
 		double dt = 0.;
+		const PARTICLES::ParticleEnvironment* environment = nullptr;
 		std::array<std::exception_ptr, MaxParallelJobs> exceptions = {};
 	};
 
@@ -58,18 +65,19 @@ namespace {
 		const auto count = std::min(work.chunkSize, work.updates.size() - begin);
 		try {
 			for (const auto& update : work.updates.subspan(begin, count)) {
-				std::visit([&](auto* runtime) { runtime->update(work.dt, update.transform); }, update.runtime);
+				std::visit([&](auto* runtime) { runtime->update(work.dt, update.transform, *work.environment); }, update.runtime);
 			}
 		} catch (...) {
 			work.exceptions[chunk] = std::current_exception();
 		}
 	}
 
-	bool runParticleBatch(TASK::TaskSystem& tasks, std::size_t workerCount, std::span<const ParticleUpdate> updates, double dt) {
+	bool runParticleBatch(TASK::TaskSystem& tasks, std::size_t workerCount, std::span<const ParticleUpdate> updates, double dt,
+		const PARTICLES::ParticleEnvironment& environment) {
 		const auto laneCount = std::min(workerCount + 1, MaxParallelJobs);
 		const auto chunkSize = 1 + (updates.size() - 1) / laneCount;
 		const auto chunkCount = 1 + (updates.size() - 1) / chunkSize;
-		ParticleBatchWork work { updates, chunkSize, dt };
+		ParticleBatchWork work { updates, chunkSize, dt, &environment };
 		const TASK::JobDescriptor job { &executeParticleChunk, &work, "Update Scene Particles", TASK::JobAffinity::AnyCpu };
 		auto batch = tasks.createJobBatch();
 		TASK::JobBatchResult result = {};
@@ -114,17 +122,86 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 		return;
 	}
 
+	TrailSystem::update(scene, dt);
 	UTILS::SmallVector<OrderedParticleTick, MinSimulatingInstances> ticks;
 	auto& components = *scene.getWorld().getComponentManager();
+	// Resolve scene access once, on the caller. Jobs read borrowed surface data
+	// until runParticleBatch joins. Disabled effects do not request any queries.
+	PARTICLES::ParticleEnvironment environment;
+	bool windReady = false;
+	const auto prepareEnvironment = [&](const PARTICLES::Runtime<3>* runtime) {
+		if (!runtime) {
+			return;
+		}
+		for (const auto& emitter : runtime->definition().emitters) {
+			const auto& fx = emitter.effects;
+			if (fx.lodEnd > 0 && !environment.camera) {
+				if (auto camera = scene.findMainCamera()) {
+					environment.camera = camera->obj->getTransform()->getWorldPosition();
+				}
+			}
+			if (fx.wind && !windReady) {
+				if (auto* weather = EnvironmentSystem::active(scene)) {
+					const auto wind = weather->runtime().gpu().Wind;
+					environment.wind = { wind.x, 0, wind.y };
+				}
+				windReady = true;
+			}
+			if (!fx.collision || fx.collisionSource != PARTICLES::CollisionSource::Heightfield || environment.surface) {
+				continue;
+			}
+			struct Terrain {
+				const SURFACE::Settings* settings = nullptr;
+				MATH::Matrix4f model = {};
+				MATH::Matrix4f inverse = {};
+				MATH::Matrix4f normal = {};
+			};
+			std::vector<Terrain> surfaces;
+			for (auto& surface : components.getComponentsArray<SurfaceComponent>()) {
+				if (!surface.obj->getIsActive() || !scene.getObjectIndex(surface.obj.get())) {
+					continue;
+				}
+				auto model = surface.obj->getTransform()->getWorldMatrix();
+				// An upright heightfield must have a unique world Y for each XZ.
+				if (std::abs(model(0, 1)) > 1e-5f || std::abs(model(2, 1)) > 1e-5f || model(1, 1) <= 0
+					|| std::abs(MATH::Matrix4f::Determinant(model)) < 1e-10f) {
+					continue;
+				}
+				const auto inverse = MATH::Matrix4f::Inverse(model);
+				surfaces.push_back({ &surface.settings(), model, inverse, MATH::Matrix4f::Transpose(inverse) });
+			}
+			environment.surface = [surfaces = std::move(surfaces)](MATH::Vector3f position) {
+				std::optional<PARTICLES::SurfacePoint> highest;
+				for (const auto& terrain : surfaces) {
+					const auto local = terrain.inverse * MATH::Vector4f { position.x, position.y, position.z, 1 };
+					if (!SURFACE::contains(*terrain.settings, local.x, local.z)) {
+						continue;
+					}
+					const auto sample = SURFACE::project(*terrain.settings, local.x, local.z);
+					const auto point = terrain.model * MATH::Vector4f { local.x, sample.Position.y, local.z, 1 };
+					if (highest && highest->height >= point.y) {
+						continue;
+					}
+					const auto normal = terrain.normal * MATH::Vector4f { sample.Normal.x, sample.Normal.y, sample.Normal.z, 0 };
+					highest = PARTICLES::SurfacePoint { point.y, MATH::Vector3f::Normalize({ normal.x, normal.y, normal.z }) };
+				}
+				return highest;
+			};
+		}
+	};
 	const auto gather = [&](Entity, auto& component) {
 		const auto& owner = component.obj.get();
 		if (const auto index = scene.getObjectIndex(owner); index && component.runtime() && owner.getIsActive()) {
+			if constexpr (std::is_same_v<std::remove_cvref_t<decltype(component)>, ParticleSystem3DComponent>) {
+				prepareEnvironment(component.runtime());
+			}
 			ticks.push_back({ *index, &component });
 		}
 	};
 	components.forEach<GpuParticleSystem3DComponent>([&](Entity, auto& component) {
 		if (component.obj->getIsActive() && scene.getObjectIndex(component.obj.get())) {
-			component.tick(dt);
+			prepareEnvironment(component.runtime());
+			component.tick(dt, environment);
 		}
 	});
 	components.forEach<ParticleSystem2DComponent>(gather);
@@ -181,14 +258,23 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 		}
 		// The phase owns the scene until the join. Jobs borrow independent
 		// runtimes and read the matrices copied on the caller.
-		return runParticleBatch(tasks, workerCount, updates, dt);
+		return runParticleBatch(tasks, workerCount, updates, dt, environment);
 	};
 	if (tryParallelUpdate()) {
 		return;
 	}
 #endif
 	for (const auto& tick : ticks) {
-		std::visit([dt](auto* component) { component->tick(dt); }, tick.component);
+		std::visit(
+			[dt, &environment](auto* component) {
+				if constexpr (std::is_same_v<std::remove_pointer_t<decltype(component)>, ParticleSystem3DComponent>) {
+					component->mRuntime->update(dt, component->obj->getTransform()->getWorldMatrix(), environment);
+				}
+				else {
+					component->tick(dt);
+				}
+			},
+			tick.component);
 	}
 }
 }

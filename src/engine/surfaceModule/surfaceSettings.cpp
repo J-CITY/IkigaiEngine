@@ -54,6 +54,7 @@ unsigned selectLod(float distance, const std::vector<float>& thresholds) {
 }
 void Settings::validate() const {
 	Noise.validate();
+	require(std::abs(SampleOffsetX) <= 3.e12 && std::abs(SampleOffsetZ) <= 3.e12, "Invalid surface sampling offset");
 	require(Version == 1, "Unsupported surface settings version");
 	require(PendingBuilds >= 1 && PendingBuilds <= 16 && positive(UploadMilliseconds) && UploadMilliseconds <= 50,
 		"Invalid surface background queue or upload budget");

@@ -1,9 +1,10 @@
-﻿#pragma once
+#pragma once
 
 #include "../../ecs/components/component.h"
 #include <renderModule/spine/spineDrawable.h>
 
 #include "guiModule/guiEvent.h"
+#include "guiModule/guiMask.h"
 #include "mathModule/math.h"
 #include "particleModule/particles.h"
 #include "renderModule/backends/interface/textureInterface.h"
@@ -626,6 +627,7 @@ namespace ECS {
 
 	class ClipComponent : public ComponentBase {
 	public:
+		enum class Shape { Rectangle, RoundedRectangle, Circle, Ellipse, Polygon, Alpha };
 		float mGlobalX = 0.0f;
 		float mGlobalY = 0.0f;
 
@@ -633,18 +635,35 @@ namespace ECS {
 		float mHeight = 0.0f;
 		ClipComponent(Object& obj);
 		ClipComponent(Object& obj, float w, float h);
+		Shape mShape = Shape::Rectangle;
+		float mRadius = 0.f;
+		std::vector<MATH::Vector2f> mPoints {};
+		std::vector<GUI::MaskTriangle> mTriangles {};
+		std::string mAlphaTexture {};
+		float mHitThreshold = .01f;
+		std::shared_ptr<const GUI::AlphaImage> mAlphaImage {};
 
 		struct Descriptor : public ComponentBase::Descriptor {
 			std::string Type;
-			float Height;
-			float Width;
+			float Height = 0.f;
+			float Width = 0.f;
+			ClipComponent::Shape Shape = ClipComponent::Shape::Rectangle;
+			float Radius = 0.f;
+			std::vector<MATH::Vector2f> Points {};
+			std::string AlphaTexture {};
+			float HitThreshold = .01f;
 			template <class Context> constexpr static auto serde(Context& context, Descriptor& value) {
 				using Self = Descriptor;
 				using namespace serde::attribute;
 				serde::serde_struct(context, value)
 					.field(&Self::Type, "ClipComponentType")
 					.field(&Self::Width, "Width")
-					.field(&Self::Height, "Height");
+					.field(&Self::Height, "Height")
+					.field(&Self::Shape, "Shape", default_ { ClipComponent::Shape::Rectangle })
+					.field(&Self::Radius, "Radius", default_ { 0.f })
+					.field(&Self::Points, "Points", default_ { std::vector<MATH::Vector2f> {} })
+					.field(&Self::AlphaTexture, "AlphaTexture", default_ { std::string {} })
+					.field(&Self::HitThreshold, "HitThreshold", default_ { .01f });
 			}
 		};
 		[[nodiscard]] Descriptor getDescriptor() const;

@@ -13,6 +13,7 @@ Physics3DComponent::Physics3DComponent(UTILS::Ref<Object> object, const Descript
 	: Physics3DComponent(object) {
 	settings = descriptor;
 	settings.Type = GetType<Physics3DComponent>();
+	materialBinding.resolve(settings.PhysicsMaterialPath, settings.Friction, settings.Restitution);
 }
 PHYSICS::Shape Physics3DComponent::colliderShape() const {
 	if (settings.ShapeKind == 0) {

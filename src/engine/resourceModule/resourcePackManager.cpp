@@ -4,6 +4,7 @@
 #include "coroutineModule/scheduler.h"
 #include "fileSystem/fileSystem.h"
 #include "resourceModule/jsonLoader.h"
+#include "resourcePackDescriptor.h"
 #include "serviceManager.h"
 #include "taskModule/taskSystem.h"
 #include "textureManager.h"
@@ -12,7 +13,6 @@
 #include <condition_variable>
 #include <map>
 #include <mutex>
-#include <serdepp/attribute/default.hpp>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -21,32 +21,6 @@
 
 namespace IKIGAI::RESOURCES {
 namespace {
-
-	struct ResourcePackItem {
-		std::string path;
-		std::string method = "resource";
-		std::string atlas;
-
-		template <class Context> constexpr static auto serde(Context& context, ResourcePackItem& value) {
-			using namespace serde::attribute;
-			serde::serde_struct(context, value)
-				.field(&ResourcePackItem::path, "path")
-				.field(&ResourcePackItem::method, "method", default_ { "resource" })
-				.field(&ResourcePackItem::atlas, "atlas", default_ { "" });
-		}
-	};
-
-	struct ResourcePackDef {
-		std::vector<std::string> packs;
-		std::map<std::string, std::vector<ResourcePackItem>> resources;
-
-		template <class Context> constexpr static auto serde(Context& context, ResourcePackDef& value) {
-			using namespace serde::attribute;
-			serde::serde_struct(context, value)
-				.field(&ResourcePackDef::packs, "packs", default_ { std::vector<std::string>() })
-				.field(&ResourcePackDef::resources, "resources", default_ { std::map<std::string, std::vector<ResourcePackItem>>() });
-		}
-	};
 
 	ELoadingType resolveMethod(const std::string& method, const std::string& packPath) {
 		if (method == "resource") {

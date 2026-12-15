@@ -54,6 +54,29 @@ void Settings::validate() const {
 	range(Turbidity, 1, 20, "Turbidity");
 	range(AtmosphereDensity, 0.01f, 10, "AtmosphereDensity");
 	range(FogDensity, 0, 1, "FogDensity");
+	range(HeightFog.Density, 0, 10, "HeightFog.Density");
+	range(HeightFog.BaseHeight, -1e6f, 1e6f, "HeightFog.BaseHeight");
+	range(HeightFog.HeightFalloff, 0, 100, "HeightFog.HeightFalloff");
+	range(HeightFog.StartDistance, 0, 1e6f, "HeightFog.StartDistance");
+	range(HeightFog.MaxOpacity, 0, 1, "HeightFog.MaxOpacity");
+	range(HeightFog.Color.x, 0, 100, "HeightFog.Color.X");
+	range(HeightFog.Color.y, 0, 100, "HeightFog.Color.Y");
+	range(HeightFog.Color.z, 0, 100, "HeightFog.Color.Z");
+	if (LocalFog.size() > MaxFogVolumes) {
+		throw std::invalid_argument("Environment.LocalFog supports at most eight volumes");
+	}
+	for (const auto& volume : LocalFog) {
+		range(volume.Center.x, -1e6f, 1e6f, "LocalFog.Center.X");
+		range(volume.Center.y, -1e6f, 1e6f, "LocalFog.Center.Y");
+		range(volume.Center.z, -1e6f, 1e6f, "LocalFog.Center.Z");
+		range(volume.HalfSize.x, .001f, 1e6f, "LocalFog.HalfSize.X");
+		range(volume.HalfSize.y, .001f, 1e6f, "LocalFog.HalfSize.Y");
+		range(volume.HalfSize.z, .001f, 1e6f, "LocalFog.HalfSize.Z");
+		range(volume.Density, 0.f, 10.f, "LocalFog.Density");
+		range(volume.Color.x, 0.f, 100.f, "LocalFog.Color.X");
+		range(volume.Color.y, 0.f, 100.f, "LocalFog.Color.Y");
+		range(volume.Color.z, 0.f, 100.f, "LocalFog.Color.Z");
+	}
 	range(CloudCoverage, 0, 1, "CloudCoverage");
 	range(CloudDensity, 0, 10, "CloudDensity");
 	range(CloudBottom, 1, 100000, "CloudBottom");
@@ -76,6 +99,11 @@ void Settings::validate() const {
 	range(DryingRate, 0, 10, "DryingRate");
 	range(SnowAccumulationRate, 0, 10, "SnowAccumulationRate");
 	range(SnowMeltRate, 0, 10, "SnowMeltRate");
+	range(Temperature, -150, 150, "Temperature");
+	range(SurfaceTracks.Radius, 1, 256, "SurfaceTracks.Radius");
+	range(SurfaceTracks.RecoverySeconds, .01f, 3600, "SurfaceTracks.RecoverySeconds");
+	range(SurfaceTracks.SnowRefillRate, 0, 10, "SurfaceTracks.SnowRefillRate");
+	range(SurfaceTracks.GroundStrength, 0, 1, "SurfaceTracks.GroundStrength");
 	range(IblUpdateSeconds, 0.1f, 3600, "IblUpdateSeconds");
 	range(IblSunThreshold, 0.001f, 1, "IblSunThreshold");
 	range(AtmosphereUpdateSeconds, 0, 10, "AtmosphereUpdateSeconds");
@@ -84,6 +112,12 @@ void Settings::validate() const {
 	if (MaxParticles > 32768 || CollisionBudget > 4096 || SurfaceWeatherQueryBudget > 4096) {
 		throw std::invalid_argument("Environment particle/query budget exceeded");
 	}
+}
+float Settings::snowChange(float intensity) const {
+	// At freezing and below, cover persists. Above +5 C even falling snow melts.
+	const float thaw = TemperatureEnabled ? std::clamp(Temperature / 5.f, 0.f, 1.f) : 0.f;
+	const float melt = TemperatureEnabled ? thaw : 1.f - intensity;
+	return intensity * SnowAccumulationRate * (1.f - thaw) - SnowMeltRate * melt;
 }
 void Runtime::update(const Settings& settings, double seconds) {
 	const float dt = std::isfinite(seconds) ? static_cast<float>(std::clamp(seconds, 0.0, 0.25)) : 0.0f;
@@ -103,6 +137,20 @@ void Runtime::update(const Settings& settings, double seconds) {
 	mGpu.SunDirection = { std::cos(angle) * std::cos(azimuth), elevation, std::cos(angle) * std::sin(azimuth), settings.SunIntensity * daylight };
 	mGpu.SunColor = { 1, 1 - warm * 0.42f, 1 - warm * 0.78f, settings.SunAngularRadius };
 	mGpu.Atmosphere = { 1, settings.Turbidity, settings.AtmosphereDensity, settings.FogDensity };
+	const auto& fog = settings.HeightFog;
+	mGpu.HeightFog = { fog.Enabled ? fog.Density : 0.f, fog.BaseHeight, fog.HeightFalloff, fog.StartDistance };
+	mGpu.HeightFogColor = { fog.Color.x, fog.Color.y, fog.Color.z, fog.MaxOpacity };
+	unsigned active = 0;
+	for (const auto& volume : settings.LocalFog) {
+		if (volume.Enabled && volume.Density > 0.f && active < MaxFogVolumes) {
+			mGpu.FogCenterDensity[active] = { volume.Center.x, volume.Center.y, volume.Center.z, volume.Density };
+			mGpu.FogHalfSize[active] = { volume.HalfSize.x, volume.HalfSize.y, volume.HalfSize.z, 0.f };
+			mGpu.FogColor[active] = { volume.Color.x, volume.Color.y, volume.Color.z, 0.f };
+			++active;
+		}
+	}
+	mGpu.FogCount.x = float(active);
+	mGpu.Snow = { settings.SnowDetail ? 1.f : 0.f, settings.SurfaceTracks.Enabled ? settings.SurfaceTracks.GroundStrength : 0.f, 0.f, 0.f };
 	mGpu.CloudLayer = { settings.CloudBottom, settings.CloudTop, settings.CloudCoverage, settings.CloudDensity };
 	mGpu.CloudShape = { float(settings.Clouds), settings.CloudDarkness, settings.CloudShadowStrength, daylight };
 	const float windLength = std::hypot(settings.WindDirection.x, settings.WindDirection.y);
@@ -120,9 +168,7 @@ void Runtime::update(const Settings& settings, double seconds) {
 	mGpu.WeatherState.y = approach(mGpu.WeatherState.y, snow);
 	mGpu.WeatherState.z = std::clamp(
 		mGpu.WeatherState.z + (mGpu.WeatherState.x * settings.WetnessRate - settings.DryingRate * (1 - mGpu.WeatherState.x)) * dt, 0.0f, 1.0f);
-	mGpu.WeatherState.w = std::clamp(
-		mGpu.WeatherState.w + (mGpu.WeatherState.y * settings.SnowAccumulationRate - settings.SnowMeltRate * (1 - mGpu.WeatherState.y)) * dt, 0.0f,
-		1.0f);
+	mGpu.WeatherState.w = settings.SnowAccumulation ? std::clamp(mGpu.WeatherState.w + settings.snowChange(mGpu.WeatherState.y) * dt, 0.f, 1.f) : 0.f;
 	mGpu.Timing = { float(mTime), dt, mHours, float(settings.Seed) };
 }
 const GpuState& Runtime::gpu() const {

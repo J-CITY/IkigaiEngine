@@ -46,6 +46,10 @@ std::shared_ptr<const RagdollDefinition> RagdollDefinition::compile(const Ragdol
 		require(std::isfinite(segment.Mass) && segment.Mass > 0 && std::isfinite(segment.Friction) && segment.Friction >= 0,
 			"invalid mass/material: " + segment.Name);
 		RagdollSegment resolved {};
+		require(segment.DriveWeight >= 0 && segment.DriveWeight <= 1 && segment.PhysicsWeight >= 0 && segment.PhysicsWeight <= 1,
+			"weights must be in [0,1]: " + segment.Name);
+		resolved.driveWeight = segment.DriveWeight;
+		resolved.physicsWeight = segment.PhysicsWeight;
 		resolved.bone = static_cast<std::uint32_t>(bone);
 		resolved.offset = segment.Offset;
 		resolved.rotation = segment.Rotation;

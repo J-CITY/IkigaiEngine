@@ -25,12 +25,13 @@ namespace IKIGAI::RENDER {
 	public:
 #if IKIGAI_ENABLE_MEMORY_TRACKING
         // Declared first so registrations outlive the native module members.
-        std::array<PROFILER::GpuAllocationToken, 6> mGpuModules;
+		std::array<PROFILER::GpuAllocationToken, 7> mGpuModules;
 #endif
 
 		vk::raii::DescriptorSetLayout mDescriptorSetLayout = nullptr;
 		vk::raii::PipelineLayout mPipelineLayout = nullptr;
 		vk::raii::ShaderModule mVertexShaderModule = nullptr;
+		vk::raii::ShaderModule mMeshShaderModule = nullptr;
 		vk::raii::ShaderModule mFragmentShaderModule = nullptr;
 		vk::raii::ShaderModule mGeometryShaderModule = nullptr;
 		vk::raii::ShaderModule mTessellationControlShaderModule = nullptr;

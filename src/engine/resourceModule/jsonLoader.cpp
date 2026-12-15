@@ -1,4 +1,5 @@
 #include "jsonLoader.h"
+#include "jsonInheritance.h"
 
 #include "fileSystem/fileSystem.h"
 #include "utilsModule/serviceManager.h"
@@ -14,6 +15,13 @@ namespace {
 	constexpr std::size_t MaxActiveJsonFiles = 64;
 
 	enum class PatchOperation { Apply, Generate };
+}
+namespace JsonDetail {
+	nlohmann::json ApplyInheritedJson(const nlohmann::json& parent, const nlohmann::json& patch, const std::string& parentPath) {
+		auto result = parent.patch(patch);
+		result[PARENT_KEY] = parentPath;
+		return result;
+	}
 
 	nlohmann::json DiffInheritedJson(const nlohmann::json& parent, const nlohmann::json& value) {
 		using Json = nlohmann::json;
@@ -41,6 +49,8 @@ namespace {
 		return patch;
 	}
 
+}
+namespace {
 	class JsonParentResolver {
 		std::vector<std::string> mActivePaths;
 		std::vector<std::string>* mParentDependencies;
@@ -159,12 +169,10 @@ namespace {
 					dataForDiff.erase(PARENT_KEY);
 					return Ok(nlohmann::json {
 						{ PARENT_KEY, parentPath },
-						{ PATCH_KEY, DiffInheritedJson(resolvedParent.unwrap(), dataForDiff) },
+						{ PATCH_KEY, JsonDetail::DiffInheritedJson(resolvedParent.unwrap(), dataForDiff) },
 					});
 				}
-				auto result = resolvedParent.unwrap().patch(*patch);
-				result[PARENT_KEY] = parentPath;
-				return Ok(result);
+				return Ok(JsonDetail::ApplyInheritedJson(resolvedParent.unwrap(), *patch, parentPath));
 			} catch (const std::exception& e) {
 				return Err(error(ErrorKind::SEREALIZE, "##patch against " + parentPath + ": " + e.what()));
 			}

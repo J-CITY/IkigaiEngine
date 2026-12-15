@@ -227,6 +227,13 @@ COROUTINE::Task<ResourcePtr<RENDER::TextureInterface>> TextureLoader::createReso
 	}
 	std::vector<std::vector<uint8_t>> data;
 	std::unordered_set<std::string> watches { path };
+	if (!descriptor.streamMips.empty()) {
+		const auto mip = static_cast<unsigned>(descriptor.streamMips.size() - 1);
+		auto file = TextureStreaming::openMip(descriptor, mip);
+		watches.insert(descriptor.streamMips.begin(), descriptor.streamMips.end());
+		auto pixels = co_await file->readAllTask(control);
+		TextureStreaming::prepareMip(descriptor, mip, std::move(pixels));
+	}
 	for (const auto& source : descriptor.pathTexture) {
 		control->check();
 		auto file = fs.getFile(source, FileMode::READ);
@@ -247,6 +254,9 @@ COROUTINE::Task<ResourcePtr<RENDER::TextureInterface>> TextureLoader::createReso
 		throw ResourceLoadCancelled();
 	}
 	auto published = registerResource(path, std::move(texture), control.get());
+	if (candidate.descriptor && !candidate.descriptor->streamMips.empty()) {
+		mStreaming.track(published, *candidate.descriptor, candidate.generation);
+	}
 	addFileWatchSubscribe(path, watches, published);
 	co_return published;
 }
@@ -289,6 +299,11 @@ ResourcePtr<RENDER::TextureInterface> TextureLoader::CreateFromResource(
 ResourcePtr<RENDER::TextureInterface> TextureLoader::CreateFromResource(
 	const RENDER::TextureResource& res, UTILS::IAllocator* allocator, RENDER::TextureDeleter deleter) {
 	auto descriptor = res;
+	if (!descriptor.streamMips.empty()) {
+		// Standalone resources have no manager to stream them after creation.
+		auto file = TextureStreaming::openMip(descriptor, 0);
+		TextureStreaming::prepareMip(descriptor, 0, file->read());
+	}
 	auto fileData = readTextureSources(descriptor);
 	return ServiceManager::Get<RENDER::Renderer>().createTexture(descriptor, fileData, allocator, deleter);
 }
@@ -365,6 +380,18 @@ ResourcePtr<RENDER::TextureInterface> TextureLoader::createResource(const std::s
 	if (type == ELoadingType::RESOURCE) {
 		if (data.has_value()) {
 			if (auto* res = std::any_cast<RENDER::TextureResource>(&data)) {
+				if (!res->streamMips.empty()) {
+					const auto generation = ServiceManager::Get<FileSystem>().generation();
+					res->path = path;
+					auto upload = *res;
+					TextureStreaming::loadInitialMip(upload);
+					auto texture = ServiceManager::Get<RENDER::Renderer>().createTexture(upload, nullptr, createCacheDeleter(path));
+					if (!texture) {
+						return GetDefaultTexture();
+					}
+					mStreaming.track(texture, *res, generation);
+					return registerResource(path, texture);
+				}
 				if (auto newResource = CreateFromResource(*res)) {
 					return registerResource(path, newResource);
 				}
@@ -400,9 +427,22 @@ ResourcePtr<RENDER::TextureInterface> TextureLoader::createFromResource(const st
 	const auto key = NormalizePath(path);
 	const auto candidate = ReadConfigCandidate(key);
 	const auto& descriptor = *candidate.descriptor;
-	if (auto resource = CreateFromResource(descriptor, nullptr, createCacheDeleter(key)); resource && PublishConfig(key, candidate)) {
+	ResourcePtr<RENDER::TextureInterface> resource;
+	if (descriptor.streamMips.empty()) {
+		resource = CreateFromResource(descriptor, nullptr, createCacheDeleter(key));
+	}
+	else {
+		auto upload = descriptor;
+		TextureStreaming::loadInitialMip(upload);
+		resource = ServiceManager::Get<RENDER::Renderer>().createTexture(upload, nullptr, createCacheDeleter(key));
+	}
+	if (resource && PublishConfig(key, candidate)) {
 		std::unordered_set<std::string> paths { key };
 		paths.insert(descriptor.pathTexture.begin(), descriptor.pathTexture.end());
+		if (!descriptor.streamMips.empty()) {
+			paths.insert(descriptor.streamMips.begin(), descriptor.streamMips.end());
+			mStreaming.track(resource, descriptor, candidate.generation);
+		}
 		addFileWatchSubscribe(key, paths, resource);
 		return registerResource(key, resource);
 	}
@@ -503,6 +543,9 @@ bool TextureLoader::reloadResource(std::weak_ptr<RENDER::TextureInterface> weakR
 			config.useMipmap = res->getUseMipMap();
 			config.isFloat = path.ends_with(".hdr");
 		}
+		if (!config.streamMips.empty()) {
+			TextureStreaming::loadInitialMip(config);
+		}
 		const auto data = readTextureSources(config);
 		validateTextureReload(config, data);
 		if (config.useMipmap && config.mipMapCount == 0) {
@@ -518,6 +561,10 @@ bool TextureLoader::reloadResource(std::weak_ptr<RENDER::TextureInterface> weakR
 		}
 		std::unordered_set<std::string> paths { path };
 		paths.insert(config.pathTexture.begin(), config.pathTexture.end());
+		if (candidate.descriptor) {
+			paths.insert(candidate.descriptor->streamMips.begin(), candidate.descriptor->streamMips.end());
+			mStreaming.track(res, *candidate.descriptor, candidate.generation);
+		}
 		addFileWatchSubscribe(path, paths, res);
 		return true;
 	}

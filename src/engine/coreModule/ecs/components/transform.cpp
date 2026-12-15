@@ -333,6 +333,53 @@ const Matrix4f& Transform::getWorldMatrix() const {
 	return worldMatrix;
 }
 
+Matrix4f TransformComponent::getRenderMatrix() const {
+	return transform->getRenderMatrix();
+}
+void Transform::clearRenderPose(const std::shared_ptr<void>& owner) {
+	if (renderPose && renderPose->owner.lock() == owner) {
+		renderPose.reset();
+	}
+}
+void Transform::presentPose(const std::shared_ptr<void>& owner, Vector3f position, QuaternionF rotation) {
+	if (!renderPose) {
+		renderPose = std::make_shared<RenderPose>();
+	}
+	auto& pose = *renderPose;
+	const auto matrix = Matrix4f::Translation(position) * QuaternionF::ToMatrix4(rotation) * Matrix4f::Scaling(worldScale);
+	pose.previous = pose.owner.lock() == owner ? pose.matrix : matrix;
+	pose.owner = owner;
+	pose.matrix = matrix;
+	pose.rotation = rotation;
+}
+bool Transform::hasRenderPose() const {
+	return (renderPose && !renderPose->owner.expired()) || (parent && parent->hasRenderPose());
+}
+Matrix4f Transform::getRenderMatrix() const {
+	if (renderPose && !renderPose->owner.expired()) {
+		return renderPose->matrix;
+	}
+	return parent && parent->hasRenderPose() ? parent->getRenderMatrix() * localMatrix : worldMatrix;
+}
+Matrix4f Transform::getPreviousRenderMatrix() const {
+	if (renderPose && !renderPose->owner.expired()) {
+		return renderPose->previous;
+	}
+	return parent && parent->hasRenderPose() ? parent->getPreviousRenderMatrix() * localMatrix : prevWorldMatrix;
+}
+Vector3f Transform::getRenderPosition() const {
+	if (!hasRenderPose()) {
+		return worldPosition;
+	}
+	auto matrix = getRenderMatrix();
+	return { matrix(0, 3), matrix(1, 3), matrix(2, 3) };
+}
+QuaternionF Transform::getRenderRotation() const {
+	if (renderPose && !renderPose->owner.expired()) {
+		return renderPose->rotation;
+	}
+	return parent && parent->hasRenderPose() ? parent->getRenderRotation() * localRotation : worldRotation;
+}
 const Matrix4f& Transform::getPrevWorldMatrix() const {
 	return prevWorldMatrix;
 }

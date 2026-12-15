@@ -243,7 +243,7 @@ namespace {
 				size = interaction->hitSize();
 			}
 			else if (auto shape = object->getComponent<ECS::VectorShapeComponent>()) {
-				size = shape->Size;
+				size = GUI::layoutSize(*object).value_or(shape->Size);
 			}
 			const auto order = GUI::drawOrder(*object, canvas);
 			const float radius = marker == Marker::Emitter ? 10.f : 5.f;

@@ -1,5 +1,6 @@
 #include "physicWorld.h"
 #include "collisionModule/compoundCollider.h"
+#include "collisionModule/convexCollision.h"
 #include "rigidJointSolver.h"
 #include "spatialGrid.h"
 #include <algorithm>
@@ -86,6 +87,7 @@ struct PhysicWorld::TickCheckpoint {
 	std::vector<StaticPose> staticPoses {};
 	std::vector<std::pair<Id, Body*>> moving {};
 	bool incremental = false;
+	bool hasTriggers = false;
 	bool firstSolve = true;
 	std::vector<std::pair<Vehicle*, VehicleState>> vehicles {};
 	std::vector<JointState> joints {};
@@ -114,11 +116,13 @@ struct PhysicWorld::TickCheckpoint {
 		bodies.reserve(world.mBodies.size());
 		moving.clear();
 		firstSolve = true;
+		hasTriggers = false;
 		incremental = world.mBodies.size() > smallWorldSize && world.mJoints.empty() && world.mSoft.empty() && world.mFluids.empty()
 			&& dynamic_cast<GridBroadPhase3D*>(world.mPipeline.broadPhase.get());
 		staticPoses.resize(incremental ? world.mBodies.size() : 0);
 		size_t index = 0;
 		for (auto& [id, b] : world.mBodies) {
+			hasTriggers |= b.isTrigger;
 			if (b.type == BodyType::Dynamic) {
 				moving.emplace_back(id, &b);
 			}
@@ -316,6 +320,12 @@ Id PhysicWorld::createBody(const BodyDef& d) {
 		}
 		b.setInverseInertiaTensor(inverse);
 	}
+	require(std::isfinite(d.ccdMotionThreshold) && d.ccdMotionThreshold >= 0, "Invalid CCD threshold");
+	b.continuous = d.continuous;
+	b.isTrigger = d.isTrigger;
+	b.ccdMotionThreshold = d.ccdMotionThreshold;
+	b.previousPosition = d.position;
+	b.previousOrientation = d.orientation;
 	b.id = mNextId++;
 	b.type = d.type;
 	b.roadSurface = d.roadSurface;
@@ -589,6 +599,7 @@ void PhysicWorld::destroyAttachment(Id id) {
 	mAttachments.erase(id);
 }
 void PhysicWorld::clear() {
+	mTriggers = {};
 	mTickCheckpoint.reset();
 	mImpacts.clear();
 	mImpactLookup.clear();
@@ -663,6 +674,8 @@ void PhysicWorld::teleport(Id id, Vec3 p, MATH::QuaternionF q) {
 	if (auto* b = body(id)) {
 		b->setPosition(p);
 		b->setOrientation(q);
+		b->previousOrientation = b->getOrientation();
+		b->previousPosition = p;
 		b->calculateDerivedData();
 		for (auto& [jointId, joint] : mJoints) {
 			if (joint.bodyA == id || joint.bodyB == id) {
@@ -733,7 +746,7 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 		for (const auto& [id, body] : checkpoint.moving) {
 			// Sleeping fragments keep their grid proxies. An awake neighbour
 			// can still hit them, but they need no new static manifolds.
-			if (settings.isolateStaticContacts && checkpoint.incremental && !jointIteration && !body->getAwake()) {
+			if (settings.isolateStaticContacts && checkpoint.incremental && !jointIteration && !body->getAwake() && !checkpoint.hasTriggers) {
 				continue;
 			}
 			neighbours.clear();
@@ -747,6 +760,7 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 		mPipeline.broadPhase->pairs(pairs);
 	}
 	PHYSICS_COMMON::canonicalPairs(pairs);
+	mTriggers.current.clear();
 	mContactCount = 0;
 	for (auto [aid, bid] : pairs) {
 		if (!mBodies.contains(aid) || !mBodies.contains(bid)) {
@@ -780,6 +794,22 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 				}
 				const auto leafB = COLLISION::compoundLeafView(viewB, childB);
 				auto manifold = detect(leafA, leafB);
+				if (a.isTrigger || b.isTrigger) {
+					if (manifold.count) {
+						mTriggers.current.emplace(aid, bid);
+						mTriggers.touched.emplace(aid, bid);
+					}
+					continue;
+				}
+				// A single support vertex on a broad face can turn nearly all the
+				// stopping impulse into spin. Clip the face for continuous box contacts.
+				if (manifold.count && (a.continuous || b.continuous) && leafA.shape.kind == Shape::Kind::Box
+					&& leafB.shape.kind == Shape::Kind::Box) {
+					COLLISION::Manifold3D clipped {};
+					if (COLLISION::collideConvex(leafA, leafB, clipped) && clipped.count) {
+						manifold = clipped;
+					}
+				}
 				const auto required = mContactCount + manifold.count;
 				if (required > settings.maximumContacts) {
 					throw ContactBudgetExceeded(static_cast<unsigned>(required), settings.maximumContacts);
@@ -846,6 +876,7 @@ void PhysicWorld::step(float dt) {
 	if (!mTickCheckpoint) {
 		mTickCheckpoint = std::make_unique<TickCheckpoint>();
 	}
+	mTriggers.touched.clear();
 	mTickCheckpoint->capture(*this);
 	try {
 		advance(dt);
@@ -854,6 +885,12 @@ void PhysicWorld::step(float dt) {
 		mTickCheckpoint->restore(*this);
 		throw;
 	}
+	for (auto& state : mTickCheckpoint->bodies) {
+		state.body->previousPosition = state.rigid.getPosition();
+		state.body->previousOrientation = state.rigid.getOrientation();
+	}
+	mTriggers.events.clear();
+	PHYSICS_COMMON::publishTriggers(mTriggers, [&](Id a, Id b, PHYSICS_COMMON::TriggerPhase phase) { mTriggers.events.push_back({ a, b, phase }); });
 	++mTick;
 }
 void PhysicWorld::advance(float dt) {
@@ -869,6 +906,7 @@ void PhysicWorld::advance(float dt) {
 		b.torque += b.getAccumulatedTorque();
 		b.clearAccumulators();
 	}
+	const bool continuous = std::ranges::any_of(mTickCheckpoint->moving, [](const auto& item) { return item.second->continuous; });
 	float h = dt / settings.substeps;
 	for (int substep = 0; substep < settings.substeps; ++substep) {
 		for (const auto& [id, body] : mTickCheckpoint->moving) {
@@ -901,7 +939,10 @@ void PhysicWorld::advance(float dt) {
 				b.addTorque(b.torque + torque);
 			}
 			b.setAcceleration(settings.gravity * b.gravityScale + b.extraAcceleration);
-			b.integrate(h);
+			b.integrate(h, !continuous);
+		}
+		if (continuous) {
+			advanceContinuous(h);
 		}
 		if (mJoints.empty()) {
 			solveRigid(h);
@@ -952,12 +993,13 @@ void PhysicWorld::debugDraw(const DebugDraw& draw) const {
 			const auto leaf = COLLISION::compoundLeafView(geometry(b), child);
 			if (leaf.shape.kind == Shape::Kind::Sphere) {
 				if (draw.sphere) {
-					draw.sphere(leaf.position, leaf.shape.radius, 0x50e080ff);
+					draw.sphere(leaf.position, leaf.shape.radius, b.isTrigger ? 0xffb020ff : 0x50e080ff);
 				}
 			}
 			else if (leaf.shape.kind == Shape::Kind::Convex && draw.line) {
 				for (const auto& edge : leaf.shape.polyhedron->edges) {
-					draw.line(leaf.world(leaf.shape.polyhedron->vertices[edge[0]]), leaf.world(leaf.shape.polyhedron->vertices[edge[1]]), 0x50e080ff);
+					draw.line(leaf.world(leaf.shape.polyhedron->vertices[edge[0]]), leaf.world(leaf.shape.polyhedron->vertices[edge[1]]),
+						b.isTrigger ? 0xffb020ff : 0x50e080ff);
 				}
 			}
 			else if (draw.line) {
@@ -969,7 +1011,7 @@ void PhysicWorld::debugDraw(const DebugDraw& draw) const {
 				for (int i = 0; i < 8; ++i) {
 					for (int axis = 0; axis < 3; ++axis) {
 						if (!(i & (1 << axis))) {
-							draw.line(v[i], v[i | (1 << axis)], 0x50e080ff);
+							draw.line(v[i], v[i | (1 << axis)], b.isTrigger ? 0xffb020ff : 0x50e080ff);
 						}
 					}
 				}

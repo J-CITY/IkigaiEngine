@@ -213,6 +213,7 @@ void SetCliRenderExecutorOverride(std::string_view name) {
 }
 
 void ResolveRenderBackend(RenderSettings& settings) {
+	settings.upscaler.resolution.validate();
 	if (gCliExecution) {
 		settings.execution = *gCliExecution;
 	}

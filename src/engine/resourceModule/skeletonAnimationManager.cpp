@@ -2,6 +2,7 @@
 #include "fileWatcher.h"
 #include "serviceManager.h"
 #include "skeletalModule/animation.h"
+#include "skeletalModule/animationCodec.h"
 #include "skeletalModule/skeleton.h"
 #include "skeletonManager.h"
 #include "utilsModule/assertion.h"
@@ -25,7 +26,13 @@ ResourcePtr<SKELETON::Animation> SkeletonAnimationLoader::CreateFromFile(const s
 	if (data.empty()) {
 		throw std::runtime_error("SkeletonAnimationLoader: empty file: " + path);
 	}
-	if (!_ASSIMP.LoadAnimation(path, data, *skeleton, *animation, additive, additiveReference)) {
+	if (path.ends_with(".ikanim")) {
+		*animation = SKELETON::decodeAnimation(data, *skeleton);
+		if (additive) {
+			SKELETON::makeAdditive(*animation, additiveReference);
+		}
+	}
+	else if (!_ASSIMP.LoadAnimation(path, data, *skeleton, *animation, additive, additiveReference)) {
 		throw std::runtime_error("SkeletonAnimationLoader: failed to parse: " + path);
 	}
 

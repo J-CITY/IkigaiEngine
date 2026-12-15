@@ -83,7 +83,11 @@ void gridDimensions(int w, int h, float spacing) {
 	}
 }
 template <class C, class Create> void synchronize(C& c, const std::shared_ptr<P::World>& world, Physics2DLease::Kind kind, Create create) {
-	auto signature = serde::serialize<nlohmann::json>(c.getDescriptor()).dump();
+	auto descriptor = c.getDescriptor();
+	if constexpr (std::is_same_v<C, Physics2DComponent>) {
+		descriptor.Interpolate = false;
+	}
+	auto signature = serde::serialize<nlohmann::json>(descriptor).dump();
 	bool valid = c.runtime && c.runtime->world.lock() == world && c.runtime->signature == signature;
 	if (valid) {
 		switch (kind) {
@@ -128,6 +132,31 @@ Physics2DSystem::Physics2DSystem(SCENE_SYSTEM::Scene& scene, std::shared_ptr<P::
 		throw std::invalid_argument("Physics2D factory returned null");
 	}
 	mName = "Physics2DSystem";
+}
+void Physics2DSystem::present(float alpha) {
+	alpha = paused ? 1.f : std::clamp(alpha, 0.f, 1.f);
+	for (const auto& object : mScene.getObjects()) {
+		if (!object->isAlive() || !object->getIsActive()) {
+			continue;
+		}
+		auto component = object->getComponent<Physics2DComponent>();
+		if (!component || !component->runtime) {
+			continue;
+		}
+		if (!component->settings.Interpolate) {
+			object->tryGetTransform()->getTransform().clearRenderPose(component->runtime);
+			continue;
+		}
+		const auto* body = component->body();
+		if (!body || body->type != P::BodyType::Dynamic) {
+			continue;
+		}
+		const float halfAngle = (body->previousAngle * (1 - alpha) + body->angle * alpha) * .5f;
+		const MATH::QuaternionF rotation(0, 0, std::sin(halfAngle), std::cos(halfAngle));
+		const auto p = body->previousPosition * (1 - alpha) + body->position * alpha;
+		const MATH::Vector3f position { p.x, p.y, object->tryGetTransform()->getLocalPosition().z };
+		object->tryGetTransform()->getTransform().presentPose(component->runtime, position, rotation);
+	}
 }
 void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chrono::duration<double> dt) {
 	auto objects = mScene.getObjects();
@@ -222,8 +251,14 @@ void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				def.position = position(o);
 				def.angle = angle(o);
 				def.mass = s.Mass;
-				def.friction = s.Friction;
-				def.restitution = s.Restitution;
+				const auto material = c.materialBinding.resolve(s.PhysicsMaterialPath, s.Friction, s.Restitution);
+				def.isTrigger = s.IsTrigger;
+				def.continuous = s.Continuous;
+				def.ccdMotionThreshold = s.CcdMotionThreshold;
+				def.layer = static_cast<std::uint32_t>(s.Layer);
+				def.mask = static_cast<std::uint32_t>(s.Mask);
+				def.friction = material.Friction;
+				def.restitution = material.Restitution;
 				def.gravityScale = s.GravityScale;
 				def.velocity = vec(s.Velocity);
 				def.angularVelocity = s.AngularVelocity;
@@ -372,7 +407,8 @@ void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			});
 		}
 	}
-	if (!paused || singleStep) {
+	const bool stepped = !paused || singleStep;
+	if (stepped) {
 		mSimulation->step(static_cast<float>(dt.count()));
 	}
 	singleStep = false;
@@ -383,6 +419,9 @@ void Physics2DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				o->tryGetTransform()->setLocalRotation(MATH::QuaternionF(0, 0, std::sin(b->angle / 2), std::cos(b->angle / 2)));
 			}
 		}
+	}
+	if (stepped) {
+		mTriggers.dispatch(mScene, *mSimulation);
 	}
 }
 

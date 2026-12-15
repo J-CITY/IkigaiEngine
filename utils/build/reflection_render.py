@@ -8,6 +8,7 @@ FEATURES = {
     "forceField2dComponent": "USE_PHYSICS_2D",
     "cloth2dComponent": "USE_PHYSICS_2D",
     "physics3dComponent": "USE_PHYSICS_3D",
+    "ropeComponent": "USE_PHYSICS_3D",
     "physicsComponent": "USE_PHYSICS_3D",
 }
 

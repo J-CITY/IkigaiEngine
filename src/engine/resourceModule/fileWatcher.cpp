@@ -1,10 +1,11 @@
 #include "fileWatcher.h"
 
+#include "assetDependencyGraph.h"
 #include "fileSystem/fileSystem.h"
 #include "serviceManager.h"
 #include "utilsModule/exeptions.h"
+#include <algorithm>
 #include <iostream>
-#include <unordered_set>
 
 namespace IKIGAI::RESOURCES {
 
@@ -19,7 +20,7 @@ IKIGAI::IdGenerator<IKIGAI::EVENT::Event<>>::ID FileWatcher::add(const Path&, st
 }
 
 EVENT::Event<FileWatcher::FileStatus>::ID FileWatcher::addResourceWatch(
-	const Path&, std::function<void(FileStatus)>, std::shared_ptr<const void>, std::weak_ptr<void>) {
+	const Path&, std::function<void(FileStatus)>, std::shared_ptr<const void>, std::weak_ptr<void>, const std::string&) {
 	return {};
 }
 
@@ -31,6 +32,9 @@ void FileWatcher::remove(const Path&, EVENT::Event<FileStatus>::ID) { }
 
 void FileWatcher::removeDeferred(const Path&, EVENT::Event<FileStatus>::ID) { }
 
+std::vector<std::string> FileWatcher::resourceDependencies(const std::string&) {
+	return {};
+}
 void FileWatcher::start() { }
 
 void FileWatcher::stop() { }
@@ -71,8 +75,8 @@ IKIGAI::IdGenerator<IKIGAI::EVENT::Event<>>::ID FileWatcher::add(const Path& pat
 }
 
 EVENT::Event<FileWatcher::FileStatus>::ID FileWatcher::addResourceWatch(
-	const Path& path, std::function<void(FileStatus)> cb, std::shared_ptr<const void> group, std::weak_ptr<void> resource) {
-	return _add(FileSystem::normalizePath(path.string()), { std::move(cb), std::move(group), std::move(resource) });
+	const Path& path, std::function<void(FileStatus)> cb, std::shared_ptr<const void> group, std::weak_ptr<void> resource, const std::string& root) {
+	return _add(FileSystem::normalizePath(path.string()), { std::move(cb), std::move(group), std::move(resource), root });
 }
 
 void FileWatcher::addDeferred(const Path& path, std::function<void(FileStatus)> cb, std::function<void(EVENT::Event<FileStatus>::ID)> retCb) {
@@ -142,6 +146,16 @@ void FileWatcher::requestUpdate() {
 	mWorkerCv.notify_one();
 }
 
+std::vector<std::string> FileWatcher::resourceDependencies(const std::string& root) {
+	try {
+		auto graph = AssetDependencyGraph::scanLive(ServiceManager::Get<FileSystem>(), root);
+		return graph.dependencies(root, true);
+	} catch (const std::exception& error) {
+		std::cerr << "Cannot inspect dependencies of " << root << ": " << error.what() << '\n';
+		return {};
+	}
+}
+
 void FileWatcher::workerLoop() {
 	while (true) {
 		{
@@ -181,27 +195,82 @@ void FileWatcher::applyUpdate() {
 			}
 		}
 	}
-	std::unordered_set<std::shared_ptr<const void>> dispatched;
-	for (const auto& [path, change] : events) {
-		std::map<EVENT::Event<FileStatus>::ID, Listener> callbacks;
-		{
-			const std::lock_guard lock(m_mutex);
-			if (const auto info = m_filesLastModifications.find(path);
-				info != m_filesLastModifications.end() && info->second.mRegistration == change.registration) {
-				callbacks = m_filesCallbacks.at(path);
-			}
-		}
-		for (const auto& [id, listener] : callbacks) {
-			if (listener.group && (change.status == FileStatus::DEL || listener.resource.expired() || !dispatched.insert(listener.group).second)) {
+	// A single edit can reach the same group through several files. Freeze this
+	// batch before any reload replaces its subscriptions, then run producers first.
+	struct Dispatch {
+		Listener listener;
+		FileStatus status;
+		std::string path {};
+		std::vector<size_t> consumers {};
+		size_t pendingInputs = 0;
+	};
+	std::vector<Dispatch> batch;
+	{
+		const std::lock_guard lock(m_mutex);
+		std::unordered_map<const void*, size_t> groups;
+		for (const auto& [path, change] : events) {
+			const auto info = m_filesLastModifications.find(path);
+			if (info == m_filesLastModifications.end() || info->second.mRegistration != change.registration) {
 				continue;
 			}
-			try {
-				listener.callback(change.status);
-			} catch (const std::exception& error) {
-				std::cerr << "File watcher listener " << path << ": " << error.what() << '\n';
-			} catch (...) {
-				std::cerr << "File watcher listener " << path << ": unknown error\n";
+			for (const auto& [id, listener] : m_filesCallbacks.at(path)) {
+				if (listener.group
+					&& (change.status == FileStatus::DEL || listener.resource.expired()
+						|| !groups.emplace(listener.group.get(), batch.size()).second)) {
+					continue;
+				}
+				batch.push_back({ listener, change.status, path });
 			}
+		}
+		for (auto& producer : batch) {
+			const auto& source = producer.listener.root;
+			if (source.empty()) {
+				continue;
+			}
+			const auto subscribers = m_filesCallbacks.find(source);
+			if (subscribers == m_filesCallbacks.end()) {
+				continue;
+			}
+			for (const auto& [id, subscriber] : subscribers->second) {
+				const auto consumer = groups.find(subscriber.group.get());
+				if (consumer == groups.end() || subscriber.root == source) {
+					continue;
+				}
+				producer.consumers.push_back(consumer->second);
+				++batch[consumer->second].pendingInputs;
+			}
+		}
+	}
+	std::vector<size_t> order;
+	for (size_t i = 0; i < batch.size(); ++i) {
+		if (!batch[i].pendingInputs) {
+			order.push_back(i);
+		}
+	}
+	for (size_t i = 0; i < order.size(); ++i) {
+		for (const auto consumer : batch[order[i]].consumers) {
+			if (--batch[consumer].pendingInputs == 0) {
+				order.push_back(consumer);
+			}
+		}
+	}
+	// Keep cyclic groups retryable. Loaders validate and retain their last good state.
+	for (size_t i = 0; i < batch.size(); ++i) {
+		if (batch[i].pendingInputs) {
+			order.push_back(i);
+		}
+	}
+	for (const auto index : order) {
+		const auto& event = batch[index];
+		if (event.listener.group && event.listener.resource.expired()) {
+			continue;
+		}
+		try {
+			event.listener.callback(event.status);
+		} catch (const std::exception& error) {
+			std::cerr << "File watcher listener " << event.path << ": " << error.what() << '\n';
+		} catch (...) {
+			std::cerr << "File watcher listener " << event.path << ": unknown error\n";
 		}
 	}
 	decltype(deferredEvents) pending;

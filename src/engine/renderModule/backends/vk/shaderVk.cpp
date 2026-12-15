@@ -67,6 +67,9 @@ IKIGAI::RENDER::ShaderVk::createPipelineLayout() {
 		if (uniform.mShaderMask & (size_t)ShaderType::VERTEX) {
 			stageFlag |= vk::ShaderStageFlagBits::eVertex;
 		}
+		if (uniform.mShaderMask & (size_t)ShaderType::MESH) {
+			stageFlag |= vk::ShaderStageFlagBits::eMeshEXT;
+		}
 		if (uniform.mShaderMask & (size_t)ShaderType::FRAGMENT) {
 			stageFlag |= vk::ShaderStageFlagBits::eFragment;
 		}
@@ -137,6 +140,9 @@ IKIGAI::RENDER::ShaderVk::createPipelineLayout() {
 			vk::ShaderStageFlags stageFlag {};
 			if (uniform.mShaderMask & (size_t)ShaderType::VERTEX) {
 				stageFlag |= vk::ShaderStageFlagBits::eVertex;
+			}
+			if (uniform.mShaderMask & (size_t)ShaderType::MESH) {
+				stageFlag |= vk::ShaderStageFlagBits::eMeshEXT;
 			}
 			if (uniform.mShaderMask & (size_t)ShaderType::FRAGMENT) {
 				stageFlag |= vk::ShaderStageFlagBits::eFragment;
@@ -245,6 +251,7 @@ bool IKIGAI::RENDER::ShaderVk::adoptReloadedShader(ShaderInterface& prepared) no
 	swap(mDescriptorSetLayout, replacement->mDescriptorSetLayout);
 	swap(mPipelineLayout, replacement->mPipelineLayout);
 	swap(mVertexShaderModule, replacement->mVertexShaderModule);
+	swap(mMeshShaderModule, replacement->mMeshShaderModule);
 	swap(mFragmentShaderModule, replacement->mFragmentShaderModule);
 	swap(mGeometryShaderModule, replacement->mGeometryShaderModule);
 	swap(mTessellationControlShaderModule, replacement->mTessellationControlShaderModule);
@@ -296,6 +303,26 @@ void IKIGAI::RENDER::ShaderVk::create(const ShaderResource& res) {
 		}
 	}
 
+	if (const auto mesh = res.spirvSources.find(ShaderType::MESH); mesh != res.spirvSources.end()) {
+		if (!UtilityVk::GetDriver()->gpuFeatures().MeshShader) {
+			throw UnsupportedGpuFeature("Mesh shader requires VK_EXT_mesh_shader");
+		}
+		if (mesh->second.empty() || res.spirvSources.size() != 2 || !res.spirvSources.contains(ShaderType::FRAGMENT)) {
+			throw std::invalid_argument("Mesh pipelines require a MESH and a FRAGMENT stage");
+		}
+		vk::ShaderModuleCreateInfo info {};
+		info.codeSize = mesh->second.size() * sizeof(uint32_t);
+		info.pCode = mesh->second.data();
+		mMeshShaderModule = UtilityVk::GetDriver()->mDevice.createShaderModule(info);
+#if IKIGAI_ENABLE_MEMORY_TRACKING
+		mGpuModules[6] = PROFILER::TrackGpuObject(PROFILER::GpuBackend::Vulkan,
+			reinterpret_cast<std::uintptr_t>(static_cast<VkDevice>(*UtilityVk::GetDriver()->mDevice)),
+			PROFILER::GpuHandleValue(static_cast<VkShaderModule>(*mMeshShaderModule)), PROFILER::GpuResourceKind::Shader, mPath.c_str());
+#endif
+	}
+	else {
+		mMeshShaderModule = nullptr;
+	}
 	std::tie(mPipelineLayout, mDescriptorSetLayout, mRequiredDescriptorBindings) = createPipelineLayout();
 
 	if (res.spirvSources.contains(ShaderType::VERTEX) && !res.spirvSources[ShaderType::VERTEX].empty()) {

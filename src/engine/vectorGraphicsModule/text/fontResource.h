@@ -76,5 +76,6 @@ struct TextLayout {
 	Vec2 size { };
 };
 
+Vec2 measureText(FontResource&, const std::string&, const TextOptions& options = {});
 TextLayout layoutText(FontResource&, const std::string&, const TextOptions& options = { });
 }

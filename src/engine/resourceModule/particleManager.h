@@ -11,6 +11,9 @@ namespace IKIGAI::RESOURCES {
 struct ParticleAsset {
 	struct DrawResources {
 		std::string piece;
+		std::string impactPiece = {};
+		std::shared_ptr<RENDER::TextureInterface> impactTexture = {};
+		std::shared_ptr<RENDER::MaterialInterface> impactMaterial = {};
 		std::shared_ptr<RENDER::TextureInterface> texture;
 		std::shared_ptr<RENDER::MaterialInterface> material;
 		std::shared_ptr<RENDER::MeshInterface> mesh;

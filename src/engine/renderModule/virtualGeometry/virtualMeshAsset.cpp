@@ -10,6 +10,7 @@
 #include "renderModule/backends/meshFactory.h"
 #include "virtualGeometryModule/format/vmeshEncoding.h"
 
+#include <iostream>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -76,9 +77,22 @@ VirtualMeshAsset::VirtualMeshAsset(std::string path, const VMeshData& data, bool
 	}
 }
 
-VirtualMeshAsset::VirtualMeshAsset(std::string path, std::shared_ptr<const VirtualMeshPageSource> source)
+VirtualMeshAsset::VirtualMeshAsset(std::string path, std::shared_ptr<const VirtualMeshPageSource> source, bool visibilityBuffers)
 	: VirtualMeshAsset(std::move(path), StreamedAssetData(source), false, source) {
 	mStreamsPages = true;
+	// Only the immutable page-local cluster table stays resident. The pool supplies
+	// vertices and indices from the exact same leased pages used for rasterization.
+	if (visibilityBuffers && IsVirtualGeometryGpuPathSupported() && RENDER::DriverInterface::Get()->gpuFeatures().FragmentPrimitiveId) {
+		try {
+			mGpu.Clusters = RENDER::DriverInterface::Get()->createStorageBuffer(
+				mClusters.data(), mClusters.size(), sizeof(VMeshCluster), RENDER::BufferUsage::STORAGE);
+			if (mGpu.Clusters) {
+				mGpuBytes = mClusters.size() * sizeof(VMeshCluster);
+			}
+		} catch (const std::exception& error) {
+			std::cerr << "VG_STREAM_VISIBILITY_FALLBACK " << mPath << ": " << error.what() << '\n';
+		}
+	}
 }
 
 bool VirtualMeshAsset::streamsPages() const {

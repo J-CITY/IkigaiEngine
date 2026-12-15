@@ -19,11 +19,7 @@ void CameraControlWindow::draw() {
 	auto& renderSettings = RENDER::DriverInterface::settings;
 	const bool supportsUpscale
 		= renderSettings.backend == RENDER::RenderSettings::Backend::VULKAN || renderSettings.backend == RENDER::RenderSettings::Backend::DIRECTX12;
-#if USE_JSON_VIEWS
-	if (!supportsUpscale) {
-		return;
-	}
-#else
+#if !USE_JSON_VIEWS
 	float width = 50.0f;
 	float height = 50.0f;
 #endif
@@ -33,8 +29,29 @@ void CameraControlWindow::draw() {
 #else
 	ImGui::Begin("Camera Control", &show_demo_window);
 #endif
+	const auto& pipeline = RESOURCES::ServiceManager::Get<RENDER::GameRendererInterface>().getCurrentPipeline();
+	ImGui::SeparatorText("Render resolution");
+	ImGui::Text("Render %dx%d -> Display %dx%d", pipeline.mRenderSize.x, pipeline.mRenderSize.y, pipeline.mSize.x, pipeline.mSize.y);
+	if (pipeline.mSupportsRenderScale) {
+		auto& resolution = renderSettings.upscaler.resolution;
+		ImGui::SliderFloat("Render scale", &resolution.scale, 0.25f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::Checkbox("Dynamic resolution", &resolution.dynamic);
+		if (resolution.dynamic) {
+			resolution.minimum = std::min(resolution.minimum, resolution.scale);
+			ImGui::SliderFloat("Minimum scale", &resolution.minimum, 0.25f, resolution.scale, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SliderFloat("GPU budget (ms)", &resolution.targetMilliseconds, 1.0f, 100.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			if (!pipeline.mFrameTimingAvailable) {
+				ImGui::TextWrapped("GPU timing unavailable in this mode. Using fixed scale.");
+			}
+		}
+		if (pipeline.mUpscaler) {
+			ImGui::TextWrapped("Scale is relative to the SDK preset and limited by its minimum input size.");
+		}
+	}
+	else {
+		ImGui::TextWrapped("Select a pipeline with RENDER targets to scale the 3D view.");
+	}
 	if (supportsUpscale) {
-		const auto& pipeline = RESOURCES::ServiceManager::Get<RENDER::GameRendererInterface>().getCurrentPipeline();
 		const bool hasStage = std::any_of(pipeline.mStages.begin(), pipeline.mStages.end(),
 			[](const auto& s) { return s->mDescriptor.Enabled && s->mDrawContent == RENDER::DrawContent::UPSCALE; });
 		ImGui::SeparatorText("Upscaling");
@@ -55,7 +72,6 @@ void CameraControlWindow::draw() {
 			ImGui::TextWrapped("Select a pipeline with an UPSCALE stage (migrated-upscale).");
 		}
 		else {
-			ImGui::Text("Render %dx%d -> Display %dx%d", pipeline.mRenderSize.x, pipeline.mRenderSize.y, pipeline.mSize.x, pipeline.mSize.y);
 			if (!pipeline.mUpscalerStatus.Implementation.empty()) {
 				ImGui::TextWrapped("%s", pipeline.mUpscalerStatus.Implementation.c_str());
 			}

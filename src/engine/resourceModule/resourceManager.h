@@ -325,6 +325,11 @@ namespace RESOURCES {
 			updated->sourcePaths = watchPaths;
 			updated->configPath = NormalizePath(configPath);
 			auto dependencies = watchPaths;
+			// Preserve loader-specific subscriptions (including synthetic shader keys).
+			// Only the actual descriptor participates in the native asset graph.
+			dependencies.insert(updated->configPath);
+			const auto linked = FileWatcher::resourceDependencies(updated->configPath);
+			dependencies.insert(linked.begin(), linked.end());
 			if (const auto parents = this->ConfigParents(updated->configPath)) {
 				dependencies.insert(parents->begin(), parents->end());
 			}
@@ -390,7 +395,8 @@ namespace RESOURCES {
 					}
 					auto registration = std::make_shared<WatchRegistration>();
 					registration->path = dependency;
-					registration->id = FileWatcher::getInstance()->addResourceWatch(dependency, callback, updated->group, weakRes);
+					registration->id
+						= FileWatcher::getInstance()->addResourceWatch(dependency, callback, updated->group, weakRes, updated->configPath);
 					if (registration->id.valid()) {
 						updated->registrations.emplace(dependency, std::move(registration));
 					}

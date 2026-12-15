@@ -1,6 +1,7 @@
 #include "virtualMeshGpuPagePool.h"
 
 #include "renderModule/backends/interface/indexBufferInterface.h"
+#include "renderModule/backends/interface/storageBufferInterface.h"
 #include "renderModule/backends/interface/vertexBufferInterface.h"
 #include "renderModule/backends/meshFactory.h"
 #include "renderModule/frame/frameContext.h"
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <iostream>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -33,6 +35,9 @@ namespace {
 
 	struct UploadCommand {
 		std::shared_ptr<const VMeshPageData> Page {};
+		std::shared_ptr<RENDER::StorageBufferInterface> ResolveStorage {};
+		uint32_t VertexWordOffset = 0;
+		uint32_t IndexWordOffset = 0;
 		std::atomic<UploadOutcome> Outcome = UploadOutcome::Pending;
 	};
 }
@@ -81,6 +86,18 @@ const std::shared_ptr<RENDER::IndexBufferInterface>& VirtualMeshGpuPagePool::Lea
 	return mIndices;
 }
 
+const std::shared_ptr<RENDER::StorageBufferInterface>& VirtualMeshGpuPagePool::Lease::resolveStorage() const {
+	return mResolveStorage;
+}
+
+uint32_t VirtualMeshGpuPagePool::Lease::vertexWordOffset() const {
+	return mVertexWordOffset;
+}
+
+uint32_t VirtualMeshGpuPagePool::Lease::indexWordOffset() const {
+	return mIndexWordOffset;
+}
+
 VirtualMeshGpuPagePool::VirtualMeshGpuPagePool(RENDER::Renderer& renderer, VirtualMeshGpuPagePoolSettings settings)
 	: mRenderer(renderer)
 	, mSettings(settings) {
@@ -109,7 +126,26 @@ VirtualMeshGpuPagePool::VirtualMeshGpuPagePool(RENDER::Renderer& renderer, Virtu
 
 VirtualMeshGpuPagePool::~VirtualMeshGpuPagePool() = default;
 
-VirtualMeshGpuPagePool::UploadAdmission VirtualMeshGpuPagePool::recordUpload(RENDER::Renderer& renderer, std::shared_ptr<const VMeshPageData> page) {
+bool VirtualMeshGpuPagePool::ensureResolveStorage() {
+	mOwner.requireCurrentThread();
+	if (!mResolveAttempted) {
+		mResolveAttempted = true;
+		// Keep the original total pool cap and a portable single-SSBO ceiling.
+		const uint64_t bytes = uint64_t(mSettings.SlotCount) * mSettings.MaxPageBytes;
+		if (bytes > 128u * 1024u * 1024u || physicalBytes() + bytes > MaxPoolBytes) {
+			return false;
+		}
+		try {
+			mResolveStorage = mRenderer.createStorageBuffer(nullptr, bytes / sizeof(uint32_t), sizeof(uint32_t), RENDER::BufferUsage::STORAGE);
+		} catch (const std::exception& error) {
+			std::cerr << "VG_STREAM_VISIBILITY_FALLBACK " << error.what() << '\n';
+		}
+	}
+	return bool(mResolveStorage);
+}
+
+VirtualMeshGpuPagePool::UploadAdmission VirtualMeshGpuPagePool::recordUpload(
+	RENDER::Renderer& renderer, std::shared_ptr<const VMeshPageData> page, bool mirrorForResolve) {
 	mOwner.requireCurrentThread();
 	if (&renderer != &mRenderer || !renderer.hasActiveFrame()) {
 		return { UploadStatus::InvalidFrame, {} };
@@ -134,6 +170,12 @@ VirtualMeshGpuPagePool::UploadAdmission VirtualMeshGpuPagePool::recordUpload(REN
 	auto command = std::make_shared<UploadCommand>();
 	command->Page = std::move(page);
 	const auto key = Ticket { mPoolId, ++slot.Generation, static_cast<uint32_t>(candidate - mSlots.begin()) };
+	if (mirrorForResolve && mResolveStorage) {
+		static_assert(sizeof(VMeshVertex) == 7 * sizeof(uint32_t));
+		command->ResolveStorage = mResolveStorage;
+		command->VertexWordOffset = key.Slot * (mSettings.MaxPageBytes / sizeof(uint32_t));
+		command->IndexWordOffset = command->VertexWordOffset + static_cast<uint32_t>(command->Page->Vertices.size()) * 7u;
+	}
 	slot.Status = State::Uploading;
 	slot.Upload = command;
 	slot.UploadReceipt = uploadReceipt;
@@ -144,6 +186,19 @@ VirtualMeshGpuPagePool::UploadAdmission VirtualMeshGpuPagePool::recordUpload(REN
 			try {
 				vertices->setData(command->Page->Vertices);
 				indices->setData(command->Page->Indices);
+				if (command->ResolveStorage) {
+					try {
+						const auto& data = *command->Page;
+						command->ResolveStorage->setSubData(
+							data.Vertices.data(), data.Vertices.size() * sizeof(VMeshVertex), command->VertexWordOffset * sizeof(uint32_t));
+						command->ResolveStorage->setSubData(
+							data.Indices.data(), data.Indices.size() * sizeof(uint32_t), command->IndexWordOffset * sizeof(uint32_t));
+					} catch (const std::exception& error) {
+						// The draw streams remain valid. Resolve must skip this entire cut.
+						command->ResolveStorage.reset();
+						std::cerr << "VG_STREAM_VISIBILITY_FALLBACK " << error.what() << '\n';
+					}
+				}
 				command->Outcome.store(UploadOutcome::Succeeded, std::memory_order_release);
 			} catch (...) {
 				command->Outcome.store(UploadOutcome::Failed, std::memory_order_release);
@@ -237,6 +292,9 @@ void VirtualMeshGpuPagePool::collect() {
 					lease->mTicket = { mPoolId, slot.Generation, static_cast<uint32_t>(index) };
 					lease->mVertices = slot.Vertices;
 					lease->mIndices = slot.Indices;
+					lease->mResolveStorage = slot.Upload->ResolveStorage;
+					lease->mVertexWordOffset = slot.Upload->VertexWordOffset;
+					lease->mIndexWordOffset = slot.Upload->IndexWordOffset;
 					slot.Published = std::move(lease);
 				}
 				slot.UploadToken = token;
@@ -264,7 +322,7 @@ void VirtualMeshGpuPagePool::collect() {
 
 uint64_t VirtualMeshGpuPagePool::physicalBytes() const {
 	mOwner.requireCurrentThread();
-	return 2u * uint64_t(mSettings.SlotCount) * mSettings.MaxPageBytes;
+	return 2u * uint64_t(mSettings.SlotCount) * mSettings.MaxPageBytes + (mResolveStorage ? mResolveStorage->getSizeByte() : 0u);
 }
 
 uint64_t VirtualMeshGpuPagePool::pendingUploadBytes() const {

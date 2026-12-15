@@ -2,19 +2,24 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "componentManagerWindow.h"
+#include "coreModule/ecs/components/decalComponent.h"
 #include "coreModule/ecs/components/environmentComponent.h"
 #include "coreModule/ecs/components/facialAnimationComponent.h"
 #include "coreModule/ecs/components/foliageComponent.h"
+#include "coreModule/ecs/components/postProcessVolumeComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/components/vegetationInteractorComponent.h"
+#include "decalEditor.h"
 #include "destructionEditor.h"
 #include "environmentEditor.h"
 #include "surfaceEditor.h"
+#include "utilsModule/log/loggerDefine.h"
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/destructibleMeshComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
 #endif
 #include "prefabEditor.h"
+#include "prefabOverrides.h"
 
 #ifdef USE_EDITOR
 #include <functional>
@@ -324,6 +329,10 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 		}
 
 		auto* typeInfo = UTILS::ReflectionManager::Instance().getType(typeIdName);
+		// Custom editors may change topology or shared assets. A prefab instance
+		// only exposes the reflected property editors below.
+		const bool prefabMember = PREFABS::Member(*selectObject);
+		ImGui::BeginDisabled(prefabMember);
 		if (auto surface = dynamic_cast<ECS::SurfaceComponent*>(component.get())) {
 			DrawSurfaceEditor(*surface);
 		}
@@ -336,8 +345,40 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 		if (auto environment = dynamic_cast<ECS::EnvironmentComponent*>(component.get())) {
 			DrawEnvironmentEditor(*environment);
 		}
+		if (auto decal = dynamic_cast<ECS::DecalComponent*>(component.get())) {
+			DrawDecalEditor(*decal);
+		}
 		if (auto interactor = dynamic_cast<ECS::VegetationInteractorComponent*>(component.get())) {
 			DrawVegetationInteractorEditor(*interactor);
+		}
+		if (auto* volume = dynamic_cast<ECS::PostProcessVolumeComponent*>(component.get())) {
+			auto settings = volume->getDescriptor();
+			bool changed = ImGui::Checkbox("Enabled", &settings.Enabled);
+			int shape = settings.Shape == "Global" ? 0 : settings.Shape == "Box" ? 1 : 2;
+			if (ImGui::Combo("Shape", &shape, "Global\0Box\0Sphere\0")) {
+				settings.Shape = shape == 0 ? "Global" : shape == 1 ? "Box" : "Sphere";
+				changed = true;
+			}
+			if (shape == 1) {
+				changed |= ImGui::DragFloat3("Half extents", &settings.HalfExtents.x, .05f, .001f, 1e6f);
+			}
+			if (shape == 2) {
+				changed |= ImGui::DragFloat("Radius", &settings.Radius, .05f, .001f, 1e6f);
+			}
+			if (shape) {
+				changed |= ImGui::DragFloat("Blend distance", &settings.BlendDistance, .05f, 0.f, 1e6f);
+			}
+			changed |= ImGui::InputInt("Priority", &settings.Priority);
+			changed |= ImGui::SliderFloat("Weight", &settings.Weight, 0.f, 1.f);
+			const bool reload
+				= ImGui::InputText("Profile", &settings.Profile, ImGuiInputTextFlags_EnterReturnsTrue) || ImGui::Button("Reload profile");
+			if (changed || reload) {
+				try {
+					volume->configure(settings, reload);
+				} catch (const std::exception& error) {
+					LOG_ERROR << error.what();
+				}
+			}
 		}
 		if (auto animation = dynamic_cast<ECS::GuiAnimationComponent*>(component.get())) {
 			drawGuiAnimationInspector(*animation);
@@ -439,6 +480,7 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 				ImGui::TextWrapped("%s", e.what());
 			}
 		}
+		ImGui::EndDisabled();
 		if (typeInfo) {
 			for (auto& [fieldName, field] : typeInfo->mFields) {
 				auto wType = field.metadata.get<UTILS::WidgetType>("EditWidget", UTILS::WidgetType::NONE);
@@ -614,8 +656,10 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 					break;
 				}
 				case UTILS::WidgetType::MATERIAL: {
+					ImGui::BeginDisabled(prefabMember);
 					auto materials = field.get<ECS::MaterialRenderer::MaterialList>(component.get());
 					DrawMaterialWidget(materials);
+					ImGui::EndDisabled();
 					break;
 				}
 				default:
@@ -676,14 +720,21 @@ void ComponentInspectorWindow::draw() {
 		{ "IkigaiScriptComponent", ICON_FA_CODE },
 	};
 
+	const bool streamed = PREFABS::Streamed(*selectObject);
+	if (streamed) {
+		ImGui::TextWrapped("Streamed cell. Edit the source prefab to keep changes.");
+	}
 	const auto* instance = PREFABS::Manager().getCurrentScene().prefabFor(selectObject->getIDInt());
 	if (instance) {
 		ImGui::TextWrapped("Prefab: %s", instance->entry.at("Prefab").get<std::string>().c_str());
+		if (!PREFABS::Locked(*selectObject)) {
+			PREFABS::DrawOverrides(*selectObject, *instance);
+		}
 	}
 	ImGui::BeginDisabled(PREFABS::Locked(*selectObject));
 	drawObjectInfo(selectObject);
 	ImGui::EndDisabled();
-	ImGui::BeginDisabled(instance != nullptr);
+	ImGui::BeginDisabled(streamed || instance != nullptr);
 	drawAddComponent(selectObject);
 	ImGui::EndDisabled();
 
@@ -694,7 +745,7 @@ void ComponentInspectorWindow::draw() {
 		auto iconIt = iconComp.find(compName);
 		auto iconStr = (iconIt != iconComp.end()) ? iconIt->second : ICON_FA_GLOBE;
 
-		ImGui::BeginDisabled(instance && (PREFABS::Locked(*selectObject) || compName != "TransformComponent"));
+		ImGui::BeginDisabled(streamed || (instance && PREFABS::Locked(*selectObject)));
 		drawComponent(selectObject, component, compName, typeIdName, iconStr);
 		ImGui::EndDisabled();
 	}

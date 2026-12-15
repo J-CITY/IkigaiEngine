@@ -43,6 +43,7 @@ namespace RENDER {
 		ECS::FacialAnimationComponent* facialAnimation = nullptr;
 		std::shared_ptr<InstanceBatch> instances = {};
 		MATH::Vector4f tint = { 1, 1, 1, 1 };
+		bool hairCards = false;
 	};
 
 	using DrawableAllocator = MEMORY::StlAllocator<std::pair<const float, Drawable>>;

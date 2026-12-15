@@ -25,11 +25,45 @@ namespace {
 		}
 		return false;
 	}
+
+	void checkInstanceBinding(
+		const ShaderInterface& shader, const std::string& name, const MaterialInterface::UniformData& value, const std::string& path) {
+		using Type = ShaderReflection::UniformType;
+		const auto texture = std::get_if<std::shared_ptr<TextureInterface>>(&value);
+		if (!name.starts_with("engine_") && !name.starts_with("Engine")) {
+			for (const auto& uniform : shader.getReflection().mUniforms) {
+				if (uniform.mType == Type::UNIFORM_BUFFER && !texture) {
+					for (const auto& member : uniform.mMembers) {
+						if (uniform.mName + member.mName == name) {
+							return; // Numeric type validation and conversion follow below.
+						}
+					}
+				}
+				if (uniform.mName == name && texture && *texture) {
+					const auto type = (*texture)->getType();
+					if ((uniform.mType == Type::SAMPLER_2D && type == TextureType::TEXTURE_2D)
+						|| (uniform.mType == Type::SAMPLER_CUBE && type == TextureType::TEXTURE_CUBE)
+						|| (uniform.mType == Type::SAMPLER_3D && type == TextureType::TEXTURE_3D)
+						|| (uniform.mType == Type::SAMPLER_2D_ARRAY && type == TextureType::TEXTURE_2D_ARRAY)) {
+						return;
+					}
+				}
+			}
+		}
+		throw std::invalid_argument("Unknown or incompatible material instance parameter in " + path + ": " + name);
+	}
 } // namespace
 
 MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const MaterialResource& resource) {
 	resource.Deformation.validate();
 	resource.PbrLayers.validate(resource.path);
+	if (resource.PbrLayers.Mapping.Parallax != PbrParallaxMode::None) {
+		const auto entry = resource.Uniforms.find("u_HeightMap");
+		const auto* path = entry != resource.Uniforms.end() ? std::get_if<std::string>(&entry->second) : nullptr;
+		if (!path || path->empty()) {
+			throw std::invalid_argument("Base parallax requires u_HeightMap in " + resource.path);
+		}
+	}
 	resource.Emissive.validate(resource.path);
 	auto& shaders = RESOURCES::ServiceManager::Get<RESOURCES::ShaderLoader>();
 	auto& textures = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>();
@@ -44,12 +78,13 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 	}
 	PreparedMaterial result;
 	result.shader = shaders.loadMaterialShader(resource.ShaderPath, static_cast<unsigned>(resource.PbrLayers.Layers.size()));
+	const bool instance = !resource.parentPath.empty();
 	const auto layered = result.shader->supportsPbrLayers();
 	if (!layered && resource.PbrLayers.requiresLayeredShader()) {
 		throw std::invalid_argument("PbrLayers requires a compatible shader: " + resource.path);
 	}
 	const auto loadTexture = [&](const std::string& path, const std::string& label) {
-		if (layered && (path.empty() || !files.isFileExist(path))) {
+		if ((layered || instance) && (path.empty() || !files.isFileExist(path))) {
 			throw std::invalid_argument("Missing PBR texture " + label + " in " + resource.path + ": " + path);
 		}
 		auto texture = path.ends_with(".texture") ? textures.createFromResource(path) : textures.createFromFile(path, true);
@@ -73,6 +108,9 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 				}
 			},
 			value);
+		if (instance) {
+			checkInstanceBinding(*result.shader, name, result.uniforms.at(name), resource.path);
+		}
 	}
 	// The typed Emissive block drives the shader uniform when the shader declares it. Shaders without the uniform ignore it
 	// (ray tracing still reads the descriptor), so non-emissive pipelines are unaffected.
@@ -80,7 +118,16 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 		const auto radiance = resource.Emissive.radiance();
 		result.uniforms[emissiveUniform] = MATH::Vector4f { radiance.x, radiance.y, radiance.z, resource.Emissive.Intensity };
 	}
-	if (!layered) {
+	if (auto channels = result.uniforms.find("data_UBOu_DecalChannels"); channels != result.uniforms.end()) {
+		if (const auto* number = std::get_if<int>(&channels->second)) {
+			channels->second = static_cast<float>(*number);
+		}
+		const auto* mask = std::get_if<float>(&channels->second);
+		if (!mask || !(*mask >= 0.f && *mask <= 7.f) || std::floor(*mask) != *mask) {
+			throw std::invalid_argument("Invalid material decal channels: " + resource.path);
+		}
+	}
+	if (!layered && !instance) {
 		return result;
 	}
 	// Reject mismatched base uniforms before the backend's raw UBO upload.
@@ -106,6 +153,12 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 			}
 			bool valid = true;
 			switch (member.mType) {
+			case Type::MAT3:
+				valid = std::holds_alternative<MATH::Matrix3f>(value);
+				break;
+			case Type::MAT4:
+				valid = std::holds_alternative<MATH::Matrix4f>(value);
+				break;
 			case Type::VEC4:
 				valid = std::holds_alternative<MATH::Vector4f>(value);
 				break;
@@ -125,10 +178,11 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 				valid = std::holds_alternative<int>(value);
 				break;
 			default:
+				valid = !instance;
 				break;
 			}
 			if (!valid) {
-				throw std::invalid_argument("Invalid PBR uniform type in " + resource.path + ": " + key);
+				throw std::invalid_argument("Invalid material uniform type in " + resource.path + ": " + key);
 			}
 			std::visit(
 				[&](const auto& input) {
@@ -152,6 +206,9 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 				},
 				value);
 		}
+	}
+	if (!layered) {
+		return result;
 	}
 	if (!reflected(*result.shader, "pbr_LayersAlpha")) {
 		throw std::runtime_error("Layered PBR shader failed to compile its surface contract: " + resource.ShaderPath);
@@ -195,6 +252,7 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 	putDefault("data_UBOu_EnableNormalMapping", false);
 	putDefault("data_UBOu_HeightScale", 0.0f);
 	putDefault("data_UBOu_Transmission", 0.0f);
+	putDefault("data_UBOu_DecalChannels", 0.0f);
 	// Plain JSON integers are valid numeric factors; convert before UBO upload.
 	for (const auto* name : { "data_UBOu_Metallic", "data_UBOu_Roughness", "data_UBOu_HeightScale", "data_UBOu_Transmission" }) {
 		if (auto found = result.uniforms.find(name); found != result.uniforms.end()) {
@@ -213,6 +271,13 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 			throw std::invalid_argument("PBR transmission must be between zero and one: " + resource.path);
 		}
 	}
+	const auto putMapping = [&](const std::string& prefix, const PbrMappingDescriptor& mapping) {
+		put(prefix + "Mapping",
+			MATH::Vector4f { static_cast<float>(mapping.Projection), mapping.Sharpness, static_cast<float>(mapping.Parallax), mapping.Depth });
+		put(prefix + "Trace",
+			MATH::Vector4f { static_cast<float>(mapping.MinSteps), static_cast<float>(mapping.MaxSteps), mapping.FadeDistance, 0.0f });
+	};
+	putMapping("pbr_LayersBase", resource.PbrLayers.Mapping);
 	put("pbr_LayersAlpha",
 		MATH::Vector4f { resource.PbrLayers.AlphaCutoff, resource.PbrLayers.BaseHeightScale, resource.PbrLayers.BaseHeightBias,
 		static_cast<float>(resource.PbrLayers.AlphaMode) });
@@ -245,6 +310,7 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 			flags |= 128;
 		}
 		put(member + "Color", layer.Color);
+		putMapping(member, layer.Mapping);
 		put(member + "Factors", MATH::Vector4f { layer.Metallic, layer.Roughness, layer.AmbientOcclusion, layer.NormalStrength });
 		put(member + "UV", MATH::Vector4f { layer.Tiling.x, layer.Tiling.y, layer.Offset.x, layer.Offset.y });
 		put(member + "MaskUV", MATH::Vector4f { layer.MaskTiling.x, layer.MaskTiling.y, layer.MaskOffset.x, layer.MaskOffset.y });

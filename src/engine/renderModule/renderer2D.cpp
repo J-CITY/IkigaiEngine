@@ -57,7 +57,7 @@ namespace {
 		}
 	};
 	Plane plane(const Object& o, const View& view, bool parallax = true) {
-		auto m = o.tryGetTransform()->getWorldMatrix();
+		auto m = o.tryGetTransform()->getRenderMatrix();
 		Vec position { m(0, 3), m(1, 3) };
 		Vec factor { 1, 1 };
 		if (parallax) {

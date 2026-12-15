@@ -38,6 +38,7 @@ public:
 	bool isScriptOk() const;
 	void setScript(const std::string& script);
 	void reloadScript();
+	void onTrigger(const char* method, int other);
 	void onAwake() override;
 	void onStart() override;
 	void onEnable() override;

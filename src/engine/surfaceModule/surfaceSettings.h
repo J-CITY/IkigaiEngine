@@ -116,6 +116,9 @@ struct Settings {
 	bool BackgroundUpdates = true;
 	unsigned PendingBuilds = 4;
 	float UploadMilliseconds = 2.0f;
+	// Keep the mesh local while sampling a shared world-space height function.
+	double SampleOffsetX = 0.0;
+	double SampleOffsetZ = 0.0;
 	void validate() const;
 	unsigned layerId(const std::string& name) const;
 	unsigned stableLayerId(unsigned index) const;
@@ -145,7 +148,9 @@ struct Settings {
 			.field(&Settings::Edits, "Edits", default_ { std::vector<EditLayer> {} })
 			.field(&Settings::BackgroundUpdates, "BackgroundUpdates", default_ { true })
 			.field(&Settings::PendingBuilds, "PendingBuilds", default_ { 4u })
-			.field(&Settings::UploadMilliseconds, "UploadMilliseconds", default_ { 2.0f });
+			.field(&Settings::UploadMilliseconds, "UploadMilliseconds", default_ { 2.0f })
+			.field(&Settings::SampleOffsetX, "SampleOffsetX", default_ { 0.0 })
+			.field(&Settings::SampleOffsetZ, "SampleOffsetZ", default_ { 0.0 });
 	}
 };
 

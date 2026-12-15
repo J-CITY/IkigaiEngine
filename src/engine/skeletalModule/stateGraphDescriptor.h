@@ -14,9 +14,33 @@ namespace IKIGAI::SKELETON {
 struct ClipEventDescriptor {
 	std::string Name;
 	float Time = 0.f;
+	std::optional<float> EndTime {};
+	float Value = 0.f;
+	std::string Text {};
 	template <class C> static auto serde(C& context, ClipEventDescriptor& value) {
 		using namespace serde::attribute;
-		serde::serde_struct(context, value).field(&ClipEventDescriptor::Name, "Name").field(&ClipEventDescriptor::Time, "Time", default_ { 0.f });
+		serde::serde_struct(context, value)
+			.field(&ClipEventDescriptor::Name, "Name")
+			.field(&ClipEventDescriptor::Time, "Time", default_ { 0.f })
+			.field(&ClipEventDescriptor::EndTime, "EndTime")
+			.field(&ClipEventDescriptor::Value, "Value", default_ { 0.f })
+			.field(&ClipEventDescriptor::Text, "Text", default_ { std::string {} });
+	}
+};
+
+struct CurveKeyDescriptor {
+	float Time = 0.f;
+	float Value = 0.f;
+	template <class C> static auto serde(C& context, CurveKeyDescriptor& value) {
+		serde::serde_struct(context, value).field(&CurveKeyDescriptor::Time, "Time").field(&CurveKeyDescriptor::Value, "Value");
+	}
+};
+
+struct PoseLodDescriptor {
+	float Distance = 0.f;
+	float Frequency = 0.f;
+	template <class C> static auto serde(C& context, PoseLodDescriptor& value) {
+		serde::serde_struct(context, value).field(&PoseLodDescriptor::Distance, "Distance").field(&PoseLodDescriptor::Frequency, "Frequency");
 	}
 };
 
@@ -29,6 +53,8 @@ struct ClipDescriptor {
 	std::string RootMotion = "in-pose";
 	bool RemoveYaw = false;
 	std::vector<ClipEventDescriptor> Events;
+	using CurvesByName = std::map<std::string, std::vector<CurveKeyDescriptor>>;
+	CurvesByName Curves {};
 	template <class C> static auto serde(C& context, ClipDescriptor& value) {
 		using namespace serde::attribute;
 		serde::serde_struct(context, value)
@@ -39,7 +65,8 @@ struct ClipDescriptor {
 			.field(&ClipDescriptor::RootMode, "RootMode", default_ { std::string { "in-place" } })
 			.field(&ClipDescriptor::RootMotion, "RootMotion", default_ { std::string { "in-pose" } })
 			.field(&ClipDescriptor::RemoveYaw, "RemoveYaw", default_ { false })
-			.field(&ClipDescriptor::Events, "Events", default_ { std::vector<ClipEventDescriptor> {} });
+			.field(&ClipDescriptor::Events, "Events", default_ { std::vector<ClipEventDescriptor> {} })
+			.field(&ClipDescriptor::Curves, "Curves", default_ { CurvesByName {} });
 	}
 };
 
@@ -111,6 +138,7 @@ struct StateGraphStateDescriptor {
 	bool ApplyPoseOffset = true;
 	bool PreserveTime = false;
 	bool LockTransitions = false;
+	bool Inertialize = false;
 
 	template <class C> static void serde(C& context, StateGraphStateDescriptor& value) {
 		using Self = StateGraphStateDescriptor;
@@ -125,7 +153,8 @@ struct StateGraphStateDescriptor {
 			.field(&Self::SyncGroup, "SyncGroup", default_ { std::string {} })
 			.field(&Self::ApplyPoseOffset, "ApplyPoseOffset", default_ { true })
 			.field(&Self::PreserveTime, "PreserveTime", default_ { false })
-			.field(&Self::LockTransitions, "LockTransitions", default_ { false });
+			.field(&Self::LockTransitions, "LockTransitions", default_ { false })
+			.field(&Self::Inertialize, "Inertialize", default_ { false });
 	}
 };
 
@@ -177,6 +206,9 @@ struct StateGraphDescriptor {
 	std::map<std::string, StateGraphStateDescriptor> States;
 	std::vector<LayerDescriptor> Layers;
 	std::vector<StateGraphTransitionDescriptor> AnyState;
+	std::vector<PoseLodDescriptor> PoseLods {};
+	int PoseBudget = 0;
+	bool SharePoses = false;
 	std::vector<std::string> Dependencies;
 
 	template <class C> static void serde(C& context, StateGraphDescriptor& value) {
@@ -192,6 +224,9 @@ struct StateGraphDescriptor {
 			.field(&Self::States, "States")
 			.field(&Self::Layers, "Layers", default_ { std::vector<LayerDescriptor> {} })
 			.field(&Self::AnyState, "AnyState", default_ { std::vector<StateGraphTransitionDescriptor> {} })
+			.field(&Self::PoseLods, "PoseLods", default_ { std::vector<PoseLodDescriptor> {} })
+			.field(&Self::PoseBudget, "PoseBudget", default_ { 0 })
+			.field(&Self::SharePoses, "SharePoses", default_ { false })
 			.field(&Self::Dependencies, "Dependencies", default_ { std::vector<std::string> {} });
 	}
 };

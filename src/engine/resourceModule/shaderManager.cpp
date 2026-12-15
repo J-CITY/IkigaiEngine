@@ -5,12 +5,12 @@
 #include "renderModule/backends/interface/shaderInterface.h"
 #include "renderModule/render.h"
 #include "serviceManager.h"
+#include "shaderInclude.h"
 #include "utilsModule/assertion.h"
 #include <cstring>
 #include <filesystem>
 #include <functional>
 #include <iostream>
-#include <regex>
 #include <resourceModule/fileSystem/fileSystem.h>
 #include <set>
 #include <sstream>
@@ -41,14 +41,11 @@ std::string readShaderSource(const std::string& input, std::set<std::string>& st
 		stack.erase(path);
 		return source;
 	}
-	static const std::regex include(R"inc(^[ \t]*#[ \t]*include[ \t]+"([^"]+)"[^\n]*)inc");
 	std::string result, line;
 	std::istringstream stream(source);
 	while (std::getline(stream, line)) {
-		std::smatch match;
-		if (std::regex_match(line, match, include)) {
-			const auto child = (std::filesystem::path(path).parent_path() / match[1].str()).lexically_normal().generic_string();
-			result += readShaderSource(child, stack, dependencies);
+		if (const auto child = IKIGAI::RESOURCES::ShaderInclude(path, line)) {
+			result += readShaderSource(*child, stack, dependencies);
 		}
 		else {
 			result += line;

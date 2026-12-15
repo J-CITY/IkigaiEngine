@@ -158,6 +158,12 @@ private:
 #ifdef OCULUS
 class Window;
 class OxrInput;
+struct ControllerAim {
+	MATH::Vector3f origin {};
+	MATH::Vector3f direction {};
+	float trigger = 0.f;
+	bool valid = false;
+};
 
 struct AndroidAppState {
 	ANativeWindow* NativeWindow = nullptr;
@@ -223,6 +229,7 @@ public:
 		return m_instance;
 	}
 	int32_t onAndroidInput(AInputEvent* event);
+	ControllerAim controllerAim(bool right) const;
 
 private:
 	MATH::Vector2u mSize;
@@ -232,6 +239,9 @@ private:
 	XrInstance m_instance;
 	XrSession m_session;
 	XrSpace m_appSpace;
+	XrTime mDisplayTime = 0;
+	bool mFrameStarted = false;
+	bool mShouldRender = false;
 	XrSpace m_stageSpace;
 	XrSystemId m_systemId;
 	std::vector<viewsurface_t> m_viewSurface;

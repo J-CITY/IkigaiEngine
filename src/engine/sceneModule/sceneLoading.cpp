@@ -1,7 +1,10 @@
 #include "coreModule/ecs/componentCatalog.h"
 #include "resourceModule/fileSystem/fileSystem.h"
+#include "resourceModule/jsonInheritance.h"
+#include "resourceModule/jsonLoader.h"
 #include "sceneLoadingContext.h"
 #include "sceneObjectDescriptor.h"
+#include "sceneStreaming.h"
 #include "utilsModule/log/loggerDefine.h"
 #include "utilsModule/serviceManager.h"
 #include "utilsModule/time/loadTimer.h"
@@ -14,10 +17,7 @@ using namespace IKIGAI::SCENE_SYSTEM;
 using namespace IKIGAI::COROUTINE;
 using namespace IKIGAI::RESOURCES;
 
-namespace {
-using PrefabCache = std::map<std::string, nlohmann::json>;
-
-Task<PrefabCache> PreloadPrefabs(std::vector<std::string> pending, std::shared_ptr<ResourceLoadControl> control) {
+Task<PrefabCache> SCENE_SYSTEM::PreloadPrefabs(std::vector<std::string> pending, std::shared_ptr<ResourceLoadControl> control) {
 	PrefabCache cache;
 	auto& files = ServiceManager::Get<FileSystem>();
 	while (!pending.empty()) {
@@ -27,14 +27,46 @@ Task<PrefabCache> PreloadPrefabs(std::vector<std::string> pending, std::shared_p
 		if (cache.contains(path)) {
 			continue;
 		}
-		auto file = files.getFile(path, FileMode::READ);
-		if (!file || !file->isValid()) {
-			throw std::runtime_error("Prefab not found: " + path);
-		}
-		auto bytes = co_await file->readAllTask(control);
-		control->check();
 		try {
-			auto asset = nlohmann::json::parse(bytes);
+			// Resolve the parent chain asynchronously before discovering nested
+			// references. A patch can add or remove a nested prefab.
+			std::vector<std::pair<std::string, nlohmann::json>> patches;
+			std::unordered_set<std::string> active;
+			auto current = path;
+			nlohmann::json asset;
+			while (true) {
+				if (!active.insert(current).second) {
+					throw std::runtime_error("Cycle in ##parent at " + current);
+				}
+				if (active.size() > 64) {
+					throw std::runtime_error("##parent inheritance exceeds 64 active files");
+				}
+				auto file = files.getFile(current, FileMode::READ);
+				if (!file || !file->isValid()) {
+					throw std::runtime_error("Prefab not found: " + current);
+				}
+				auto bytes = co_await file->readAllTask(control);
+				control->check();
+				asset = nlohmann::json::parse(bytes, nullptr, true, true);
+				if (!asset.contains(UTILS::PARENT_KEY)) {
+					break;
+				}
+				const auto parent = serde::deserialize<std::string>(asset.at(UTILS::PARENT_KEY));
+				if (parent.empty()) {
+					if (asset.contains(UTILS::PATCH_KEY)) {
+						throw std::runtime_error("Patch requires a nonempty parent");
+					}
+					asset.erase(UTILS::PARENT_KEY);
+					break;
+				}
+				current = FileSystem::normalizePath(parent);
+				patches.emplace_back(current, std::move(asset.at(UTILS::PATCH_KEY)));
+				co_await YieldIfBudgetExceeded();
+				control->check();
+			}
+			for (auto it = patches.rbegin(); it != patches.rend(); ++it) {
+				asset = UTILS::JsonDetail::ApplyInheritedJson(asset, it->second, it->first);
+			}
 			auto dependencies = DOCUMENT::PrefabPaths(asset.at("Objects"));
 			pending.insert(pending.end(), std::make_move_iterator(dependencies.begin()), std::make_move_iterator(dependencies.end()));
 			cache.emplace(std::move(path), std::move(asset));
@@ -46,6 +78,7 @@ Task<PrefabCache> PreloadPrefabs(std::vector<std::string> pending, std::shared_p
 	co_return cache;
 }
 
+namespace {
 const ECS::ComponentCatalog::Record& ComponentRecord(const SceneComponentDescriptor& component) {
 	return *ECS::ComponentCatalog::instance().findByType(component.type);
 }
@@ -142,6 +175,10 @@ Task<> SceneManager::buildScene(LoadContext& context, std::shared_ptr<SceneLoadS
 		}
 	}
 	DOCUMENT::Validate(expanded.objects);
+	auto streaming = SceneStreaming::read(json, expanded.objects);
+	if (lightweight && streaming) {
+		throw std::runtime_error("Loading screens cannot stream world cells");
+	}
 	state->phase = "Preparing descriptors";
 	std::unordered_map<int, std::size_t> ids;
 	for (auto& value : expanded.objects) {
@@ -220,6 +257,7 @@ Task<> SceneManager::buildScene(LoadContext& context, std::shared_ptr<SceneLoadS
 	state->phase = "Creating objects";
 	context.scene = std::make_unique<Scene>(context.world.get(), std::move(simulation));
 	context.scene->renderPipelineAsset = pipeline;
+	context.scene->mStreaming = std::move(streaming);
 	for (const auto& descriptor : context.descriptors) {
 		state->control->check();
 		context.scene->createDeferredObject(descriptor);
@@ -478,9 +516,17 @@ Task<> SceneManager::instantiatePrefab(std::shared_ptr<SceneLoadState> state, in
 	bool creating = false;
 	bool cancelled = false;
 	try {
+		// Manual placement validates all live references. A half-built cell may still refer to a future sibling.
+		if (target->mStreaming) {
+			target->mStreaming->cancelPending();
+		}
 		if (parentId > 0) {
-			if (!target->findObjectByID(ECS::Entity(ECS::Entity::ID(parentId)))) {
+			auto parent = target->findObjectByID(ECS::Entity(ECS::Entity::ID(parentId)));
+			if (!parent) {
 				throw std::runtime_error("Instance parent not found");
+			}
+			if (target->streaming() && target->streaming()->owns(*parent)) {
+				throw std::runtime_error("A persistent prefab cannot be parented to a streamed object");
 			}
 			if (target->prefabFor(parentId)) {
 				throw std::runtime_error("Unpack prefab before adding a child");
@@ -553,7 +599,12 @@ Task<> SceneManager::instantiatePrefab(std::shared_ptr<SceneLoadState> state, in
 			if (descriptors[i].ParentId > 0) {
 				object->setParent(target->findObjectByID(ECS::Entity(ECS::Entity::ID(descriptors[i].ParentId))));
 			}
-			target->postLoadObject(*object);
+			co_await YieldIfBudgetExceeded();
+		}
+		// Theme lookup may traverse a parent that appears later in the prefab.
+		for (std::size_t i = 0; i < descriptors.size(); ++i) {
+			state->control->check();
+			target->postLoadObject(*target->getObjects()[firstObject + i]);
 			co_await YieldIfBudgetExceeded();
 		}
 		state->control->check();

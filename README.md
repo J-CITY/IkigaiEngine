@@ -128,7 +128,9 @@ Cook meshes into clustered `.vmesh` assets and explore screen-space LOD selectio
 <details>
 <summary><strong>Post-processing</strong></summary>
 
-Pipeline passes include HDR tone mapping, bloom, SSAO, motion blur, light shafts, and anti-aliasing.
+Pipeline passes include HDR tone mapping, bloom, SSAO, motion blur, light shafts, and anti-aliasing. In `/renderPipeline/post-volumes.json`, the camera blends exposure settings, color LUTs, and vignette parameters as it moves between volumes.
+
+On desktop, launch `--scene=scenes/material-studio.json` to compare [materials, projected decals and grading profiles](docs/post-process-volumes.md). Use [render scale, dynamic resolution and TAAU](docs/render-scale.md) to adjust the GPU workload.
 
 [Post-processing pipeline](assets/engine/renderPipeline/migrated-all-post.json)
 
@@ -159,6 +161,12 @@ Generate tiled terrain with level of detail and instanced grass. The environment
 
 Compose scene UI with scalable SDF text, Bézier curves, gradients, strokes, and hierarchical clipping.
 
+Open **Menu → Scenes → GUI - Responsive Settings** with the `gui` pack installed. Resize the window to see the panels reflow using [Flex layout](src/engine/guiModule/flexLayout.h). Switch to the high-contrast theme or adjust Master, Music and SFX. The sliders change the live mixer for the current session.
+
+In **Menu → Scenes → GUI - Inventory Grid**, select an item and resize the window. The [grid](src/engine/guiModule/gridLayout.h) keeps the selection as columns change. Both demos switch between Russian and English using the button in the header.
+
+In **Menu → Scenes → GUI - World and Masks**, toggle the checkbox on the angled panel with a mouse or a Quest controller trigger. The examples on the left show [ClipComponent masks](src/engine/guiModule/ROADMAP.md#фигурное-отсечение-и-ввод-в-3d), including a concave polygon and a PNG alpha channel.
+
 [Vector UI demo scene](assets/game/scenes/gui-demo.json) · [Vector graphics module](src/engine/vectorGraphicsModule)
 
 ![Vector UI demo showing Latin and Cyrillic SDF text, curves, gradients, and clipping](screenshots/3.png)
@@ -169,6 +177,8 @@ Compose scene UI with scalable SDF text, Bézier curves, gradients, strokes, and
 
 <details>
 <summary><strong>Skeletal animation and character traversal</strong></summary>
+
+[Hair simulation](docs/hair.md) drives hair cards and spring bones. The [mannequin scene](assets_packs/hair/scenes/hair-cards.json) shows wind gusts and contact with the head and shoulders.
 
 Blend skeletal clips with blend spaces and state graphs. The third-person desktop demo uses the character motor and animation system for locomotion, vaulting, and mantling.
 
@@ -300,6 +310,8 @@ The virtual file system mounts core assets and feature packs under shared paths.
 <summary><strong>Networking</strong></summary>
 
 Use TCP and UDP on native targets and HTTP or WebSocket transports on supported native and browser builds. Native HTTPS and WSS use the optional OpenSSL integration.
+
+[Gameplay replication](src/engine/networkModule/replication.h) supports an authoritative UDP server, replicated poses and velocities, interpolation of remote players, local prediction and reconciliation. The default simulation runs at 50 Hz and sends 25 full snapshots per second.
 
 [Network module](src/engine/networkModule) · [Network build options](cmake/Networking.cmake)
 

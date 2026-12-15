@@ -71,6 +71,8 @@ struct GpuStageProfiler::Impl {
 	};
 	bool Supported = false;
 	bool Enabled = false;
+	bool FrameTimingRequested = false;
+	std::optional<double> LatestFrame = {};
 	RENDER::DriverInterface* Driver = nullptr;
 	double TimestampPeriodNanoseconds = 0.0;
 	std::size_t QueryPairCapacity = MaximumQueryPairs;
@@ -85,6 +87,9 @@ struct GpuStageProfiler::Impl {
 	std::map<std::string, Statistics, std::less<>> Stages = {};
 };
 void GpuStageProfiler::Impl::record(const std::string& name, double milliseconds) {
+	if (name == "Frame") {
+		LatestFrame = milliseconds;
+	}
 	if (!Stages.contains(name) && Stages.size() >= MaximumStages) {
 		++Dropped;
 		return;
@@ -141,10 +146,23 @@ void GpuStageProfiler::setEnabled(bool enabled) {
 }
 void GpuStageProfiler::reset() {
 	++mImpl->Generation;
+	mImpl->LatestFrame.reset();
 	mImpl->Stages.clear();
 	mImpl->Dropped = 0;
 }
-void GpuStageProfiler::beginFrame() {
+std::optional<double> GpuStageProfiler::latestFrameMilliseconds() const {
+	return mImpl->LatestFrame;
+}
+bool GpuStageProfiler::frameTimingAvailable() const {
+	return mImpl->Supported;
+}
+void GpuStageProfiler::beginFrame(bool requestFrameTiming) {
+	if (requestFrameTiming && !mImpl->FrameTimingRequested && !mImpl->Enabled) {
+		// Probe once without enabling all per-stage queries.
+		setEnabled(false);
+	}
+	mImpl->FrameTimingRequested = requestFrameTiming;
+	mImpl->LatestFrame.reset();
 	++mImpl->Frame;
 	if (mImpl->Driver) {
 		// Results are read in submission order, at least MinimumFrameDelay frames
@@ -202,7 +220,7 @@ void GpuStageProfiler::beginFrame() {
 #endif
 }
 GpuStageProfiler::Scope GpuStageProfiler::measure(std::string_view name) {
-	if (!mImpl->Enabled) {
+	if (!mImpl->Enabled && !(mImpl->FrameTimingRequested && mImpl->Supported && name == "Frame")) {
 		return {};
 	}
 	if (mImpl->Driver) {

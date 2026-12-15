@@ -36,6 +36,7 @@ Physics2DComponent::Physics2DComponent(UTILS::Ref<Object> obj, const Descriptor&
 	: Physics2DComponent(obj) {
 	settings = descriptor;
 	settings.Type = GetType<Physics2DComponent>();
+	materialBinding.resolve(settings.PhysicsMaterialPath, settings.Friction, settings.Restitution);
 }
 Physics2DComponent::Descriptor Physics2DComponent::getDescriptor() const {
 	return settings;

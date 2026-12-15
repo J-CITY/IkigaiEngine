@@ -37,6 +37,8 @@ struct RagdollSegmentDescriptor {
 	RagdollRotation Rotation {};
 	float Mass = 1;
 	float Friction = .5f;
+	float DriveWeight = 1.f;
+	float PhysicsWeight = 1.f;
 	template <class C> static auto serde(C& c, RagdollSegmentDescriptor& v) {
 		using namespace serde::attribute;
 		serde::serde_struct(c, v)
@@ -48,7 +50,9 @@ struct RagdollSegmentDescriptor {
 			.field(&RagdollSegmentDescriptor::Offset, "Offset", default_ { MATH::Vector3f {} })
 			.field(&RagdollSegmentDescriptor::Rotation, "Rotation", default_ { RagdollRotation {} })
 			.field(&RagdollSegmentDescriptor::Mass, "Mass", default_ { 1.f })
-			.field(&RagdollSegmentDescriptor::Friction, "Friction", default_ { .5f });
+			.field(&RagdollSegmentDescriptor::Friction, "Friction", default_ { .5f })
+			.field(&RagdollSegmentDescriptor::DriveWeight, "DriveWeight", default_ { 1.f })
+			.field(&RagdollSegmentDescriptor::PhysicsWeight, "PhysicsWeight", default_ { 1.f });
 	}
 };
 struct RagdollJointDescriptor {
@@ -105,6 +109,8 @@ struct RagdollDescriptor {
 };
 struct RagdollSegment {
 	std::uint32_t bone = 0;
+	float driveWeight = 1.f;
+	float physicsWeight = 1.f;
 	PHYSICS::BodyDef body {};
 	MATH::Vector3f offset {};
 	MATH::QuaternionF rotation {};

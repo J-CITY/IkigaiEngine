@@ -15,6 +15,7 @@
 #include "renderModule/render.h"
 #include "resourceModule/materialManager.h"
 #include "resourceModule/serviceManager.h"
+#include "resourceModule/shaderManager.h"
 #include "virtualGeometryModule/runtime/virtualMeshPageSource.h"
 #include "virtualGeometrySoftwareRaster.h"
 #include "virtualMeshAsset.h"
@@ -46,7 +47,14 @@ namespace {
 		for (const auto* name : { "u_AlbedoMap", "u_DiffuseMap" }) {
 			if (const auto* uniform = material.findUniform(name)) {
 				const auto* texture = std::get_if<std::shared_ptr<RENDER::TextureInterface>>(uniform);
-				if (!texture || *texture) {
+				if (!texture) {
+					return false;
+				}
+				// Raster writes IDs without sampling alpha. Only admit a texture
+				// when its format guarantees an implicit opaque alpha channel.
+				if (*texture
+					&& ((*texture)->getFormat() != RENDER::PixelFormat::RGB_INT && (*texture)->getFormat() != RENDER::PixelFormat::RGB_FLOAT
+						&& (*texture)->getFormat() != RENDER::PixelFormat::R11G11B10_FLOAT)) {
 					return false;
 				}
 			}
@@ -213,6 +221,13 @@ void ValidateVirtualGeometrySettings(const VirtualGeometrySettings& settings) {
 }
 
 VirtualGeometryRenderer::VirtualGeometryRenderer() {
+	if (const char* value = std::getenv("IKIGAI_VG_MESH_SHADERS")) {
+		const auto mode = Lowercase(value);
+		if (mode != "on" && mode != "off") {
+			std::cerr << "VG_MESH_ENV_INVALID IKIGAI_VG_MESH_SHADERS=" << value << " (expected on or off)\n";
+		}
+		mSettings.MeshShaders = mode == "on";
+	}
 	mLayout.streams.push_back({ ClusterVertexBinding, static_cast<uint32_t>(sizeof(VMeshVertex)), RENDER::VertexInputRate::PerVertex, 1 });
 	mLayout.streams.push_back({ DrawIndexBinding, static_cast<uint32_t>(sizeof(uint32_t)), RENDER::VertexInputRate::PerInstance, 1 });
 	mLayout.attributes.push_back({ 0, ClusterVertexBinding, RENDER::VertexFormat::Float3, static_cast<uint32_t>(offsetof(VMeshVertex, Position)) });
@@ -539,7 +554,7 @@ void VirtualGeometryRenderer::prepareFrame(RENDER::Renderer& renderer, std::span
 	mMaxDrawIndirectCount = clusterPath ? std::max(1u, renderer.gpuFeatures().MaxDrawIndirectCount) : 1u;
 	mActivePath = resolveSelectionPath(renderer, clusterPath, input.SelectionPath);
 	bool gpuSelection = mActivePath == VirtualGeometrySelectionPath::GPU;
-	bool visibilityEligible = clusterPath && input.VisibilityRequested && renderer.gpuFeatures().FragmentPrimitiveId && !mSettings.FreezeLod
+	const bool visibilityEligible = clusterPath && input.VisibilityRequested && renderer.gpuFeatures().FragmentPrimitiveId && !mSettings.FreezeLod
 		&& !input.OcclusionPostStageActive;
 	// Use the previous GPU statistics when the readback is ready.
 	VirtualGeometryGpuStatistics gpuStatistics;
@@ -588,12 +603,6 @@ void VirtualGeometryRenderer::prepareFrame(RENDER::Renderer& renderer, std::span
 		candidate.OwnerId = static_cast<int>(instance.InstanceId);
 		candidate.Threshold = instance.ErrorThreshold * mSettings.ThresholdScale;
 		candidate.DebugMode = mSettings.DebugOverride != VirtualMeshDebugMode::NONE ? mSettings.DebugOverride : instance.DebugMode;
-		if (visibilityEligible) {
-			const auto& buffers = asset->gpuBuffers();
-			visibilityEligible = !asset->streamsPages() && buffers.ResolveVertices && buffers.ResolveIndices
-				&& candidate.DebugMode == VirtualMeshDebugMode::NONE && IsBeyondNearPlane(asset->header().BoundingSphere, candidate.Transform, input)
-				&& std::ranges::all_of(candidate.Materials, [](const auto& material) { return SupportsVisibilityMaterial(*material); });
-		}
 		if (asset->streamsPages()) {
 			if (mSettings.FreezeLod) {
 				--mStatistics.ClusterInstances;
@@ -628,11 +637,25 @@ void VirtualGeometryRenderer::prepareFrame(RENDER::Renderer& renderer, std::span
 			gpuSelection = false;
 			mActivePath = VirtualGeometrySelectionPath::CPU;
 		}
+		if (visibilityEligible && candidate.DebugMode == VirtualMeshDebugMode::NONE
+			&& IsBeyondNearPlane(asset->header().BoundingSphere, candidate.Transform, input)) {
+			const auto& buffers = asset->gpuBuffers();
+			const bool ready = candidate.StreamCut
+				? std::ranges::all_of(candidate.StreamCut->Pages, [](const auto& entry) { return bool(entry.second->resolveStorage()); })
+				: buffers.ResolveVertices && buffers.ResolveIndices;
+			if (ready && buffers.Clusters && ensureResolveMaterial(renderer)) {
+				candidate.VisibilitySlots.reserve(candidate.Materials.size());
+				for (const auto& material : candidate.Materials) {
+					const bool supported = SupportsVisibilityMaterial(*material);
+					candidate.VisibilitySlots.push_back(supported);
+					mVisibilityActive |= supported;
+				}
+			}
+		}
 		mCandidates.push_back(std::move(candidate));
 	}
 
-	if (visibilityEligible && !mCandidates.empty() && ensureResolveMaterial(renderer)) {
-		mVisibilityActive = true;
+	if (mVisibilityActive) {
 		mStatistics.VisibilityActive = true;
 		gpuSelection = false;
 		mActivePath = VirtualGeometrySelectionPath::CPU;
@@ -715,7 +738,8 @@ VirtualGeometryRenderer::InstanceGpu VirtualGeometryRenderer::makeInstanceGpu(co
 
 VirtualGeometryRenderer::Batch& VirtualGeometryRenderer::findBatch(const InstanceCandidate& candidate, uint32_t slot, uint32_t page) {
 	auto material = candidate.Materials.at(slot);
-	const BatchKey key { candidate.Asset.get(), slot, material.get(), page };
+	const bool visibility = !candidate.VisibilitySlots.empty() && candidate.VisibilitySlots.at(slot);
+	const BatchKey key { candidate.Asset.get(), slot, material.get(), page, visibility };
 	auto [found, inserted] = mBatches.try_emplace(key);
 	if (inserted) {
 		found->second.Asset = candidate.Asset;
@@ -1038,7 +1062,12 @@ void VirtualGeometryRenderer::uploadFrame(RENDER::Renderer& renderer) {
 			// includes FirstInstance on Vulkan and DirectX 12 (SV_InstanceID would not on DX12).
 			command.FirstInstance = static_cast<uint32_t>(commands.size());
 			commands.push_back(command);
-			records.push_back(batch.Records[i]);
+			auto record = batch.Records[i];
+			if (key.Visibility) {
+				record.LodOrVertexBase = batch.PageLease ? batch.PageLease->vertexWordOffset() : 0u;
+				record.GroupOrIndexBase = batch.PageLease ? batch.PageLease->indexWordOffset() : 0u;
+			}
+			records.push_back(record);
 		}
 		batch.Commands = {};
 		batch.Records = {};
@@ -1067,9 +1096,7 @@ void VirtualGeometryRenderer::uploadFrame(RENDER::Renderer& renderer) {
 }
 
 void VirtualGeometryRenderer::drawGeometry(RENDER::Renderer& renderer, const VirtualGeometryDrawBindings& bindings) {
-	if (!mVisibilityActive) {
-		drawBatches(renderer, bindings, false);
-	}
+	drawBatches(renderer, bindings, false);
 }
 
 void VirtualGeometryRenderer::drawVisibility(RENDER::Renderer& renderer, const VirtualGeometryDrawBindings& bindings,
@@ -1084,7 +1111,7 @@ void VirtualGeometryRenderer::drawVisibility(RENDER::Renderer& renderer, const V
 		&& target->getTextures().front()->getFormat() == RENDER::PixelFormat::RG32_INT && target->getWidth() <= 1920 && target->getHeight() <= 1080
 		&& mClusterMaterial->isDepthTest() && mClusterMaterial->isDepthWriting() && mClusterMaterial->getDepthFunc() == RENDER::DepthFunction::LESS) {
 		const auto& batch = mBatches.rbegin()->second;
-		if (batch.DrawCount && !batch.PageLease && !batch.Asset->streamsPages() && !batch.Material->isBackfaceCulling()) {
+		if (mBatches.rbegin()->first.Visibility && batch.DrawCount && !batch.PageLease && !batch.Material->isBackfaceCulling()) {
 			const auto& buffers = batch.Asset->gpuBuffers();
 			VirtualGeometrySoftwareRaster::Input input {};
 			input.FirstDraw = batch.FirstDraw;
@@ -1134,23 +1161,31 @@ void VirtualGeometryRenderer::resolveVisibility(
 	renderer.resetStencil();
 	renderer.resetBlending();
 	renderer.setCull(RENDER::CullFace::NONE);
-	for (const auto& [key, batch] : mBatches) {
-		if (!batch.DrawCount) {
+	for (auto next = mBatches.begin(); next != mBatches.end();) {
+		const auto& [key, batch] = *next++;
+		if (!key.Visibility || !batch.DrawCount) {
 			continue;
+		}
+		// Raster batches use separate IA buffers per page. Resolve can cover a
+		// contiguous run of the same material with a single fullscreen draw.
+		uint32_t binDrawCount = batch.DrawCount;
+		while (next != mBatches.end() && next->first.Visibility && next->second.Asset == batch.Asset && next->second.Material == batch.Material) {
+			binDrawCount += next->second.DrawCount;
+			++next;
 		}
 		copySurfaceUniforms(*mResolveMaterial, *batch.Material);
 		renderer.setShader(mResolveMaterial->getShader());
 		mResolveMaterial->bind(bindings.EmptyTexture, true);
 		renderer.setUniformBuffer("engine_UBO", bindings.EngineUbo);
 		renderer.setUniformBuffer("engine_Frame", bindings.FrameUbo);
-		const std::array<uint32_t, 4> range { batch.FirstDraw, batch.DrawCount, 0, 0 };
+		const std::array<uint32_t, 4> range { batch.FirstDraw, binDrawCount, 0, 0 };
 		renderer.updateUniformBuffer(mResolveRange, range);
 		renderer.setUniformBuffer("engine_VgResolveRange", mResolveRange);
 		renderer.setStorageBuffer(InstanceBufferName, mInstanceBuffer);
 		renderer.setStorageBuffer(DrawBufferName, mDrawRecordBuffer);
 		const auto& buffers = batch.Asset->gpuBuffers();
-		renderer.setStorageBuffer("engine_VgResolveVertices", buffers.ResolveVertices);
-		renderer.setStorageBuffer("engine_VgResolveIndices", buffers.ResolveIndices);
+		renderer.setStorageBuffer("engine_VgResolveVertices", batch.PageLease ? batch.PageLease->resolveStorage() : buffers.ResolveVertices);
+		renderer.setStorageBuffer("engine_VgResolveIndices", batch.PageLease ? batch.PageLease->resolveStorage() : buffers.ResolveIndices);
 		renderer.setStorageBuffer("engine_VgResolveClusters", buffers.Clusters);
 		renderer.setTexture("engine_VgVisibility", ids);
 		renderer.setPrimitiveMode(RENDER::PrimitiveMode::TRIANGLES);
@@ -1183,11 +1218,27 @@ void VirtualGeometryRenderer::drawBatches(RENDER::Renderer& renderer, const Virt
 		? RENDER::VertexLayout { mLayout.streams, { mLayout.attributes.front(), mLayout.attributes.back() } }
 		: RENDER::VertexLayout {};
 	const auto& layout = visibilityShader ? visibilityLayout : mLayout;
-	const auto& reflected = shader->getReflection().mNameToUniforms;
+	constexpr uint32_t meshGroupsPerCluster = 4;
+	static_assert(VMeshMaxClusterTriangles == meshGroupsPerCluster * 32u);
+	uint32_t meshBatchLimit = 0;
+	if (visibilityShader && !mGpuDrawActive && mSettings.MeshShaders) {
+		const auto features = renderer.gpuFeatures();
+		if (features.MeshShader) {
+			meshBatchLimit = features.MaxMeshWorkGroupCountX / meshGroupsPerCluster;
+			if (!mMeshVisibilityAttempted) {
+				mMeshVisibilityAttempted = true;
+				try {
+					mMeshVisibilityShader = RESOURCES::ShaderLoader::Create("/shaders/virtualGeometry/vgMeshVisibility.shader");
+				} catch (const std::exception& error) {
+					std::cerr << "VG_MESH_VISIBILITY_FALLBACK " << error.what() << '\n';
+				}
+			}
+		}
+	}
 	constexpr uint32_t stride = sizeof(RENDER::DrawIndexedIndirectCommand);
 	for (auto& [key, batch] : mBatches) {
 		const auto drawCount = batch.DrawCount;
-		if (!drawCount) {
+		if (!drawCount || bool(visibilityShader) != key.Visibility) {
 			continue;
 		}
 		if (!visibilityShader) {
@@ -1197,7 +1248,12 @@ void VirtualGeometryRenderer::drawBatches(RENDER::Renderer& renderer, const Virt
 			mClusterMaterial->isDepthWriting() });
 		renderer.setCull(batch.Material->isBackfaceCulling() ? RENDER::CullFace::BACK : RENDER::CullFace::NONE);
 		renderer.resetBlending();
-		renderer.setShader(shader);
+		// The optional software suffix writes a GPU count for the remaining indexed prefix.
+		const bool softwareSuffix = visibilityShader && mSoftwareRasterHwCount && batch.FirstDraw == mSoftwareRasterFirstDraw;
+		const bool mesh = meshBatchLimit && mMeshVisibilityShader && !softwareSuffix;
+		const auto& activeShader = mesh ? mMeshVisibilityShader : shader;
+		const auto& reflected = activeShader->getReflection().mNameToUniforms;
+		renderer.setShader(activeShader);
 		if (!visibilityShader) {
 			mClusterMaterial->bind(bindings.EmptyTexture, true);
 		}
@@ -1214,6 +1270,20 @@ void VirtualGeometryRenderer::drawBatches(RENDER::Renderer& renderer, const Virt
 			renderer.setStorageBuffer(DrawBufferName, drawRecords);
 		}
 		const auto& gpu = batch.Asset->gpuBuffers();
+		if (mesh) {
+			renderer.setStorageBuffer("engine_VgResolveVertices", batch.PageLease ? batch.PageLease->resolveStorage() : gpu.ResolveVertices);
+			renderer.setStorageBuffer("engine_VgResolveIndices", batch.PageLease ? batch.PageLease->resolveStorage() : gpu.ResolveIndices);
+			renderer.setStorageBuffer("engine_VgResolveClusters", gpu.Clusters);
+			for (uint32_t done = 0; done < drawCount;) {
+				const uint32_t count = std::min(drawCount - done, meshBatchLimit);
+				const uint32_t first = batch.FirstDraw + done;
+				renderer.setPushConstant(RENDER::ShaderType::MESH, 0, sizeof(first), &first);
+				renderer.execute([driver, groups = count * meshGroupsPerCluster, pageLease = batch.PageLease]() { driver->drawMeshTasks(groups); });
+				++mStatistics.MeshShaderCalls;
+				done += count;
+			}
+			continue;
+		}
 		renderer.execute(
 			[driver, layout, vertices = batch.PageLease ? batch.PageLease->vertices() : gpu.Vertices,
 				indices = batch.PageLease ? batch.PageLease->indices() : gpu.Indices, pageLease = batch.PageLease, drawIndex = drawIndexStream]() {
@@ -1229,7 +1299,7 @@ void VirtualGeometryRenderer::drawBatches(RENDER::Renderer& renderer, const Virt
 			mClusterMaterial->unbind();
 			continue;
 		}
-		if (visibilityShader && mSoftwareRasterHwCount && batch.FirstDraw == mSoftwareRasterFirstDraw) {
+		if (softwareSuffix) {
 			renderer.drawIndexedIndirectCount(mIndirectBuffer, size_t(batch.FirstDraw) * stride, mSoftwareRasterHwCount, 0, drawCount, stride);
 			++mStatistics.IndirectCalls;
 			continue;

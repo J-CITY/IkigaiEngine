@@ -6,5 +6,6 @@ set(IKIGAI_MANIFEST_physics2dModule
     "${IKIGAI_SOURCE_ROOT}/engine/physics2dModule/particles.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/physics2dModule/physics2d.h"
     "${IKIGAI_SOURCE_ROOT}/engine/physics2dModule/spatialGrid.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/physics2dModule/continuous2d.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/physics2dModule/world2d.cpp"
 )

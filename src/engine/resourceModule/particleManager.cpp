@@ -54,6 +54,15 @@ ResourcePtr<ParticleAsset> ParticleLoader::createInline(std::shared_ptr<const PA
 			r.texture = textures.createColor("particle-white", 255, 255, 255, 255, false);
 		}
 		r.material = materials.loadResource(materialPath(e.renderer));
+		if (e.renderer.impactDecal && e.effects.collision) {
+			r.impactMaterial = materials.loadResource("/materials/render/portable/particles.mat");
+			r.impactTexture = r.texture;
+			r.impactPiece = r.piece;
+			if (!e.renderer.decalTexture.empty()) {
+				r.impactPiece = textures.resolveSprite(e.renderer.decalTexture).region;
+				r.impactTexture = textures.createSprite(e.renderer.decalTexture);
+			}
+		}
 		if (!e.renderer.mesh.empty()) {
 			r.mesh = selectMesh(ServiceManager::Get<ModelLoader>().loadResource(
 									e.renderer.mesh, e.renderer.mesh.ends_with(".model") ? ELoadingType::RESOURCE : ELoadingType::FILE),
@@ -107,6 +116,16 @@ COROUTINE::Task<ResourcePtr<ParticleAsset>> ParticleLoader::createResourceTask(
 		}
 		control->check();
 		r.material = co_await ServiceManager::Get<MaterialLoader>().loadResourceTask(materialPath(e.renderer));
+		if (e.renderer.impactDecal && e.effects.collision) {
+			r.impactMaterial = co_await ServiceManager::Get<MaterialLoader>().loadResourceTask("/materials/render/portable/particles.mat");
+			r.impactTexture = r.texture;
+			r.impactPiece = r.piece;
+			if (!e.renderer.decalTexture.empty()) {
+				r.impactPiece = textures.resolveSprite(e.renderer.decalTexture).region;
+				r.impactTexture = co_await textures.requestSprite(e.renderer.decalTexture).wait();
+			}
+			control->check();
+		}
 		if (!e.renderer.mesh.empty()) {
 			auto model = co_await ServiceManager::Get<ModelLoader>().loadResourceTask(
 				e.renderer.mesh, e.renderer.mesh.ends_with(".model") ? ELoadingType::RESOURCE : ELoadingType::FILE);

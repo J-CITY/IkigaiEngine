@@ -231,6 +231,24 @@ namespace {
 		trace->Uniforms.emplace("SdfAtlas", std::string(SdfAtlasTextureName));
 	}
 
+	void ConfigureSdfShadows(RenderGraphPipeline::Descriptor& descriptor) {
+		bool configured = false;
+		for (auto& pass : descriptor.LightPasses) {
+			for (auto& stage : pass.ResolveStages) {
+				if (!stage.Enabled || stage.Material != "/materials/render/portable/streamedDirect.mat") {
+					continue;
+				}
+				Require(stage.Draw == DrawContent::QUAD && !stage.Uniforms.contains("SdfAtlas") && !stage.BufferLinks.contains("ScreenProbe"),
+					"SdfShadows", "requires the standard streamed direct lighting bindings");
+				stage.Material = "/materials/render/portable/streamedDirectSdf.mat";
+				stage.Uniforms.emplace("SdfAtlas", std::string(SdfAtlasTextureName));
+				stage.BufferLinks.emplace("ScreenProbe", ScreenProbeBufferName);
+				configured = true;
+			}
+		}
+		Require(configured, "SdfShadows", "requires a streamedDirect light resolve");
+	}
+
 	void ConfigureSdfReflections(RenderGraphPipeline::Descriptor& descriptor) {
 		auto& stages = descriptor.Stages;
 		auto fallback = std::ranges::find(stages, "SSRToRTContract", &PipelineStage::Descriptor::Name);
@@ -526,6 +544,7 @@ void ResolveScreenProbes(RenderGraphPipeline::Descriptor& descriptor) {
 	const auto& settings = descriptor.ScreenProbes;
 	Require(settings.SdfScene.empty() || !settings.SdfAtlas.empty(), "SdfScene", "requires SdfAtlas");
 	Require(!settings.SdfReflections || !settings.SdfAtlas.empty(), "SdfReflections", "requires SdfAtlas");
+	Require(!settings.SdfShadows || !settings.SdfAtlas.empty(), "SdfShadows", "requires SdfAtlas");
 	Require(settings.SdfMovingRegions.empty() || !settings.SdfAtlas.empty(), "SdfMovingRegions", "requires SdfAtlas");
 	bool linked = false;
 	for (const auto* stage : AllStages(descriptor)) {
@@ -543,12 +562,16 @@ void ResolveScreenProbes(RenderGraphPipeline::Descriptor& descriptor) {
 	if (settings.SdfReflections) {
 		ConfigureSdfReflections(descriptor);
 	}
+	if (settings.SdfShadows) {
+		ConfigureSdfShadows(descriptor);
+	}
 	if (!settings.ReflectionSurfaceCache.empty()) {
 		ConfigureReflectionSurfaceCache(descriptor);
 	}
 	if (!settings.Enabled) {
 		Require(settings.DdgiProbeBudget == 0, "DdgiProbeBudget", "requires ScreenProbes.Enabled");
-		Require(settings.SdfAtlas.empty() || settings.SdfReflections, "SdfAtlas", "requires ScreenProbes.Enabled or SdfReflections");
+		Require(settings.SdfAtlas.empty() || settings.SdfReflections || settings.SdfShadows, "SdfAtlas",
+			"requires screen probes, SDF shadows or reflections");
 		Require(settings.SurfaceCache.empty(), "SurfaceCache", "requires ScreenProbes.Enabled");
 		if (linked) {
 			throw std::runtime_error(std::string("Stages link ") + ScreenProbeBufferName + " but the pipeline ScreenProbes block is not enabled");
@@ -625,7 +648,7 @@ void CreateScreenProbeBuffer(RenderGraphPipeline& pipeline, Renderer& renderer) 
 		pipeline.mUniformBuffers[SurfaceCacheBufferName] = renderer.createUniformBuffer(&inactive, sizeof(inactive));
 		pipeline.mSurfaceCacheActive = false;
 	}
-	if (!settings.Enabled && !settings.SdfReflections) {
+	if (!settings.Enabled && !settings.SdfReflections && !settings.SdfShadows) {
 		return;
 	}
 	const auto volume = ResolveDdgiVolume(pipeline.mDescriptor);

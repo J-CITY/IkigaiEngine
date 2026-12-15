@@ -3,6 +3,7 @@
 #include "component.h"
 #include "mathModule/math.h"
 #include "physics3dLease.h"
+#include "physicsMaterial.h"
 #include "reflectionModule/reflection_macros.h"
 #include <optional>
 
@@ -27,6 +28,14 @@ public:
 		std::vector<ColliderBox> Boxes {};
 		std::string Type;
 		int BodyMode = 1;
+		bool IsTrigger = false;
+		int Layer = 1;
+		int Mask = -1;
+		bool Continuous = false;
+		float CcdMotionThreshold = 0.f;
+		bool Interpolate = false;
+		std::string PhysicsMaterialPath = std::string {};
+
 		int ShapeKind = 1;
 		float Radius = 0.5f;
 		MATH::Vector3f HalfSize = MATH::Vector3f(0.5f);
@@ -42,13 +51,21 @@ public:
 		bool FloatOnWater = false;
 		bool AllowSleep = true;
 		auto values() const {
-			return std::tie(Boxes, Type, BodyMode, ShapeKind, Radius, HalfSize, Mass, Friction, Surface, Restitution, GravityScale, Velocity,
-				AngularVelocity, LinearDamping, AngularDamping, FloatOnWater, AllowSleep);
+			return std::tie(IsTrigger, Layer, Mask, Continuous, CcdMotionThreshold, PhysicsMaterialPath, Boxes, Type, BodyMode, ShapeKind, Radius,
+				HalfSize, Mass, Friction, Surface, Restitution, GravityScale, Velocity, AngularVelocity, LinearDamping, AngularDamping, FloatOnWater,
+				AllowSleep);
 		}
 		template <class Context> static constexpr auto serde(Context& context, Descriptor& value) {
 			serde::serde_struct(context, value)
 				.field(&Descriptor::Type, "Physics3DComponentType")
 				.field(&Descriptor::FloatOnWater, "FloatOnWater", serde::attribute::default_ { false })
+				.field(&Descriptor::IsTrigger, "IsTrigger", serde::attribute::default_ { false })
+				.field(&Descriptor::Layer, "Layer", serde::attribute::default_ { 1 })
+				.field(&Descriptor::Mask, "Mask", serde::attribute::default_ { -1 })
+				.field(&Descriptor::Continuous, "Continuous", serde::attribute::default_ { false })
+				.field(&Descriptor::CcdMotionThreshold, "CcdMotionThreshold", serde::attribute::default_ { 0.f })
+				.field(&Descriptor::Interpolate, "Interpolate", serde::attribute::default_ { false })
+				.field(&Descriptor::PhysicsMaterialPath, "PhysicsMaterialPath", serde::attribute::default_ { std::string {} })
 				.field(&Descriptor::BodyMode, "BodyMode", serde::attribute::default_ { 1 })
 				.field(&Descriptor::ShapeKind, "ShapeKind", serde::attribute::default_ { 1 })
 				.field(&Descriptor::Boxes, "Boxes", serde::attribute::default_ { std::vector<ColliderBox> {} })
@@ -75,6 +92,62 @@ public:
 	}
 	PHYSICS::Shape colliderShape() const;
 	Descriptor settings;
+	PhysicsMaterialBinding materialBinding {};
+	bool getIsTrigger() const {
+		return settings.IsTrigger;
+	}
+	void setIsTrigger(bool value) {
+		settings.IsTrigger = value;
+	}
+	IKI_PROPERTY(
+		Name = IsTrigger, Type = bool, Getter = getIsTrigger, Setter = setIsTrigger, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
+	int getLayer() const {
+		return settings.Layer;
+	}
+	void setLayer(int value) {
+		settings.Layer = value;
+	}
+	IKI_PROPERTY(Name = Layer, Type = int, Getter = getLayer, Setter = setLayer, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_INT)
+	int getMask() const {
+		return settings.Mask;
+	}
+	void setMask(int value) {
+		settings.Mask = value;
+	}
+	IKI_PROPERTY(Name = Mask, Type = int, Getter = getMask, Setter = setMask, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_INT)
+	bool getContinuous() const {
+		return settings.Continuous;
+	}
+	void setContinuous(bool value) {
+		settings.Continuous = value;
+	}
+	IKI_PROPERTY(Name = Continuous, Type = bool, Getter = getContinuous, Setter = setContinuous, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
+		EditWidget = BOOL)
+	float getCcdMotionThreshold() const {
+		return settings.CcdMotionThreshold;
+	}
+	void setCcdMotionThreshold(float value) {
+		settings.CcdMotionThreshold = value;
+	}
+	IKI_PROPERTY(Name = CcdMotionThreshold, Type = float, Getter = getCcdMotionThreshold, Setter = setCcdMotionThreshold,
+		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_FLOAT)
+	bool getInterpolate() const {
+		return settings.Interpolate;
+	}
+	void setInterpolate(bool value) {
+		settings.Interpolate = value;
+	}
+	IKI_PROPERTY(Name = Interpolate, Type = bool, Getter = getInterpolate, Setter = setInterpolate, Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR],
+		EditWidget = BOOL)
+	std::string getPhysicsMaterialPath() const {
+		return settings.PhysicsMaterialPath;
+	}
+	void setPhysicsMaterialPath(std::string value) {
+		settings.PhysicsMaterialPath = value;
+	}
+	IKI_PROPERTY(Name = PhysicsMaterialPath, Type = std::string, Getter = getPhysicsMaterialPath, Setter = setPhysicsMaterialPath,
+		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = STRING)
+
 	// Opt a detached scene object into debris settling for the duration of its flight.
 	bool detachedDebris = false;
 	std::optional<Descriptor> synchronizedSettings {};

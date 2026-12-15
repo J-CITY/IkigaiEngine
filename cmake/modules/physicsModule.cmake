@@ -8,6 +8,7 @@ set(IKIGAI_MANIFEST_physicsModule
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/body.h"
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/broadPhase.h"
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/characterMotor.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/continuous3d.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/characterQueries.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/collisionPipeline.h"
     "${IKIGAI_SOURCE_ROOT}/engine/physicsModule/contacts.cpp"

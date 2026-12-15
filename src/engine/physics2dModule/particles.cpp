@@ -374,7 +374,9 @@ void World::stepParticles(float dt) {
 		// Rebuild after each iteration because coupling can move a dynamic wall.
 		SpatialGrid solids(*mPipeline.neighbors, settings.cellSize);
 		for (auto& [id, b] : mBodies)
-			solids.insert(id, b.bounds());
+			if (!b.isTrigger) {
+				solids.insert(id, b.bounds());
+			}
 		for (auto& [id, s] : mSoft)
 			for (auto& p : s.particles)
 				projectParticle(p, s.radius, dt, solids.index());

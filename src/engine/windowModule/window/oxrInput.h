@@ -9,11 +9,19 @@ namespace IKIGAI::WINDOW {
 class OxrInput {
 public:
 	OxrInput(Window& window, XrInstance instance, XrSession session);
-	void sync();
+	~OxrInput();
+	void sync(XrSpace base, XrTime time);
+	ControllerAim aim(bool right) const;
 	int32_t handleAndroidInput(AInputEvent* event);
 
 private:
 	void ensureAnnounced();
+	ControllerAim locateAim(XrSpace base, XrTime time, XrSpace space, XrPath hand, const XrActionStateFloat& trigger) const;
+	XrAction mAim = XR_NULL_HANDLE;
+	XrSpace mLeftAimSpace = XR_NULL_HANDLE;
+	XrSpace mRightAimSpace = XR_NULL_HANDLE;
+	ControllerAim mLeftAim {};
+	ControllerAim mRightAim {};
 	void emitButton(int padId, INPUT::Gamepad::GAMEPAD_BUTTON button, bool down, bool& prev);
 	void emitAxis(int padId, INPUT::Gamepad::GAMEPAD_AXIS axis, float value, float& prev);
 	void emitTrigger(int padId, INPUT::Gamepad::GAMEPAD_TRIGGER trigger, float value, float& prev);

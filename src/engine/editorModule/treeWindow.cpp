@@ -12,6 +12,7 @@
 #include "misc/cpp/imgui_stdlib.h"
 #include "sceneModule/scene.h"
 #include "sceneModule/sceneManager.h"
+#include "streamingGridEditor.h"
 #include "utilsModule/stringUtils.h"
 
 using namespace IKIGAI::EDITOR;
@@ -50,7 +51,10 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 		else {
 			nodeFlags |= ImGuiTreeNodeFlags_DefaultOpen;
 		}
-		const auto name = node->getName() + (activeScene.isPrefabRoot(node->getIDInt()) ? " [Prefab]" : "");
+		const auto name = node->getName()
+			+ (PREFABS::Streamed(*node)							 ? " [Streamed]"
+					: activeScene.isPrefabRoot(node->getIDInt()) ? " [Prefab]"
+																 : "");
 		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 0.0f, 0.0f });
 
 		ImGui::BeginDisabled(PREFABS::Locked(*node));
@@ -140,10 +144,13 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 			ImGui::EndDisabled();
 			ImGui::Separator();
 			if (!PREFABS::Member(*node) && ImGui::MenuItem("Create Prefab...")) {
-				PREFABS::Open(1, node->getIDInt());
+				PREFABS::Open(PREFABS::DialogMode::Create, node->getIDInt());
+			}
+			if (activeScene.isPrefabRoot(node->getIDInt()) && ImGui::MenuItem("Create Prefab Variant...")) {
+				PREFABS::Open(PREFABS::DialogMode::Variant, node->getIDInt());
 			}
 			if (!PREFABS::Member(*node) && ImGui::MenuItem("Instantiate Prefab...")) {
-				PREFABS::Open(2, node->getIDInt());
+				PREFABS::Open(PREFABS::DialogMode::Instantiate, node->getIDInt());
 			}
 			if (activeScene.isPrefabRoot(node->getIDInt()) && ImGui::MenuItem("Unpack Prefab")) {
 				const int id = node->getIDInt();
@@ -301,8 +308,9 @@ void TreeWindow::drawNodeTree() {
 
 		// uniqueNodeId = 0;
 		if (ImGui::Button("Instantiate Prefab...")) {
-			PREFABS::Open(2);
+			PREFABS::Open(PREFABS::DialogMode::Instantiate);
 		}
+		DrawStreamingGridEditor(sceneManager);
 		auto _selectNode = recursiveDraw(scene, nullptr);
 		ImGui::InvisibleButton("##prefab_root_drop", ImVec2(ImGui::GetContentRegionAvail().x, 36));
 		if (ImGui::BeginDragDropTarget()) {

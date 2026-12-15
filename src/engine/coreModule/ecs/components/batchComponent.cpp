@@ -1,41 +1,220 @@
 #include "batchComponent.h"
-#include <renderModule/backends/graphicsWrapper.hpp>
-#include <string>
-
-
 #include "coreModule/ecs/object.h"
+#include "renderModule/backends/interface/meshInterface.h"
+#include "renderModule/backends/meshFactory.h"
+#include "resourceModule/materialManager.h"
+#include "resourceModule/modelManager.h"
+#include "resourceModule/serviceManager.h"
+#include "transform.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <stdexcept>
+#include <string>
+#ifdef OPENGL_BACKEND
 #include "renderModule/backends/gl/materialGl.h"
 #include "renderModule/backends/gl/meshGl.h"
 #include "renderModule/backends/gl/modelGl.h"
 #include "renderModule/backends/gl/textureGl.h"
 #include "resourceModule/fileSystem/fileSystem.h"
-#include "resourceModule/modelManager.h"
-#include "transform.h"
-
+#include <renderModule/backends/graphicsWrapper.hpp>
+#endif
 
 using namespace IKIGAI;
 using namespace IKIGAI::ECS;
 
 BatchComponent::BatchComponent(UTILS::Ref<ECS::Object> obj)
-	: ComponentBase(obj) {
+	: BatchComponent(obj, Descriptor {}) { }
+
+namespace {
+bool supportsBatch(const RENDER::MaterialInterface& material) {
+	return !material.isBlendable() && material.getGPUInstances() == 1 && !material.usesSurfaceGeometryShader()
+		&& material.deformation().Mode == RENDER::DeformationMode::None && (material.getShader() || material.isDeferred());
+}
+
+bool supportsBatch(const RENDER::MeshInterface& mesh) {
+	return !mesh.vertexLayout() && mesh.morphTargets().empty() && mesh.getOffset() == 0 && mesh.getVertexCount() != 0;
+}
+
+MATH::Vector3f unitDirection(const MATH::Matrix4f& transform, const MATH::Vector3f& direction) {
+	const auto result = transform.transformDirection(direction);
+	const float length = result.magnitude();
+	return length > 0.f ? result / length : MATH::Vector3f::Zero;
+}
+}
+
+BatchComponent::BatchComponent(UTILS::Ref<ECS::Object> obj, const Descriptor& descriptor)
+	: ComponentBase(obj)
+	, mSettings(descriptor) {
 	__NAME__ = "BatchComponent";
-#ifdef OPENGL_BACKEND
-	init();
-#endif
+	mSettings.Type = GetType<BatchComponent>();
+	if (!std::isfinite(descriptor.HlodDistance) || descriptor.HlodDistance < 0.f) {
+		throw std::invalid_argument("BatchComponent.HlodDistance must be finite and nonnegative");
+	}
+	if (!descriptor.OverrideMaterial.empty()) {
+		mOverride = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource(descriptor.OverrideMaterial);
+		if (!mOverride || !supportsBatch(*mOverride)) {
+			throw std::invalid_argument("BatchComponent requires a static opaque OverrideMaterial");
+		}
+	}
+	if (!descriptor.ProxyModel.empty()) {
+		if (descriptor.HlodDistance == 0.f || !mOverride) {
+			throw std::invalid_argument("BatchComponent.ProxyModel requires a positive HlodDistance and OverrideMaterial");
+		}
+		mProxy = RESOURCES::ServiceManager::Get<RESOURCES::ModelLoader>().loadResource(
+			descriptor.ProxyModel, descriptor.ProxyModel.ends_with(".model") ? RESOURCES::ELoadingType::RESOURCE : RESOURCES::ELoadingType::FILE);
+		if (!mProxy || mProxy->getMeshes().empty() || mProxy->getBoneCounter() != 0) {
+			throw std::invalid_argument("BatchComponent requires a static ProxyModel");
+		}
+	}
 }
 
 BatchComponent::Descriptor BatchComponent::getDescriptor() const {
-	Descriptor descriptor;
-	descriptor.Type = GetType<BatchComponent>();
-	return descriptor;
+	return mSettings;
+}
+
+void BatchComponent::invalidate() {
+	mSelection.parts.clear();
+	mSelection.members.clear();
+	mSources.clear();
+	mCachedSources.clear();
+}
+
+bool BatchComponent::gather(Object& owner, const MATH::Matrix4f& relative) {
+	if (!owner.isAlive() || !owner.getIsVisible() || !owner.getIsActive()) {
+		// An authored proxy cannot hide individual parts as the source hierarchy changes.
+		return !mProxy;
+	}
+	if (const auto renderer = owner.getComponent<ModelRenderer>()) {
+		const auto model = renderer->getModel();
+		const auto materials = owner.getComponent<MaterialRenderer>();
+		if (!model || !materials || model->getMeshes().empty() || model->getBoneCounter() || owner.getName() == "Skybox"
+			|| owner.getComponent<SkeletalComponent>() || owner.getComponent<FacialAnimationComponent>()) {
+			return false;
+		}
+		for (const auto& mesh : model->getMeshes()) {
+			if (!mesh || !supportsBatch(*mesh) || mesh->getMaterialIndex() >= materials->getMaterials().size()) {
+				return false;
+			}
+			const auto& material = materials->getMaterials()[mesh->getMaterialIndex()];
+			if (!material || !supportsBatch(*material)) {
+				return false;
+			}
+			if (!mProxy) {
+				mSources.push_back({ { mesh, mOverride ? mOverride : material }, relative });
+			}
+		}
+		mSelection.members.push_back(owner.getID());
+		mSelection.cull &= renderer->getFrustumBehaviour() != EFrustumBehaviour::DISABLED;
+	}
+	if (mSettings.IncludeChildren || mSettings.HlodDistance > 0.f) {
+		for (const auto& child : owner.getChildren()) {
+			if (child->getComponent<BatchComponent>()) {
+				continue;
+			}
+			const auto* transform = child->tryGetTransform();
+			if (!transform || !gather(*child, relative * transform->getLocalMatrix())) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+bool BatchComponent::bake() {
+	// Keep material boundaries unless the author supplied a common material and compatible UVs.
+	struct Group {
+		std::shared_ptr<RENDER::MaterialInterface> material {};
+		std::vector<Vertex> vertices {};
+		std::vector<unsigned> indices {};
+	};
+	std::map<const RENDER::MaterialInterface*, Group> groups;
+	for (const auto& source : mSources) {
+		groups[source.part.material.get()].material = source.part.material;
+	}
+	if (groups.size() == mSources.size() && !mOverride) {
+		return false;
+	}
+	for (const auto& source : mSources) {
+		auto& group = groups.at(source.part.material.get());
+		const auto& mesh = *source.part.mesh;
+		const auto& vertices = mesh.rayTracingVertices();
+		const auto& indices = mesh.rayTracingIndices();
+		const auto indexCount = indices.empty() ? vertices.size() : indices.size();
+		const auto determinant = MATH::Matrix4f::Determinant(source.relative);
+		if (vertices.size() != mesh.getVertexCount() || indices.size() != mesh.getIndexCount() || indexCount % 3 != 0
+			|| vertices.size() > std::numeric_limits<unsigned>::max() - group.vertices.size()
+			|| indexCount > std::numeric_limits<int>::max() - group.indices.size() || !std::isfinite(determinant) || determinant <= 0.f) {
+			return false;
+		}
+		const auto base = static_cast<unsigned>(group.vertices.size());
+		for (size_t i = 0; i < indexCount; ++i) {
+			const auto index = indices.empty() ? static_cast<unsigned>(i) : indices[i];
+			if (index >= vertices.size()) {
+				return false;
+			}
+			group.indices.push_back(base + index);
+		}
+		if (MATH::Matrix4f::AreEquals(source.relative, MATH::Matrix4f::Identity)) {
+			group.vertices.insert(group.vertices.end(), vertices.begin(), vertices.end());
+			continue;
+		}
+		const auto normals = MATH::Matrix4f::Transpose(MATH::Matrix4f::Inverse(source.relative));
+		for (auto vertex : vertices) {
+			vertex.position = source.relative.transform(vertex.position);
+			vertex.normal = unitDirection(normals, vertex.normal);
+			vertex.tangent = unitDirection(source.relative, vertex.tangent);
+			vertex.bitangent = unitDirection(source.relative, vertex.bitangent);
+			group.vertices.push_back(vertex);
+		}
+	}
+	for (auto& [key, group] : groups) {
+		auto mesh = RENDER::CreateMesh(group.vertices, group.indices);
+		if (!mesh) {
+			return false;
+		}
+		mSelection.parts.push_back({ std::move(mesh), group.material });
+	}
+	return true;
+}
+
+const BatchComponent::Selection* BatchComponent::select(float distance) {
+	if (distance < mSettings.HlodDistance || !std::isfinite(distance)) {
+		return nullptr;
+	}
+	mSelection.members.clear();
+	mSelection.cull = true;
+	mSources.clear();
+	if ((mOverride && !supportsBatch(*mOverride)) || !gather(obj.get(), MATH::Matrix4f::Identity) || mSelection.members.empty()) {
+		invalidate();
+		return nullptr;
+	}
+	if (mProxy) {
+		mSelection.parts.clear();
+		for (const auto& mesh : mProxy->getMeshes()) {
+			if (!mesh || !supportsBatch(*mesh)) {
+				return nullptr;
+			}
+			mSelection.parts.push_back({ mesh, mOverride });
+		}
+	}
+	else if (!std::ranges::equal(mSources, mCachedSources, [](const Source& left, const Source& right) {
+				 return left.part.mesh == right.part.mesh && left.part.material == right.part.material
+					 && MATH::Matrix4f::AreEquals(left.relative, right.relative);
+			 })) {
+		mSelection.parts.clear();
+		if (!bake()) {
+			mSelection.parts.clear();
+		}
+		mCachedSources.swap(mSources);
+	}
+	mSources.clear();
+	return mSelection.parts.empty() ? nullptr : &mSelection;
 }
 #ifdef OPENGL_BACKEND
 void BatchComponent::init() {
-	auto model = obj->getComponent<ModelRenderer>();
-	auto material = obj->getComponent<MaterialRenderer>();
-
-	CreateAtlases(*material.get());
-	createBuffers(*model.get(), *material.get());
+	invalidate();
 }
 //------------------------------------
 struct Rect {
@@ -259,11 +438,13 @@ TextureAtlas::~TextureAtlas() { }
 
 void TextureAtlas::GetSmallestTextureSize() {
 	for (auto& texturePair : mTexturePairs) {
-		if (texturePair.texID->getWidth() < mSmallestTextureWidth)
+		if (texturePair.texID->getWidth() < mSmallestTextureWidth) {
 			mSmallestTextureWidth = texturePair.texID->getWidth();
+		}
 
-		if (texturePair.texID->getHeight() < mSmallestTextureHeight)
+		if (texturePair.texID->getHeight() < mSmallestTextureHeight) {
 			mSmallestTextureHeight = texturePair.texID->getHeight();
+		}
 	}
 }
 
@@ -365,8 +546,9 @@ void TextureAtlas::OccupySlotsForTexture(TexturePair texturePair) {
 }
 
 void TextureAtlas::UncheckAllSlots() {
-	for (auto slot : mAvailableSlots)
+	for (auto slot : mAvailableSlots) {
 		slot.Uncheck();
+	}
 }
 
 void TextureAtlas::AddTextureToTextureStPairs(TextureStPair textureStPair) {
@@ -377,8 +559,9 @@ Slot* TextureAtlas::GetSlot(uint32_t x, uint32_t y) {
 	uint32_t index = x + y * mNumHorizontalSlots;
 
 	for (auto& slot : mAvailableSlots) {
-		if (slot.id == index)
+		if (slot.id == index) {
 			return &slot;
+		}
 	}
 
 	return nullptr;
@@ -386,8 +569,9 @@ Slot* TextureAtlas::GetSlot(uint32_t x, uint32_t y) {
 
 Slot* TextureAtlas::GetNextVacantSlotIndex() {
 	for (auto& slot : mAvailableSlots) {
-		if (!slot.checkedSlot)
+		if (!slot.checkedSlot) {
 			return &slot;
+		}
 	}
 
 	return nullptr;
@@ -414,7 +598,7 @@ const AtlasSizeAndTextureRectPair TextureAtlas::GetAtlasSizeAndTextureRectPair(u
 	}
 
 	ASSERT("TextureAtlas::GetAtlasSizeAndTextureRectPair bad texID");
-	return AtlasSizeAndTextureRectPair(MATH::Vector2f(mAtlasWidth, mAtlasHeight), { });
+	return AtlasSizeAndTextureRectPair(MATH::Vector2f(mAtlasWidth, mAtlasHeight), {});
 }
 
 void TextureAtlas::CreateTextureAtlasTexture() {
@@ -584,7 +768,7 @@ std::vector<TexturePair> TextureAtlasCreator::GetTexturePairs() {
 void TextureAtlasCreator::CreateAtlas() {
 	TextureAtlas atlas = TextureAtlas(mAtlasWidth, mAtlasHeight, mTexturePairs);
 
-	std::vector<TexturePair> unplacedTexturePairList = { };
+	std::vector<TexturePair> unplacedTexturePairList = {};
 
 	for (auto& texturePair : mTexturePairs) {
 		texturePair.checkedPlacement = false;
@@ -592,8 +776,9 @@ void TextureAtlasCreator::CreateAtlas() {
 		atlas.OccupySlotsForTexture(texturePair);
 		atlas.UncheckAllSlots();
 
-		if (!texturePair.placed)
+		if (!texturePair.placed) {
 			unplacedTexturePairList.push_back(texturePair);
+		}
 		else {
 			TextureStPair textureStPair = TextureStPair(texturePair.texID, texturePair.rect);
 			atlas.AddTextureToTextureStPairs(textureStPair);
@@ -612,8 +797,9 @@ void BatchComponent::CreateAtlases(const MaterialRenderer& material) {
 
 	const auto& ms = material.getMaterials();
 	for (const auto& m : ms) {
-		if (!m)
+		if (!m) {
 			break;
+		}
 		auto _m = std::static_pointer_cast<RENDER::MaterialGl>(m);
 		// for (const auto& uniform : _m->mUniform) {
 		//	if (std::holds_alternative<std::shared_ptr<RENDER::TextureGl>>(uniform.second)) {
@@ -638,105 +824,12 @@ void BatchComponent::CreateAtlases(const MaterialRenderer& material) {
 }
 
 void BatchComponent::createBuffers(ModelRenderer& model, MaterialRenderer& material) {
-	uint32_t lastTotalVertices = 0;
-	std::vector<std::vector<Vertex>> _globalVerticesPerMesh;
-	std::vector<std::vector<uint32_t>> _globalIndicesPerMesh;
-	auto& fs = IKIGAI::RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
-	auto path = fs.getFilePath(model.getModel()->getPath());
-	if (!path) {
-		// problem
+	if (&model.obj.get() != &obj.get() || &material.obj.get() != &obj.get()) {
+		throw std::invalid_argument("BatchComponent can only bake its own renderers");
 	}
-	RESOURCES::ModelLoader::CreateVerts(*path, RESOURCES::ModelLoader::getDefaultFlag(), _globalVerticesPerMesh, _globalIndicesPerMesh);
-
-	std::vector<Vertex> mBatchedVertices;
-	std::vector<uint32_t> mBatchedIndices;
-	// for (auto& go : gameObjects) {
-	uint32_t meshIndex = 0;
-
-	// uint32_t texID = go->GetTextureID();
-	// TS_CORE_INFO("Texture ID for {0} is {1}",go->GetName(), texID);
-
-	// for (int i = 0; i < _globalVerticesPerMesh.size(); ++i) {
-	//	auto m = material.getMaterials().size() > i ? material.getMaterials()[i] : material.getMaterials()[0];
-	//	auto _m = std::static_pointer_cast<RENDER::MaterialGl>(m);
-	//	auto tex = std::get<std::shared_ptr<RENDER::TextureGl>>(_m->mUniformData[mTextureAtlasCreator.begin()->first]);
-	//
-	//	AtlasSizeAndTextureRectPair atlasAndTextureRectPair =
-	//mTextureAtlasCreator.begin()->second->GetTextureAtlases().begin()->GetAtlasSizeAndTextureRectPair(tex->id);
-	//
-	//	Rect rect = atlasAndTextureRectPair.GetRect();//Rect between 0 - texWidth, 0, texHeight
-	//	float atlasWidth = atlasAndTextureRectPair.GetAtlasSize().x;
-	//	float atlasHeight = atlasAndTextureRectPair.GetAtlasSize().y;
-	//
-	//	float u1 = rect.x;
-	//	float v1 = rect.y;
-	//	float u2 = (rect.x + rect.w);
-	//	float v2 = (rect.y + rect.h);
-	//	//--------------------------------
-	//
-	//	auto& vertices = _globalVerticesPerMesh[i];
-	//	auto& indices = _globalIndicesPerMesh[i];
-	//
-	//	for (const auto& vertex : vertices) {
-	//		auto batchedVertex = vertex;
-	//
-	//		float u = (u1 + vertex.texCoord.x * rect.w) / atlasWidth;
-	//		float v = (v1 + vertex.texCoord.y * rect.h) / atlasHeight;
-	//
-	//		//TS_CORE_INFO("Texcoord original : {0}, {1}", vertex.texCoord.x, vertex.texCoord.y);
-	//		//TS_CORE_INFO("Texcoord : {0}, {1}", u, v);
-	//
-	//		batchedVertex.texCoord = {u,v};
-	//
-	//		//TS_CORE_INFO("UV: {0}, {1}", vertex.uv.x, vertex.uv.y);
-	//		//batchedVertex.texID = currentMeshTexID;
-	//		mBatchedVertices.push_back(batchedVertex);
-	//	}
-	//
-	//	for (const uint32_t& index : indices)
-	//		mBatchedIndices.push_back(lastTotalVertices + index);
-	//
-	//	lastTotalVertices += vertices.size();
-	//
-	//	//TS_CORE_INFO("Texture ID for {0}'s mesh at {1} is {2}",go->GetName(), meshIndex ,go->GetTextureID());
-	//	//auto tex2D = Texture2D::GetTextureFromID(go->GetTextureID());
-	//
-	//	meshIndex++;
-	////}
-	//}
-
-	auto newMash = std::make_shared<RENDER::MeshGl>(mBatchedVertices, mBatchedIndices, 0);
-	auto newModel = std::make_shared<RENDER::ModelGl>("batchModel");
-	newModel->setMeshes({ newMash });
-	newModel->setMaterialNames({ "default" });
-	model.setModel(newModel);
-
-	auto _m = std::static_pointer_cast<RENDER::MaterialGl>(material.getMaterials()[0]);
-
-	// TODO: make copy method
-	auto newMaterial = std::make_shared<RENDER::MaterialGl>();
-	// newMaterial->mUniforms = _m->mUniforms;
-	// newMaterial->mUniformData = _m->mUniformData;
-	// newMaterial->mShader = _m->mShader;
-	// TODO: fix it
-	// newMaterial->mBlendable = _m->mBlendable;
-	// newMaterial->mBackfaceCulling = _m->mBackfaceCulling;
-	// newMaterial->mFrontfaceCulling = _m->mFrontfaceCulling;
-	// newMaterial->mDepthTest = _m->mDepthTest;
-	// newMaterial->mDepthWriting = _m->mDepthWriting;
-	// newMaterial->mColorWriting = _m->mColorWriting;
-	// newMaterial->mGpuInstances = _m->mGpuInstances;
-	// newMaterial->mIsDeferred = _m->mIsDeferred;
-	// newMaterial->mIsCastShadow = _m->mIsCastShadow;
-	// newMaterial->mIsBakedShadow = _m->mIsBakedShadow;
-
-	// for (auto& tex : mTextureAtlasCreator) {
-	//	newMaterial->mUniformData[tex.first] = tex.second->GetTextureAtlases()[0].mAtlasTexture;
-	// }
-
-	material.fillWithMaterial(newMaterial);
+	invalidate();
+	(void)select(mSettings.HlodDistance);
 }
-
 // #include <rttr/registration>
 //
 // RTTR_REGISTRATION

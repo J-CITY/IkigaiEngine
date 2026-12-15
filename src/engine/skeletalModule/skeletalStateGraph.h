@@ -23,7 +23,9 @@ public:
 	~SkeletalStateGraphInstance() override;
 
 	void update(float dt) override;
+	bool update(float dt, bool updatePose);
 	Pose* getPose() override;
+	Pose& editablePose();
 	std::unique_ptr<IAnimationPlayable> clone() const override;
 	StateGraphRuntime* runtime() const {
 		return mRuntime.get();
@@ -38,6 +40,8 @@ public:
 private:
 	ReloadPolicy mReloadPolicy = ReloadPolicy::Automatic;
 	std::unique_ptr<StateGraphRuntime> mRuntime;
+	std::unique_ptr<Pose> mEditedPose {};
+	bool mHasEditedPose = false;
 	unsigned mRevision = 0;
 	std::shared_ptr<Skeleton> mSkeleton;
 	std::shared_ptr<SkeletalStateGraph> mGraph;

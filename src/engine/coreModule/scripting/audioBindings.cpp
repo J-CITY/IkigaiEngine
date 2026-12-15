@@ -40,6 +40,12 @@ uint32_t playAttached(ECS::Object& owner, const std::string& path) {
 		});
 }
 uint32_t music(const std::string& path, float fadeSeconds) {
+	if (!path.ends_with(".sound")) {
+		AUDIO::SoundConfig config;
+		config.type = AUDIO::SoundType::MUSIC;
+		config.pathSoundSource = path;
+		return AUDIO::AudioEvents::instance().music(AUDIO::SoundResource(path, config), fadeSeconds);
+	}
 	auto clip = load(path);
 	return clip ? AUDIO::AudioEvents::instance().music(*clip, fadeSeconds) : 0;
 }

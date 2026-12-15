@@ -13,6 +13,7 @@ function(ikigai_configure_physics2d target)
     ikigai_exclude_sources(sources
         "engine/physics2dModule/collision.cpp"
         "engine/physics2dModule/particles.cpp"
+        "engine/physics2dModule/continuous2d.cpp"
         "engine/physics2dModule/world2d.cpp")
     ikigai_exclude_sources(sources
         "engine/collisionModule/closedSurfaceMesh.cpp"
@@ -54,6 +55,7 @@ function(ikigai_add_physics2d_library)
     ikigai_add_collision_library(2)
     add_library(ikigai_physics2d STATIC
         "${root}/src/engine/physics2dModule/collision.cpp"
+        "${root}/src/engine/physics2dModule/continuous2d.cpp"
         "${root}/src/engine/physics2dModule/world2d.cpp"
         "${root}/src/engine/physics2dModule/particles.cpp")
     target_include_directories(ikigai_physics2d PUBLIC "${root}/src/engine")

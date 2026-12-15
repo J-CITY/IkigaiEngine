@@ -19,10 +19,23 @@ namespace {
 	constexpr std::array<std::string_view, 4> channelNames { "R", "G", "B", "A" };
 	constexpr std::array<std::string_view, 2> normalNames { "Replace", "Detail" };
 	constexpr std::array<std::string_view, 3> alphaNames { "Opaque", "Masked", "Blend" };
+	constexpr std::array<std::string_view, 3> projectionNames { "UV", "WorldTriplanar", "ObjectTriplanar" };
+	constexpr std::array<std::string_view, 3> parallaxNames { "None", "Simple", "Occlusion" };
 
 	void requireRange(float value, float low, float high, const std::string& context) {
 		if (!std::isfinite(value) || value < low || value > high) {
 			throw std::invalid_argument(context + ": value out of range");
+		}
+	}
+	void requireMapping(const PbrMappingDescriptor& mapping, const std::string& context) {
+		requireRange(mapping.Sharpness, 1.0f, 32.0f, context + ".Sharpness");
+		requireRange(mapping.Depth, 0.0f, 0.25f, context + ".Depth");
+		requireRange(mapping.FadeDistance, .01f, 1e6f, context + ".FadeDistance");
+		if (mapping.MinSteps < 1 || mapping.MinSteps > mapping.MaxSteps || mapping.MaxSteps > 64) {
+			throw std::invalid_argument(context + ": expected 1 <= MinSteps <= MaxSteps <= 64");
+		}
+		if (mapping.Projection != PbrProjection::UV && mapping.Parallax != PbrParallaxMode::None) {
+			throw std::invalid_argument(context + ": parallax requires UV projection");
 		}
 	}
 	void requireUv(const MATH::Vector2f& tiling, const MATH::Vector2f& offset, const std::string& context) {
@@ -57,6 +70,18 @@ void from_json(const nlohmann::json& json, PbrAlphaMode& value) {
 void to_json(nlohmann::json& json, const PbrAlphaMode& value) {
 	json = alphaNames.at(static_cast<size_t>(value));
 }
+void from_json(const nlohmann::json& json, PbrProjection& value) {
+	readEnum(json, value, projectionNames);
+}
+void to_json(nlohmann::json& json, const PbrProjection& value) {
+	json = projectionNames.at(static_cast<size_t>(value));
+}
+void from_json(const nlohmann::json& json, PbrParallaxMode& value) {
+	readEnum(json, value, parallaxNames);
+}
+void to_json(nlohmann::json& json, const PbrParallaxMode& value) {
+	json = parallaxNames.at(static_cast<size_t>(value));
+}
 
 void PbrLayersDescriptor::validate(const std::string& materialPath) const {
 	const auto context = "PbrLayers in " + materialPath;
@@ -69,9 +94,14 @@ void PbrLayersDescriptor::validate(const std::string& materialPath) const {
 	requireRange(AlphaCutoff, 0.0f, 1.0f, context + ".AlphaCutoff");
 	requireRange(BaseHeightScale, 0.0f, 65536.0f, context + ".BaseHeightScale");
 	requireRange(BaseHeightBias, -65536.0f, 65536.0f, context + ".BaseHeightBias");
+	requireMapping(Mapping, context + ".Mapping");
 	for (size_t index = 0; index < Layers.size(); ++index) {
 		const auto& layer = Layers[index];
 		const auto label = context + ".Layers[" + std::to_string(index) + "]";
+		requireMapping(layer.Mapping, label + ".Mapping");
+		if (layer.Mapping.Parallax != PbrParallaxMode::None && layer.HeightMap.empty()) {
+			throw std::invalid_argument(label + ": parallax requires HeightMap");
+		}
 		requireRange(layer.Color.x, 0.0f, 1.0f, label + ".Color.X");
 		requireRange(layer.Color.y, 0.0f, 1.0f, label + ".Color.Y");
 		requireRange(layer.Color.z, 0.0f, 1.0f, label + ".Color.Z");
@@ -108,7 +138,8 @@ MATH::Vector3f PbrEmissiveDescriptor::radiance() const {
 }
 
 bool PbrLayersDescriptor::requiresLayeredShader() const {
-	return !Layers.empty() || AlphaMode != PbrAlphaMode::Opaque || AlphaCutoff != 0.5f || BaseHeightScale != 1.0f || BaseHeightBias != 0.0f;
+	return !Layers.empty() || AlphaMode != PbrAlphaMode::Opaque || AlphaCutoff != 0.5f || BaseHeightScale != 1.0f || BaseHeightBias != 0.0f
+		|| Mapping.Projection != PbrProjection::UV || Mapping.Parallax != PbrParallaxMode::None;
 }
 
 float PbrHeightBlendWeight(float weight, float baseHeight, float layerHeight, float influence, float transitionWidth) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "renderModule/backends/interface/renderEnums.h"
+#include "renderModule/guiShaderMask.h"
 #include "renderModule/vertex.h"
 #include "vectorGraphicsModule/text/fontResource.h"
 #include <array>
@@ -16,6 +17,7 @@ class FrameSubmissionReceipt;
 class TextureInterface;
 class MeshInterface;
 class ShaderInterface;
+class MaterialInterface;
 class UniformBufferInterface;
 class StorageBufferInterface;
 }
@@ -66,7 +68,8 @@ public:
 	std::vector<PreparedDraw> prepare(ECS::Object&, float pixelsPerUnit, RENDER::Renderer&);
 	void enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::vector<unsigned>& indices, std::shared_ptr<RENDER::TextureInterface> texture,
 		std::shared_ptr<RENDER::ShaderInterface> shader, const MATH::Matrix4f& projection, RENDER::Blending blend, RENDER::Depth depth,
-		const RENDER::Scissor& clip, bool clipped, bool sdf = false, SdfEffects effects = {}, SpriteLighting lighting = {});
+		const RENDER::Scissor& clip, bool clipped, bool sdf = false, SdfEffects effects = {}, SpriteLighting lighting = {},
+		RENDER::MaskBinding mask = {});
 	void flush(RENDER::Renderer&);
 	void flushPending(RENDER::Renderer& renderer) {
 		if (!mBatches.empty()) {
@@ -110,6 +113,7 @@ private:
 		bool clipped = false, sdf = false;
 		SdfEffects effects;
 		SpriteLighting lighting;
+		RENDER::MaskBinding mask {};
 	};
 
 	struct StreamSlot {
@@ -118,6 +122,9 @@ private:
 		std::shared_ptr<const RENDER::FrameSubmissionReceipt> receipt {};
 	};
 	struct BatchCache {
+		RENDER::MaskBinding mask {};
+		SdfEffects maskEffects {};
+		std::shared_ptr<RENDER::UniformBufferInterface> maskBuffer {};
 		uint64_t hash = 0;
 		std::vector<StreamSlot> streams {};
 		MATH::Matrix4f streamProjection {};
@@ -134,6 +141,12 @@ private:
 	void flushBatches(RENDER::Renderer&, bool last);
 	std::array<std::vector<BatchCache>, 2> mBatchCaches;
 	bool mWorld = false;
+	struct MaskAtlas {
+		std::shared_ptr<RENDER::TextureInterface> texture {};
+		uint64_t seen = 0;
+	};
+	std::map<RENDER::MaskImages, MaskAtlas> mMaskAtlases {};
+	std::shared_ptr<RENDER::MaterialInterface> mMaskedMaterial {};
 	std::shared_ptr<RENDER::TextureInterface> mWhite;
 	uint64_t mFrame = 0;
 	Statistics mStatistics;

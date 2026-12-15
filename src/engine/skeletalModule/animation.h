@@ -57,6 +57,7 @@ struct Animation {
 	double ticksPerSecond;
 };
 
+void makeAdditive(Animation& animation, const Animation* reference);
 MATH::Vector3f translationDelta(const MATH::Vector3f& reference, MATH::Vector3f additive);
 MATH::Vector3f scaleDelta(const MATH::Vector3f& reference, MATH::Vector3f additive);
 MATH::QuaternionF rotationDelta(const MATH::QuaternionF& reference, MATH::QuaternionF additive);

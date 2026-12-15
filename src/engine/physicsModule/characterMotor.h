@@ -26,7 +26,9 @@ struct Separation {
 	float gap;
 	Vec3 normal, point;
 };
+Separation leafSeparation(const Capsule& capsule, const COLLISION::ShapeView3D& shape);
 Separation separation(const Capsule& capsule, const Body& body);
+bool crosses(const Body& body, Capsule start, Vec3 displacement);
 Hit sweep(const World& world, Capsule capsule, Vec3 displacement, Filter filter = {}, float skin = .002f, float minNormalY = -2);
 bool overlaps(const World& world, Capsule capsule, Filter filter = {}, float tolerance = .001f);
 

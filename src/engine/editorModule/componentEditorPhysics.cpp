@@ -12,6 +12,7 @@
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/physicsComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
+#include "coreModule/ecs/components/ropeComponent.h"
 #include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/thirdPersonController.h"
 #include "coreModule/ecs/components/traversalComponent.h"
@@ -25,7 +26,7 @@ void registerPhysicsComponentEditors(ComponentEditorRegistry& registry) {
 #endif
 #if USE_PHYSICS_3D
 	addComponentEditorHooks<ECS::CapsuleColliderComponent, ECS::CharacterMotorComponent, ECS::DestructibleMeshComponent, ECS::Physics3DComponent,
-		ECS::SoftBody3DComponent, ECS::Cloth3DComponent, ECS::Fluid3DComponent, ECS::ForceField3DComponent, ECS::PhysicsComponent,
+		ECS::SoftBody3DComponent, ECS::Cloth3DComponent, ECS::RopeComponent, ECS::Fluid3DComponent, ECS::ForceField3DComponent, ECS::PhysicsComponent,
 		ECS::RagdollComponent, ECS::ThirdPersonCameraComponent, ECS::ThirdPersonController, ECS::TraversalComponent>(registry);
 #endif
 }

@@ -64,6 +64,7 @@ std::shared_ptr<RENDER::MaterialInterface> buildSurfaceMaterial(
 		}
 		else {
 			// Convert the legacy base surface to one reusable coating.
+			layer.Mapping = source.PbrLayers.Mapping;
 			auto read = [&](const char* name, auto& target) {
 				if (const auto found = source.Uniforms.find(name); found != source.Uniforms.end()) {
 					if (const auto value = std::get_if<std::decay_t<decltype(target)>>(&found->second)) {
@@ -112,6 +113,7 @@ std::shared_ptr<RENDER::MaterialInterface> buildSurfaceMaterial(
 			baseAo = layer.AmbientOcclusion;
 			baseNormalStrength = layer.NormalStrength;
 			descriptor.PbrLayers.BaseHeightScale = layer.HeightScale;
+			descriptor.PbrLayers.Mapping = layer.Mapping;
 			descriptor.PbrLayers.BaseHeightBias = layer.HeightBias;
 		}
 		else {

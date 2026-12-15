@@ -4,6 +4,7 @@
 #include "reflectionModule/reflection_macros.h"
 
 #include <functional>
+#include <memory>
 
 #include "mathModule/math.h"
 #include "utilsModule/ref.h"
@@ -66,6 +67,12 @@ public:
 	const IKIGAI::MATH::Matrix4f& getLocalMatrix() const;
 	const MATH::Matrix4f& getWorldMatrix() const;
 	const MATH::Matrix4f& getPrevWorldMatrix() const;
+	void clearRenderPose(const std::shared_ptr<void>& owner);
+	void presentPose(const std::shared_ptr<void>& owner, MATH::Vector3f position, MATH::QuaternionF rotation);
+	MATH::Matrix4f getRenderMatrix() const;
+	MATH::Matrix4f getPreviousRenderMatrix() const;
+	MATH::Vector3f getRenderPosition() const;
+	MATH::QuaternionF getRenderRotation() const;
 	IKIGAI::MATH::Vector3f getWorldForward() const;
 	IKIGAI::MATH::Vector3f getWorldUp() const;
 	IKIGAI::MATH::Vector3f getWorldRight() const;
@@ -95,6 +102,14 @@ private:
 	MATH::Matrix4f worldMatrix;
 	MATH::Matrix4f prevWorldMatrix;
 	Transform* parent = nullptr;
+	struct RenderPose {
+		std::weak_ptr<void> owner {};
+		MATH::Matrix4f matrix {};
+		MATH::Matrix4f previous {};
+		MATH::QuaternionF rotation {};
+	};
+	std::shared_ptr<RenderPose> renderPose {};
+	bool hasRenderPose() const;
 
 	// for 2d
 	bool use2d = false;
@@ -164,6 +179,7 @@ public:
 	const MATH::Matrix4f& getLocalMatrix() const;
 	const MATH::Matrix4f& getWorldMatrix() const;
 	Transform& getTransform();
+	MATH::Matrix4f getRenderMatrix() const;
 	IKIGAI::MATH::Vector3f getWorldForward() const;
 	IKIGAI::MATH::Vector3f getWorldUp() const;
 

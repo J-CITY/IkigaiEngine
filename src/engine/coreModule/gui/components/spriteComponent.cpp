@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <renderModule/gameRenderer.h>
 #include <stdexcept>
 
@@ -695,12 +696,20 @@ void InteractionComponent::emitGuiEvent(const GUI::Event& event) {
 }
 
 MATH::Vector2f InteractionComponent::hitSize() const {
+	if (auto box = GUI::layoutSize(obj.get())) {
+		return *box;
+	}
 	const auto size = obj.get().getTransform()->getTransform().getLocalSize();
 	return { mWidth > 0.f ? mWidth : size.x, mHeight > 0.f ? mHeight : size.y };
 }
 
 bool InteractionComponent::contains(float x, float y) {
-	const auto matrix = GUI::canvasGeometry(obj.get()).correction * obj->getTransform()->getWorldMatrix();
+	const auto canvas = GUI::canvasGeometry(obj.get());
+	if (canvas.worldSpace
+		|| !GUI::clipBounds(obj.get(), { std::numeric_limits<float>::max(), std::numeric_limits<float>::max() }).contains({ x, y })) {
+		return false;
+	}
+	const auto matrix = canvas.correction * obj->getTransform()->getWorldMatrix();
 	const auto point = GUI::localPoint(matrix, { x, y });
 	if (!point) {
 		return false;
@@ -765,13 +774,35 @@ ClipComponent::ClipComponent(Object& obj, float w, float h)
 ClipComponent::Descriptor ClipComponent::getDescriptor() const {
 	Descriptor d;
 	d.Type = GetType<ClipComponent>();
+	d.Shape = mShape;
+	d.Radius = mRadius;
+	d.Points = mPoints;
+	d.AlphaTexture = mAlphaTexture;
+	d.HitThreshold = mHitThreshold;
 	d.Width = mWidth;
 	d.Height = mHeight;
 	return d;
 }
 
 ClipComponent::ClipComponent(UTILS::Ref<ECS::Object> obj, const Descriptor& descriptor)
-	: ClipComponent(obj, descriptor.Width, descriptor.Height) { }
+	: ClipComponent(obj, descriptor.Width, descriptor.Height) {
+	if (descriptor.Shape < Shape::Rectangle || descriptor.Shape > Shape::Alpha || !(descriptor.HitThreshold >= 0 && descriptor.HitThreshold <= 1)
+		|| !std::isfinite(descriptor.Radius) || descriptor.Radius < 0 || !std::isfinite(mWidth) || !std::isfinite(mHeight) || mWidth < 0
+		|| mHeight < 0) {
+		throw std::invalid_argument("Invalid clip shape, radius or size");
+	}
+	if (descriptor.Shape == Shape::Polygon) {
+		mTriangles = GUI::triangulateClipPolygon(descriptor.Points);
+	}
+	if (descriptor.Shape == Shape::Alpha) {
+		mAlphaImage = GUI::loadAlphaImage(descriptor.AlphaTexture);
+	}
+	mHitThreshold = descriptor.HitThreshold;
+	mAlphaTexture = descriptor.AlphaTexture;
+	mShape = descriptor.Shape;
+	mRadius = descriptor.Radius;
+	mPoints = descriptor.Points;
+}
 
 ClipComponent::ClipComponent(UTILS::Ref<ECS::Object> obj, const ComponentBase::Descriptor& descriptor)
 	: ClipComponent(obj, static_cast<const Descriptor&>(descriptor)) { }

@@ -11,6 +11,94 @@
 #include <resourceModule/fileSystem/fileSystem.h>
 
 namespace IKIGAI::RESOURCES {
+namespace {
+	using Json = nlohmann::json;
+
+	// Compare typed values, including implicit defaults. Emit one operation per changed field.
+	// Generic json::diff may remove and reinsert siblings when a new key sorts before them.
+	void appendOverrides(Json& operations, const Json& raw, const Json& parent, const Json& draft, const Json::json_pointer& path) {
+		if (parent == draft) {
+			return;
+		}
+		if (parent.is_object() && draft.is_object() && raw.is_object()) {
+			for (const auto& [key, value] : parent.items()) {
+				if (!draft.contains(key) && raw.contains(key)) {
+					operations.push_back({ { "op", "remove" }, { "path", (path / key).to_string() } });
+				}
+			}
+			for (const auto& [key, value] : draft.items()) {
+				if (parent.contains(key) && parent.at(key) == value) {
+					continue;
+				}
+				if (!parent.contains(key) || !raw.contains(key)) {
+					operations.push_back({ { "op", "add" }, { "path", (path / key).to_string() }, { "value", value } });
+				}
+				else {
+					appendOverrides(operations, raw.at(key), parent.at(key), value, path / key);
+				}
+			}
+			return;
+		}
+		if (parent.is_array() && draft.is_array() && raw.is_array() && raw.size() == parent.size() && parent.size() == draft.size()) {
+			// Layer slots have explicit index semantics. A change in another slot must not invalidate the instance.
+			for (size_t index = 0; index < draft.size(); ++index) {
+				appendOverrides(operations, raw.at(index), parent.at(index), draft.at(index), path / index);
+			}
+			return;
+		}
+		operations.push_back({ { "op", "replace" }, { "path", path.to_string() }, { "value", draft } });
+	}
+}
+
+ResourcePtr<RENDER::MaterialInterface> MaterialLoader::CreateInstance(RENDER::MaterialInterface& source) {
+	auto descriptor = source.getDescriptor();
+	descriptor.NeedFileWatch = false;
+	return ServiceManager::Get<RENDER::Renderer>().createMaterial(descriptor);
+}
+
+nlohmann::json MaterialLoader::Serialize(const RENDER::MaterialResource& descriptor) {
+	descriptor.PbrLayers.validate(descriptor.path);
+	descriptor.Emissive.validate(descriptor.path);
+	descriptor.Deformation.validate();
+	auto draft = serde::serialize<Json>(descriptor);
+	draft.erase(UTILS::PARENT_KEY);
+	if (descriptor.parentPath.empty()) {
+		return draft;
+	}
+	const auto path = FileSystem::normalizePath(descriptor.parentPath);
+	if (!path.ends_with(".mat")) {
+		throw std::invalid_argument("Material parent must be a .mat file: " + path);
+	}
+	std::vector<std::string> ancestors;
+	auto resolved = UTILS::JsonDetail::ReadResolvedJson(path, &ancestors);
+	if (resolved.isErr()) {
+		throw std::runtime_error(resolved.unwrapErr().text);
+	}
+	const auto target = FileSystem::normalizePath(descriptor.path);
+	if (target == path || std::ranges::find(ancestors, target) != ancestors.end()) {
+		throw std::invalid_argument("Cycle in material inheritance: " + target);
+	}
+	const auto raw = resolved.unwrap();
+	auto input = raw;
+	const auto parent = serde::deserialize<RENDER::MaterialResource>(input);
+	if (parent.ShaderPath != descriptor.ShaderPath || parent.PbrLayers.Layers.size() != descriptor.PbrLayers.Layers.size()) {
+		throw std::invalid_argument("Material instances must keep the parent shader and layer layout");
+	}
+	auto baseline = serde::serialize<Json>(parent);
+	baseline.erase(UTILS::PARENT_KEY);
+	auto operations = Json::array();
+	appendOverrides(operations, raw, baseline, draft, Json::json_pointer {});
+	return Json { { UTILS::PARENT_KEY, path }, { UTILS::PATCH_KEY, std::move(operations) } };
+}
+
+nlohmann::json MaterialLoader::ResetOperations(const RENDER::MaterialResource& descriptor, const RENDER::MaterialResource& parent) {
+	const auto current = serde::serialize<Json>(descriptor);
+	auto inherited = serde::serialize<Json>(parent);
+	inherited[UTILS::PARENT_KEY] = descriptor.parentPath;
+	auto operations = Json::array();
+	appendOverrides(operations, current, current, inherited, Json::json_pointer {});
+	return operations;
+}
 
 COROUTINE::Task<ResourcePtr<RENDER::MaterialInterface>> MaterialLoader::createResourceTask(
 	std::string path, ELoadingType, std::shared_ptr<ResourceLoadControl> control) {

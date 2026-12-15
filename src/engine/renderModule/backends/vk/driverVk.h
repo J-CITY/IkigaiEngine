@@ -514,6 +514,7 @@ public:
 	uint64_t mNextReadbackTicket = 1;
 	uint64_t mSubmissionEpoch = 1;
 	uint64_t mCompletedEpoch = 0;
+	void drawMeshTasks(uint32_t groupCount) override;
 	void drawIndexedIndirect(const std::shared_ptr<StorageBufferInterface>& arguments, size_t offset, uint32_t drawCount, uint32_t stride) override;
 	void drawIndexedIndirectCount(const std::shared_ptr<StorageBufferInterface>& arguments, size_t offset,
 		const std::shared_ptr<StorageBufferInterface>& count, size_t countOffset, uint32_t maxDrawCount, uint32_t stride) override;

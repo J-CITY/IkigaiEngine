@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,7 +52,9 @@ public:
 	GpuStageProfiler(const GpuStageProfiler&) = delete;
 	GpuStageProfiler& operator=(const GpuStageProfiler&) = delete;
 	void setEnabled(bool enabled);
-	void beginFrame();
+	void beginFrame(bool requestFrameTiming = false);
+	std::optional<double> latestFrameMilliseconds() const;
+	bool frameTimingAvailable() const;
 	Scope measure(std::string_view name);
 	// Pending samples from before reset are retired without entering new stats.
 	void reset();

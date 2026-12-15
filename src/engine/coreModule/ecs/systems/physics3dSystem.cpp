@@ -3,6 +3,7 @@
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/physicsComponent.h"
+#include "coreModule/ecs/components/ropeComponent.h"
 #include "coreModule/ecs/components/vehicleComponent.h"
 #include "sceneModule/scene.h"
 #include "utilsModule/log/logger.h"
@@ -225,6 +226,34 @@ Physics3DSystem::Physics3DSystem(SCENE_SYSTEM::Scene& scene, std::shared_ptr<P::
 	}
 	mName = "Physics3DSystem";
 }
+void Physics3DSystem::processMotors() {
+	if (mLastStepSucceeded) {
+		mTriggers.processMotors(mScene, *mSimulation);
+	}
+}
+void Physics3DSystem::present(float alpha) {
+	alpha = paused ? 1.f : std::clamp(alpha, 0.f, 1.f);
+	for (const auto& object : mScene.getObjects()) {
+		if (!object->isAlive() || !object->getIsActive()) {
+			continue;
+		}
+		auto component = object->getComponent<Physics3DComponent>();
+		if (!component || !component->runtime) {
+			continue;
+		}
+		if (!component->settings.Interpolate) {
+			object->tryGetTransform()->getTransform().clearRenderPose(component->runtime);
+			continue;
+		}
+		const auto* body = component->body();
+		if (!body || body->type != P::BodyType::Dynamic) {
+			continue;
+		}
+		const auto rotation = MATH::QuaternionF::Normalize(MATH::QuaternionF::Slerp(body->previousOrientation, body->getOrientation(), alpha));
+		const auto position = body->previousPosition * (1 - alpha) + body->getPosition() * alpha - rotation * body->centerOfMass;
+		object->tryGetTransform()->getTransform().presentPose(component->runtime, position, rotation);
+	}
+}
 void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chrono::duration<double> dt) {
 	mLastStepSucceeded = false;
 	auto objects = mScene.getObjects();
@@ -234,6 +263,7 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 			release<Physics3DComponent>(o);
 			release<SoftBody3DComponent>(o);
 			release<Cloth3DComponent>(o);
+			release<RopeComponent>(o);
 			release<Fluid3DComponent>(o);
 			release<ForceField3DComponent>(o);
 			release<PhysicsComponent>(o);
@@ -242,10 +272,11 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 		auto rigid = o.getComponent<Physics3DComponent>();
 		auto soft = o.getComponent<SoftBody3DComponent>();
 		auto cloth = o.getComponent<Cloth3DComponent>();
+		auto rope = o.getComponent<RopeComponent>();
 		auto fluid = o.getComponent<Fluid3DComponent>();
 		auto legacy = o.getComponent<PhysicsComponent>();
 		if (legacy && legacy->body && legacy->collider) {
-			if (rigid || soft || cloth || fluid) {
+			if (rigid || soft || cloth || rope || fluid) {
 				throw std::invalid_argument("Legacy and new 3D physics components cannot share an object");
 			}
 			auto& c = *legacy;
@@ -296,10 +327,10 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 		else if (legacy) {
 			legacy->runtime.reset();
 		}
-		if (int(bool(rigid)) + int(bool(soft)) + int(bool(cloth)) + int(bool(fluid)) > 1) {
-			throw std::invalid_argument("Only one 3D rigid/soft/cloth/fluid component is allowed per object");
+		if (int(bool(rigid)) + int(bool(soft)) + int(bool(cloth)) + int(bool(rope)) + int(bool(fluid)) > 1) {
+			throw std::invalid_argument("Only one 3D rigid/soft/cloth/rope/fluid component is allowed per object");
 		}
-		if (rigid || soft || cloth || fluid) {
+		if (rigid || soft || cloth || rope || fluid) {
 			// Static colliders only read the hierarchy. Simulated objects write their pose back in root space.
 			if (o.hasParent() && (!rigid || rigid->settings.BodyMode != 0)) {
 				throw std::invalid_argument("Only static 3D rigid bodies may have a parent");
@@ -353,9 +384,15 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				d.position = position;
 				d.orientation = orientation;
 				d.mass = s.Mass;
-				d.friction = s.Friction;
+				const auto material = c.materialBinding.resolve(s.PhysicsMaterialPath, s.Friction, s.Restitution);
+				d.isTrigger = s.IsTrigger;
+				d.continuous = s.Continuous;
+				d.ccdMotionThreshold = s.CcdMotionThreshold;
+				d.layer = static_cast<std::uint32_t>(s.Layer);
+				d.mask = static_cast<std::uint32_t>(s.Mask);
+				d.friction = material.Friction;
 				d.roadSurface = s.Surface;
-				d.restitution = s.Restitution;
+				d.restitution = material.Restitution;
 				d.gravityScale = s.GravityScale;
 				d.velocity = s.Velocity;
 				d.angularVelocity = s.AngularVelocity;
@@ -410,6 +447,24 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 		if (soft) {
 			auto& c = *soft;
 			synchronizeSoftBody(c, o, mSimulation, [&] { return mSimulation->createSoftBody(softDefinition(c.settings, o)); });
+		}
+		if (rope) {
+			synchronizeSoftBody(*rope, o, mSimulation, [&] {
+				const auto& s = rope->settings;
+				P::RopeDef d;
+				d.start = o.tryGetTransform()->getLocalPosition();
+				d.end = d.start + o.tryGetTransform()->getLocalRotation() * s.EndOffset;
+				d.segments = s.Segments;
+				d.length = s.Length;
+				d.radius = s.Radius;
+				d.particleMass = s.ParticleMass;
+				d.compliance = s.Compliance;
+				d.damping = s.Damping;
+				d.pinStart = s.PinStart;
+				d.pinEnd = s.PinEnd;
+				d.selfCollision = s.SelfCollision;
+				return mSimulation->createRope(d);
+			});
 		}
 		if (cloth) {
 			auto& c = *cloth;
@@ -510,6 +565,9 @@ void Physics3DSystem::onFixedUpdate(ECS::World&, ECS::CommandBuffer&, std::chron
 				}
 			}
 		}
+	}
+	if (mLastStepSucceeded) {
+		mTriggers.dispatch(mScene, *mSimulation);
 	}
 }
 

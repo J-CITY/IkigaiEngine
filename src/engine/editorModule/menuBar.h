@@ -13,6 +13,7 @@ public:
 	void draw() override;
 
 private:
+	bool mParticlesOpen = false;
 	void updateDemoAvailability(bool opened);
 	std::vector<bool> mAvailable {};
 	std::shared_ptr<std::vector<bool>> mPending {};

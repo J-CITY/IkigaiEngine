@@ -278,8 +278,12 @@ void GameRenderer::prepareRayTracingScene(const std::vector<RenderChunk>& chunks
 			MATH::Vector3f emissive { 0, 0, 0 };
 			if (drawable.material) {
 				emissive = drawable.material->emissive().radiance();
-				if (!drawable.material->pbrLayers().Layers.empty()) {
+				const auto& layers = drawable.material->pbrLayers();
+				if (!layers.Layers.empty()) {
 					throw std::runtime_error("Ray tracing does not yet support layered PBR textures: " + drawable.material->getPath());
+				}
+				if (layers.Mapping.Projection != PbrProjection::UV || layers.Mapping.Parallax != PbrParallaxMode::None) {
+					throw std::runtime_error("Ray tracing requires plain UV mapping: " + drawable.material->getPath());
 				}
 				for (const auto* name : { "data_UBOu_Albedo", "data_UBOu_Diffuse", "u_Diffuse" }) {
 					if (auto* v = std::get_if<MATH::Vector4f>(drawable.material->findUniform(name))) {

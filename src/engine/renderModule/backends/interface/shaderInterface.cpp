@@ -551,9 +551,10 @@ std::vector<uint32_t> IKIGAI::RENDER::CompileGlslToSpirv(
 		= { { IKIGAI::RENDER::ShaderType::VERTEX, EShLangVertex }, { IKIGAI::RENDER::ShaderType::FRAGMENT, EShLangFragment },
 			  { IKIGAI::RENDER::ShaderType::GEOMETRY, EShLangGeometry }, { IKIGAI::RENDER::ShaderType::TESSELLATION_CONTROL, EShLangTessControl },
 			  { IKIGAI::RENDER::ShaderType::TESSELLATION_EVALUATION, EShLangTessEvaluation }, { IKIGAI::RENDER::ShaderType::COMPUTE, EShLangCompute },
-			  { IKIGAI::RENDER::ShaderType::RAYGEN, EShLangRayGen }, { IKIGAI::RENDER::ShaderType::MISS, EShLangMiss },
-			  { IKIGAI::RENDER::ShaderType::CLOSEST_HIT, EShLangClosestHit }, { IKIGAI::RENDER::ShaderType::ANY_HIT, EShLangAnyHit },
-			  { IKIGAI::RENDER::ShaderType::INTERSECTION, EShLangIntersect }, { IKIGAI::RENDER::ShaderType::CALLABLE, EShLangCallable } };
+			  { IKIGAI::RENDER::ShaderType::MESH, EShLangMesh }, { IKIGAI::RENDER::ShaderType::RAYGEN, EShLangRayGen },
+			  { IKIGAI::RENDER::ShaderType::MISS, EShLangMiss }, { IKIGAI::RENDER::ShaderType::CLOSEST_HIT, EShLangClosestHit },
+			  { IKIGAI::RENDER::ShaderType::ANY_HIT, EShLangAnyHit }, { IKIGAI::RENDER::ShaderType::INTERSECTION, EShLangIntersect },
+			  { IKIGAI::RENDER::ShaderType::CALLABLE, EShLangCallable } };
 
 	IKIGAI::UTILS::LoadTimer timing("glsl", IKIGAI::Config::PROFILE_LOADING, std::to_string(static_cast<int>(stage)));
 

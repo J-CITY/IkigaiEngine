@@ -30,6 +30,10 @@ public:
 	}
 	void call(const char* method);
 	void call(const char* method, double dt);
+	void callEntity(const char* method, int entity);
+
+private:
+	void callArgument(const char* method, double value, bool entity);
 };
 }
 #endif

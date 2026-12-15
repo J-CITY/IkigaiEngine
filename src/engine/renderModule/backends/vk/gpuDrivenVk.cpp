@@ -56,6 +56,7 @@ namespace {
 		std::cout << "GPU_FEATURES backend=vulkan compute=" << features.Compute << " usageFlags=" << features.BufferUsageFlags
 				  << " transfer=" << features.BufferTransfer << " readback=" << features.BufferReadback << " drawIndirect=" << features.DrawIndirect
 				  << " drawIndirectCount=" << features.DrawIndirectCount << " dispatchIndirect=" << features.DispatchIndirect
+				  << " meshShader=" << features.MeshShader << " maxMeshGroupsX=" << features.MaxMeshWorkGroupCountX
 				  << " subgroupBasic=" << features.SubgroupBasic << " subgroupBallot=" << features.SubgroupBallot
 				  << " subgroupSize=" << features.SubgroupSize << " int64BufferAtomics=" << features.BufferInt64Atomics
 				  << " maxDrawIndirectCount=" << features.MaxDrawIndirectCount << " maxWorkGroups=" << features.MaxComputeWorkGroupCountX << "x"
@@ -64,7 +65,6 @@ namespace {
 }
 
 void DriverVk::configureGpuFeatures(std::vector<const char*>& extensions) {
-	(void)extensions; // Everything used here is Vulkan 1.0-1.2 core.
 	const auto properties = mPhysicalDevice.getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceSubgroupProperties>();
 	const auto& core = properties.get<vk::PhysicalDeviceProperties2>().properties;
 	const auto& subgroup = properties.get<vk::PhysicalDeviceSubgroupProperties>();
@@ -80,6 +80,25 @@ void DriverVk::configureGpuFeatures(std::vector<const char*>& extensions) {
 	result.BufferReadback = true;
 	result.DrawIndirect = true;
 	result.FragmentPrimitiveId = coreFeatures.geometryShader;
+	const auto available = mPhysicalDevice.enumerateDeviceExtensionProperties();
+	if (core.apiVersion >= VK_API_VERSION_1_3 && std::ranges::any_of(available, [](const auto& extension) {
+			return std::string_view(extension.extensionName) == VK_EXT_MESH_SHADER_EXTENSION_NAME;
+		})) {
+		VkPhysicalDeviceMeshShaderFeaturesEXT mesh { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT };
+		VkPhysicalDeviceFeatures2 supported { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &mesh };
+		vkGetPhysicalDeviceFeatures2(*mPhysicalDevice, &supported);
+		VkPhysicalDeviceMeshShaderPropertiesEXT limits { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_EXT };
+		VkPhysicalDeviceProperties2 queried { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &limits };
+		vkGetPhysicalDeviceProperties2(*mPhysicalDevice, &queried);
+		// vgMeshVisibility emits up to 32 triangles with three independent positions each.
+		const auto maxGroups = std::min(limits.maxMeshWorkGroupCount[0], limits.maxMeshWorkGroupTotalCount);
+		if (mesh.meshShader && maxGroups >= 4 && limits.maxMeshWorkGroupInvocations >= 32 && limits.maxMeshWorkGroupSize[0] >= 32
+			&& limits.maxMeshOutputVertices >= 96 && limits.maxMeshOutputPrimitives >= 32 && core.limits.maxPerStageDescriptorStorageBuffers >= 5) {
+			extensions.push_back(VK_EXT_MESH_SHADER_EXTENSION_NAME);
+			result.MeshShader = true;
+			result.MaxMeshWorkGroupCountX = maxGroups;
+		}
+	}
 	result.DispatchIndirect = true;
 	// multiDrawIndirect is passed through from the queried core features at device creation.
 	result.MaxDrawIndirectCount = coreFeatures.multiDrawIndirect ? core.limits.maxDrawIndirectCount : 1u;

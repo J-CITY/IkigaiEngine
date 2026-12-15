@@ -1,9 +1,14 @@
 #include "vectorRenderer.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/gui/components/guiStyleComponent.h"
 #include "coreModule/gui/components/vectorComponents.h"
+#include "guiModule/guiGeometry.h"
+#include "renderModule/backends/interface/materialInterface.h"
 #include "renderModule/backends/meshFactory.h"
 #include "renderModule/render.h"
 #include "resourceModule/fontManager.h"
+#include "resourceModule/materialManager.h"
+#include "resourceModule/serviceManager.h"
 #include "vectorGraphicsModule/vectorContext.h"
 #include <bit>
 #include <cstdlib>
@@ -81,6 +86,21 @@ std::shared_ptr<RENDER::TextureInterface> VectorRenderer::pageTexture(
 
 std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pixelScale, RENDER::Renderer& renderer) {
 	std::vector<PreparedDraw> result;
+	auto themed = object.getComponent<ECS::GuiStyleComponent>();
+	auto styleKey = [&](const auto& component) {
+		auto signature = key(component);
+		if (themed) {
+			const auto tint = themed->color(component.Color);
+			for (float channel : { tint.x, tint.y, tint.z, tint.w }) {
+				signature += ":" + std::to_string(std::bit_cast<uint32_t>(channel));
+			}
+		}
+		return signature;
+	};
+	const auto allocated = GUI::layoutSize(object);
+	if (allocated && (allocated->x <= 0 || allocated->y <= 0)) {
+		return result;
+	}
 	pixelScale = std::clamp(pixelScale, .001f, 10000.f);
 	GeometryOptions options { .35f / pixelScale, 1.f / pixelScale };
 	if (!mWhite) {
@@ -98,6 +118,9 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 		if (cached.key != signature) {
 			VectorContext context(options);
 			auto p = paint(*component);
+			if (themed) {
+				p.color = color(themed->color(component->Color));
+			}
 			auto s = style(*component);
 			context.drawPath(path, component->Filled ? &p : nullptr, component->StrokeWidth > 0 ? &s : nullptr);
 			Mesh mesh;
@@ -108,34 +131,40 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 			cached.key = signature;
 			++mStatistics.geometryBuilds;
 			auto b = bounds(cached.mesh);
-			object.getTransform()->getTransform().setLocalSize({ std::max(b.max.x, 0.f), std::max(b.max.y, 0.f) });
+			if (!allocated) {
+				object.getTransform()->getTransform().setLocalSize({ std::max(b.max.x, 0.f), std::max(b.max.y, 0.f) });
+			}
 		}
 		result.push_back({ &cached.mesh, mWhite, false, {} });
 	};
 	// Invalid editor input should report once and keep the last valid geometry.
 	if (auto c = object.getComponent<ECS::VectorShapeComponent>()) {
-		auto signature = key(*c) + ":" + std::to_string(pixelScale);
+		auto signature = styleKey(*c) + ":" + std::to_string(pixelScale);
+		const auto size = allocated.value_or(c->Size);
+		if (allocated) {
+			signature += ":" + std::to_string(size.x) + ":" + std::to_string(size.y);
+		}
 		auto& cache = mComponents[c.get()];
 		try {
 			if (cache.key != signature) {
 				Path path;
 				if (c->Shape == 0) {
-					path = rectangle(vector(c->Size));
+					path = rectangle(vector(size));
 				}
 				else if (c->Shape == 1) {
 					auto r = c->CornerRadii;
-					path = (r.x > 0 || r.y > 0 || r.z > 0 || r.w > 0) ? roundedRectangle(vector(c->Size), { r.x, r.y, r.z, r.w })
-																	  : rectangle(vector(c->Size), vector(c->Radii));
+					path = (r.x > 0 || r.y > 0 || r.z > 0 || r.w > 0) ? roundedRectangle(vector(size), { r.x, r.y, r.z, r.w })
+																	  : rectangle(vector(size), vector(c->Radii));
 				}
 				else if (c->Shape == 2) {
-					float d = std::min(c->Size.x, c->Size.y);
+					float d = std::min(size.x, size.y);
 					path = ellipse({ d, d }, 0, 360, false, options);
 				}
 				else if (c->Shape == 3) {
-					path = ellipse(vector(c->Size), 0, 360, false, options);
+					path = ellipse(vector(size), 0, 360, false, options);
 				}
 				else if (c->Shape == 4) {
-					path = ellipse(vector(c->Size), c->StartAngle, c->EndAngle, c->Filled, options);
+					path = ellipse(vector(size), c->StartAngle, c->EndAngle, c->Filled, options);
 				}
 				else if (c->Shape == 5) {
 					path = parsePath(c->Points);
@@ -159,7 +188,7 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 		}
 	}
 	if (auto c = object.getComponent<ECS::VectorPathComponent>()) {
-		auto signature = key(*c) + ":" + std::to_string(pixelScale);
+		auto signature = styleKey(*c) + ":" + std::to_string(pixelScale);
 		auto& cache = mComponents[c.get()];
 		if (!c->PathAsset.empty()) {
 			auto& fs = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
@@ -201,28 +230,37 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 	if (auto c = object.getComponent<ECS::SdfTextComponent>()) {
 		auto& cache = mComponents[c.get()];
 		cache.seen = mFrame;
-		auto signature = key(*c);
+		auto signature = styleKey(*c);
+		const float textSize = ECS::GuiStyleComponent::textSize(object, c->Size);
+		if (themed) {
+			signature += ":" + std::to_string(textSize);
+		}
 		try {
 			auto font = RESOURCES::ServiceManager::Get<RESOURCES::FontLoader>().loadResource(c->Font);
 			signature += ":" + std::to_string(font->revision());
+			if (allocated) {
+				signature += ":" + std::to_string(allocated->x);
+			}
 			if (cache.key != signature) {
 				TextOptions o;
-				o.size = c->Size;
-				o.wrapWidth = c->WrapWidth;
+				o.size = textSize;
+				o.wrapWidth = allocated ? allocated->x : c->WrapWidth;
 				o.alignment = static_cast<TextAlign>(std::clamp(c->Alignment, 0, 2));
 				o.letterSpacing = c->LetterSpacing;
 				o.lineSpacing = c->LineSpacing;
-				o.color = color(c->Color);
+				o.color = color(themed ? themed->color(c->Color) : c->Color);
 				auto text = layoutText(*font, c->displayText(), o);
 				cache.font = font;
 				cache.text = std::move(text);
 				cache.key = signature;
 				++mStatistics.textLayouts;
-				object.getTransform()->getTransform().setLocalSize({ cache.text.size.x, cache.text.size.y });
+				if (!allocated) {
+					object.getTransform()->getTransform().setLocalSize({ cache.text.size.x, cache.text.size.y });
+				}
 			}
 			if (cache.font) {
 				auto o = cache.font->options();
-				float scale = std::max(c->Size, .001f) / o.pixelSize;
+				float scale = std::max(textSize, .001f) / o.pixelSize;
 				float outline = std::clamp(c->OutlineWidth / scale, 0.f, float(o.spread) - 2);
 				auto shadow = vector(c->ShadowOffset) * (1.f / scale);
 				float maxOffset = std::max(std::abs(shadow.x), std::abs(shadow.y));
@@ -246,7 +284,8 @@ std::vector<PreparedDraw> VectorRenderer::prepare(ECS::Object& object, float pix
 
 void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::vector<unsigned>& indices,
 	std::shared_ptr<RENDER::TextureInterface> texture, std::shared_ptr<RENDER::ShaderInterface> shader, const MATH::Matrix4f& projection,
-	RENDER::Blending blend, RENDER::Depth depth, const RENDER::Scissor& clip, bool clipped, bool sdf, SdfEffects effects, SpriteLighting lighting) {
+	RENDER::Blending blend, RENDER::Depth depth, const RENDER::Scissor& clip, bool clipped, bool sdf, SdfEffects effects, SpriteLighting lighting,
+	RENDER::MaskBinding mask) {
 	if (vertices.empty() || indices.empty() || !texture || !shader) {
 		return;
 	}
@@ -256,7 +295,7 @@ void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::
 		if (b.texture == texture && b.shader == shader && b.projection == projection && sameBlend(b.blend, blend) && b.depth.mFunc == depth.mFunc
 			&& b.depth.mWriteMask == depth.mWriteMask && b.clipped == clipped
 			&& (!clipped || (b.clip.mPosition == clip.mPosition && b.clip.mSize == clip.mSize)) && b.sdf == sdf && b.effects == effects
-			&& b.lighting == lighting) {
+			&& b.lighting == lighting && b.mask == mask) {
 			batch = &b;
 		}
 	}
@@ -273,6 +312,7 @@ void VectorRenderer::enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::
 		batch->sdf = sdf;
 		batch->effects = effects;
 		batch->lighting = std::move(lighting);
+		batch->mask = std::move(mask);
 		batch->vertices = std::move(vertices);
 		batch->indices = indices;
 		return;
@@ -321,7 +361,7 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 			if (!slot) {
 				slot = c.streams.size() < 4 ? &c.streams.emplace_back() : &temporary;
 			}
-			const bool mixed = bool(b.lighting.projectionPages[0]);
+			const bool mixed = b.mask.stack || b.lighting.projectionPages[0];
 			if (slot->mesh && slot->mesh->vertexLayout()->attributes.size() == (mixed ? 6u : 3u) && slot->mesh->getVertexCount() == b.vertices.size()
 				&& slot->indices == b.indices) {
 				slot->mesh->updateVertexStream(0, std::as_bytes(std::span(b.vertices)), b.vertices.size());
@@ -390,7 +430,33 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 		if (!c.mesh) {
 			throw std::runtime_error("Vector GUI mesh upload unavailable for active backend");
 		}
-		renderer.setShader(b.shader);
+		if (b.mask.stack) {
+			if (!mMaskedMaterial) {
+				mMaskedMaterial = RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource("/materials/render/portable/guiMask.mat");
+			}
+			renderer.setShader(mMaskedMaterial->getShader());
+			if (!c.maskBuffer || !(b.mask == c.mask) || !(b.effects == c.maskEffects)) {
+				c.maskBuffer = RENDER::createMaskBuffer(renderer, b.mask, b.effects.metrics, b.effects.outline, b.effects.shadow);
+				c.mask = b.mask;
+				c.maskEffects = b.effects;
+			}
+			renderer.setUniformBuffer("engine_GuiMask", c.maskBuffer);
+			auto texture = b.texture;
+			if (!b.mask.stack->images.empty()) {
+				auto& atlas = mMaskAtlases[b.mask.stack->images];
+				if (!atlas.texture) {
+					atlas.texture = RENDER::createMaskAtlas(renderer, b.mask.stack->images);
+				}
+				atlas.seen = mFrame;
+				texture = atlas.texture;
+			}
+			renderer.setTexture("MaskAtlas", texture);
+		}
+		else {
+			c.mask = {};
+			c.maskBuffer.reset();
+			renderer.setShader(b.shader);
+		}
 		renderer.setDepth(b.depth);
 		renderer.setCull(RENDER::CullFace::NONE);
 		renderer.setBlending(b.blend);
@@ -407,7 +473,7 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 			renderer.setTexture("NormalMap", b.lighting.normal ? b.lighting.normal : b.texture);
 			renderer.setTexture("EmissionMap", b.lighting.emission ? b.lighting.emission : b.texture);
 		}
-		if (b.lighting.projectionPages[0]) {
+		if (b.mask.stack || b.lighting.projectionPages[0]) {
 			constexpr const char* names[] = { "ImageB", "ImageC", "ImageD" };
 			for (size_t page = 0; page < 3; ++page) {
 				auto& texture = b.lighting.projectionPages[page];
@@ -426,7 +492,7 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 			renderer.setTexture("NextSelfShadow", b.lighting.nextSelfShadow ? b.lighting.nextSelfShadow : b.texture);
 			renderer.setStorageBuffer("engine_Lights", b.lighting.lights);
 		}
-		if (b.sdf) {
+		if (b.sdf && !b.mask.stack) {
 			renderer.setUniformBuffer("engine_Sdf", c.effects);
 		}
 		renderer.draw(c.mesh, RENDER::PrimitiveMode::TRIANGLES, 1);
@@ -436,6 +502,7 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 	renderer.resetBlending();
 	renderer.resetDepth();
 	std::erase_if(mComponents, [&](auto& entry) { return entry.second.seen + 2 < mFrame; });
+	std::erase_if(mMaskAtlases, [&](const auto& entry) { return entry.second.seen + 2 < mFrame; });
 	std::erase_if(mFonts, [&](auto& entry) { return entry.second.seen + 2 < mFrame; });
 	mStatistics.batches = mBatches.size();
 	if (std::getenv("IKIGAI_VECTOR_STATS")) {

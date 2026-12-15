@@ -302,6 +302,10 @@ MATH::Vector2f ScrollViewComponent::offset() const {
 	return mSettings.Offset;
 }
 
+bool ScrollViewComponent::scrolls(const Object& child) const {
+	return mContent.lock().get() == &child;
+}
+
 void ScrollViewComponent::setOffset(MATH::Vector2f offset) {
 	finite(offset.x, "Scroll view Offset.x must be finite");
 	finite(offset.y, "Scroll view Offset.y must be finite");

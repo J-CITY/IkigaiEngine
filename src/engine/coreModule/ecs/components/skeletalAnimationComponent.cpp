@@ -1,5 +1,6 @@
 #include "skeletalAnimationComponent.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/ecs/systems/skeletalStateGraphSystem.h"
 #include "resourceModule/serviceManager.h"
 #include "resourceModule/skeletonAnimationManager.h"
 #include "resourceModule/skeletonBlendspaceManager.h"
@@ -46,13 +47,16 @@ void SkeletalAnimationComponent::onUpdate(std::chrono::duration<double> dt) {
 		fixedPlayback = !ragdoll->settings.Definition.empty();
 	}
 #endif
-	if (mPlayable && !mPlaybackOwner && !fixedPlayback) {
-		mPlayable->update(static_cast<float>(dt.count()));
+	if (!fixedPlayback) {
+		advanceFixed(static_cast<float>(dt.count()));
 	}
 }
 void SkeletalAnimationComponent::advanceFixed(float dt) {
 	if (mPlayable && !mPlaybackOwner) {
 		mPlayable->update(dt);
+		if (auto* graph = dynamic_cast<SKELETON::SkeletalStateGraphInstance*>(mPlayable.get())) {
+			SkeletalStateGraphSystem::dispatch(obj.get(), graph->consumeAnimationEvents());
+		}
 	}
 }
 

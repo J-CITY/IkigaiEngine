@@ -1,4 +1,5 @@
 #include "fileBrowser.h"
+#include "assetDependencyWindow.h"
 #include "prefabEditor.h"
 
 #include "editorRender.h"
@@ -140,6 +141,7 @@ FileBrowserWindow::FileBrowserWindow(const std::string& path)
 void FileBrowserWindow::draw() {
 	// ImGui::Columns(2);
 	ImGui::Begin("File Browser");
+	DrawAssetDependencies();
 	if (ImGui::BeginTable("File Browser Table", 2, ImGuiTableFlags_Reorderable | ImGuiTableFlags_Resizable)) {
 		ImGui::TableNextRow();
 		ImGui::TableNextColumn();
@@ -314,6 +316,9 @@ void FileBrowserWindow::drawFolder(std::string_view path) {
 		static int selected = -1;
 		if (ImGui::Selectable(("##" + std::to_string(uid)).c_str(), uid == selected, 0, ImVec2(mElementSize, mElementSize))) {
 			selected = uid;
+			if (!isDirectory) {
+				SelectDependencyAsset(ToVirtualPath(entry.path));
+			}
 		}
 
 		ImGuiDragDropFlags src_flags = 0;

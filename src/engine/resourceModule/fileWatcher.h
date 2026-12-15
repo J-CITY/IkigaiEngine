@@ -18,6 +18,7 @@
 #include <thread>
 #include <unordered_map>
 #include <utilsModule/event.h>
+#include <vector>
 
 namespace IKIGAI::RESOURCES {
 class FileWatcher {
@@ -41,6 +42,7 @@ private:
 		std::function<void(FileStatus)> callback;
 		std::shared_ptr<const void> group;
 		std::weak_ptr<void> resource;
+		std::string root {};
 	};
 
 	struct PendingChange {
@@ -88,8 +90,9 @@ public:
 	}
 
 	EVENT::Event<FileStatus>::ID add(const Path& path, std::function<void(FileStatus)> cb);
-	EVENT::Event<FileStatus>::ID addResourceWatch(
-		const Path& path, std::function<void(FileStatus)> cb, std::shared_ptr<const void> group, std::weak_ptr<void> resource);
+	EVENT::Event<FileStatus>::ID addResourceWatch(const Path& path, std::function<void(FileStatus)> cb, std::shared_ptr<const void> group,
+		std::weak_ptr<void> resource, const std::string& root = {});
+	static std::vector<std::string> resourceDependencies(const std::string& root);
 	void remove(const Path& path, EVENT::Event<FileStatus>::ID id);
 
 	void addDeferred(const Path& path, std::function<void(FileStatus)> cb, std::function<void(EVENT::Event<FileStatus>::ID)> retCb);

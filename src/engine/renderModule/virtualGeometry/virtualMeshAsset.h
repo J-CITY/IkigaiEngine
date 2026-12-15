@@ -46,7 +46,7 @@ public:
 	// fallback model is always created.
 	VirtualMeshAsset(std::string path, const VMeshData& data, bool createClusterBuffers, std::shared_ptr<const VirtualMeshPageSource> pageSource = {},
 		bool visibilityBuffers = false);
-	VirtualMeshAsset(std::string path, std::shared_ptr<const VirtualMeshPageSource> source);
+	VirtualMeshAsset(std::string path, std::shared_ptr<const VirtualMeshPageSource> source, bool visibilityBuffers = false);
 	~VirtualMeshAsset();
 	VirtualMeshAsset(const VirtualMeshAsset&) = delete;
 	VirtualMeshAsset& operator=(const VirtualMeshAsset&) = delete;

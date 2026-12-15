@@ -22,6 +22,10 @@ template<class T> struct Operation {
 };
 struct Endpoint { std::string address; uint16_t port = 0; };
 struct Datagram { Endpoint sender; std::vector<uint8_t> bytes; };
+struct OutgoingDatagram {
+	Endpoint destination {};
+	std::vector<uint8_t> bytes {};
+};
 struct NetworkCapabilities { bool tcp = false, udp = false, http = false, websocket = false, tls = false; };
 using Timeout = std::chrono::milliseconds;
 inline constexpr Timeout DefaultTimeout{30000};
@@ -62,6 +66,8 @@ public:
 	Endpoint localEndpoint() const;
 	Operation<size_t> sendTo(Endpoint destination, std::vector<uint8_t> bytes, Timeout timeout = DefaultTimeout);
 	Operation<Datagram> receive(size_t limit = 65536, Timeout timeout = DefaultTimeout);
+	// Best effort, up to 64 packets each way. Owns both directions and drops blocked sends.
+	Operation<std::vector<Datagram>> exchange(std::vector<OutgoingDatagram> outgoing, Timeout timeout = DefaultTimeout);
 	void close();
 };
 class NetworkRuntime {

@@ -1,6 +1,8 @@
 #pragma once
 #include "component.h"
 #include "coreModule/ecs/componentReference.h"
+#include "poseModifiers.h"
+#include "skeletalModule/motionWarping.h"
 #include "skeletalModule/skeletalStateGraph.h"
 
 namespace IKIGAI::ECS {
@@ -14,6 +16,7 @@ public:
 		ComponentReference Animator;
 		std::map<std::string, std::string> Bindings;
 		std::string PoseOffset;
+		std::vector<PoseModifierDescriptor> PoseModifiers {};
 		ComponentReference RootMotionMotor;
 		bool ApplyRootMotion = false;
 		template <class C> static auto serde(C& c, Descriptor& v) {
@@ -24,6 +27,7 @@ public:
 				.field(&Descriptor::Animator, "Animator")
 				.field(&Descriptor::Bindings, "Bindings")
 				.field(&Descriptor::PoseOffset, "PoseOffset", serde::attribute::default_ { std::string {} })
+				.field(&Descriptor::PoseModifiers, "PoseModifiers", serde::attribute::default_ { std::vector<PoseModifierDescriptor> {} })
 				.field(&Descriptor::RootMotionMotor, "RootMotionMotor", serde::attribute::default_ { ComponentReference {} })
 				.field(&Descriptor::ApplyRootMotion, "ApplyRootMotion", serde::attribute::default_ { false });
 		}
@@ -38,18 +42,23 @@ public:
 	static auto GetMembers() {
 		return std::tuple {};
 	}
-	void update(SCENE_SYSTEM::Scene&, float);
+	void update(SCENE_SYSTEM::Scene&, float, bool updatePose = true);
 	std::shared_ptr<SKELETON::SkeletalStateGraphInstance> instance;
 	Descriptor settings;
 	bool paused = false;
+	SKELETON::MotionWarping motionWarp {};
 
 private:
+	friend class SkeletalStateGraphSystem;
+	float poseElapsed = 0.f;
+	float poseInterval = 0.f;
 	struct Binding {
 		size_t context = 0;
 		size_t parameter = 0;
 		DATA::ValueType type;
 	};
 	std::vector<Binding> bindings;
+	PoseModifiers modifiers {};
 	std::shared_ptr<UTILS::Environment> environment;
 	unsigned revision = 0;
 	uint64_t lastTick = 0;

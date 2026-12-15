@@ -2,7 +2,10 @@
 #include "coreModule/ecs/components/directionalSpriteComponent.h"
 
 #include "coreModule/ecs/componentTypes.h"
+#include "coreModule/ecs/components/batchComponent.h"
 #include "coreModule/ecs/components/cameraComponent.h"
+#include "coreModule/ecs/components/hairComponent.h"
+#include "coreModule/ecs/components/rectLight.h"
 #include "coreModule/ecs/components/renderTargetComponent.h"
 #include "coreModule/ecs/components/skeletalAnimationComponent.h"
 #include "coreModule/ecs/components/skeletalComponent.h"
@@ -12,6 +15,7 @@
 #include "renderModule/backends/interface/meshInterface.h"
 #include "renderModule/backends/interface/renderEnums.h"
 #include "renderModule/gpuScene.h"
+#include "renderModule/hairRenderer.h"
 #include "renderModule/spatial/frustumBvh.h"
 #include "renderModule/spatial/frustumVisibility.h"
 #include "sceneModule/scene.h"
@@ -43,8 +47,8 @@ struct BVHData {
 
 // TODO: move to utils
 RENDER::BoundingSphere getGlobalBoundingSphere(const RENDER::BoundingSphere& boundingSphere, const ECS::Transform& transform) {
-	const auto& position = transform.getWorldPosition();
-	const auto& rotation = transform.getWorldRotation();
+	const auto& position = transform.getRenderPosition();
+	const auto& rotation = transform.getRenderRotation();
 	const auto& scale = transform.getWorldScale();
 
 	float maxScale = std::max(std::max(std::max(scale.x, scale.y), scale.z), 0.0f);
@@ -182,7 +186,7 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightData(const Scene
 	auto cm = scene.getWorld().getComponentManager();
 	for (auto& light : cm->getComponentsArray<ECS::SpotLight>()) {
 		if (light.obj->getIsActive()) {
-			auto ldata = light.getData().generateOGLStruct();
+			auto ldata = light.getData().generateOGLStruct(light.obj->getTransform()->getTransform());
 			result.push_back(ldata);
 			if (objectIds) {
 				objectIds->push_back(light.obj->getIDInt());
@@ -191,7 +195,7 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightData(const Scene
 	}
 	for (auto& light : cm->getComponentsArray<ECS::DirectionalLight>()) {
 		if (light.obj->getIsActive()) {
-			auto ldata = light.getData().generateOGLStruct();
+			auto ldata = light.getData().generateOGLStruct(light.obj->getTransform()->getTransform());
 			result.push_back(ldata);
 			if (objectIds) {
 				objectIds->push_back(light.obj->getIDInt());
@@ -200,7 +204,7 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightData(const Scene
 	}
 	for (auto& light : cm->getComponentsArray<ECS::PointLight>()) {
 		if (light.obj->getIsActive()) {
-			auto ldata = light.getData().generateOGLStruct();
+			auto ldata = light.getData().generateOGLStruct(light.obj->getTransform()->getTransform());
 			result.push_back(ldata);
 			if (objectIds) {
 				objectIds->push_back(light.obj->getIDInt());
@@ -209,7 +213,7 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightData(const Scene
 	}
 	for (auto& light : cm->getComponentsArray<ECS::AmbientLight>()) {
 		if (light.obj->getIsActive()) {
-			auto ldata = light.getData().generateOGLStruct();
+			auto ldata = light.getData().generateOGLStruct(light.obj->getTransform()->getTransform());
 			result.push_back(ldata);
 			if (objectIds) {
 				objectIds->push_back(light.obj->getIDInt());
@@ -218,8 +222,16 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightData(const Scene
 	}
 	for (auto& light : cm->getComponentsArray<ECS::AmbientSphereLight>()) {
 		if (light.obj->getIsActive()) {
-			auto ldata = light.getData().generateOGLStruct();
+			auto ldata = light.getData().generateOGLStruct(light.obj->getTransform()->getTransform());
 			result.push_back(ldata);
+			if (objectIds) {
+				objectIds->push_back(light.obj->getIDInt());
+			}
+		}
+	}
+	for (auto& light : cm->getComponentsArray<ECS::RectLight>()) {
+		if (light.obj->getIsActive()) {
+			result.push_back(light.getData().generateOGLStruct(light.obj->getTransform()->getTransform()));
 			if (objectIds) {
 				objectIds->push_back(light.obj->getIDInt());
 			}
@@ -239,11 +251,11 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightDataInFrustum(
 	for (auto& light : cm->getComponentsArray<ECS::SpotLight>()) {
 		if (light.obj->getIsActive()) {
 			const auto& lightData = light.getData();
-			const auto& position = lightData.getTransform().getWorldPosition();
+			const auto& position = light.obj->getTransform()->getWorldPosition();
 			auto effectRange = lightData.getEffectRange();
 
 			if (std::isinf(effectRange) || p_frustum.sphereInFrustum(position.x, position.y, position.z, lightData.getEffectRange())) {
-				auto ldata = lightData.generateOGLStruct();
+				auto ldata = lightData.generateOGLStruct(light.obj->getTransform()->getTransform());
 				result.push_back(ldata);
 				if (objectIds) {
 					objectIds->push_back(light.obj->getIDInt());
@@ -254,11 +266,11 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightDataInFrustum(
 	for (auto& light : cm->getComponentsArray<ECS::DirectionalLight>()) {
 		if (light.obj->getIsActive()) {
 			const auto& lightData = light.getData();
-			const auto& position = lightData.getTransform().getWorldPosition();
+			const auto& position = light.obj->getTransform()->getWorldPosition();
 			auto effectRange = lightData.getEffectRange();
 
 			if (std::isinf(effectRange) || p_frustum.sphereInFrustum(position.x, position.y, position.z, lightData.getEffectRange())) {
-				auto ldata = lightData.generateOGLStruct();
+				auto ldata = lightData.generateOGLStruct(light.obj->getTransform()->getTransform());
 				result.push_back(ldata);
 				if (objectIds) {
 					objectIds->push_back(light.obj->getIDInt());
@@ -269,11 +281,11 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightDataInFrustum(
 	for (auto& light : cm->getComponentsArray<ECS::PointLight>()) {
 		if (light.obj->getIsActive()) {
 			const auto& lightData = light.getData();
-			const auto& position = lightData.getTransform().getWorldPosition();
+			const auto& position = light.obj->getTransform()->getWorldPosition();
 			auto effectRange = lightData.getEffectRange();
 
 			if (std::isinf(effectRange) || p_frustum.sphereInFrustum(position.x, position.y, position.z, lightData.getEffectRange())) {
-				auto ldata = lightData.generateOGLStruct();
+				auto ldata = lightData.generateOGLStruct(light.obj->getTransform()->getTransform());
 				result.push_back(ldata);
 				if (objectIds) {
 					objectIds->push_back(light.obj->getIDInt());
@@ -284,11 +296,11 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightDataInFrustum(
 	for (auto& light : cm->getComponentsArray<ECS::AmbientLight>()) {
 		if (light.obj->getIsActive()) {
 			const auto& lightData = light.getData();
-			const auto& position = lightData.getTransform().getWorldPosition();
+			const auto& position = light.obj->getTransform()->getWorldPosition();
 			auto effectRange = lightData.getEffectRange();
 
 			if (std::isinf(effectRange) || p_frustum.sphereInFrustum(position.x, position.y, position.z, lightData.getEffectRange())) {
-				auto ldata = lightData.generateOGLStruct();
+				auto ldata = lightData.generateOGLStruct(light.obj->getTransform()->getTransform());
 				result.push_back(ldata);
 				if (objectIds) {
 					objectIds->push_back(light.obj->getIDInt());
@@ -299,15 +311,28 @@ std::vector<IKIGAI::RENDER::LightOGL> SceneRenderData::findLightDataInFrustum(
 	for (auto& light : cm->getComponentsArray<ECS::AmbientSphereLight>()) {
 		if (light.obj->getIsActive()) {
 			const auto& lightData = light.getData();
-			const auto& position = lightData.getTransform().getWorldPosition();
+			const auto& position = light.obj->getTransform()->getWorldPosition();
 			auto effectRange = lightData.getEffectRange();
 
 			if (std::isinf(effectRange) || p_frustum.sphereInFrustum(position.x, position.y, position.z, lightData.getEffectRange())) {
-				auto ldata = lightData.generateOGLStruct();
+				auto ldata = lightData.generateOGLStruct(light.obj->getTransform()->getTransform());
 				result.push_back(ldata);
 				if (objectIds) {
 					objectIds->push_back(light.obj->getIDInt());
 				}
+			}
+		}
+	}
+	for (auto& light : cm->getComponentsArray<ECS::RectLight>()) {
+		if (!light.obj->getIsActive()) {
+			continue;
+		}
+		const auto& data = light.getData();
+		const auto& position = light.obj->getTransform()->getWorldPosition();
+		if (p_frustum.sphereInFrustum(position.x, position.y, position.z, data.getEffectRange())) {
+			result.push_back(data.generateOGLStruct(light.obj->getTransform()->getTransform()));
+			if (objectIds) {
+				objectIds->push_back(light.obj->getIDInt());
 			}
 		}
 	}
@@ -357,15 +382,17 @@ struct ChunkContext {
 	std::vector<IKIGAI::RENDER::RenderChunk> chunks;
 	ScratchMap<IKIGAI::ECS::Entity, size_t> objToChunk;
 	ScratchMap<const ECS::Transform*, MATH::Matrix4f> previousWorlds;
+	std::unordered_set<ECS::Entity, std::hash<ECS::Entity>, std::equal_to<ECS::Entity>, MEMORY::StlAllocator<ECS::Entity>> batched;
 
 	explicit ChunkContext(std::shared_ptr<MEMORY::IAllocator> allocationDomain)
 		: domain(allocationDomain ? std::move(allocationDomain) : MEMORY::FrameArena::heapDomain())
 		, objToChunk(MEMORY::StlAllocator<std::pair<const ECS::Entity, size_t>>(domain))
-		, previousWorlds(MEMORY::StlAllocator<std::pair<const ECS::Transform* const, MATH::Matrix4f>>(domain)) { }
+		, previousWorlds(MEMORY::StlAllocator<std::pair<const ECS::Transform* const, MATH::Matrix4f>>(domain))
+		, batched(MEMORY::StlAllocator<ECS::Entity>(domain)) { }
 
 	const MATH::Matrix4f& previousWorld(ECS::Transform& transform) {
 		// Each material batch must see the same history even when another batch already advanced the transform.
-		return previousWorlds.try_emplace(&transform, transform.getPrevWorldMatrix()).first->second;
+		return previousWorlds.try_emplace(&transform, transform.getPreviousRenderMatrix()).first->second;
 	}
 
 	void init(ECS::World& world) {
@@ -426,6 +453,55 @@ bool IsOrdinaryGpuMesh(const RENDER::MeshInterface& mesh, const RENDER::Material
 		&& material.deformation().Mode == RENDER::DeformationMode::None;
 }
 
+BoundingSphere BatchBounds(const BoundingSphere& local, const MATH::Matrix4f& world) {
+	// The maximum absolute row sum of A^T A bounds squared stretch, including parent shear.
+	float stretchSquared = 0.f;
+	for (int i = 0; i < 3; ++i) {
+		float rowSum = 0.f;
+		for (int j = 0; j < 3; ++j) {
+			rowSum += std::abs(MATH::Vector3f::Dot(world.getAxisVector(i), world.getAxisVector(j)));
+		}
+		stretchSquared = std::max(stretchSquared, rowSum);
+	}
+	return { world.transform(local.position), local.radius * std::sqrt(stretchSquared) };
+}
+
+void AppendBatches(
+	Scene& scene, ChunkContext& ctx, const MATH::Vector3f& cameraPosition, const Frustum* frustum, GpuSceneSnapshot* gpuScene = nullptr) {
+	for (auto& batch : scene.getWorld().getComponentManager()->getComponentsArray<ECS::BatchComponent>()) {
+		auto& owner = batch.obj.get();
+		if (!owner.isAlive() || !owner.getIsActive() || !owner.getIsVisible() || !owner.tryGetTransform()) {
+			continue;
+		}
+		const auto chunkIndex = ctx.getChunkIdxForObj(owner.getID());
+		auto& chunk = ctx.getChunk(chunkIndex);
+		auto& transform = owner.getTransform()->getTransform();
+		const auto camera = chunk.camera ? chunk.camera->obj->getTransform()->getWorldPosition() : cameraPosition;
+		const float distance = MATH::Vector3f::Distance(transform.getRenderPosition(), camera);
+		const auto* selection = batch.select(distance);
+		if (!selection || std::ranges::any_of(selection->members, [&](ECS::Entity id) { return ctx.getChunkIdxForObj(id) != chunkIndex; })) {
+			continue;
+		}
+		ctx.batched.insert(selection->members.begin(), selection->members.end());
+		const auto* view = SurfaceView(chunk, frustum);
+		const auto world = transform.getRenderMatrix();
+		for (const auto& part : selection->parts) {
+			const auto bounds = selection->cull ? BatchBounds(part.mesh->getBoundingSphere(), world) : BoundingSphere { {}, -1.f };
+			if (view && selection->cull && !view->sphereInFrustum(bounds.position.x, bounds.position.y, bounds.position.z, bounds.radius)) {
+				continue;
+			}
+			Drawable drawable { ctx.previousWorld(transform), world, part.mesh, part.material };
+			drawable.OwnerId = static_cast<int>(owner.getID().getUniqueId());
+			if (gpuScene && !chunk.camera && IsOrdinaryGpuMesh(*part.mesh, *part.material)) {
+				gpuScene->Instances.push_back(
+					{ drawable.OwnerId, part.mesh, part.material, { world, drawable.prevWorld, drawable.tint }, bounds, { {}, -1.f } });
+			}
+			auto& queue = part.material->isDeferred() ? chunk.opaqueDrawablesDeferred : chunk.opaqueDrawablesForward;
+			queue.emplace(distance, std::move(drawable));
+		}
+	}
+}
+
 void AppendGpuLod(ECS::ModelLODRenderer& renderer, ChunkContext& ctx, RENDER::GpuSceneSnapshot& snapshot) {
 	const auto& models = renderer.getModels();
 	auto materials = renderer.obj->getComponent<ECS::MaterialRenderer>();
@@ -437,7 +513,7 @@ void AppendGpuLod(ECS::ModelLODRenderer& renderer, ChunkContext& ctx, RENDER::Gp
 	auto& transform = renderer.obj->getTransform()->getTransform();
 	RENDER::GpuSceneLod lod;
 	lod.Owner = static_cast<int>(renderer.obj->getID().getUniqueId());
-	lod.Position = transform.getWorldPosition();
+	lod.Position = transform.getRenderPosition();
 	lod.Levels = static_cast<uint32_t>(models.size());
 	const auto behavior = renderer.getFrustumBehaviour();
 	for (uint32_t level = 0; level < lod.Levels; ++level) {
@@ -459,8 +535,8 @@ void AppendGpuLod(ECS::ModelLODRenderer& renderer, ChunkContext& ctx, RENDER::Gp
 																						  : mesh->getBoundingSphere();
 				bounds = getGlobalBoundingSphere(localBounds, transform);
 			}
-			lod.Instances.push_back(
-				{ lod.Owner, mesh, slots[materialIndex], { transform.getWorldMatrix(), ctx.previousWorld(transform) }, bounds, { {}, -1.f }, level });
+			lod.Instances.push_back({ lod.Owner, mesh, slots[materialIndex], { transform.getRenderMatrix(), ctx.previousWorld(transform) }, bounds,
+				{ {}, -1.f }, level });
 		}
 	}
 	snapshot.Lods.push_back(std::move(lod));
@@ -515,9 +591,9 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 						}
 
 						if (material) {
-							RENDER::Drawable element
-								= { ctx.previousWorld(transform), transform.getWorldMatrix(), mesh, material, skeleton, animationPlayable, animOffset,
-									  animLocalTransform, animGlobalTransform, static_cast<int>(modelRenderer.obj->getID().getUniqueId()) };
+							RENDER::Drawable element = { ctx.previousWorld(transform), transform.getRenderMatrix(), mesh, material, skeleton,
+								animationPlayable, animOffset, animLocalTransform, animGlobalTransform,
+								static_cast<int>(modelRenderer.obj->getID().getUniqueId()) };
 							if (auto facial = modelRenderer.obj->getComponent<ECS::FacialAnimationComponent>()) {
 								facial->bind(*model);
 								element.facialAnimation = facial.get();
@@ -561,7 +637,10 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 		auto& output = ctx.getChunk(ctx.getChunkIdxForObj(target));
 		auto camera = output.camera ? output.camera->obj->getTransform()->getWorldPosition() : cameraPosition;
 		const auto* view = SurfaceView(output, frustum);
-		if constexpr (std::is_same_v<T, ECS::FoliageComponent>) {
+		if constexpr (std::is_same_v<T, ECS::HairComponent>) {
+			HairRenderer::append(component, output, camera, view);
+		}
+		else if constexpr (std::is_same_v<T, ECS::FoliageComponent>) {
 			ECS::SurfaceSystem::append(scene, component, output, camera, view, defaultMaterial, shadowCasters);
 		}
 		else {
@@ -577,6 +656,13 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 	for (auto& component : cm->getComponentsArray<ECS::FoliageComponent>()) {
 		append(component);
 	}
+	if (!shadowCasters) {
+		for (auto& component : cm->getComponentsArray<ECS::HairComponent>()) {
+			if (scene.getObjectIndex(component.obj.get())) {
+				append(component);
+			}
+		}
+	}
 }
 }
 
@@ -585,6 +671,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 	std::shared_ptr<MEMORY::IAllocator> allocationDomain) {
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
+	AppendBatches(scene, ctx, cameraPosition, &frustum);
 
 	auto& index = spatial(scene);
 	index.refreshPending();
@@ -595,7 +682,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 		auto owner = meshData->object.lock();
 		const auto mesh = meshData->mesh.lock();
 
-		if (mesh && owner && owner->isAlive() && owner->getIsVisible() && owner->getIsActive()) {
+		if (mesh && owner && owner->isAlive() && owner->getIsVisible() && owner->getIsActive() && !ctx.batched.contains(owner->getID())) {
 			if (auto materialRenderer = owner->getComponent<ECS::MaterialRenderer>()) {
 				auto& transform = owner->getTransform()->getTransform();
 				auto skeletonComp = owner->getComponent<ECS::SkeletalComponent>();
@@ -615,7 +702,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 					localCameraPos = chunk.camera->obj->tryGetTransform()->getWorldPosition();
 				}
 
-				float distanceToActor = MATH::Vector3f::Distance(transform.getWorldPosition(), localCameraPos);
+				float distanceToActor = MATH::Vector3f::Distance(transform.getRenderPosition(), localCameraPos);
 				const ECS::MaterialRenderer::MaterialList& materials = materialRenderer->getMaterials();
 
 				std::shared_ptr<RENDER::MaterialInterface> material;
@@ -627,7 +714,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 				}
 
 				if (material) {
-					RENDER::Drawable element = { ctx.previousWorld(transform), transform.getWorldMatrix(), mesh, material, skeleton,
+					RENDER::Drawable element = { ctx.previousWorld(transform), transform.getRenderMatrix(), mesh, material, skeleton,
 						animationPlayable, animOffset, animLocalTransform, animGlobalTransform, static_cast<int>(owner->getID().getUniqueId()) };
 					if (auto facial = owner->getComponent<ECS::FacialAnimationComponent>()) {
 						if (auto modelRenderer = owner->getComponent<ECS::ModelRenderer>(); modelRenderer && modelRenderer->getModel()) {
@@ -667,6 +754,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 	IKIGAI_PROFILE_SCOPE("Prepare Linear Frustum Drawables");
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
+	AppendBatches(scene, ctx, cameraPosition, &frustum);
 
 	// These handles stay on the scene owner. The job receives only frustum and bounds values.
 	struct ModelDrawInput {
@@ -694,7 +782,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 		auto* animGlobalTransform = skeletonComp ? skeletonComp->mAnimGlobalTransform.get() : nullptr;
 		auto& chunk = ctx.getChunk(ctx.getChunkIdxForObj(owner.getID()));
 		const auto localCameraPos = chunk.camera ? chunk.camera->obj->tryGetTransform()->getWorldPosition() : cameraPosition;
-		const auto distanceToActor = MATH::Vector3f::Distance(transform.getWorldPosition(), localCameraPos);
+		const auto distanceToActor = MATH::Vector3f::Distance(transform.getRenderPosition(), localCameraPos);
 		const auto& materials = input.materialRenderer.getMaterials();
 
 		for (std::size_t index = 0; index < meshes.size(); ++index) {
@@ -712,7 +800,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 			if (!material) {
 				continue;
 			}
-			RENDER::Drawable element = { ctx.previousWorld(transform), transform.getWorldMatrix(), mesh, material, skeleton, animationPlayable,
+			RENDER::Drawable element = { ctx.previousWorld(transform), transform.getRenderMatrix(), mesh, material, skeleton, animationPlayable,
 				animOffset, animLocalTransform, animGlobalTransform, static_cast<int>(owner.getID().getUniqueId()) };
 			if (auto facial = owner.getComponent<ECS::FacialAnimationComponent>()) {
 				facial->bind(*input.model);
@@ -756,7 +844,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 				continue;
 			}
 			const auto& owner = renderer.obj.get();
-			if (!owner.getIsVisible() || !owner.getIsActive()) {
+			if (!owner.getIsVisible() || !owner.getIsActive() || ctx.batched.contains(owner.getID())) {
 				continue;
 			}
 			const auto model = renderer.getModel();
@@ -795,7 +883,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 		for (const auto& renderer : modelRenderers) {
 			const auto index = rendererIndex++;
 			auto& owner = renderer.obj.get();
-			if (!owner.getIsVisible() || !owner.getIsActive()) {
+			if (!owner.getIsVisible() || !owner.getIsActive() || ctx.batched.contains(owner.getID())) {
 				continue;
 			}
 			auto model = renderer.getModel();
@@ -851,7 +939,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 				continue;
 			}
 
-			RENDER::FrustumModelQuery query { modelBounds, input.transform.getWorldPosition(), input.transform.getWorldRotation(),
+			RENDER::FrustumModelQuery query { modelBounds, input.transform.getRenderPosition(), input.transform.getRenderRotation(),
 				input.transform.getWorldScale(), meshQueries.size() };
 			if (perMesh) {
 				query.meshCount = meshes.size();
@@ -895,9 +983,13 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 	IKIGAI_PROFILE_SCOPE("Extract and Sort Drawables");
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
+	AppendBatches(scene, ctx, cameraPosition, nullptr, gpuScene);
 
 	auto cm = scene.getWorld().getComponentManager();
 	for (auto& modelRenderer : cm->getComponentsArray<ECS::ModelRenderer>()) {
+		if (ctx.batched.contains(modelRenderer.obj->getID())) {
+			continue;
+		}
 		if (modelRenderer.obj->getIsVisible() && modelRenderer.obj->getIsActive() && modelRenderer.obj->getName() != "Skybox") {
 			if (auto model = modelRenderer.getModel()) {
 				if (auto materialRenderer = modelRenderer.obj->getComponent<ECS::MaterialRenderer>()) {
@@ -919,7 +1011,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 						localCameraPos = chunk.camera->obj->tryGetTransform()->getWorldPosition();
 					}
 
-					float distanceToActor = MATH::Vector3f::Distance(transform.getWorldPosition(), localCameraPos);
+					float distanceToActor = MATH::Vector3f::Distance(transform.getRenderPosition(), localCameraPos);
 
 					const ECS::MaterialRenderer::MaterialList& materials = materialRenderer->getMaterials();
 
@@ -935,9 +1027,9 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 						}
 
 						if (material) {
-							RENDER::Drawable element
-								= { ctx.previousWorld(transform), transform.getWorldMatrix(), mesh, material, skeleton, animationPlayable, animOffset,
-									  animLocalTransform, animGlobalTransform, static_cast<int>(modelRenderer.obj->getID().getUniqueId()) };
+							RENDER::Drawable element = { ctx.previousWorld(transform), transform.getRenderMatrix(), mesh, material, skeleton,
+								animationPlayable, animOffset, animLocalTransform, animGlobalTransform,
+								static_cast<int>(modelRenderer.obj->getID().getUniqueId()) };
 							if (auto facial = modelRenderer.obj->getComponent<ECS::FacialAnimationComponent>()) {
 								facial->bind(*model);
 								element.facialAnimation = facial.get();
@@ -990,10 +1082,10 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 			}
 			auto& transform = object.getTransform()->getTransform();
 			auto& chunk = ctx.getChunk(ctx.getChunkIdxForObj(object.getID()));
-			const float distance = MATH::Vector3f::Distance(cameraPosition, transform.getWorldPosition());
+			const float distance = MATH::Vector3f::Distance(cameraPosition, transform.getRenderPosition());
 			for (const auto& mesh : sprite.getShadowModel()->getMeshes()) {
 				Drawable caster {};
-				caster.world = transform.getWorldMatrix();
+				caster.world = transform.getRenderMatrix();
 				caster.prevWorld = ctx.previousWorld(transform);
 				caster.mesh = mesh;
 				caster.material = sprite.getShadowMaterial();

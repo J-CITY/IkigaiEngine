@@ -17,11 +17,11 @@ float random01(uint32_t value) {
 	return float(hash(value) >> 8) / 16777216.0f;
 }
 namespace {
-	float noise(float x, float z, uint32_t seed) {
-		const int cellX = int(std::floor(x));
-		const int cellZ = int(std::floor(z));
-		const float fractionX = x - float(cellX);
-		const float fractionZ = z - float(cellZ);
+	template <class Coordinate> float noise(Coordinate x, Coordinate z, uint32_t seed) {
+		const auto cellX = static_cast<int64_t>(std::floor(x));
+		const auto cellZ = static_cast<int64_t>(std::floor(z));
+		const float fractionX = static_cast<float>(x - static_cast<Coordinate>(cellX));
+		const float fractionZ = static_cast<float>(z - static_cast<Coordinate>(cellZ));
 		const float blendX = fractionX * fractionX * (3 - 2 * fractionX);
 		const float blendZ = fractionZ * fractionZ * (3 - 2 * fractionZ);
 		auto corner = [&](int dx, int dz) { return random01(uint32_t(cellX + dx) * 73856093u ^ uint32_t(cellZ + dz) * 19349663u ^ seed) * 2 - 1; };
@@ -47,52 +47,64 @@ namespace {
 		const auto tangent = MATH::Vector3f::Normalize({ surfaceNormal.y, -surfaceNormal.x, 0 });
 		return { { x, height(settings, x, z), z }, { x, z }, surfaceNormal, tangent, MATH::Vector3f::Cross(surfaceNormal, tangent) };
 	}
-	void triangle(MeshPart& part, SurfaceVertex a, SurfaceVertex b, SurfaceVertex c, float textureScale) {
+	void triangle(const Settings& settings, MeshPart& part, SurfaceVertex a, SurfaceVertex b, SurfaceVertex c, float textureScale) {
 		const unsigned offset = unsigned(part.Vertices.size());
+		// Only the fractional UV phase crosses a cell boundary. Keep local UV precision far from the world origin.
+		const auto phase = [textureScale](double center) {
+			const double uv = center * textureScale;
+			return static_cast<float>(uv - std::floor(uv));
+		};
+		const MATH::Vector2f origin { phase(settings.SampleOffsetX), phase(settings.SampleOffsetZ) };
 		for (auto value : { a, b, c }) {
 			value.texCoord *= textureScale;
+			value.texCoord += origin;
 			part.Vertices.push_back(value);
 		}
 		part.Indices.insert(part.Indices.end(), { offset, offset + 1, offset + 2 });
 	}
 	void terrainTriangle(const Settings& settings, Geometry& geometry, const SurfaceVertex& a, const SurfaceVertex& b, const SurfaceVertex& c) {
 		if (settings.Blend.Enabled) {
-			triangle(geometry.Parts[0], a, b, c, 1.0f);
+			triangle(settings, geometry.Parts[0], a, b, c, 1.0f);
 			return;
 		}
 		const auto center = (a.position + b.position + c.position) / 3.0f;
 		const auto surfaceNormal = MATH::Vector3f::Normalize(a.normal + b.normal + c.normal);
 		const float slope = MATH::TO_DEGREES(std::acos(std::clamp(surfaceNormal.y, -1.0f, 1.0f)));
 		const unsigned layer = classify(settings, center.y, slope);
-		triangle(geometry.Parts[layer], a, b, c, settings.Layers[layer].TextureScale);
+		triangle(settings, geometry.Parts[layer], a, b, c, settings.Layers[layer].TextureScale);
+	}
+	template <class Coordinate> float sampleNoise(const NoiseSettings& settings, Coordinate x, Coordinate z) {
+		x *= settings.Frequency;
+		z *= settings.Frequency;
+		const float warpX = noise(x, z, settings.Seed ^ 0x1357u) * settings.Warp * settings.Frequency;
+		const float warpZ = noise(x, z, settings.Seed ^ 0x2468u) * settings.Warp * settings.Frequency;
+		x += warpX;
+		z += warpZ;
+		float sum = 0;
+		float weight = 1;
+		float totalWeight = 0;
+		for (unsigned octave = 0; octave < settings.Octaves; ++octave) {
+			const float value = noise(x, z, hash(settings.Seed + octave));
+			sum += std::lerp(value, 1 - 2 * std::abs(value), settings.Ridge) * weight;
+			totalWeight += weight;
+			weight *= settings.Persistence;
+			x *= settings.Lacunarity;
+			z *= settings.Lacunarity;
+		}
+		float elevation = settings.BaseHeight + settings.Amplitude * sum / totalWeight;
+		if (settings.TerraceHeight > 0) {
+			elevation = std::floor(elevation / settings.TerraceHeight) * settings.TerraceHeight;
+		}
+		return elevation;
 	}
 }
 float height(const NoiseSettings& settings, float x, float z) {
-	x *= settings.Frequency;
-	z *= settings.Frequency;
-	const float warpX = noise(x, z, settings.Seed ^ 0x1357u) * settings.Warp * settings.Frequency;
-	const float warpZ = noise(x, z, settings.Seed ^ 0x2468u) * settings.Warp * settings.Frequency;
-	x += warpX;
-	z += warpZ;
-	float sum = 0;
-	float weight = 1;
-	float totalWeight = 0;
-	for (unsigned octave = 0; octave < settings.Octaves; ++octave) {
-		const float value = noise(x, z, hash(settings.Seed + octave));
-		sum += std::lerp(value, 1 - 2 * std::abs(value), settings.Ridge) * weight;
-		totalWeight += weight;
-		weight *= settings.Persistence;
-		x *= settings.Lacunarity;
-		z *= settings.Lacunarity;
-	}
-	float elevation = settings.BaseHeight + settings.Amplitude * sum / totalWeight;
-	if (settings.TerraceHeight > 0) {
-		elevation = std::floor(elevation / settings.TerraceHeight) * settings.TerraceHeight;
-	}
-	return elevation;
+	return sampleNoise(settings, x, z);
 }
 float height(const Settings& settings, float x, float z) {
-	float result = height(settings.Noise, x, z);
+	float result = settings.SampleOffsetX == 0 && settings.SampleOffsetZ == 0
+		? height(settings.Noise, x, z)
+		: sampleNoise(settings.Noise, settings.SampleOffsetX + x, settings.SampleOffsetZ + z);
 	for (const auto& edit : settings.Edits) {
 		if (!edit.Enabled || edit.Opacity == 0) {
 			continue;
@@ -235,8 +247,8 @@ Geometry buildTile(const Settings& settings, unsigned tileX, unsigned tileZ, uns
 						value->texCoord = { (value == &b || value == &d) ? (index + 1) * step : index * step, value->position.y };
 					}
 				}
-				triangle(result.Parts[layer], a, c, b, settings.Blend.Enabled ? 1.0f : settings.Layers[layer].TextureScale);
-				triangle(result.Parts[layer], b, c, d, settings.Blend.Enabled ? 1.0f : settings.Layers[layer].TextureScale);
+				triangle(settings, result.Parts[layer], a, c, b, settings.Blend.Enabled ? 1.0f : settings.Layers[layer].TextureScale);
+				triangle(settings, result.Parts[layer], b, c, d, settings.Blend.Enabled ? 1.0f : settings.Layers[layer].TextureScale);
 			}
 		}
 	}
@@ -256,8 +268,8 @@ Geometry buildWater(const Settings& settings, unsigned tileX, unsigned tileZ) {
 	const auto b = waterVertex(startX, startZ + settings.TileSize);
 	const auto c = waterVertex(startX + settings.TileSize, startZ);
 	const auto d = waterVertex(startX + settings.TileSize, startZ + settings.TileSize);
-	triangle(result.Parts[0], a, b, c, settings.Water.TextureScale);
-	triangle(result.Parts[0], d, c, b, settings.Water.TextureScale);
+	triangle(settings, result.Parts[0], a, b, c, settings.Water.TextureScale);
+	triangle(settings, result.Parts[0], d, c, b, settings.Water.TextureScale);
 	return result;
 }
 MATH::Vector3f voxelOrigin(const VoxelSettings& settings) {

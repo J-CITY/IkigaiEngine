@@ -20,6 +20,9 @@ public:
 		IKI_PROPERTY(SEREALIZE(name = "LogicComponentType"))
 		std::string Type;
 	};
+	std::function<void(int)> _onTriggerEnter {};
+	std::function<void(int)> _onTriggerStay {};
+	std::function<void(int)> _onTriggerExit {};
 	std::function<void()> _onAwake = [] { };
 	std::function<void()> _onStart = [] { };
 	std::function<void()> _onEnable = [] { };

@@ -1,16 +1,41 @@
 #include "animationInstance.h"
-#include <cmath>
 #include <algorithm>
+#include <array>
+#include <cmath>
 #ifdef __EMSCRIPTEN__
 #include <iostream>
 #endif
 
 namespace IKIGAI::SKELETON {
-AnimSample::AnimSample(std::shared_ptr<Skeleton> skeleton, std::shared_ptr<Animation> animation)
-	: mSkeleton(skeleton)
+namespace {
+	// Copies keep per-instance IK, additive layers and root motion isolated.
+	// Weak keys expire when a graph snapshot is unloaded, including on hot reload.
+	struct CachedPose {
+		std::weak_ptr<Animation> clip;
+		std::weak_ptr<Skeleton> rig;
+		double tick = -1.;
+		Pose pose {};
+	};
+	struct PoseCache {
+		std::array<CachedPose, 4> entries {};
+		size_t next = 0;
+	};
+	PoseCache& localCache() {
+		static thread_local PoseCache cache;
+		return cache;
+	}
+	void copyActive(const Pose& source, Pose& destination) {
+		destination.numKeyframes = source.numKeyframes;
+		std::copy_n(source.keyframes, source.numKeyframes, destination.keyframes);
+	}
+}
+
+AnimSample::AnimSample(std::shared_ptr<Skeleton> skeleton, std::shared_ptr<Animation> animation, PoseSharing sharing)
+	: mGlobalTime(0.0)
+	, mSkeleton(skeleton)
 	, mAnimation(animation)
 	, mPlaybackRate(1.0f)
-	, mGlobalTime(0.0) { }
+	, mSharing(sharing) { }
 
 AnimSample::~AnimSample() = default;
 
@@ -44,7 +69,19 @@ void AnimSample::update(float dt) {
 	}
 #endif
 
+	auto* cache = mSharing == PoseSharing::Immutable ? &localCache() : nullptr;
+	if (cache) {
+		for (const auto& entry : cache->entries) {
+			if (entry.tick == mLocalTime && entry.clip.lock() == mAnimation && entry.rig.lock() == mSkeleton) {
+				copyActive(entry.pose, mPose);
+				return;
+			}
+		}
+	}
 	mPose.numKeyframes = mSkeleton->getNumJolts();
+	if (mPose.numKeyframes > MAXBONES) {
+		throw std::runtime_error("Animation skeleton exceeds pose capacity");
+	}
 	const uint32_t channelCount = static_cast<uint32_t>(mAnimation->channels.size());
 
 	for (int i = 0; i < mSkeleton->getNumJolts(); i++) {
@@ -118,6 +155,14 @@ void AnimSample::update(float dt) {
 		}
 
 		mPose.keyframes[i] = result;
+	}
+	if (cache) {
+		auto& entry = cache->entries[cache->next];
+		cache->next = (cache->next + 1) % cache->entries.size();
+		entry.clip = mAnimation;
+		entry.rig = mSkeleton;
+		entry.tick = mLocalTime;
+		copyActive(mPose, entry.pose);
 	}
 }
 
@@ -199,7 +244,7 @@ uint32_t AnimSample::findScaleKey(const std::vector<ScaleKey>& scale, double tic
 }
 
 std::unique_ptr<IAnimationPlayable> AnimSample::clone() const {
-	auto result = std::make_unique<AnimSample>(mSkeleton, mAnimation);
+	auto result = std::make_unique<AnimSample>(mSkeleton, mAnimation, mSharing);
 	result->setLooping(mLooping);
 	result->setPlaybackRate(mPlaybackRate);
 	result->seek(static_cast<float>(mGlobalTime));

@@ -11,18 +11,32 @@
 #include "renderModule/backends/gl/materialGl.h"
 #include "resourceModule/materialManager.h"
 
+#include "editorModule/imguiHelper/imguiWidgets.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "resourceModule/textureManager.h"
 #include "sceneModule/sceneManager.h"
-#include "editorModule/imguiHelper/imguiWidgets.h"
 
 bool isEngineUniform(const std::string& uniformName) {
 	return uniformName.rfind("EngineUBO", 0) == 0 || uniformName.rfind("engine_", 0) == 0 || uniformName.rfind("Engine", 0) == 0;
 }
 void IKIGAI::EDITOR::MaterialWindow::draw() {
 	const auto selected = EditorRender::GlobalState.mSelectMaterial;
-	if (selected && selected->hasShader() && selected->getShader()->supportsPbrLayers()) {
-		ImGui::Begin("Material Editor");
+	if (!selected || !selected->hasShader()) {
+		return;
+	}
+	ImGui::Begin("Material Editor");
+#ifdef OPENGL_BACKEND
+	static bool directUniformEditing = false;
+	const bool layered = selected->getShader()->supportsPbrLayers();
+	if (!layered && std::dynamic_pointer_cast<RENDER::MaterialGl>(selected)) {
+		ImGui::Checkbox("Direct OpenGL editing", &directUniformEditing);
+	}
+	else {
+		directUniformEditing = false;
+	}
+	if (!directUniformEditing)
+#endif
+	{
 		DrawPbrMaterialEditor(*selected);
 		ImGui::End();
 		return;
@@ -30,7 +44,6 @@ void IKIGAI::EDITOR::MaterialWindow::draw() {
 #ifdef OPENGL_BACKEND
 
 	auto material = std::static_pointer_cast<RENDER::MaterialGl>(EditorRender::GlobalState.mSelectMaterial);
-	ImGui::Begin("Material Editor");
 
 	if (ImGui::Button("Save")) {
 		auto d = material->getDescriptor();

@@ -40,10 +40,12 @@ std::shared_ptr<VirtualMeshAsset> VirtualMeshLoader::CreateFromBytes(
 		throw std::runtime_error("Virtual mesh " + path + ": " + error.what());
 	}
 }
-std::shared_ptr<VirtualMeshAsset> VirtualMeshLoader::loadStreamedResource(const std::string& path) {
+std::shared_ptr<VirtualMeshAsset> VirtualMeshLoader::loadStreamedResource(const std::string& path, bool visibilityBuffers) {
 	auto& files = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
 	const auto normalized = NormalizePath(path);
-	const auto key = std::to_string(files.generation()) + ":" + normalized;
+	const auto key = std::to_string(files.generation()) + (visibilityBuffers ? ":visibility:" : ":geometry:") + normalized;
+	const auto resident
+		= [&] { return visibilityBuffers ? loadVisibilityResource(normalized) : loadResource(normalized, RESOURCES::ELoadingType::FILE); };
 	std::erase_if(mStreamedAssets, [](const auto& entry) { return entry.second.expired(); });
 	if (auto cached = mStreamedAssets[key].lock()) {
 		return cached;
@@ -55,16 +57,16 @@ std::shared_ptr<VirtualMeshAsset> VirtualMeshLoader::loadStreamedResource(const 
 		std::memcpy(&version, prefix.data() + sizeof(uint32_t), sizeof(version));
 		if (version == VMeshVersion) {
 			std::cout << "VG_STREAM_RESIDENT_COMPAT path=" << path << " reason=v1" << std::endl;
-			return loadResource(normalized, RESOURCES::ELoadingType::FILE);
+			return resident();
 		}
 		auto source = VirtualMeshPageSource::Open(AdaptRangeFile(std::move(range)));
-		auto asset = std::make_shared<VirtualMeshAsset>(normalized, std::move(source));
+		auto asset = std::make_shared<VirtualMeshAsset>(normalized, std::move(source), visibilityBuffers);
 		mStreamedAssets[key] = asset;
 		return asset;
 	} catch (const RESOURCES::RangeFileError& error) {
 		if (error.code() == RESOURCES::RangeFileErrorCode::UnsupportedBacking) {
 			std::cout << "VG_STREAM_RESIDENT_COMPAT path=" << path << " reason=" << error.what() << std::endl;
-			return loadResource(normalized, RESOURCES::ELoadingType::FILE);
+			return resident();
 		}
 		throw std::runtime_error("Streamed virtual mesh " + path + ": " + error.what());
 	} catch (const std::exception& error) {

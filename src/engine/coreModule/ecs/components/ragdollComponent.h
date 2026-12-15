@@ -4,6 +4,7 @@
 #include "coreModule/ecs/componentReference.h"
 #include "ragdollModule/ragdollInstance.h"
 #include "resourceModule/ragdollManager.h"
+#include <optional>
 
 namespace IKIGAI::ECS {
 enum class RagdollState { Animated, Simulated };
@@ -14,13 +15,21 @@ public:
 		std::string Definition {};
 		ComponentReference Motor {};
 		bool StartSimulated = false;
+		float DriveFrequencyHz = 0.f;
+		float DampingRatio = 1.f;
+		float MaxTorque = 100.f;
+		float PhysicsBlend = 1.f;
 		template <class C> static auto serde(C& c, Descriptor& v) {
 			using namespace serde::attribute;
 			serde::serde_struct(c, v)
 				.field(&Descriptor::Type, "RagdollComponentType")
 				.field(&Descriptor::Definition, "Definition", default_ { std::string {} })
 				.field(&Descriptor::Motor, "Motor", default_ { ComponentReference {} })
-				.field(&Descriptor::StartSimulated, "StartSimulated", default_ { false });
+				.field(&Descriptor::StartSimulated, "StartSimulated", default_ { false })
+				.field(&Descriptor::DriveFrequencyHz, "DriveFrequencyHz", default_ { 0.f })
+				.field(&Descriptor::DampingRatio, "DampingRatio", default_ { 1.f })
+				.field(&Descriptor::MaxTorque, "MaxTorque", default_ { 100.f })
+				.field(&Descriptor::PhysicsBlend, "PhysicsBlend", default_ { 1.f });
 		}
 	};
 	explicit RagdollComponent(UTILS::Ref<Object>);
@@ -31,6 +40,7 @@ public:
 		return std::tuple {};
 	}
 	void activate();
+	void recoverAt(MATH::Vector3f feet, float headingDegrees, float durationSeconds);
 	void reset();
 	void relocate(MATH::Vector3f position, MATH::QuaternionF rotation);
 	void applyImpulse(std::size_t segment, MATH::Vector3f impulse, MATH::Vector3f worldPoint);
@@ -48,7 +58,15 @@ private:
 		MATH::Vector3f impulse {};
 		MATH::Vector3f point {};
 	};
-	void release();
+	struct Recovery {
+		MATH::Vector3f feet {};
+		float heading = 0.f;
+		float duration = 0.f;
+		float elapsed = 0.f;
+	};
+	std::optional<Recovery> mRecovery {};
+	SKELETON::RagdollFrame presentationRoot(SKELETON::RagdollFrame simulated) const;
+	void release(bool preservePlayback = false);
 	std::shared_ptr<RESOURCES::RagdollResource> mResource {};
 	std::shared_ptr<const SKELETON::RagdollDefinition> mDefinition {};
 	std::string mLastError {};

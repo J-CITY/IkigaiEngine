@@ -273,6 +273,55 @@ Operation<Datagram> UdpSocket::receive(size_t limit, Timeout timeout) {
 		bytes.resize(size); co_return Datagram{Address(sender), std::move(bytes)};
 	}, [state] { state->close(); });
 }
+Operation<std::vector<Datagram>> UdpSocket::exchange(std::vector<OutgoingDatagram> outgoing, Timeout timeout) {
+	auto state = mImpl;
+	return Start<std::vector<Datagram>>(
+		state->runtime, timeout,
+		[state, outgoing = std::move(outgoing)]() -> asio::awaitable<std::vector<Datagram>> {
+			constexpr size_t batchLimit = 64;
+			if (outgoing.size() > batchLimit) {
+				throw NetworkError(NetworkErrorCode::invalidArgument, "UDP batch exceeds 64 packets");
+			}
+			Busy reading(state->reading);
+			Busy writing(state->writing);
+			auto& socket = state->socket;
+			// User non-blocking mode only affects synchronous calls on this private socket.
+			if (!socket.non_blocking()) {
+				socket.non_blocking(true);
+			}
+			boost::system::error_code error;
+			for (const auto& message : outgoing) {
+				if (message.bytes.size() > 65507) {
+					throw NetworkError(NetworkErrorCode::invalidArgument, "UDP datagram exceeds 65507 bytes");
+				}
+				const Udp::endpoint destination(asio::ip::make_address(message.destination.address), message.destination.port);
+				socket.send_to(asio::buffer(message.bytes), destination, 0, error);
+				if (error && error != asio::error::would_block && error != asio::error::try_again && error != asio::error::connection_reset
+					&& error != asio::error::connection_refused && error != asio::error::no_buffer_space) {
+					throw boost::system::system_error(error);
+				}
+			}
+			std::vector<Datagram> incoming;
+			std::vector<uint8_t> buffer(65536);
+			for (size_t i = 0; i < batchLimit; ++i) {
+				Udp::endpoint sender;
+				const auto size = socket.receive_from(asio::buffer(buffer), sender, 0, error);
+				if (error == asio::error::would_block || error == asio::error::try_again) {
+					break;
+				}
+				// Windows reports ICMP port unreachable on the next UDP receive.
+				if (error == asio::error::connection_reset || error == asio::error::connection_refused) {
+					continue;
+				}
+				if (error) {
+					throw boost::system::system_error(error);
+				}
+				incoming.push_back({ Address(sender), { buffer.begin(), buffer.begin() + size } });
+			}
+			co_return incoming;
+		},
+		[state] { state->close(); });
+}
 void UdpSocket::close() { auto state = mImpl; state->runtime->post([state] { state->close(); }); }
 void NetworkRuntime::dispatch(std::function<void()> completion) {
 	std::lock_guard lock(mState->completionsMutex);
@@ -401,6 +450,9 @@ UdpSocket::~UdpSocket() = default;
 Endpoint UdpSocket::localEndpoint() const { return {}; }
 Operation<size_t> UdpSocket::sendTo(Endpoint, std::vector<uint8_t>, Timeout) { return Unavailable<size_t>(); }
 Operation<Datagram> UdpSocket::receive(size_t, Timeout) { return Unavailable<Datagram>(); }
+Operation<std::vector<Datagram>> UdpSocket::exchange(std::vector<OutgoingDatagram>, Timeout) {
+	return Unavailable<std::vector<Datagram>>();
+}
 void UdpSocket::close() { }
 }
 #endif

@@ -4,6 +4,7 @@
 #include "renderModule/backends/interface/resourceStruct.h"
 #include "resourceManager.h"
 #include "resourceResolver.h"
+#include "textureStreaming.h"
 #include "utilsModule/assertion.h"
 #include "utilsModule/event.h"
 #include "utilsModule/memory/memory.h"
@@ -32,6 +33,9 @@ public:
 	ResourcePtr<RENDER::TextureInterface> createSprite(const std::string& path);
 	ResourceRequest<RENDER::TextureInterface> requestAtlas(std::string path);
 	~TextureLoader() override;
+	TextureStreaming& streaming() {
+		return mStreaming;
+	}
 
 	// С кэшем и FileWatch
 	ResourcePtr<RENDER::TextureInterface> createFromResource(const std::string& path);
@@ -61,6 +65,7 @@ public:
 		UTILS::IAllocator* allocator = nullptr, RENDER::TextureDeleter deleter = nullptr);
 
 private:
+	TextureStreaming mStreaming {};
 	std::unique_ptr<ResourceResolver> mResolver;
 	std::unordered_map<std::string, std::weak_ptr<RENDER::TextureInterface>> mAtlases;
 	COROUTINE::Task<ResourcePtr<RENDER::TextureInterface>> createAtlasTask(std::string path, std::shared_ptr<ResourceLoadControl> control);

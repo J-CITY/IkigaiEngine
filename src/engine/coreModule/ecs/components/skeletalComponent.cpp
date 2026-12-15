@@ -1,4 +1,6 @@
 #include "skeletalComponent.h"
+#include "coreModule/ecs/object.h"
+#include "hairComponent.h"
 #include "resourceModule/serviceManager.h"
 #include "resourceModule/skeletonManager.h"
 
@@ -17,6 +19,14 @@ SkeletalComponent::SkeletalComponent(UTILS::Ref<ECS::Object> obj, const Descript
 SkeletalComponent::~SkeletalComponent() = default;
 
 SKELETON::IAnimationPlayable* SkeletalComponent::finalPlayable(SKELETON::IAnimationPlayable* animation) const {
+	if (!mPoseOverride) {
+		if (auto hair = obj.get().getComponent<HairComponent>(); hair && hair->springPose()) {
+			return hair->springPose();
+		}
+	}
+	return sourcePlayable(animation);
+}
+SKELETON::IAnimationPlayable* SkeletalComponent::sourcePlayable(SKELETON::IAnimationPlayable* animation) const {
 	return mPoseOverride ? mPoseOverride.get() : animation;
 }
 void SkeletalComponent::setPoseOverride(std::shared_ptr<SKELETON::IAnimationPlayable> pose) {

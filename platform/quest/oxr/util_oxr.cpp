@@ -442,12 +442,16 @@ oxr_begin_frame (XrSession session, XrTime *dpy_time)
 {
     XrFrameWaitInfo frameWait  = {XR_TYPE_FRAME_WAIT_INFO};
     XrFrameState    frameState = {XR_TYPE_FRAME_STATE};
-    xrWaitFrame (session, &frameWait, &frameState);
+	if (XR_FAILED(xrWaitFrame(session, &frameWait, &frameState))) {
+		return -1;
+	}
 
-    XrFrameBeginInfo frameBegin = {XR_TYPE_FRAME_BEGIN_INFO};
-    xrBeginFrame (session, &frameBegin);
+	XrFrameBeginInfo frameBegin = {XR_TYPE_FRAME_BEGIN_INFO};
+	if (XR_FAILED(xrBeginFrame(session, &frameBegin))) {
+		return -1;
+	}
 
-    *dpy_time = frameState.predictedDisplayTime;
+	*dpy_time = frameState.predictedDisplayTime;
     return (int)frameState.shouldRender;
 }
 
@@ -487,8 +491,8 @@ oxr_create_ref_space (XrSession session, XrReferenceSpaceType ref_space_type)
 XrSpace
 oxr_create_action_space (XrSession session, XrAction action, XrPath subpath)
 {
-    XrSpace space;
-    XrActionSpaceCreateInfo ci = {XR_TYPE_ACTION_SPACE_CREATE_INFO};
+	XrSpace space = XR_NULL_HANDLE;
+	XrActionSpaceCreateInfo ci = {XR_TYPE_ACTION_SPACE_CREATE_INFO};
     ci.action                          = action;
     ci.poseInActionSpace.orientation.w = 1.0f;
     ci.subactionPath                   = subpath;
@@ -521,8 +525,8 @@ XrAction
 oxr_create_action (XrActionSet actionset, XrActionType type, const char *name, const char *local_name,
                    int subpath_num, XrPath *subpath_array)
 {
-    XrAction action;
-    XrActionCreateInfo ci = {XR_TYPE_ACTION_CREATE_INFO};
+	XrAction action = XR_NULL_HANDLE;
+	XrActionCreateInfo ci = {XR_TYPE_ACTION_CREATE_INFO};
     ci.actionType          = type;
     ci.countSubactionPaths = subpath_num;
     ci.subactionPaths      = subpath_array;
@@ -580,9 +584,7 @@ oxr_sync_actions (XrSession session, XrActionSet actionSet)
     XrActionsSyncInfo syncInfo {XR_TYPE_ACTIONS_SYNC_INFO};
     syncInfo.countActiveActionSets = 1;
     syncInfo.activeActionSets      = &activeActionSet;
-    xrSyncActions (session, &syncInfo);
-
-    return 0;
+	return xrSyncActions(session, &syncInfo);
 }
 
 

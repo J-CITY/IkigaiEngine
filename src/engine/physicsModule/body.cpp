@@ -57,7 +57,7 @@ void RigidBody::calculateDerivedData() {
 	_transformInertiaTensor(inverseInertiaTensorWorld, orientation, inverseInertiaTensor, transformMatrix);
 }
 
-bool RigidBody::integrate(float duration) {
+bool RigidBody::integrate(float duration, bool advancePose) {
 	if (!isAwake)
 		return false;
 
@@ -85,11 +85,15 @@ bool RigidBody::integrate(float duration) {
 	// Adjust positions
 	// Update linear position.
 	auto prevPos = position;
-	position.addScaledVector(velocity, duration);
+	if (advancePose) {
+		position.addScaledVector(velocity, duration);
+	}
 
 	// Update angular position.
 	auto prevOrient = orientation;
-	orientation.addScaledVector(rotation, duration);
+	if (advancePose) {
+		orientation.addScaledVector(rotation, duration);
+	}
 
 	// Normalise the orientation, and update the matrices with the new
 	// position and orientation

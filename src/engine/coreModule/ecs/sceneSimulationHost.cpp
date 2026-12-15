@@ -6,6 +6,7 @@
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/components/directionalLight.h"
 #include "coreModule/ecs/systems/environmentSystem.h"
+#include "coreModule/ecs/systems/hairSystem.h"
 #include "coreModule/ecs/systems/particleSimulationSystem.h"
 #include "coreModule/ecs/systems/skeletalStateGraphSystem.h"
 #include "coreModule/ecs/systems/spineStateGraphSystem.h"
@@ -149,12 +150,20 @@ namespace {
 #endif
 #if USE_PHYSICS_3D
 		if (beforeVariables) {
-			registerAfter(systems, finishFixed, "Character.FixedUpdate", beforeVariables,
-				[](const ScenePhaseContext& frame, CommandBuffer&) { CharacterSystem::fixedUpdate(frame.scene, float(frame.dt.count())); });
+			registerAfter(systems, finishFixed, "Character.FixedUpdate", beforeVariables, [](const ScenePhaseContext& frame, CommandBuffer&) {
+				CharacterSystem::fixedUpdate(frame.scene, float(frame.dt.count()));
+				if (auto& system = engineSimulation(frame.scene).mPhysics3D) {
+					system->processMotors();
+				}
+			});
 		}
 		else {
-			RegisterSceneSystem(systems, finishFixed, "Character.FixedUpdate",
-				[](const ScenePhaseContext& frame, CommandBuffer&) { CharacterSystem::fixedUpdate(frame.scene, float(frame.dt.count())); });
+			RegisterSceneSystem(systems, finishFixed, "Character.FixedUpdate", [](const ScenePhaseContext& frame, CommandBuffer&) {
+				CharacterSystem::fixedUpdate(frame.scene, float(frame.dt.count()));
+				if (auto& system = engineSimulation(frame.scene).mPhysics3D) {
+					system->processMotors();
+				}
+			});
 		}
 		beforeVariables = "Character.FixedUpdate";
 #endif
@@ -217,11 +226,21 @@ namespace {
 					DestructionSystem::afterPhysics(frame.scene, float(frame.dt.count()));
 				}
 			});
+		RegisterSceneSystem(systems, SystemPhase::Present, "Physics3D.Present", [](const ScenePhaseContext& frame, CommandBuffer&) {
+			if (auto& system = engineSimulation(frame.scene).mPhysics3D) {
+				system->present(frame.interpolationAlpha);
+			}
+		});
 		RegisterSceneSystem(systems, SystemPhase::Present, "Destruction.Present", [](const ScenePhaseContext& frame, CommandBuffer&) {
 			DestructionSystem::present(frame.scene, frame.scene.physics3dPaused() ? 1.f : frame.interpolationAlpha);
 		});
 #endif
 #if USE_PHYSICS_2D
+		RegisterSceneSystem(systems, SystemPhase::Present, "Physics2D.Present", [](const ScenePhaseContext& frame, CommandBuffer&) {
+			if (auto& system = engineSimulation(frame.scene).mPhysics2D) {
+				system->present(frame.interpolationAlpha);
+			}
+		});
 		RegisterSceneSystem(systems, SystemPhase::Physics2D, "Physics2D.Step", [](const ScenePhaseContext& frame, CommandBuffer& commands) {
 			engineSimulation(frame.scene).mPhysics2D->onFixedUpdate(frame.scene.getWorld(), commands, frame.dt);
 		});
@@ -238,6 +257,10 @@ namespace {
 				environment->update(frame.scene, 0.0);
 			}
 		});
+		registerAfter(systems, SystemPhase::SceneStart, "Hair.Bind", environmentStart,
+			[](const ScenePhaseContext& frame, CommandBuffer&) { HairSystem::update(frame.scene, 0.f); });
+		RegisterSceneSystem(systems, SystemPhase::LateUpdate, "Hair.Update",
+			[](const ScenePhaseContext& frame, CommandBuffer&) { HairSystem::update(frame.scene, float(frame.dt.count())); });
 	}
 	void EngineSceneSimulation::setPhysicsFactories(PhysicsFactories physics) {
 #if USE_PHYSICS_2D

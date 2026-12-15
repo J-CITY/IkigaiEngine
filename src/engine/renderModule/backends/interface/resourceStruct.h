@@ -63,6 +63,7 @@ struct TextureResource : public ResourceBase {
 	bool isFloat = false;
 	bool useMipmap = true;
 	int mipMapCount = 0;
+	std::vector<std::string> streamMips {};
 
 	template <class Context> constexpr static auto serde(Context& context, TextureResource& value) {
 		using Self = TextureResource;
@@ -76,6 +77,7 @@ struct TextureResource : public ResourceBase {
 			.field(&Self::wrapT, "WrapT", default_ { WrapFilter::CLAMP_TO_EDGE })
 			.field(&Self::wrapR, "WrapR", default_ { WrapFilter::CLAMP_TO_EDGE })
 			.field(&Self::pathTexture, "PathTexture", default_ { std::vector<std::string>() })
+			.field(&Self::streamMips, "StreamMips", default_ { std::vector<std::string>() })
 			.field(&Self::colorData, "ColorData", default_ { std::vector<uint8_t>() })
 			.field(&Self::width, "Width", default_ { 0 })
 			.field(&Self::height, "Height", default_ { 0 })
@@ -94,6 +96,7 @@ struct TextureResource : public ResourceBase {
 			// &TextureResource::needFileWatch),
 			IKIGAI::UTILS::MakeMemberInfo("TexType", &TextureResource::texType),
 			IKIGAI::UTILS::MakeMemberInfo("PathTexture", &TextureResource::pathTexture),
+			IKIGAI::UTILS::MakeMemberInfo("StreamMips", &TextureResource::streamMips),
 			IKIGAI::UTILS::MakeMemberInfo("ColorData", &TextureResource::colorData),
 			IKIGAI::UTILS::MakeMemberInfo("Width", &TextureResource::width),
 			IKIGAI::UTILS::MakeMemberInfo("Height", &TextureResource::height),
@@ -159,6 +162,7 @@ struct ShaderResource : public ResourceBase, public RayTracingProgramResource {
 
 	inline static std::map<ShaderType, std::string> toStr {
 		{ ShaderType::VERTEX, "VERTEX" },
+		{ ShaderType::MESH, "MESH" },
 		{ ShaderType::FRAGMENT, "FRAGMENT" },
 		{ ShaderType::GEOMETRY, "GEOMETRY" },
 		{ ShaderType::TESSELLATION_CONTROL, "TESSELLATION_CONTROL" },
@@ -174,6 +178,7 @@ struct ShaderResource : public ResourceBase, public RayTracingProgramResource {
 
 	inline static std::map<std::string, ShaderType> toEnum {
 		{ "VERTEX", ShaderType::VERTEX },
+		{ "MESH", ShaderType::MESH },
 		{ "FRAGMENT", ShaderType::FRAGMENT },
 		{ "GEOMETRY", ShaderType::GEOMETRY },
 		{ "TESSELLATION_CONTROL", ShaderType::TESSELLATION_CONTROL },

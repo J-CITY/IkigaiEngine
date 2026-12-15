@@ -224,7 +224,7 @@ std::vector<uint32_t> decodeUtf8(const std::string& text) {
 	return result;
 }
 
-TextLayout layoutText(FontResource& font, const std::string& text, const TextOptions& o) {
+static TextLayout buildText(FontResource& font, const std::string& text, const TextOptions& o, bool buildMesh) {
 	TextLayout result;
 	if (text.empty() || !std::isfinite(o.size) || o.size <= 0)
 		return result;
@@ -303,6 +303,9 @@ TextLayout layoutText(FontResource& font, const std::string& text, const TextOpt
 		result.size.x = std::max(result.size.x, o.wrapWidth);
 	}
 	result.size.y = step * (lines.size() - 1) + font.lineHeight() * scale;
+	if (!buildMesh) {
+		return result;
+	}
 	for (size_t i = 0; i < lines.size(); ++i) {
 		auto& line = lines[i];
 		float offset = o.alignment == TextAlign::Center ? (result.size.x - line.width) * .5f
@@ -331,5 +334,13 @@ TextLayout layoutText(FontResource& font, const std::string& text, const TextOpt
 		}
 	}
 	return result;
+}
+
+Vec2 measureText(FontResource& font, const std::string& text, const TextOptions& options) {
+	return buildText(font, text, options, false).size;
+}
+
+TextLayout layoutText(FontResource& font, const std::string& text, const TextOptions& options) {
+	return buildText(font, text, options, true);
 }
 }

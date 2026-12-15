@@ -245,14 +245,32 @@ void SkeletalAnimationEditor::drawDetails() {
 			ImGui::PushID(static_cast<int>(i));
 			auto eventName = events[i].value("Name", std::string());
 			auto eventTime = events[i].value("Time", 0.f);
-			const bool changedName = ImGui::InputText("Name", &eventName);
-			const bool changedTime = ImGui::InputFloat("Time", &eventTime);
-			if (changedName || changedTime) {
-				if (std::isfinite(eventTime)) {
-					auto next = mHistory.at(mHistoryIndex);
-					next["Clips"][mSelectedClip]["Events"][i] = { { "Name", eventName }, { "Time", eventTime } };
-					record(std::move(next));
+			auto eventValue = events[i].value("Value", 0.f);
+			auto eventText = events[i].value("Text", std::string());
+			bool interval = events[i].contains("EndTime") && events[i]["EndTime"].is_number();
+			float endTime = interval ? events[i]["EndTime"].get<float>() : eventTime + .1f;
+			bool edited = ImGui::InputText("Name", &eventName);
+			edited |= ImGui::InputFloat("Time", &eventTime);
+			edited |= ImGui::Checkbox("Interval", &interval);
+			if (interval) {
+				edited |= ImGui::InputFloat("End time", &endTime);
+			}
+			edited |= ImGui::InputFloat("Value", &eventValue);
+			edited |= ImGui::InputText("Text", &eventText);
+			if (edited && std::isfinite(eventTime) && std::isfinite(eventValue) && std::isfinite(endTime)) {
+				auto next = mHistory.at(mHistoryIndex);
+				auto& event = next["Clips"][mSelectedClip]["Events"][i];
+				event["Name"] = eventName;
+				event["Time"] = eventTime;
+				event["Value"] = eventValue;
+				event["Text"] = eventText;
+				if (interval) {
+					event["EndTime"] = endTime;
 				}
+				else {
+					event.erase("EndTime");
+				}
+				record(std::move(next));
 			}
 			if (ImGui::Button("Remove event")) {
 				auto next = mHistory.at(mHistoryIndex);
@@ -351,6 +369,12 @@ void SkeletalAnimationEditor::drawDetails() {
 		} catch (const std::exception& error) {
 			mStatus = error.what();
 		}
+	}
+	bool inertialize = state.value("Inertialize", false);
+	if (ImGui::Checkbox("Inertialize incoming transitions", &inertialize)) {
+		auto next = mHistory.at(mHistoryIndex);
+		next["States"][mSelectedState]["Inertialize"] = inertialize;
+		record(std::move(next));
 	}
 	const auto clock = state.value("Clock", std::string());
 	if (ImGui::BeginCombo("Clock clip", clock.c_str())) {
@@ -464,8 +488,9 @@ void SkeletalAnimationEditor::drawPreview() {
 		if (clip != mCompiled->clips.end() && clip->second->ticksPerSecond > 0) {
 			const float duration = clip->second->durationInTicks / clip->second->ticksPerSecond;
 			if (duration > 0.f) {
-				ImGui::Text("%s  %.2f / %.2f s", clipMeta.name.c_str(), runtime->stateTime(), duration);
-				const float progress = std::clamp(runtime->stateTime() / duration, 0.f, 1.f);
+				const auto clock = runtime->clockTime();
+				ImGui::Text("%s  %.2f / %.2f s", clipMeta.name.c_str(), clock, duration);
+				const float progress = std::clamp(clock / duration, 0.f, 1.f);
 				ImGui::ProgressBar(progress, ImVec2(-1.f, 20.f), "");
 				const auto left = ImGui::GetItemRectMin();
 				const auto right = ImGui::GetItemRectMax();
@@ -477,6 +502,9 @@ void SkeletalAnimationEditor::drawPreview() {
 		}
 	}
 	ImGui::Separator();
+	for (const auto& [name, slot] : runtime->ir().curveSlots) {
+		ImGui::Text("Curve.%s  %.3f", name.c_str(), runtime->curve(slot));
+	}
 	if (ImGui::BeginTable("parameters", 2)) {
 		for (const auto& parameter : runtime->parameters()) {
 			ImGui::TableNextRow();

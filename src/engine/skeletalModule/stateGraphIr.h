@@ -26,9 +26,30 @@ enum class RootMotionPolicy : uint8_t {
 
 enum class AnimationLayerMode : uint8_t { Override, Additive };
 
+enum class AnimationEventPhase : uint8_t { Instant, Begin, End, Cancel };
+
 struct ClipTimelineEvent {
 	float timeSeconds = 0.f;
-	std::string name;
+	std::string name {};
+	AnimationEventPhase phase = AnimationEventPhase::Instant;
+	float value = 0.f;
+	std::string text {};
+	size_t index = 0;
+};
+
+struct CurveKey {
+	float time = 0.f;
+	float value = 0.f;
+};
+
+struct ClipCurve {
+	size_t slot = 0;
+	std::vector<CurveKey> keys {};
+};
+
+struct PoseLod {
+	float distanceSquared = 0.f;
+	float interval = 0.f;
 };
 
 struct CompiledClipMeta {
@@ -39,6 +60,7 @@ struct CompiledClipMeta {
 	bool removeYaw = false;
 	RootMotionPolicy rootMotion = RootMotionPolicy::InPose;
 	std::vector<ClipTimelineEvent> events;
+	std::vector<ClipCurve> curves {};
 };
 
 struct ClipNode {
@@ -80,6 +102,7 @@ struct CompiledState {
 	bool preserveTime = false;
 	bool lockTransitions = false;
 	std::string syncGroup;
+	bool inertialize = false;
 };
 
 struct CompiledLayer {
@@ -97,6 +120,10 @@ struct StateGraphRig {
 };
 
 struct StateGraphIR {
+	std::map<std::string, size_t, std::less<>> curveSlots {};
+	std::vector<PoseLod> poseLods {};
+	size_t poseBudget = 0;
+	bool sharePoses = false;
 	std::vector<StateGraphNode> nodes;
 	std::vector<CompiledClipMeta> clips;
 	std::vector<CompiledState> states;
@@ -117,6 +144,10 @@ struct AnimationEventDispatch {
 	std::string name;
 	std::string clip;
 	float timeSeconds = 0.f;
+	AnimationEventPhase phase = AnimationEventPhase::Instant;
+	float value = 0.f;
+	std::string text {};
+	size_t index = 0;
 };
 
 } // namespace IKIGAI::SKELETON

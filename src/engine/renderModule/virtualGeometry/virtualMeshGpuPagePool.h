@@ -12,6 +12,7 @@
 namespace IKIGAI::RENDER {
 class IndexBufferInterface;
 class Renderer;
+class StorageBufferInterface;
 class VertexBufferInterface;
 }
 
@@ -57,6 +58,9 @@ public:
 		[[nodiscard]] Ticket ticket() const;
 		[[nodiscard]] const std::shared_ptr<RENDER::VertexBufferInterface>& vertices() const;
 		[[nodiscard]] const std::shared_ptr<RENDER::IndexBufferInterface>& indices() const;
+		[[nodiscard]] const std::shared_ptr<RENDER::StorageBufferInterface>& resolveStorage() const;
+		[[nodiscard]] uint32_t vertexWordOffset() const;
+		[[nodiscard]] uint32_t indexWordOffset() const;
 
 	private:
 		friend class VirtualMeshGpuPagePool;
@@ -64,6 +68,9 @@ public:
 		Ticket mTicket {};
 		std::shared_ptr<RENDER::VertexBufferInterface> mVertices {};
 		std::shared_ptr<RENDER::IndexBufferInterface> mIndices {};
+		std::shared_ptr<RENDER::StorageBufferInterface> mResolveStorage {};
+		uint32_t mVertexWordOffset = 0;
+		uint32_t mIndexWordOffset = 0;
 	};
 	using SlotLease = std::shared_ptr<const Lease>;
 
@@ -74,7 +81,10 @@ public:
 
 	// Record a validated page before passes. A RecordingFailed result with a ticket must still be
 	// retired because part of the command may already have reached native recording.
-	[[nodiscard]] UploadAdmission recordUpload(RENDER::Renderer& renderer, std::shared_ptr<const VMeshPageData> page);
+	[[nodiscard]] UploadAdmission recordUpload(RENDER::Renderer& renderer, std::shared_ptr<const VMeshPageData> page, bool mirrorForResolve = false);
+	// Optional, allocated only for streamed visibility. All pages in a material
+	// bin share one binding, so the resolve cost does not grow with page count.
+	[[nodiscard]] bool ensureResolveStorage();
 	[[nodiscard]] State state(Ticket ticket) const;
 	[[nodiscard]] RENDER::GpuCompletionToken uploadToken(Ticket ticket) const;
 	[[nodiscard]] SlotLease acquire(Ticket ticket) const;
@@ -101,6 +111,8 @@ private:
 	VirtualMeshGpuPagePoolSettings mSettings {};
 	uint64_t mPoolId = 0;
 	std::vector<Slot> mSlots;
+	std::shared_ptr<RENDER::StorageBufferInterface> mResolveStorage {};
+	bool mResolveAttempted = false;
 	uint64_t mPendingUploadBytes = 0;
 };
 }

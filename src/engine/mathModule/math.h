@@ -2636,12 +2636,12 @@ template <class T> struct Quaternion {
 	}
 
 	Quaternion operator-(const Quaternion& otherQuat) const {
-		return Quaternion(x - otherQuat.x, y - otherQuat.x, z - otherQuat.z, w - otherQuat.w);
+		return Quaternion(x - otherQuat.x, y - otherQuat.y, z - otherQuat.z, w - otherQuat.w);
 	}
 
 	Quaternion& operator-=(const Quaternion& otherQuat) {
 		x -= otherQuat.x;
-		y -= otherQuat.x;
+		y -= otherQuat.y;
 		z -= otherQuat.z;
 		w -= otherQuat.w;
 		return *this;

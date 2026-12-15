@@ -1,6 +1,7 @@
 #include "backends/interface/uniformBufferInterface.h"
 #include "coreModule/ecs/components/environmentComponent.h"
 #include "coreModule/ecs/components/vegetationInteractorComponent.h"
+#include "coreModule/ecs/components/waterComponent.h"
 #include "coreModule/ecs/systems/environmentSystem.h"
 #include "gameRenderer.h"
 #include "render.h"
@@ -8,9 +9,57 @@
 #include "windowModule/window/window.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string_view>
 
 namespace IKIGAI::RENDER {
+namespace {
+	// A single optical medium per view. Prefer a volume containing the eye,
+	// then choose the closest visible water surface for projected caustics.
+	void selectWaterOptics(SCENE_SYSTEM::Scene& scene, const MATH::Vector3f& eye, ENVIRONMENT::GpuState& state) {
+		float bestDistance = std::numeric_limits<float>::max();
+		bool immersed = false;
+		for (auto& water : scene.getWorld().getComponentManager()->getComponentsArray<ECS::WaterComponent>()) {
+			const float caustics = water.causticsIntensity();
+			if ((!water.hasUnderwater() && caustics <= 0) || !water.obj->getIsActive() || !water.obj->getIsVisible()
+				|| !scene.getObjectIndex(water.obj.get())) {
+				continue;
+			}
+			const auto* transform = water.obj->tryGetTransform();
+			if (!transform) {
+				continue;
+			}
+			const auto center = transform->getWorldPosition();
+			const auto scale = transform->getWorldScale();
+			const float extentX = std::abs(scale.x);
+			const float extentZ = std::abs(scale.z);
+			if (extentX <= 0 || extentZ <= 0) {
+				continue;
+			}
+			const float dx = std::max(0.f, std::abs(eye.x - center.x) - extentX);
+			const float dz = std::max(0.f, std::abs(eye.z - center.z) - extentZ);
+			const float level = center.y + water.displacement(eye.x, eye.z);
+			const float depth = level - eye.y;
+			const bool inside = water.hasUnderwater() && dx == 0 && dz == 0 && depth > 0;
+			const float distance = dx * dx + dz * dz + depth * depth;
+			if ((!inside && caustics <= 0) || (immersed && !inside) || (immersed == inside && distance >= bestDistance)) {
+				continue;
+			}
+			bestDistance = distance;
+			immersed = inside;
+			const auto settings = water.getDescriptor();
+			const float t = inside ? std::clamp(depth / .12f, 0.f, 1.f) : 0.f;
+			const float blend = t * t * (3 - 2 * t);
+			state.WaterBounds = { center.x, center.z, extentX, extentZ };
+			state.WaterOptics = { center.y, blend * settings.UnderwaterDensity, caustics, blend * settings.UnderwaterDistortion };
+			state.WaterScattering
+				= { settings.UnderwaterColor.x, settings.UnderwaterColor.y, settings.UnderwaterColor.z, settings.GerstnerSteepness };
+			state.WaterWaveA = water.waves()[0];
+			state.WaterWaveB = water.waves()[1];
+			state.WaterWaveC = water.waves()[2];
+		}
+	}
+}
 void GameRenderer::updateEnvironment(SCENE_SYSTEM::Scene& scene) {
 	const auto old = mEnvironmentState;
 	auto* component = ECS::EnvironmentSystem::active(scene);
@@ -109,6 +158,7 @@ void GameRenderer::updateEnvironment(SCENE_SYSTEM::Scene& scene) {
 		mRenderPipeline->mHistory.invalidate(HistoryReason::EnvironmentChange, historyEffectBit(HistoryEffect::Presentation));
 		mAtmosphereCache = {};
 	}
+	selectWaterOptics(scene, uboData.ViewPos, mEnvironmentState);
 	mContext.render->updateUniformBuffer(mEnvironmentUbo, mEnvironmentState);
 	mInteractionState = {};
 	struct Source {

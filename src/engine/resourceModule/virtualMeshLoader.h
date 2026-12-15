@@ -10,9 +10,9 @@ namespace IKIGAI::VG {
 class VirtualMeshLoader : public RESOURCES::ResourceManager<VirtualMeshAsset> {
 public:
 	RESOURCES::ResourcePtr<VirtualMeshAsset> createResource(const std::string& path) override;
-	// Parses and builds an asset from an in-memory image (tests and tools).
-	std::shared_ptr<VirtualMeshAsset> loadStreamedResource(const std::string& path);
+	std::shared_ptr<VirtualMeshAsset> loadStreamedResource(const std::string& path, bool visibilityBuffers = false);
 	std::shared_ptr<VirtualMeshAsset> loadVisibilityResource(const std::string& path);
+	// Parses and builds an asset from an in-memory image (tests and tools).
 	static std::shared_ptr<VirtualMeshAsset> CreateFromBytes(
 		const std::string& path, const std::vector<uint8_t>& bytes, bool visibilityBuffers = false);
 

@@ -66,6 +66,8 @@ struct VirtualGeometrySettings {
 	bool BatchedFlatSelection = false;
 	// Experimental Vulkan resident visibility suffix. Unsupported or ambiguous triangles stay on HW.
 	bool SoftwareRaster = false;
+	// Optional EXT_mesh_shader rasterization for the visibility pass.
+	bool MeshShaders = false;
 	uint32_t HierarchyQueueCapacity = 65535;
 	uint32_t HierarchyVisitBudget = UINT32_MAX;
 	// Two-phase HZB occlusion on the GPU path. Active only when the pipeline has a VIRTUAL_GEOMETRY_POST stage after an
@@ -87,6 +89,7 @@ struct VirtualGeometrySettings {
 			.field(&VirtualGeometrySettings::HierarchyTraversal, "HierarchyTraversal", default_ { false })
 			.field(&VirtualGeometrySettings::BatchedFlatSelection, "BatchedFlatSelection", default_ { false })
 			.field(&VirtualGeometrySettings::SoftwareRaster, "SoftwareRaster", default_ { false })
+			.field(&VirtualGeometrySettings::MeshShaders, "MeshShaders", default_ { false })
 			.field(&VirtualGeometrySettings::HierarchyQueueCapacity, "HierarchyQueueCapacity", default_ { uint32_t { 65535 } })
 			.field(&VirtualGeometrySettings::HierarchyVisitBudget, "HierarchyVisitBudget", default_ { UINT32_MAX })
 			.field(&VirtualGeometrySettings::OcclusionCulling, "OcclusionCulling", default_ { true })
@@ -128,6 +131,7 @@ struct VirtualGeometryFrameStatistics {
 	bool SoftwareRasterScheduled = false;
 	uint64_t SoftwareRasterGpuBytes = 0;
 	uint32_t ResolveBins = 0;
+	uint32_t MeshShaderCalls = 0;
 	bool GpuStatisticsValid = false;
 	uint32_t GpuStatisticsLatency = 0;
 	// Draws dropped because a segment was full (expected 0: segment capacities are proven bounds).
@@ -280,8 +284,9 @@ private:
 	struct DrawRecordGpu {
 		uint32_t Instance = 0;
 		uint32_t Cluster = 0;
-		uint32_t LodLevel = 0;
-		uint32_t GroupId = 0;
+		// Visibility uses page-local word bases in the two fields reserved for G-buffer debug colouring.
+		uint32_t LodOrVertexBase = 0;
+		uint32_t GroupOrIndexBase = 0;
 	};
 	static_assert(sizeof(DrawRecordGpu) == 16);
 	struct BatchKey {
@@ -289,8 +294,10 @@ private:
 		uint32_t Slot = 0;
 		const RENDER::MaterialInterface* Material = nullptr;
 		uint32_t Page = UINT32_MAX;
+		bool Visibility = false;
 		bool operator<(const BatchKey& other) const {
-			return std::tie(Asset, Slot, Material, Page) < std::tie(other.Asset, other.Slot, other.Material, other.Page);
+			return std::tie(Asset, Slot, Material, Visibility, Page)
+				< std::tie(other.Asset, other.Slot, other.Material, other.Visibility, other.Page);
 		}
 	};
 	struct Batch {
@@ -321,6 +328,7 @@ private:
 	// One cluster-path instance of the frame before selection.
 	struct InstanceCandidate {
 		std::shared_ptr<const VirtualGeometryStreamCut> StreamCut {};
+		std::vector<bool> VisibilitySlots {};
 		std::vector<std::shared_ptr<RENDER::MaterialInterface>> Materials = {};
 		std::shared_ptr<VirtualMeshAsset> Asset = {};
 		MATH::Matrix4f World = MATH::Matrix4f::Identity;
@@ -363,6 +371,8 @@ private:
 	std::shared_ptr<RENDER::MaterialInterface> mResolveMaterial = {};
 	std::shared_ptr<RENDER::UniformBufferInterface> mResolveRange = {};
 	bool mResolveMaterialAttempted = false;
+	std::shared_ptr<RENDER::ShaderInterface> mMeshVisibilityShader {};
+	bool mMeshVisibilityAttempted = false;
 	bool mVisibilityActive = false;
 	std::unique_ptr<VirtualGeometrySoftwareRaster> mSoftwareRaster {};
 	std::shared_ptr<RENDER::StorageBufferInterface> mSoftwareRasterHwCount {};

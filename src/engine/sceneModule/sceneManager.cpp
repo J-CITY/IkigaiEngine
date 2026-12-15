@@ -1,6 +1,9 @@
 #include "sceneManager.h"
+#include "prefabVariant.h"
+#include "resourceModule/jsonInheritance.h"
 #include "sceneLoadingContext.h"
 #include "sceneObjectDescriptor.h"
+#include "sceneStreaming.h"
 
 #include <coreModule/ecs/object.h>
 #if USE_PHYSICS_3D
@@ -9,13 +12,13 @@
 #endif
 
 #include "resourceModule/fileSystem/fileSystem.h"
-#include "utilsModule/serviceManager.h"
 #include "utilsModule/log/loggerDefine.h"
+#include "utilsModule/serviceManager.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <unordered_set>
 #include <nlohmann/json.hpp>
+#include <unordered_set>
 
 using namespace IKIGAI;
 using namespace IKIGAI::SCENE_SYSTEM;
@@ -47,6 +50,9 @@ std::unique_ptr<SceneSimulation> SceneManager::makeSimulation([[maybe_unused]] c
 
 void SceneManager::update() {
 	startQueuedLoad();
+	if (m_currentScene && m_currentScene->mStreaming && !isEditingLocked() && !mQueuedLoad) {
+		m_currentScene->mStreaming->update(*m_currentScene);
+	}
 	if (m_delayedLoadCall) {
 #ifdef __EMSCRIPTEN__
 		std::cout << "[web] SceneManager delayed load" << std::endl;
@@ -100,12 +106,14 @@ void SceneManager::loadFromFile(const std::string& sceneFilePath) {
 	const auto document = read(sceneFilePath);
 	const auto pipeline = DOCUMENT::ReadRenderPipeline(document);
 	auto simulation = makeSimulation(&document);
-	auto expanded = DOCUMENT::Expand(document, read);
+	auto expanded = DOCUMENT::Expand(document, DOCUMENT::ReadPrefabAsset);
+	auto streaming = SceneStreaming::read(document, expanded.objects);
 	const auto descriptors = ReadSceneObjectDescriptors(expanded.objects);
 	mTransitionState = SceneTransitionState::Idle;
 	unloadCurrentScene();
 	m_currentScene = std::make_unique<Scene>(nullptr, std::move(simulation));
 	m_currentScene->renderPipelineAsset = pipeline;
+	m_currentScene->mStreaming = std::move(streaming);
 	m_currentScene->appendDocument(expanded, descriptors);
 	m_currentScene->isSceneReady = true;
 	m_currentSceneSourcePath = sceneFilePath;
@@ -120,7 +128,7 @@ nlohmann::json SceneManager::serializeScene() const {
 	if (!m_currentScene) {
 		throw std::runtime_error("No current scene");
 	}
-	auto objects = m_currentScene->serializeObjects();
+	auto objects = m_currentScene->serializeObjects(false);
 	const auto& instances = m_currentScene->prefabInstances;
 	std::vector<DOCUMENT::Instance> retained;
 	if (mSceneSaveFilter) {
@@ -137,6 +145,9 @@ nlohmann::json SceneManager::serializeScene() const {
 	}
 	auto document = DOCUMENT::Compact(objects, mSceneSaveFilter ? retained : instances);
 	DOCUMENT::WriteRenderPipeline(document, m_currentScene->renderPipelineAsset);
+	if (m_currentScene->mStreaming) {
+		m_currentScene->mStreaming->write(document);
+	}
 #if USE_PHYSICS_3D
 	if (const auto* simulation = m_currentScene->simulation()) {
 		document["Destruction"] = serde::serialize<nlohmann::json>(simulation->getDestructionSettings());
@@ -171,6 +182,9 @@ void SceneManager::createPrefab(int rootId, const std::string& path) {
 	while (!stack.empty()) {
 		auto object = stack.back();
 		stack.pop_back();
+		if (scene.streaming() && scene.streaming()->owns(*object)) {
+			throw std::runtime_error("Cannot export streamed objects with a persistent prefab");
+		}
 		if (!members.insert(object->getIDInt()).second) {
 			throw std::runtime_error("Scene hierarchy cycle");
 		}
@@ -201,17 +215,27 @@ void SceneManager::createPrefab(int rootId, const std::string& path) {
 		}
 	}
 	DOCUMENT::IdMap ids;
-	auto asset = DOCUMENT::MakePrefab(objects, rootId, ids);
+	// Existing nested v2 instances keep their nested ID maps and override layers.
+	const bool variant = objects.size() == 1 && DOCUMENT::IsPrefabRef(objects.front()) && !objects.front().contains("NestedInstances");
+	nlohmann::json asset;
+	nlohmann::json preview;
+	if (variant) {
+		const auto& reference = objects.front();
+		const auto parentPath = reference.at("Prefab").get<std::string>();
+		const auto parent = DOCUMENT::ReadPrefabAsset(parentPath);
+		asset = DOCUMENT::MakeVariant(parent, reference);
+		preview = UTILS::JsonDetail::ApplyInheritedJson(parent, asset.at("##patch"), parentPath);
+		ids = DOCUMENT::ReadMap(reference);
+	}
+	else {
+		asset = DOCUMENT::MakePrefab(objects, rootId, ids);
+	}
 	nlohmann::json entry { { "Id", rootId }, { "ParentId", root->getParentId() }, { "Prefab", normalized }, { "IdMap", DOCUMENT::WriteMap(ids) } };
 	const auto readPrefab = [&](const std::string& path) -> nlohmann::json {
 		if (path == normalized) {
-			return asset;
+			return variant ? preview : asset;
 		}
-		auto file = fs.getFile(path);
-		if (!file || !file->isValid()) {
-			throw std::runtime_error("Prefab not found: " + path);
-		}
-		return nlohmann::json::parse(file->readStr());
+		return DOCUMENT::ReadPrefabAsset(path);
 	};
 	DOCUMENT::Resolver resolver(nlohmann::json::array({ entry }));
 	auto expanded = resolver.Expand(std::move(entry), readPrefab);

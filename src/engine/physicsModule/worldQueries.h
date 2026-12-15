@@ -17,8 +17,10 @@ struct Filter {
 	std::uint32_t mask = ~0u;
 	Id ignore = 0;
 	bool staticsOnly = true;
+	bool includeTriggers = false;
 	bool accepts(const Body& b) const {
-		return b.id != ignore && (!staticsOnly || b.type == BodyType::Static) && (b.layer & mask) && (layer & b.mask);
+		return (includeTriggers || !b.isTrigger) && b.id != ignore && (!staticsOnly || b.type == BodyType::Static) && (b.layer & mask)
+			&& (layer & b.mask);
 	}
 };
 // Sweep a sphere by its centre; distance is centre travel and point lies on the collider.

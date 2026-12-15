@@ -33,6 +33,12 @@ namespace {
 			return "requires one 3D emitter";
 		}
 		const auto& e = definition.emitters.front();
+		if (e.effects.particleBudget || e.effects.lodEnd > 0 || e.renderer.impactDecal || e.effects.hasForces() || e.effects.collision
+			|| e.effects.distanceEmission || e.effects.prewarm > 0 || e.renderer.ribbon.enabled || e.renderer.softDistance > 0
+			|| e.renderer.distortion > 0 || e.renderer.lighting != Lighting::Unlit || e.renderer.maxDistance > 0 || e.renderer.frustumCulling
+			|| !e.renderer.sortByDepth) {
+			return "requires stateful simulation or extended rendering";
+		}
 		if (!definition.parameters.empty() || !e.events.empty() || e.eventsOnly) {
 			return "parameters or event routing";
 		}

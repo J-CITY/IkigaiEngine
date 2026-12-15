@@ -74,6 +74,7 @@ struct ScreenProbeSettings {
 	std::string SdfAtlas;
 	std::string SdfScene;
 	bool SdfReflections = false;
+	bool SdfShadows = false;
 	std::vector<SdfMovingRegion> SdfMovingRegions;
 	// Optional authored surface cache for the hardware ray query pipeline.
 	std::string SurfaceCache;
@@ -128,6 +129,7 @@ struct ScreenProbeSettings {
 			.field(&Self::SdfAtlas, "SdfAtlas", default_ { std::string {} })
 			.field(&Self::SdfScene, "SdfScene", default_ { std::string {} })
 			.field(&Self::SdfReflections, "SdfReflections", default_ { false })
+			.field(&Self::SdfShadows, "SdfShadows", default_ { false })
 			.field(&Self::SdfMovingRegions, "SdfMovingRegions", default_ { std::vector<SdfMovingRegion> {} })
 			.field(&Self::SurfaceCache, "SurfaceCache", default_ { std::string {} })
 			.field(&Self::ReflectionSurfaceCache, "ReflectionSurfaceCache", default_ { std::string {} })

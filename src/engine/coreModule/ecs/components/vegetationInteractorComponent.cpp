@@ -15,6 +15,11 @@ VegetationInteractorComponent::VegetationInteractorComponent(UTILS::Ref<Object> 
 		|| !std::isfinite(settings.Strength) || settings.Strength < 0 || !std::isfinite(settings.RecoverySeconds) || settings.RecoverySeconds < 0) {
 		throw std::invalid_argument("Invalid VegetationInteractor dimensions/strength/recovery");
 	}
+	if (!std::isfinite(settings.TrackRadius) || settings.TrackRadius < .01f || settings.TrackRadius > 5.f || !std::isfinite(settings.FootLength)
+		|| settings.FootLength < 0.f || settings.FootLength > 10.f || !std::isfinite(settings.TrackStrength) || settings.TrackStrength < 0.f
+		|| settings.TrackStrength > 1.f) {
+		throw std::invalid_argument("Invalid VegetationInteractor surface track radius, length or strength");
+	}
 }
 VegetationInteractorComponent::Descriptor VegetationInteractorComponent::getDescriptor() const {
 	return settings;

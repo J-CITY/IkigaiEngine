@@ -45,6 +45,7 @@
 #include "coreModule/ecs/systemBatchExecutor.h"
 #include "coreModule/gui/components/vectorComponents.h"
 #include "guiModule/guiAnimationSystem.h"
+#include "guiModule/guiBindingSystem.h"
 #include "guiModule/guiFieldSystem.h"
 #include "guiModule/guiInputSystem.h"
 #include "guiModule/guiLayoutSystem.h"
@@ -150,6 +151,17 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		[](const std::string& path) {
 			auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getFile(path);
 			return file && file->isValid() ? file->read() : std::vector<std::uint8_t> {};
+		},
+		[](const std::string& path) -> std::optional<AUDIO::ClipRange> {
+			try {
+				auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().openRange(path);
+				return AUDIO::ClipRange { file->size(), [file](std::uint64_t offset, std::size_t size) { return file->read(offset, size); } };
+			} catch (const RESOURCES::RangeFileError& error) {
+				if (error.code() == RESOURCES::RangeFileErrorCode::UnsupportedBacking) {
+					return std::nullopt;
+				}
+				throw;
+			}
 		},
 	};
 	UTILS::ServiceManager::Set(&audioClips);
@@ -387,6 +399,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 #if USE_LUA
 		sysMgr->registerSystem<ECS::ScriptSystem>();
 #endif
+		sysMgr->registerSystem<ECS::GuiBindingSystem>();
 		sysMgr->registerSystem<ECS::GuiLayoutSystem>();
 		sysMgr->registerSystem<ECS::GuiInputSystem>();
 		sysMgr->registerSystem<ECS::GuiWidgetSystem>();

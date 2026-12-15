@@ -16,20 +16,14 @@
 
 #include "audioMixerSource.h"
 #include "audioSource.h"
+#include "audioStream.h"
 #include "mathModule/math.h"
 #include "soloud.h"
 #include "soloud_wav.h"
-#include "soloud_wavstream.h"
 #include "utilsModule/singletonService.h"
 
 namespace IKIGAI {
 namespace AUDIO {
-	struct ClipByteSource {
-		std::uint64_t (*generation)();
-		std::string (*normalizePath)(std::string);
-		std::vector<std::uint8_t> (*read)(const std::string&);
-	};
-
 	struct Sound2d {
 		std::string path;
 	};

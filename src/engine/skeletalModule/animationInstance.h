@@ -5,9 +5,12 @@
 #include "iAnimationPlayable.h"
 
 namespace IKIGAI::SKELETON {
+// Only snapshots that cannot be reloaded in place may share sampled poses.
+enum class PoseSharing { Disabled, Immutable };
+
 class AnimSample : public IAnimationPlayable {
 public:
-	AnimSample(std::shared_ptr<Skeleton> skeleton, std::shared_ptr<Animation> animation);
+	AnimSample(std::shared_ptr<Skeleton> skeleton, std::shared_ptr<Animation> animation, PoseSharing sharing = PoseSharing::Disabled);
 	~AnimSample() override;
 	void update(float dt) override;
 	Pose* getPose() override;
@@ -36,7 +39,8 @@ private:
 	std::shared_ptr<Skeleton> mSkeleton;
 	std::shared_ptr<Animation> mAnimation;
 	float mPlaybackRate;
-	Pose mPose{};
+	Pose mPose {};
 	bool mLooping = true;
+	PoseSharing mSharing = PoseSharing::Disabled;
 };
 }

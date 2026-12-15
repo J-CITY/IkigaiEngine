@@ -13,6 +13,8 @@ enum class PbrBlendMode { Linear, Height, Coat };
 enum class PbrMaskChannel { R, G, B, A };
 enum class PbrNormalMode { Replace, Detail };
 enum class PbrAlphaMode { Opaque, Masked, Blend };
+enum class PbrProjection { UV, WorldTriplanar, ObjectTriplanar };
+enum class PbrParallaxMode { None, Simple, Occlusion };
 
 void from_json(const nlohmann::json& json, PbrBlendMode& value);
 void to_json(nlohmann::json& json, const PbrBlendMode& value);
@@ -22,6 +24,33 @@ void from_json(const nlohmann::json& json, PbrNormalMode& value);
 void to_json(nlohmann::json& json, const PbrNormalMode& value);
 void from_json(const nlohmann::json& json, PbrAlphaMode& value);
 void to_json(nlohmann::json& json, const PbrAlphaMode& value);
+void from_json(const nlohmann::json& json, PbrProjection& value);
+void to_json(nlohmann::json& json, const PbrProjection& value);
+void from_json(const nlohmann::json& json, PbrParallaxMode& value);
+void to_json(nlohmann::json& json, const PbrParallaxMode& value);
+
+struct PbrMappingDescriptor {
+	PbrProjection Projection = PbrProjection::UV;
+	float Sharpness = 4.0f;
+	PbrParallaxMode Parallax = PbrParallaxMode::None;
+	float Depth = 0.03f;
+	int MinSteps = 8;
+	int MaxSteps = 24;
+	float FadeDistance = 30.0f;
+
+	template <class Context> static void serde(Context& context, PbrMappingDescriptor& value) {
+		using Self = PbrMappingDescriptor;
+		using namespace serde::attribute;
+		serde::serde_struct(context, value)
+			.field(&Self::Projection, "Projection", default_ { PbrProjection::UV })
+			.field(&Self::Sharpness, "Sharpness", default_ { 4.0f })
+			.field(&Self::Parallax, "Parallax", default_ { PbrParallaxMode::None })
+			.field(&Self::Depth, "Depth", default_ { 0.03f })
+			.field(&Self::MinSteps, "MinSteps", default_ { 8 })
+			.field(&Self::MaxSteps, "MaxSteps", default_ { 24 })
+			.field(&Self::FadeDistance, "FadeDistance", default_ { 30.0f });
+	}
+};
 
 // A layer is surface data owned by one material, never a separate draw/material.
 struct PbrLayerDescriptor {
@@ -49,6 +78,7 @@ struct PbrLayerDescriptor {
 	float HeightBias = 0.0f;
 	float HeightInfluence = 1.0f;
 	float TransitionWidth = 0.2f;
+	PbrMappingDescriptor Mapping = {};
 
 	template <class Context> static void serde(Context& context, PbrLayerDescriptor& value) {
 		using Self = PbrLayerDescriptor;
@@ -77,7 +107,8 @@ struct PbrLayerDescriptor {
 			.field(&Self::HeightScale, "HeightScale", default_ { 1.0f })
 			.field(&Self::HeightBias, "HeightBias", default_ { 0.0f })
 			.field(&Self::HeightInfluence, "HeightInfluence", default_ { 1.0f })
-			.field(&Self::TransitionWidth, "TransitionWidth", default_ { 0.2f });
+			.field(&Self::TransitionWidth, "TransitionWidth", default_ { 0.2f })
+			.field(&Self::Mapping, "Mapping", default_ { PbrMappingDescriptor {} });
 	}
 };
 
@@ -88,6 +119,7 @@ struct PbrLayersDescriptor {
 	float BaseHeightScale = 1.0f;
 	float BaseHeightBias = 0.0f;
 	std::vector<PbrLayerDescriptor> Layers;
+	PbrMappingDescriptor Mapping = {};
 
 	void validate(const std::string& materialPath) const;
 	bool requiresLayeredShader() const;
@@ -101,7 +133,8 @@ struct PbrLayersDescriptor {
 			.field(&Self::AlphaCutoff, "AlphaCutoff", default_ { 0.5f })
 			.field(&Self::BaseHeightScale, "BaseHeightScale", default_ { 1.0f })
 			.field(&Self::BaseHeightBias, "BaseHeightBias", default_ { 0.0f })
-			.field(&Self::Layers, "Layers", default_ { std::vector<PbrLayerDescriptor> {} });
+			.field(&Self::Layers, "Layers", default_ { std::vector<PbrLayerDescriptor> {} })
+			.field(&Self::Mapping, "Mapping", default_ { PbrMappingDescriptor {} });
 	}
 };
 

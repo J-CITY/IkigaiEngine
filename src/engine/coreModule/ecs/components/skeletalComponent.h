@@ -30,6 +30,7 @@ public:
 	std::shared_ptr<SKELETON::Skeleton> getSkeleton() const {
 		return mSkeleton;
 	}
+	SKELETON::IAnimationPlayable* sourcePlayable(SKELETON::IAnimationPlayable* animation) const;
 	SKELETON::IAnimationPlayable* finalPlayable(SKELETON::IAnimationPlayable* animation) const;
 	void setPoseOverride(std::shared_ptr<SKELETON::IAnimationPlayable>);
 	void clearPoseOverride(const SKELETON::IAnimationPlayable*);

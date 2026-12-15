@@ -114,6 +114,26 @@ Id PhysicWorld::createSoftBody(const SoftBodyDef& d) {
 	mSoft.emplace(s.id, s);
 	return s.id;
 }
+Id PhysicWorld::createRope(const RopeDef& d) {
+	require(d.segments >= 1 && d.segments <= 4096 && positive(d.length) && positive(d.particleMass) && PHYSICS_COMMON::finite(d.start)
+			&& PHYSICS_COMMON::finite(d.end) && (d.end - d.start).squareMagnitude() > 1e-12f,
+		"Invalid rope endpoints or dimensions");
+	SoftBodyDef rope;
+	rope.radius = d.radius;
+	rope.damping = d.damping;
+	rope.compliance = d.compliance;
+	rope.selfCollision = d.selfCollision;
+	const auto count = static_cast<size_t>(d.segments);
+	const float spacing = d.length / d.segments;
+	for (size_t i = 0; i <= count; ++i) {
+		const bool pinned = (i == 0 && d.pinStart) || (i == count && d.pinEnd);
+		rope.particles.push_back({ d.start + (d.end - d.start) * (float(i) / d.segments), {}, pinned ? 0.f : 1.f / d.particleMass });
+		if (i > 0) {
+			rope.links.push_back({ i - 1, i, spacing, 0 });
+		}
+	}
+	return createSoftBody(rope);
+}
 Id PhysicWorld::createCloth(const ClothDef& d) {
 	require(d.width >= 2 && d.height >= 2 && d.width <= 256 && d.height <= 256 && positive(d.spacing) && positive(d.particleMass)
 			&& nonnegative(d.stretchCompliance) && nonnegative(d.shearCompliance) && nonnegative(d.bendCompliance)
@@ -654,7 +674,9 @@ void PhysicWorld::stepParticles(float dt) {
 			throw std::invalid_argument("Neighbor factory returned null");
 		}
 		for (const auto& [id, b] : mBodies) {
-			solids->upsert(id, COLLISION::bounds(geometry(b)));
+			if (!b.isTrigger) {
+				solids->upsert(id, COLLISION::bounds(geometry(b)));
+			}
 		}
 		for (auto& [id, s] : mSoft) {
 			for (auto& p : s.particles) {

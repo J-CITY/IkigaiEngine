@@ -650,6 +650,18 @@ void drawWaterWindow(IKIGAI::SCENE_SYSTEM::Scene& scene, bool& open) {
 			changed |= ImGui::SliderFloat("Roughness", &settings.Roughness, .04f, 1);
 			changed |= ImGui::SliderFloat("Whitecaps", &settings.Foam, 0, 1);
 			changed |= ImGui::SliderFloat("Hull foam", &settings.HullFoam, 0, 1);
+			changed |= ImGui::SliderFloat("Gerstner steepness", &settings.GerstnerSteepness, 0, .6f);
+			changed |= ImGui::SliderFloat("Crest foam", &settings.CrestFoam, 0, 1);
+			changed |= ImGui::Checkbox("Underwater", &settings.Underwater);
+			if (settings.Underwater) {
+				changed |= ImGui::SliderFloat("Attenuation per metre", &settings.UnderwaterDensity, 0, 5);
+				changed |= ImGui::SliderFloat("Distortion", &settings.UnderwaterDistortion, 0, .02f, "%.4f");
+				changed |= ImGui::ColorEdit3("Scattering color", &settings.UnderwaterColor.x);
+			}
+			changed |= ImGui::Checkbox("Water caustics", &settings.Caustics);
+			if (settings.Caustics) {
+				changed |= ImGui::SliderFloat("Caustic intensity", &settings.CausticsIntensity, 0, 5);
+			}
 			if (changed || windChanged || preset != ENVIRONMENT::Preset::Custom) {
 				water.configure(settings);
 			}
@@ -1148,11 +1160,12 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	const bool rocketLander = path == "scenes/rocket-lander.json";
 	const bool vehicleDemo = path == "scenes/vehicle-proving-ground.json";
 	const bool boatDemo = path == "scenes/drifting-boat.json";
+	const bool flexDemo = path == "scenes/gui-flex.json" || path == "scenes/gui-inventory.json" || path == "scenes/gui-world.json";
 	const bool navigationDemo = path == "scenes/navigation-gate.json" || path == "scenes/navigation-flight.json";
 	const bool focusedDemo = navigationDemo || facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D
 		|| cloth3D || softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite
 		|| layeredSpine || path == "scenes/lantern-terrace.json" || path == std::string_view(SpineboyMixerPath).substr(1)
-		|| path == std::string_view(SponzaLightShaftsPath).substr(1);
+		|| path == std::string_view(SponzaLightShaftsPath).substr(1) || flexDemo;
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
 		GlobalState.mSelectObject.reset();
@@ -1167,7 +1180,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		if (focusedDemo || destructionPlayground) {
 			ImGui::SetWindowCollapsed("Camera Tools###json-view/camera_tools", true);
 		}
-		if (city || vfxDemo) {
+		if (city || vfxDemo || flexDemo) {
 			const auto* screen = ImGui::GetMainViewport();
 			ImGui::SetWindowPos(
 				"Camera Tools###json-view/camera_tools", { screen->Pos.x + 15, screen->Pos.y + screen->Size.y - 2.f * ImGui::GetFrameHeight() });
@@ -1294,8 +1307,8 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		drawGuiAnimationGraphEditor();
 	}
 	if (manager.hasCurrentScene()) {
-		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo) || mData->mWorkspaceVisible
-			|| mData->mSceneTransform.enabled) {
+		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo && !flexDemo)
+			|| mData->mWorkspaceVisible || mData->mSceneTransform.enabled) {
 			SceneTransformTool::Viewport viewport {
 				{ GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
 				{ GlobalState.mViewportExtent.x, GlobalState.mViewportExtent.y }, GlobalState.mViewportPixels, GlobalState.mViewportHovered,

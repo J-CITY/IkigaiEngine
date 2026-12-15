@@ -39,7 +39,6 @@ namespace {
 	}
 
 	std::shared_ptr<SoLoud::AudioSource> loadClip(const ClipByteSource& source, const SoundConfig& config) {
-		auto bytes = source.read(config.pathSoundSource);
 		// Each voice gets a separate filter instance at play time. Keep the shared clip immutable afterwards.
 		static SoLoud::BiquadResonantFilter lowPass;
 		auto prepare = [&](auto clip) {
@@ -48,22 +47,17 @@ namespace {
 			}
 			return clip;
 		};
+		if (config.type != SoundType::SOUND) {
+			return prepare(OpenAudioStream(source, config.pathSoundSource));
+		}
+		auto bytes = source.read(config.pathSoundSource);
 		if (bytes.empty() || bytes.size() > std::numeric_limits<unsigned int>::max()) {
 			throw std::runtime_error("Missing, empty or oversized audio source: " + config.pathSoundSource);
 		}
 		const auto size = static_cast<unsigned int>(bytes.size());
-		if (config.type == SoundType::SOUND) {
-			auto clip = std::make_shared<SoLoud::Wav>();
-			if (clip->loadMem(bytes.data(), size, false, false) == SoLoud::SO_NO_ERROR) {
-				return prepare(clip);
-			}
-		}
-		else {
-			auto clip = std::make_shared<SoLoud::WavStream>();
-			// Stream voices decode independently from one immutable compressed snapshot.
-			if (clip->loadMem(bytes.data(), size, true, false) == SoLoud::SO_NO_ERROR) {
-				return prepare(clip);
-			}
+		auto clip = std::make_shared<SoLoud::Wav>();
+		if (clip->loadMem(bytes.data(), size, false, false) == SoLoud::SO_NO_ERROR) {
+			return prepare(clip);
 		}
 		throw std::runtime_error("Cannot decode audio source: " + config.pathSoundSource);
 	}

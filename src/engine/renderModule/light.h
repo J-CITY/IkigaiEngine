@@ -45,10 +45,11 @@ namespace RENDER {
 	static_assert(sizeof(LightOGL) == 80, "Light ABI must match std430/std140 shader layout");
 
 	struct Light {
-		enum class Type { NONE, POINT, DIRECTIONAL, SPOT, AMBIENT_BOX, AMBIENT_SPHERE, INPUT };
+		enum class Type { NONE, POINT, DIRECTIONAL, SPOT, AMBIENT_BOX, AMBIENT_SPHERE, INPUT, RECTANGLE };
 
 		Light(ECS::Entity objId, Type p_type = Type::NONE);
 		[[nodiscard]] LightOGL generateOGLStruct() const;
+		[[nodiscard]] LightOGL generateOGLStruct(const ECS::Transform& transform) const;
 		[[nodiscard]] float getEffectRange() const;
 		[[nodiscard]] const ECS::Transform& getTransform() const;
 
@@ -59,6 +60,9 @@ namespace RENDER {
 		float quadratic = 1.0f;
 		float cutoff = 12.f;
 		float outerCutoff = 15.f;
+		float rectangleWidth = 1.f;
+		float rectangleHeight = 1.f;
+		float rectangleRange = 20.f;
 		Type type = Type::NONE;
 		bool castShadows = true;
 		float shadowNear = -1.0f;

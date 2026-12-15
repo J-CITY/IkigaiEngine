@@ -22,6 +22,7 @@ public:
 	void capture();
 	void relocate(RagdollFrame root);
 	void interpolate(float alpha);
+	void drive(const Pose& target, float dt, float frequencyHz, float dampingRatio, float maxTorque, float physicsBlend);
 	void applyImpulse(std::size_t segment, MATH::Vector3f impulse, MATH::Vector3f worldPoint);
 	void update(float) override;
 	Pose* getPose() override;
@@ -46,6 +47,7 @@ private:
 	RagdollFrame mSimulationRoot {};
 	MATH::Vector3f mPelvisOffset {};
 	float mBoundsRadius = 0;
+	float mPhysicsBlend = 1.f;
 };
 }
 #endif

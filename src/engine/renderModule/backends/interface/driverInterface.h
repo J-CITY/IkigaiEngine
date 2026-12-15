@@ -398,6 +398,10 @@ public:
 	virtual bool collectBufferReadback(uint64_t, std::vector<uint8_t>&) {
 		return false;
 	}
+	// One-dimensional mesh workgroups. Requires a mesh pipeline and no input assembly.
+	virtual void drawMeshTasks(uint32_t) {
+		throw UnsupportedGpuFeature("Mesh shading is unavailable on this backend");
+	}
 	// Uses the currently bound shader, vertex and index buffers like drawIndexed.
 	virtual void drawIndexedIndirect(const std::shared_ptr<StorageBufferInterface>&, size_t, uint32_t, uint32_t) {
 		throw UnsupportedGpuFeature("Indirect draw is unavailable on this backend");

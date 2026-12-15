@@ -25,5 +25,5 @@ std::shared_ptr<StorageBufferInterface> InstanceBatch::buffer() {
 	return mBuffer;
 }
 static_assert(sizeof(InstanceTransform) == 144);
-static_assert(sizeof(InstanceMetaGpu) == 32);
+static_assert(sizeof(InstanceMetaGpu) == 112);
 }

@@ -31,8 +31,7 @@ public:
 	void unregisterFromLuaContext(ScriptComponent& component);
 	void invokeOnReload(ScriptComponent& component);
 
-private:
-	template <typename... Args> inline void luaCall(ScriptComponent& component, const std::string& functionName, Args&&... args) {
+	template <typename... Args> static void luaCall(ScriptComponent& component, const std::string& functionName, Args&&... args) {
 		auto& object = component.getTable();
 		if (object.valid()) {
 			if (object[functionName].valid()) {

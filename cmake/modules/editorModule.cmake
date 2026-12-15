@@ -1,6 +1,10 @@
 # Explicit source manifest for editorModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
 set(IKIGAI_MANIFEST_editorModule
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/assetDependencyWindow.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/assetDependencyWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/prefabOverrides.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/prefabOverrides.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/physicsDebugWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/physicsDebugWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/cameraControlWindow.cpp"
@@ -32,6 +36,8 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/facialSpeech.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/facialSpeech.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/editorWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/decalEditor.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/decalEditor.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/environmentEditor.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/environmentEditor.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/environmentWindow.cpp"
@@ -91,6 +97,8 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/materialWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/menuBar.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/menuBar.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/particleEditor.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/particleEditor.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/pbrMaterialEditor.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/pbrMaterialEditor.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/prefabEditor.h"
@@ -117,6 +125,8 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/timelineAnimationWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/timelineAnimationWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/treeWindow.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/streamingGridEditor.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/streamingGridEditor.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/treeWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/audioMixerWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/audioMixerWindow.h"

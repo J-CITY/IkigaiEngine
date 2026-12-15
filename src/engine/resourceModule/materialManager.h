@@ -6,7 +6,6 @@
 #include "utilsModule/idGenerator.h"
 #include <string>
 
-
 namespace IKIGAI::RENDER {
 class MaterialInterface;
 }
@@ -15,9 +14,13 @@ namespace IKIGAI {
 namespace RESOURCES {
 	class MaterialLoader : public ResourceManager<RENDER::MaterialInterface, RENDER::MaterialResource> {
 	public:
-		// Публичный API: только Create через путь к .material файлу
 		static ResourcePtr<RENDER::MaterialInterface> Create(
 			const std::string& path, UTILS::IAllocator* allocator = nullptr, RENDER::MaterialDeleter deleter = nullptr);
+		// A detached snapshot, never registered under the source asset's cache key.
+		static ResourcePtr<RENDER::MaterialInterface> CreateInstance(RENDER::MaterialInterface& source);
+		// Keep only explicit differences from the typed parent, excluding implicit defaults.
+		static nlohmann::json Serialize(const RENDER::MaterialResource& descriptor);
+		static nlohmann::json ResetOperations(const RENDER::MaterialResource& descriptor, const RENDER::MaterialResource& parent);
 
 	private:
 		COROUTINE::Task<ResourcePtr<RENDER::MaterialInterface>> createResourceTask(

@@ -12,6 +12,20 @@ namespace {
 			throw std::runtime_error("State graph: " + message);
 		}
 	}
+
+	// A shortest-arc rotation vector lets the same decay function operate on position and orientation.
+	MATH::Vector3f rotationVector(const MATH::QuaternionF& to, const MATH::QuaternionF& from) {
+		const auto q = MATH::QuaternionF::Normalize(to * MATH::QuaternionF::Conjugate(from));
+		const auto axis = MATH::Vector3f { q.x, q.y, q.z } * (q.w < 0.f ? -1.f : 1.f);
+		const float length = axis.magnitude();
+		return axis * (length < 1e-6f ? 2.f : 2.f * std::atan2(length, std::abs(q.w)) / length);
+	}
+
+	MATH::QuaternionF fromRotationVector(const MATH::Vector3f& vector) {
+		const float length = vector.magnitude();
+		const auto axis = vector * (length < 1e-6f ? .5f : std::sin(.5f * length) / length);
+		return { axis.x, axis.y, axis.z, std::cos(.5f * length) };
+	}
 }
 
 StateGraphRuntime::StateGraphRuntime(std::shared_ptr<const StateGraphDefinition> def, std::shared_ptr<UTILS::Environment> env)
@@ -24,14 +38,19 @@ StateGraphRuntime::StateGraphRuntime(std::shared_ptr<const StateGraphDefinition>
 		mParameterSlots.push_back(mEnvironment->slot(parameter.name));
 	}
 	mExpressionValues.resize(mDefinition->symbols.size(), 0.f);
+	if (std::any_of(mDefinition->ir.states.begin(), mDefinition->ir.states.end(), [](const auto& state) { return state.inertialize; })) {
+		mInertia.resize(mDefinition->skeleton->getNumJolts());
+	}
 	for (const auto& clip : mDefinition->ir.clips) {
-		auto sample = std::make_shared<AnimSample>(mDefinition->skeleton, mDefinition->clips.at(clip.name));
+		auto sample = std::make_shared<AnimSample>(
+			mDefinition->skeleton, mDefinition->clips.at(clip.name), mDefinition->ir.sharePoses ? PoseSharing::Immutable : PoseSharing::Disabled);
 		sample->setLooping(clip.loop);
 		sample->seek(0);
 		mSamples[clip.name] = sample;
 	}
 	enter(mDefinition->ir.initialStateIndex, 0);
 	updateBindings(0);
+	sampleCurves(sampleTime(activeState().clockClipIndex, mPlaybackTime));
 	mOutput = sampleNode(activeState().nodeIndex, mPlaybackTime, 0);
 }
 StateGraphRuntime::StateGraphRuntime(const StateGraphRuntime& other)
@@ -43,18 +62,24 @@ StateGraphRuntime::StateGraphRuntime(const StateGraphRuntime& other)
 	, mExpressionValues(other.mExpressionValues)
 	, mParameterSlots(other.mParameterSlots)
 	, mSavedTimes(other.mSavedTimes)
+	, mPlaybackTime(other.mPlaybackTime)
+	, mPreviousPlaybackTime(other.mPreviousPlaybackTime)
 	, mStateIndex(other.mStateIndex)
-	, mFiredEvents(other.mFiredEvents)
+	, mExternalTime(other.mExternalTime)
+	, mClockTime(other.mClockTime)
+	, mClockStart(other.mClockStart)
+	, mActiveIntervals(other.mActiveIntervals)
 	, mBindRootPose(other.mBindRootPose)
 	, mLastRootPose(other.mLastRootPose)
 	, mHasBindRoot(other.mHasBindRoot)
 	, mRootMotion(other.mRootMotion)
 	, mPendingEvents(other.mPendingEvents)
 	, mSnapshotBlend(other.mSnapshotBlend)
-	, mPlaybackTime(other.mPlaybackTime)
-	, mPreviousPlaybackTime(other.mPreviousPlaybackTime)
 	, mOutput(other.mOutput)
 	, mPreviousPose(other.mPreviousPose)
+	, mInertia(other.mInertia)
+	, mPoseElapsed(other.mPoseElapsed)
+	, mLastSampleDuration(other.mLastSampleDuration)
 	, mLastTransition(other.mLastTransition)
 	, mPoseOffset(other.mPoseOffset)
 	, mBlend(other.mDefinition->skeleton) {
@@ -80,6 +105,10 @@ void StateGraphRuntime::reset() {
 	mHasBindRoot = false;
 	mRootMotion = {};
 	mPendingEvents.clear();
+	mActiveIntervals.clear();
+	mPoseElapsed = 0.f;
+	mLastSampleDuration = 0.f;
+	std::fill(mExpressionValues.begin(), mExpressionValues.end(), 0.f);
 	enter(mDefinition->ir.initialStateIndex, 0);
 	update(0);
 }
@@ -129,7 +158,9 @@ void StateGraphRuntime::enter(size_t stateIndex, float blend) {
 	mBlendTime = 0;
 	mBlendDuration = mPreviousState.empty() ? 0 : blend;
 	mHasBindRoot = false;
-	mFiredEvents.assign(mDefinition->ir.clips[state.clockClipIndex].events.size(), 0);
+	cancelIntervals();
+	mClockStart = true;
+	mExternalTime = 0.f;
 	if (state.preserveTime && mSavedTimes.contains(mState)) {
 		mTime = mSavedTimes[mState].first;
 		mPlaybackTime = mSavedTimes[mState].second;
@@ -182,34 +213,87 @@ Pose StateGraphRuntime::sampleNode(uint16_t nodeIndex, float time, float dt) {
 	}
 	return sampleNode(space.points.back().nodeIndex, time, dt);
 }
-void StateGraphRuntime::dispatchClockEvents(float previousTime, float currentTime, float rate) {
-	if (rate <= 0) {
+size_t StateGraphRuntime::curveSlot(std::string_view name) const {
+	const auto& slots = mDefinition->ir.curveSlots;
+	const auto it = slots.find(name);
+	if (it == slots.end()) {
+		throw std::runtime_error("State graph: unknown curve " + std::string(name));
+	}
+	return it->second;
+}
+
+float StateGraphRuntime::curve(size_t slot) const {
+	return std::get<float>(mExpressionValues.at(slot));
+}
+
+void StateGraphRuntime::sampleCurves(float seconds) {
+	const auto& clock = mDefinition->ir.clips[activeState().clockClipIndex];
+	const float duration = mSamples.at(clock.name)->duration();
+	const float time = clock.loop ? std::fmod(std::max(0.f, seconds), duration) : std::clamp(seconds, 0.f, duration);
+	mClockTime = time;
+	for (const auto& slot : mDefinition->ir.curveSlots) {
+		mExpressionValues[slot.second] = 0.f;
+	}
+	for (const auto& curve : clock.curves) {
+		const auto& keys = curve.keys;
+		const auto next = std::upper_bound(keys.begin(), keys.end(), time, [](float t, const CurveKey& key) { return t < key.time; });
+		if (next == keys.begin() || next == keys.end()) {
+			mExpressionValues[curve.slot] = next == keys.begin() ? keys.front().value : keys.back().value;
+		}
+		else {
+			const auto& previous = *(next - 1);
+			mExpressionValues[curve.slot] = std::lerp(previous.value, next->value, (time - previous.time) / (next->time - previous.time));
+		}
+	}
+}
+
+void StateGraphRuntime::cancelIntervals() {
+	for (auto& event : mActiveIntervals) {
+		event.phase = AnimationEventPhase::Cancel;
+		mPendingEvents.push_back(std::move(event));
+	}
+	mActiveIntervals.clear();
+}
+
+void StateGraphRuntime::dispatchClockEvents(double previousTime, double currentTime) {
+	if (currentTime < previousTime) {
+		cancelIntervals();
+		mClockStart = true;
+		return;
+	}
+	if (currentTime == previousTime) {
 		return;
 	}
 	const auto& clock = mDefinition->ir.clips[activeState().clockClipIndex];
 	if (clock.events.empty()) {
 		return;
 	}
-	const float duration = mSamples.at(clock.name)->duration();
-	auto fireRange = [&](float from, float to) {
-		for (size_t i = 0; i < clock.events.size(); ++i) {
-			if (mFiredEvents[i]) {
+	const double duration = mSamples.at(clock.name)->duration();
+	// Compare against absolute time. At a seam the previous clip's end precedes time zero of the next iteration.
+	const double first = clock.loop ? std::floor(previousTime / duration) : 0;
+	const double crossings = clock.loop ? std::floor(currentTime / duration) - first : 0;
+	require(crossings >= 0 && crossings * clock.events.size() <= 65536, "excessive clip event count in one update");
+	for (size_t step = 0; step <= static_cast<size_t>(crossings); ++step) {
+		const double offset = (first + step) * duration;
+		for (const auto& marker : clock.events) {
+			const double at = offset + marker.timeSeconds;
+			if (at < previousTime || (at == previousTime && !mClockStart) || at > currentTime) {
 				continue;
 			}
-			const float at = clock.events[i].timeSeconds;
-			if (at > from && at <= to) {
-				mFiredEvents[i] = 1;
-				mPendingEvents.push_back({ clock.events[i].name, clock.name, at });
+			AnimationEventDispatch event { marker.name, clock.name, marker.timeSeconds, marker.phase, marker.value, marker.text, marker.index };
+			if (marker.phase == AnimationEventPhase::Begin) {
+				mActiveIntervals.push_back(event);
 			}
+			else if (marker.phase == AnimationEventPhase::End) {
+				const auto erased = std::erase_if(mActiveIntervals, [&](const auto& active) { return active.index == marker.index; });
+				if (!erased) {
+					continue; // Entry time or seek skipped this interval's start.
+				}
+			}
+			mPendingEvents.push_back(std::move(event));
 		}
-	};
-	if (clock.loop && currentTime < previousTime) {
-		fireRange(previousTime, duration);
-		fireRange(0.f, currentTime);
 	}
-	else {
-		fireRange(previousTime, currentTime);
-	}
+	mClockStart = false;
 }
 void StateGraphRuntime::applyRootMotionExtraction(Pose& pose) {
 	const auto& clock = mDefinition->ir.clips[activeState().clockClipIndex];
@@ -255,7 +339,59 @@ void StateGraphRuntime::applyLayerStack(Pose& pose, float time, float dt) {
 		}
 	}
 }
-void StateGraphRuntime::update(float dt) {
+Pose StateGraphRuntime::sampleCurrentPose(float dt) {
+	const auto& current = activeState();
+	auto pose = sampleNode(current.nodeIndex, mPlaybackTime, dt);
+	applyLayerStack(pose, mPlaybackTime, dt);
+	const auto& rig = mDefinition->ir.rig;
+	const int root = rig.rootJoint;
+	if (current.applyPoseOffset && root >= 0 && root < int(pose.numKeyframes)) {
+		pose.keyframes[root].translation += mPoseOffset / rig.unitsToMeters;
+	}
+	return pose;
+}
+
+void StateGraphRuntime::startInertialization() {
+	sampleCurves(sampleTime(activeState().clockClipIndex, mPlaybackTime));
+	const auto target = sampleCurrentPose(0.f);
+	const float inverseDt = mLastSampleDuration > 1e-6f ? 1.f / mLastSampleDuration : 0.f;
+	for (size_t joint = 0; joint < mInertia.size(); ++joint) {
+		auto& state = mInertia[joint];
+		const auto& source = mOutput.keyframes[joint];
+		const auto& entry = target.keyframes[joint];
+		state.displacement = source.translation - entry.translation;
+		state.angle = rotationVector(source.rotation, entry.rotation);
+		state.scale = source.scale - entry.scale;
+		state.velocity = (source.translation - state.history.translation) * inverseDt;
+		state.angularVelocity = rotationVector(source.rotation, state.history.rotation) * inverseDt;
+		state.scaleVelocity = (source.scale - state.history.scale) * inverseDt;
+	}
+	mPreviousPose = target;
+}
+
+void StateGraphRuntime::applyInertialization(Pose& pose, float dt, bool entering) {
+	// Cubic Hermite residual has zero displacement and velocity at the end of the transition.
+	const float u = blendWeight();
+	const float remaining = (1.f - u) * (1.f - u);
+	const float positionGain = (1.f + 2.f * u) * remaining;
+	const float velocityGain = mBlendTime * remaining;
+	for (size_t joint = 0; joint < mInertia.size(); ++joint) {
+		auto& state = mInertia[joint];
+		auto& target = pose.keyframes[joint];
+		if (entering && dt > 1e-6f) {
+			const auto& entry = mPreviousPose.keyframes[joint];
+			state.velocity -= (target.translation - entry.translation) * (1.f / dt);
+			state.angularVelocity -= rotationVector(target.rotation, entry.rotation) * (1.f / dt);
+			state.scaleVelocity -= (target.scale - entry.scale) * (1.f / dt);
+		}
+		target.translation += state.displacement * positionGain + state.velocity * velocityGain;
+		target.scale += state.scale * positionGain + state.scaleVelocity * velocityGain;
+		const auto offset = fromRotationVector(state.angle * positionGain + state.angularVelocity * velocityGain);
+		target.rotation = MATH::QuaternionF::Normalize(offset * target.rotation);
+	}
+}
+
+bool StateGraphRuntime::update(float dt, bool updatePose) {
 	require(std::isfinite(dt) && dt >= 0, "invalid delta time");
 	updateBindings(dt);
 	const auto& active = activeState();
@@ -265,35 +401,89 @@ void StateGraphRuntime::update(float dt) {
 		const auto it = mDefinition->ir.stateByName.find(selected->target);
 		require(it != mDefinition->ir.stateByName.end(), "transition target missing from IR");
 		enter(it->second, selected->blend);
+		if (activeState().inertialize && mBlendDuration > dt) {
+			startInertialization();
+		}
 		for (const auto slot : selected->consumeSlots) {
 			mEnvironment->set(mParameterSlots.at(slot), false);
 		}
 	}
-	mPreviousPlaybackTime = mPlaybackTime;
+	const float previousPlaybackTime = mPlaybackTime;
+	const bool blending = mBlendTime < mBlendDuration;
+	mPoseElapsed += dt;
 	mTime += dt;
 	mPreviousTime += dt;
 	mBlendTime += dt;
 	const auto& current = activeState();
+	const auto& clock = mDefinition->ir.clips[current.clockClipIndex];
 	const float rate = std::max(0.f, current.rateProgram ? evaluateProgram(*current.rateProgram) : 1.f);
 	require(std::isfinite(rate), "non-finite playback rate");
 	mPlaybackTime += dt * rate;
+	require(std::isfinite(mPlaybackTime), "non-finite playback time");
+	double previousClock = previousPlaybackTime;
+	double currentClock = mPlaybackTime;
 	if (!current.syncGroup.empty()) {
-		const auto& clock = mDefinition->ir.clips[current.clockClipIndex];
 		const float duration = mSamples.at(clock.name)->duration();
 		auto& phase = mPhases[current.syncGroup];
-		phase += dt * rate / duration;
-		phase -= std::floor(phase);
+		const auto next = phase + dt * rate / duration;
+		require(std::isfinite(next), "non-finite sync phase");
+		const float cycles = std::floor(next);
+		const float previous = phase + clock.phaseOffset;
+		phase = next - cycles;
+		if (clock.loop) {
+			const float updated = phase + clock.phaseOffset;
+			previousClock = (previous - std::floor(previous)) * duration;
+			currentClock = (updated - std::floor(updated)) * duration + (double(cycles) + std::floor(updated) - std::floor(previous)) * duration;
+		}
 	}
-	dispatchClockEvents(mPreviousPlaybackTime, mPlaybackTime, rate);
-	auto pose = sampleNode(current.nodeIndex, mPlaybackTime, dt);
-	applyLayerStack(pose, mPlaybackTime, dt);
-	const auto& rig = mDefinition->ir.rig;
-	const int root = rig.rootJoint;
-	if (current.applyPoseOffset && root >= 0 && root < int(pose.numKeyframes)) {
-		pose.keyframes[root].translation += mPoseOffset / rig.unitsToMeters;
+	if (current.externalTimeProgram) {
+		previousClock = mExternalTime;
+		const auto time = evaluateProgram(*current.externalTimeProgram);
+		require(std::isfinite(time), "non-finite external time");
+		mExternalTime = std::max(0.f, time);
+		currentClock = mExternalTime;
+	}
+	dispatchClockEvents(previousClock, currentClock);
+	sampleCurves(static_cast<float>(currentClock));
+	// Root deltas drive simulation. Evaluate blends until their final pose, even if the visual budget is exhausted.
+	if (!updatePose && clock.rootMotion != RootMotionPolicy::Extract && !selected && !blending) {
+		mRootMotion.valid = false;
+		mEnvironment->clearTriggers();
+		return false;
+	}
+	auto pose = sampleCurrentPose(dt);
+	// A direct looped clip samples the start pose again at each seam. Unwrap
+	// the previous root before differencing so a completed stride never moves
+	// the motor backwards. Blend trees can have several unrelated clip clocks.
+	if (mHasBindRoot && clock.rootMotion == RootMotionPolicy::Extract && clock.loop && currentClock >= previousClock) {
+		const auto* clip = std::get_if<ClipNode>(&mDefinition->ir.nodes.at(current.nodeIndex));
+		const double duration = mSamples.at(clock.name)->duration();
+		const double cycles = std::floor(currentClock / duration) - std::floor(previousClock / duration);
+		if (clip && clip->clipIndex == current.clockClipIndex && cycles > 0) {
+			require(cycles <= 65536, "excessive root motion loops in one update");
+			AnimSample endpoints(mDefinition->skeleton, mDefinition->clips.at(clock.name));
+			endpoints.setLooping(false);
+			const int root = mDefinition->ir.rig.rootJoint;
+			endpoints.seek(0.f);
+			const auto start = endpoints.getPose()->keyframes[root];
+			endpoints.seek(static_cast<float>(duration));
+			const auto end = endpoints.getPose()->keyframes[root];
+			mLastRootPose.translation -= (end.translation - start.translation) * static_cast<float>(cycles);
+			using Rotation = MATH::QuaternionF;
+			auto wrap = start.rotation * Rotation::Conjugate(end.rotation);
+			for (auto count = static_cast<unsigned>(cycles); count; count >>= 1) {
+				if (count & 1) {
+					mLastRootPose.rotation = Rotation::Normalize(wrap * mLastRootPose.rotation);
+				}
+				wrap = Rotation::Normalize(wrap * wrap);
+			}
+		}
 	}
 	applyRootMotionExtraction(pose);
-	if (blendWeight() < 1 && !mPreviousState.empty()) {
+	if (current.inertialize && blendWeight() < 1) {
+		applyInertialization(pose, dt, selected != nullptr);
+	}
+	else if (blendWeight() < 1 && !mPreviousState.empty()) {
 		Pose previous = mPreviousPose;
 		if (!mSnapshotBlend) {
 			const auto savedIndex = mStateIndex;
@@ -322,8 +512,14 @@ void StateGraphRuntime::update(float dt) {
 		}
 		pose = *mBlend.blend(&previous, &pose, blendWeight());
 	}
+	for (size_t joint = 0; joint < mInertia.size(); ++joint) {
+		mInertia[joint].history = mOutput.keyframes[joint];
+	}
+	mLastSampleDuration = mPoseElapsed;
+	mPoseElapsed = 0.f;
 	mOutput = pose;
 	mEnvironment->clearTriggers();
+	return true;
 }
 void StateGraphRuntime::updateBindings(float dt) {
 	for (const auto& binding : mDefinition->bindings) {
@@ -372,12 +568,16 @@ bool StateGraphRuntime::replace(std::shared_ptr<const StateGraphDefinition> def,
 		}
 		candidate.mSavedTimes = mSavedTimes;
 		candidate.updateBindings(0);
+		candidate.mClockStart = false;
+		candidate.mExternalTime = mExternalTime;
+		candidate.sampleCurves(candidate.sampleTime(candidate.activeState().clockClipIndex, candidate.mPlaybackTime));
 		candidate.mOutput = candidate.sampleNode(candidate.activeState().nodeIndex, candidate.mPlaybackTime, 0);
 		const auto& rig = def->ir.rig;
 		const int rootJoint = rig.rootJoint;
 		if (candidate.activeState().applyPoseOffset && rootJoint >= 0) {
 			candidate.mOutput.keyframes[rootJoint].translation += candidate.mPoseOffset / rig.unitsToMeters;
 		}
+		cancelIntervals();
 		*mEnvironment = *parameters;
 		mDefinition = def;
 		mSamples = std::move(candidate.mSamples);
@@ -387,10 +587,18 @@ bool StateGraphRuntime::replace(std::shared_ptr<const StateGraphDefinition> def,
 		mParameterSlots = std::move(candidate.mParameterSlots);
 		mExpressionValues = std::move(candidate.mExpressionValues);
 		mPlaybackTime = candidate.mPlaybackTime;
+		mClockStart = candidate.mClockStart;
+		mExternalTime = candidate.mExternalTime;
+		mClockTime = candidate.mClockTime;
+		mRootMotion = {};
+		mHasBindRoot = false;
 		mPhases = std::move(candidate.mPhases);
 		mSmoothedBindings = std::move(candidate.mSmoothedBindings);
 		mSavedTimes = std::move(candidate.mSavedTimes);
 		mOutput = candidate.mOutput;
+		mInertia = std::move(candidate.mInertia);
+		mPoseElapsed = 0.f;
+		mLastSampleDuration = 0.f;
 		mPreviousState.clear();
 		mBlendDuration = 0;
 		error.clear();

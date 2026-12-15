@@ -211,6 +211,11 @@ void IkigaiScriptComponent::onUpdate(std::chrono::duration<double> dt) {
 		runtime->call("OnUpdate", dt.count());
 	}
 }
+void IkigaiScriptComponent::onTrigger(const char* method, int other) {
+	if (runtime && enabled) {
+		runtime->callEntity(method, other);
+	}
+}
 void IkigaiScriptComponent::onFixedUpdate(std::chrono::duration<double> dt) {
 	if (runtime) {
 		runtime->call("OnFixedUpdate", dt.count());

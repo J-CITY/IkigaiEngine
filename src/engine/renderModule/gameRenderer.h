@@ -21,8 +21,11 @@
 #include "renderGraph/clusteredLighting.h"
 #include "renderGraph/computeStageDescriptor.h"
 #include "renderGraph/pipelineExecution.h"
+#include "renderGraph/postProcessBindings.h"
+#include "renderGraph/projectedDecals.h"
 #include "renderGraph/renderGraphDescriptor.h"
 #include "renderGraph/screenProbeSettings.h"
+#include "renderGraph/virtualShadowMap.h"
 #include "renderModule/virtualGeometry/virtualGeometryShadows.h"
 #include "sceneRenderData.h"
 #include "utilsModule/memory/frameArena.h"
@@ -97,6 +100,33 @@ enum class DrawContent {
 	VIRTUAL_GEOMETRY_RESOLVE
 };
 
+struct DirectionalShadowFilter {
+	MATH::Vector3f CascadeFractions = { .125f, .25f, .5f };
+	bool Stabilize = true;
+	float BlendFraction = .1f;
+	float BiasTexels = .5f;
+	float NormalBiasTexels = .75f;
+	float SlopeBiasTexels = .5f;
+	int PcssCascades = 0;
+	float AngularRadiusDegrees = .27f;
+	float MaxRadiusTexels = 12.f;
+
+	template <class Context> constexpr static auto serde(Context& context, DirectionalShadowFilter& value) {
+		using Self = DirectionalShadowFilter;
+		using namespace serde::attribute;
+		serde::serde_struct(context, value)
+			.field(&Self::CascadeFractions, "CascadeFractions", default_ { MATH::Vector3f { .125f, .25f, .5f } })
+			.field(&Self::Stabilize, "Stabilize", default_ { true })
+			.field(&Self::BlendFraction, "BlendFraction", default_ { .1f })
+			.field(&Self::BiasTexels, "BiasTexels", default_ { .5f })
+			.field(&Self::NormalBiasTexels, "NormalBiasTexels", default_ { .75f })
+			.field(&Self::SlopeBiasTexels, "SlopeBiasTexels", default_ { .5f })
+			.field(&Self::PcssCascades, "PcssCascades", default_ { 0 })
+			.field(&Self::AngularRadiusDegrees, "AngularRadiusDegrees", default_ { .27f })
+			.field(&Self::MaxRadiusTexels, "MaxRadiusTexels", default_ { 12.f });
+	}
+};
+
 struct PipelineStage {
 	using UniformType
 		= std::variant<float, int, bool, MATH::Vector2f, MATH::Vector3f, MATH::Vector4f, std::shared_ptr<::IKIGAI::RENDER::TextureInterface>>;
@@ -133,9 +163,12 @@ struct PipelineStage {
 		MATH::Vector4f ClearValue = { 0.0f, 0.0f, 0.0f, 1.0f };
 		bool OverrideMaterial = false;
 		bool BatchOpaque = false;
+		std::optional<bool> DrawParticles = {};
 		bool SingleDirectionalCascade = false;
 		std::string ShadowType;
 		float ShadowRange = 100.0f;
+		DirectionalShadowFilter ShadowFilter {};
+		VirtualShadowMapSettings VirtualShadowMap {};
 		int ShadowFace = -1;
 		int ShadowLightId = -1;
 		VG::VirtualGeometryShadowSettings VirtualGeometryShadows;
@@ -186,9 +219,12 @@ struct PipelineStage {
 				.field(&Self::ClearValue, "ClearValue", default_ { MATH::Vector4f { 0, 0, 0, 1 } })
 				.field(&Self::OverrideMaterial, "OverrideMaterial", default_ { false })
 				.field(&Self::BatchOpaque, "BatchOpaque", default_ { false })
+				.field(&Self::DrawParticles, "DrawParticles")
 				.field(&Self::SingleDirectionalCascade, "SingleDirectionalCascade", default_ { false })
 				.field(&Self::ShadowType, "ShadowType", default_ { std::string {} })
 				.field(&Self::ShadowRange, "ShadowRange", default_ { 100.0f })
+				.field(&Self::ShadowFilter, "ShadowFilter", default_ { DirectionalShadowFilter {} })
+				.field(&Self::VirtualShadowMap, "VirtualShadowMap", default_ { VirtualShadowMapSettings {} })
 				.field(&Self::ShadowFace, "ShadowFace", default_ { -1 })
 				.field(&Self::ShadowLightId, "ShadowLightId", default_ { -1 })
 				.field(&Self::VirtualGeometryShadows, "VirtualGeometryShadows", default_ { VG::VirtualGeometryShadowSettings {} })
@@ -237,6 +273,9 @@ struct PipelineStage {
 		std::vector<OverrideBuffer> Overrides;
 		std::vector<std::pair<std::string, MaterialInterface::UniformData>> Constants;
 		std::vector<size_t> Lights;
+		std::optional<size_t> ProjectedDecalsBinding = {};
+		std::optional<size_t> LocalLightingBinding = {};
+		std::array<size_t, 4> ReflectionBindings = {};
 	};
 	ResolvedBindings mResolved;
 	bool mUsesClusteredLighting = false;
@@ -380,6 +419,7 @@ struct RenderGraphPipeline {
 		// Screen probe gather parameters (hybrid-sp); disabled unless the pipeline enables the block.
 		ScreenProbeSettings ScreenProbes;
 		ClusteredLightingSettings ClusteredLighting;
+		ProjectedDecalSettings ProjectedDecals {};
 		std::optional<SurfaceCacheConfig> SurfaceCache;
 		// Temporal denoiser settings blocks (indirectLighting/temporalDenoiseSettings.h), one uniform buffer per entry.
 		std::vector<TemporalDenoiseSettings> TemporalDenoisers;
@@ -402,6 +442,7 @@ struct RenderGraphPipeline {
 				.field(&Self::StartStages, "StartStages", default_ { decltype(StartStages) {} })
 				.field(&Self::ScreenProbes, "ScreenProbes", default_ { ScreenProbeSettings {} })
 				.field(&Self::ClusteredLighting, "ClusteredLighting", default_ { ClusteredLightingSettings {} })
+				.field(&Self::ProjectedDecals, "ProjectedDecals", default_ { ProjectedDecalSettings {} })
 				.field(&Self::TemporalDenoisers, "TemporalDenoisers", default_ { std::vector<TemporalDenoiseSettings> {} });
 		}
 	};
@@ -425,6 +466,7 @@ struct RenderGraphPipeline {
 	std::shared_ptr<ShaderInterface> mVgVisibilityShader;
 	const std::shared_ptr<TextureInterface>* mVgVisibilityIds = nullptr;
 	std::vector<PipelineStage*> mStageIndex;
+	PostProcessBindings mPostProcess {};
 	GRAPH::Plan mGraphPlan;
 	struct ResolvedGraphImageBarrier {
 		const std::shared_ptr<TextureInterface>* Slot = nullptr;
@@ -448,6 +490,7 @@ struct RenderGraphPipeline {
 	uint64_t mAliasAllocationBytes = 0;
 	uint64_t mAliasSavedBytes = 0;
 	static GRAPH::Plan compileGraph(const Descriptor& descriptor);
+	static void configureProjectedDecals(Descriptor& descriptor);
 	struct LightPass {
 		LightPassDescriptor Descriptor;
 		StagesArr InitStages, CaptureStages, PrepareStages, ResolveStages;
@@ -456,7 +499,7 @@ struct RenderGraphPipeline {
 	std::vector<StagesArr*> stageGroups();
 
 	void resize(Renderer& renderer, int width, int height);
-	void prepareUpscaler(Renderer& renderer, int width, int height);
+	void prepareUpscaler(Renderer& renderer, int width, int height, std::optional<double> gpuMilliseconds = {});
 	void advanceHistory(Renderer& renderer);
 	void rebuildFrameBuffers(Renderer& renderer);
 	void reloadSettings(Renderer& renderer, const std::string& asset = {});
@@ -478,6 +521,9 @@ struct RenderGraphPipeline {
 	UpscalerCapabilities mUpscalerStatus;
 	bool mUpscalerSettingsLoaded = false;
 	bool mUpscalerFailed = false;
+	RenderScaleController mScaleController = {};
+	bool mSupportsRenderScale = false;
+	bool mFrameTimingAvailable = false;
 	// Per-effect temporal history validity (GI, reflections, shadows, presentation, upscaler).
 	HistoryValidity mHistory;
 	DdgiScrollRuntime mDdgiScroll;
@@ -566,6 +612,10 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	std::map<std::string, MaterialInterface::UniformData> mOverrideDefaults;
 	std::shared_ptr<RENDER::MaterialInterface> mEmptyMaterial;
 	std::shared_ptr<RENDER::TextureInterface> mEmptyTexture;
+	std::shared_ptr<UniformBufferInterface> mLocalLightingUbo {};
+	std::array<std::shared_ptr<TextureInterface>, 4> mReflectionAtlases {};
+	void updateLocalLighting(SCENE_SYSTEM::Scene& scene);
+	void bindLocalLighting(Renderer& renderer, const PipelineStage::ResolvedBindings& bindings);
 	std::shared_ptr<RENDER::TextureInterface> mEmptyVolume;
 	std::shared_ptr<UniformBufferInterface> mEngineUbo;
 	std::shared_ptr<UniformBufferInterface> mEnvironmentUbo;
@@ -594,6 +644,8 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	PipelineStage* mAtmosphereAerialStage = nullptr;
 	void updateEnvironment(SCENE_SYSTEM::Scene& scene);
 	void bindEnvironment(Renderer& renderer, const ShaderReflection& reflection);
+	void bindProjectedDecals(SCENE_SYSTEM::Scene& scene, const Frustum& frustum, size_t binding);
+	std::shared_ptr<UniformBufferInterface> mProjectedDecalsUbo = {};
 	std::shared_ptr<UniformBufferInterface> mBoneUbo;
 	std::shared_ptr<UniformBufferInterface> mMorphUbo;
 	std::shared_ptr<StorageBufferInterface> mEmptyMorphBuffer;
@@ -636,6 +688,9 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	std::shared_ptr<DeformableRenderer> mDeformableRenderer;
 #endif
 	MATH::Matrix4f mPreviousViewProjection = MATH::Matrix4f::Identity;
+	MATH::Matrix4f mPreviousRelativeViewProjection = MATH::Matrix4f::Identity;
+	MATH::Vector4f mPreviousRelativeCamera = {};
+	bool mCameraRelative = false;
 	MATH::Matrix4f mPreviousUnjitteredViewProjection = MATH::Matrix4f::Identity;
 	MATH::Vector2f mJitter {}, mPreviousJitter {};
 	const ECS::CameraComponent* mPreviousCamera = nullptr;
@@ -646,7 +701,7 @@ class GameRenderer : public RENDER::GameRendererInterface {
 #endif
 	void drawDrawable(const Drawable& drawable, const GpuSceneDraw* indirect);
 	void captureShadows(PipelineStage& stage, const std::vector<RenderChunk>& casters, const MATH::Vector3f& cameraPosition,
-		const MATH::Vector2f& size, GpuScene* gpuScene);
+		const MATH::Matrix4f& cameraViewProjection, const MATH::Vector2f& size, GpuScene* gpuScene);
 	void renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors = false);
 	void renderDirectionalSprites(SCENE_SYSTEM::Scene& scene, bool orthographic);
 
@@ -664,6 +719,9 @@ class GameRenderer : public RENDER::GameRendererInterface {
 		MATH::Vector4f LightIndices = { -1, -1, -1, 0 };
 		MATH::Vector4f PointPositionRange;
 		MATH::Vector4f Settings = { 0.001f, 0, 0, 0 };
+		MATH::Vector4f CascadeFilter {};
+		MATH::Vector4f Penumbra {};
+		VirtualShadowPages::Table ShadowPages {};
 	} mShadowData {};
 	struct PointShadowPassUBO {
 		MATH::Matrix4f ViewProjection;
@@ -677,8 +735,11 @@ class GameRenderer : public RENDER::GameRendererInterface {
 		MATH::Vector4f PositionRange;
 		MATH::Vector4f Settings;
 		MATH::Vector4f LightInfo;
+		MATH::Vector4f CascadeFilter {};
+		MATH::Vector4f Penumbra {};
+		VirtualShadowPages::Table ShadowPages {};
 	} mCurrentShadow {};
-	static_assert(sizeof(CurrentShadowUBO) == 320);
+	static_assert(sizeof(CurrentShadowUBO) == 608);
 	std::shared_ptr<UniformBufferInterface> mCurrentShadowUbo;
 	int mCaptureLightIndex = -1;
 

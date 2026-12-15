@@ -38,6 +38,7 @@ struct VirtualGeometryStreaming::Context {
 	std::vector<bool> RootPages {};
 	uint32_t RootSlots = 0;
 	bool Failed = false;
+	bool MirrorForResolve = false;
 	Context(const std::shared_ptr<VirtualMeshAsset>& asset, uint64_t generation, uint64_t bytes, uint32_t requests)
 		: Asset(asset)
 		, Source(asset->pageSource())
@@ -242,12 +243,16 @@ void VirtualGeometryStreaming::beginFrame(RENDER::Renderer& renderer, uint64_t f
 			it = mReady.erase(it);
 			continue;
 		}
-		const auto bytes = state->Source->metadata().Pages[it->Ticket.Page].Size;
+		const uint64_t pageBytes = state->Source->metadata().Pages[it->Ticket.Page].Size;
+		// If the extra copy by itself would permanently block admission, keep
+		// streaming through the classic G-buffer for cuts containing this page.
+		const bool mirror = state->MirrorForResolve && pageBytes <= mSettings.MaxUploadBytesPerFrame / 2;
+		const auto bytes = mirror ? pageBytes * 2 : pageBytes;
 		if (bytes > mSettings.MaxUploadBytesPerFrame - mUploadBytesThisFrame) {
 			++it;
 			continue;
 		}
-		const auto admission = mPool.recordUpload(renderer, it->Data);
+		const auto admission = mPool.recordUpload(renderer, it->Data, mirror);
 		if (admission.Key.Generation) {
 			mUploadBytesThisFrame += bytes;
 			mStatistics.UploadBytes += bytes;
@@ -321,6 +326,7 @@ std::shared_ptr<const VirtualGeometryStreamCut> VirtualGeometryStreaming::select
 		}
 		stored = std::make_unique<Context>(
 			asset, mNextGeneration++, uint64_t(mSettings.Pool.SlotCount) * mSettings.Pool.MaxPageBytes, mSettings.Requests.MaxRequests);
+		stored->MirrorForResolve = asset->gpuBuffers().Clusters && mPool.ensureResolveStorage();
 		mRootSlots += stored->RootSlots;
 	}
 	auto& state = *stored;

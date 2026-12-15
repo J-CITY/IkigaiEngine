@@ -1,5 +1,6 @@
 #include "scene.h"
 #include "sceneObjectDescriptor.h"
+#include "sceneStreaming.h"
 #include "sceneSystem.h"
 #include "traceModule/trace.h"
 #include <algorithm>
@@ -8,6 +9,10 @@
 
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/gui/components/guiBindingComponent.h"
+#include "coreModule/gui/components/guiLocalizedTextComponent.h"
+#include "coreModule/gui/components/guiSelectionComponent.h"
+#include "coreModule/gui/components/guiStyleComponent.h"
 #include "utilsModule/log/loggerDefine.h"
 #include "utilsModule/serviceManager.h"
 #include <stdexcept>
@@ -121,6 +126,9 @@ COROUTINE::CoroutineScope& Scene::coroutines() {
 	return *mCoroutineScope;
 }
 void Scene::cancelTasks() {
+	if (mStreaming) {
+		mStreaming->cancelPending();
+	}
 	mCoroutineScope.reset();
 }
 
@@ -221,6 +229,10 @@ void Scene::simulateFrame(std::chrono::duration<double> dt, [[maybe_unused]] flo
 	update(dt);
 #if USE_PHYSICS_3D
 	presentDestructibles(interpolationAlpha);
+#elif USE_PHYSICS_2D
+	if (mSimulation) {
+		runScheduledPhase(ECS::SystemPhase::Present, {}, interpolationAlpha);
+	}
 #endif
 	// Object lifecycle dispatch owns component callbacks, including LogicComponent.
 	lateUpdate(dt);
@@ -326,6 +338,19 @@ void Scene::postLoad() {
 }
 
 void Scene::postLoadObject(ECS::Object& object) {
+	// Parent links and referenced objects are available before activation.
+	if (auto style = object.getComponent<ECS::GuiStyleComponent>()) {
+		style->resolve();
+	}
+	if (auto binding = object.getComponent<ECS::GuiBindingComponent>()) {
+		binding->resolve(*this);
+	}
+	if (auto localized = object.getComponent<ECS::GuiLocalizedTextComponent>()) {
+		localized->resolve();
+	}
+	if (auto group = object.getComponent<ECS::GuiSelectionComponent>()) {
+		group->resolve();
+	}
 	for (const auto& [type, component] : object.getComponents()) {
 		notifyComponentChange(ComponentChange::Added, component);
 	}
@@ -360,7 +385,7 @@ bool Scene::isPrefabRoot(int objectId) const {
 	const auto* instance = prefabFor(objectId);
 	return instance && DOCUMENT::Id(instance->entry.at("Id")) == objectId;
 }
-nlohmann::json Scene::serializeObjects() const {
+nlohmann::json Scene::serializeObjects(bool includeStreamed) const {
 	auto result = nlohmann::json::array();
 	std::vector<std::shared_ptr<ECS::Object>> stack;
 	for (auto it = objects.rbegin(); it != objects.rend(); ++it) {
@@ -375,7 +400,9 @@ nlohmann::json Scene::serializeObjects() const {
 		if (!visited.insert(object->getIDInt()).second) {
 			throw std::runtime_error("Scene hierarchy contains a cycle or duplicate ID");
 		}
-		result.push_back(WriteSceneObject(*object));
+		if (includeStreamed || !mStreaming || !mStreaming->owns(*object)) {
+			result.push_back(WriteSceneObject(*object));
+		}
 		auto children = object->getChildren();
 		for (auto it = children.rbegin(); it != children.rend(); ++it) {
 			stack.push_back(*it);
@@ -408,13 +435,13 @@ std::shared_ptr<ECS::Object> Scene::appendDocument(const DOCUMENT::Expanded& doc
 }
 
 std::shared_ptr<ECS::Object> Scene::appendDocument(const DOCUMENT::Expanded& document, std::span<const SceneObjectDescriptor> descriptors) {
-	const auto first = objects.size();
-	const auto firstInstance = prefabInstances.size();
 	auto combined = serializeObjects();
 	for (const auto& value : document.objects) {
 		combined.push_back(value);
 	}
 	DOCUMENT::Validate(combined);
+	const auto first = objects.size();
+	const auto firstInstance = prefabInstances.size();
 	try {
 		for (const auto& descriptor : descriptors) {
 			createDeferredObject(descriptor);
@@ -432,7 +459,7 @@ std::shared_ptr<ECS::Object> Scene::appendDocument(const DOCUMENT::Expanded& doc
 			}
 			objects[first + i]->setPendingActive(descriptors[i].IsActive);
 		}
-		for (std::size_t i = first; i < objects.size(); ++i) {
+		for (std::size_t i = first; i < first + descriptors.size(); ++i) {
 			postLoadObject(*objects[i]);
 		}
 		for (const auto& source : document.instances) {
@@ -448,8 +475,9 @@ std::shared_ptr<ECS::Object> Scene::appendDocument(const DOCUMENT::Expanded& doc
 			}
 			prefabInstances.push_back(std::move(instance));
 		}
-		for (std::size_t i = first; i < objects.size(); ++i) {
-			objects[i]->activateLoaded();
+		for (std::size_t i = first; i < first + descriptors.size(); ++i) {
+			auto object = objects[i];
+			object->activateLoaded();
 		}
 		if (!document.instances.empty()) {
 			return findObjectByID(ECS::Entity(ECS::Entity::ID(DOCUMENT::Id(document.instances.front().entry.at("Id")))));
@@ -468,7 +496,6 @@ void Scene::destroySubtree(int rootId) {
 	if (!root) {
 		return;
 	}
-	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	std::unordered_set<int> ids;
 	std::vector<std::shared_ptr<ECS::Object>> stack { root };
 	while (!stack.empty()) {
@@ -481,6 +508,11 @@ void Scene::destroySubtree(int rootId) {
 			stack.push_back(child);
 		}
 	}
+	removeObjects(ids);
+}
+
+void Scene::removeObjects(const std::unordered_set<int>& ids) {
+	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	for (auto& object : objects) {
 		if (ids.contains(object->getIDInt())) {
 			object->detachFromParent();

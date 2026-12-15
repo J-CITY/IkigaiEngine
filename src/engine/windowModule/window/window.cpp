@@ -899,18 +899,32 @@ void Window::setSize(unsigned int width, unsigned int height) {
 void Window::preUpdate() {
 	bool exit_loop, req_restart;
 	oxr_poll_events(m_instance, m_session, &exit_loop, &req_restart);
+	// Locate hands before ECS update at exactly the display time used by both eyes.
+	const int render = oxr_is_session_running() ? oxr_begin_frame(m_session, &mDisplayTime) : -1;
+	mFrameStarted = render >= 0;
+	mShouldRender = render > 0;
 	if (mOxrInput) {
-		mOxrInput->sync();
+		mOxrInput->sync(m_appSpace, mShouldRender ? mDisplayTime : 0);
 	}
+}
+ControllerAim Window::controllerAim(bool right) const {
+	return mOxrInput ? mOxrInput->aim(right) : ControllerAim {};
 }
 
 void Window::update(
 	std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> renderCb) {
+	if (!mFrameStarted) {
+		return;
+	}
+	mFrameStarted = false;
 	m_RenderCb = renderCb;
 	std::vector<XrCompositionLayerBaseHeader*> all_layers;
 
-	XrTime dpy_time;
-	oxr_begin_frame(m_session, &dpy_time);
+	const auto dpy_time = mDisplayTime;
+	if (!mShouldRender) {
+		oxr_end_frame(m_session, dpy_time, all_layers);
+		return;
+	}
 
 	std::vector<XrCompositionLayerProjectionView> projLayerViews;
 	XrCompositionLayerProjection projLayer;

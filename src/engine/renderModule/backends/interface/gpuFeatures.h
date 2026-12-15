@@ -26,6 +26,8 @@ struct GpuFeatures {
 	uint32_t MaxComputeWorkGroupCountY = 0;
 	uint32_t MaxComputeWorkGroupCountZ = 0;
 	double TimestampPeriodNanoseconds = 0.0;
+	bool MeshShader = false;
+	uint32_t MaxMeshWorkGroupCountX = 0;
 };
 
 enum class BufferUsage : uint32_t {

@@ -18,6 +18,14 @@ public:
 		float Roughness = .14f;
 		float Foam = .35f;
 		float HullFoam = .85f;
+		float GerstnerSteepness = 0;
+		float CrestFoam = 0;
+		bool Underwater = false;
+		float UnderwaterDensity = .15f;
+		float UnderwaterDistortion = .002f;
+		MATH::Vector3f UnderwaterColor = { .015f, .18f, .23f };
+		bool Caustics = false;
+		float CausticsIntensity = .8f;
 		MATH::Vector3f Color = { .025f, .19f, .22f };
 		template <class C> static void serde(C& c, Descriptor& value) {
 			using namespace serde::attribute;
@@ -31,6 +39,14 @@ public:
 				.field(&Descriptor::Roughness, "Roughness", default_ { .14f })
 				.field(&Descriptor::Foam, "Foam", default_ { .35f })
 				.field(&Descriptor::HullFoam, "HullFoam", default_ { .85f })
+				.field(&Descriptor::GerstnerSteepness, "GerstnerSteepness", default_ { 0.f })
+				.field(&Descriptor::CrestFoam, "CrestFoam", default_ { 0.f })
+				.field(&Descriptor::Underwater, "Underwater", default_ { false })
+				.field(&Descriptor::UnderwaterDensity, "UnderwaterDensity", default_ { .15f })
+				.field(&Descriptor::UnderwaterDistortion, "UnderwaterDistortion", default_ { .002f })
+				.field(&Descriptor::UnderwaterColor, "UnderwaterColor", default_ { MATH::Vector3f { .015f, .18f, .23f } })
+				.field(&Descriptor::Caustics, "Caustics", default_ { false })
+				.field(&Descriptor::CausticsIntensity, "CausticsIntensity", default_ { .8f })
 				.field(&Descriptor::Color, "Color", default_ { MATH::Vector3f { .025f, .19f, .22f } });
 		}
 	};
@@ -50,6 +66,15 @@ public:
 	void present(const FoamHull& hull);
 	float displacement(float x, float z) const;
 	MATH::Vector3f velocity(float x, float z) const;
+	bool hasUnderwater() const {
+		return mSettings.Underwater && (mSettings.UnderwaterDensity > 0 || mSettings.UnderwaterDistortion > 0);
+	}
+	float causticsIntensity() const {
+		return mSettings.Caustics ? mSettings.CausticsIntensity : 0.f;
+	}
+	const std::array<MATH::Vector4f, 3>& waves() const {
+		return mWaves;
+	}
 	static auto GetMembers() {
 		return std::tuple {};
 	}

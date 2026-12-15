@@ -84,6 +84,12 @@ void IkigaiScriptRuntime::call(const char* method) {
 }
 
 void IkigaiScriptRuntime::call(const char* method, double dt) {
+	callArgument(method, dt, false);
+}
+void IkigaiScriptRuntime::callEntity(const char* method, int entity) {
+	callArgument(method, entity, true);
+}
+void IkigaiScriptRuntime::callArgument(const char* method, double dt, bool entity) {
 	if (!healthy) {
 		return;
 	}
@@ -94,7 +100,8 @@ void IkigaiScriptRuntime::call(const char* method, double dt) {
 	}
 	auto fn = it->second;
 	try {
-		state->vm.callFunction(fn, { state->vm.makeValue(static_cast<IkigaiScript::Float>(dt)) });
+		state->vm.callFunction(
+			fn, { entity ? state->vm.makeValue(static_cast<IkigaiScript::Int>(dt)) : state->vm.makeValue(static_cast<IkigaiScript::Float>(dt)) });
 		if (state->vm.__EXEPTION__ != IkigaiScript::ExceptionType::None) {
 			throw std::runtime_error(
 				state->vm.__DEBUG_OUT__.empty() ? "Script evaluation failed (see interpreter diagnostic)" : state->vm.__DEBUG_OUT__);

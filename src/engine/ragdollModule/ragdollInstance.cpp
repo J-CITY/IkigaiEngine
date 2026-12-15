@@ -103,6 +103,7 @@ void RagdollInstance::activate(
 	mBodies = std::move(bodies);
 	mJoints = std::move(joints);
 	mReference = pose;
+	mPhysicsBlend = 1.f;
 	mOutput = pose;
 	mRoot = mSimulationRoot = root;
 	mPelvisOffset = world->body(mBodies[mDefinition->pelvis])->getPosition() - root.position;
@@ -164,6 +165,55 @@ void RagdollInstance::capture() {
 		mSimulationRoot.position = mCurrent[mDefinition->pelvis].position - mPelvisOffset;
 	}
 }
+void RagdollInstance::drive(const Pose& target, float dt, float frequencyHz, float dampingRatio, float maxTorque, float physicsBlend) {
+	if (!(dt > 0 && std::isfinite(dt) && frequencyHz >= 0 && frequencyHz <= 100 && dampingRatio >= 0 && dampingRatio <= 10 && std::isfinite(maxTorque)
+			&& maxTorque >= 0 && physicsBlend >= 0 && physicsBlend <= 1)) {
+		throw std::invalid_argument("Invalid physical animation drive");
+	}
+	auto world = mWorld.lock();
+	if (!world || mBodies.empty()) {
+		return;
+	}
+	const auto frames = modelFrames(*mDefinition->skeleton, target, mDefinition->unitsToMeters);
+	mPhysicsBlend = physicsBlend;
+	mReference = target;
+	if (frequencyHz == 0 || maxTorque == 0) {
+		return;
+	}
+	const auto segmentRotation = [&](std::size_t index) {
+		const auto& segment = mDefinition->segments[index];
+		return Q::Normalize(frames[segment.bone].rotation * segment.rotation);
+	};
+	// Implicit spring gains. Drive relative orientation, leaving the pelvis free
+	// and preserving total angular momentum with equal and opposite torques.
+	const float omega = 6.28318530718f * frequencyHz;
+	const float stiffness = omega * omega;
+	const float damping = 2 * dampingRatio * omega + dt * stiffness;
+	for (const auto& joint : mDefinition->joints) {
+		auto* parent = world->body(mBodies[joint.parent]);
+		auto* child = world->body(mBodies[joint.child]);
+		const float weight = mDefinition->segments[joint.child].driveWeight;
+		if (!parent || !child || weight == 0) {
+			continue;
+		}
+		const auto relative = Q::Conjugate(segmentRotation(joint.parent)) * segmentRotation(joint.child);
+		const V error = angularVelocity(child->getOrientation(), parent->getOrientation() * relative, 1.f);
+		const V speed = child->getRotation() - parent->getRotation();
+		const V acceleration = (error * stiffness - speed * damping) * (1.f / (1.f + dt * damping));
+		const float magnitude = acceleration.magnitude();
+		if (magnitude < 1e-6f) {
+			continue;
+		}
+		const V axis = acceleration * (1.f / magnitude);
+		const float inverseInertia
+			= axis.dot(parent->getInverseInertiaTensorWorld().transform(axis) + child->getInverseInertiaTensorWorld().transform(axis));
+		if (inverseInertia > 1e-8f) {
+			const V torque = axis * (weight * std::min(maxTorque, magnitude / inverseInertia));
+			child->addTorque(torque);
+			parent->addTorque(torque * -1.f);
+		}
+	}
+}
 void RagdollInstance::interpolate(float alpha) {
 	if (!simulated()) {
 		return;
@@ -178,6 +228,7 @@ void RagdollInstance::interpolate(float alpha) {
 	const Q inverseRoot = Q::Conjugate(mRoot.rotation);
 	std::vector<RagdollFrame> bones(mDefinition->skeleton->joints().size());
 	mOutput = mReference;
+	bool blended = false;
 	mBoundsRadius = 0;
 	for (std::size_t index = 0; index < bones.size(); ++index) {
 		const int parent = mDefinition->skeleton->joints()[index].parentIndex;
@@ -195,8 +246,23 @@ void RagdollInstance::interpolate(float alpha) {
 			mOutput.keyframes[index].translation
 				= Q::Conjugate(base.rotation) * (bones[index].position - base.position) * (1.f / mDefinition->unitsToMeters);
 			mOutput.keyframes[index].rotation = Q::Normalize(Q::Conjugate(base.rotation) * bones[index].rotation);
+			const float weight = mPhysicsBlend * segment.physicsWeight;
+			if (weight < 1.f) {
+				blended = true;
+				auto& key = mOutput.keyframes[index];
+				const auto& animated = mReference.keyframes[index];
+				key.translation = V::Lerp(animated.translation, key.translation, weight);
+				key.rotation = Q::Normalize(Q::Slerp(animated.rotation, key.rotation, weight));
+			}
 		}
 		mBoundsRadius = std::max(mBoundsRadius, bones[index].position.magnitude());
+	}
+	// The final local blend can move the rendered limb outside the rigid bodies.
+	if (blended) {
+		bones = modelFrames(*mDefinition->skeleton, mOutput, mDefinition->unitsToMeters);
+		for (const auto& bone : bones) {
+			mBoundsRadius = std::max(mBoundsRadius, bone.position.magnitude());
+		}
 	}
 	// Conservative padding for geometry extending beyond joint positions.
 	for (const auto& segment : mDefinition->segments) {

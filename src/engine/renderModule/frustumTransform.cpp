@@ -6,12 +6,12 @@
 
 namespace IKIGAI::RENDER {
 bool Frustum::boundingSphereInFrustum(const BoundingSphere& boundingSphere, const ECS::Transform& transform) const {
-	return boundingSphereInFrustum(boundingSphere, transform.getWorldPosition(), transform.getWorldRotation(), transform.getWorldScale());
+	return boundingSphereInFrustum(boundingSphere, transform.getRenderPosition(), transform.getRenderRotation(), transform.getWorldScale());
 }
 
 COLLISION::TYPE Frustum::boundingSphereInFrustumCollide(const BoundingSphere& boundingSphere, const ECS::Transform& transform) const {
-	const auto& position = transform.getWorldPosition();
-	const auto& rotation = transform.getWorldRotation();
+	const auto& position = transform.getRenderPosition();
+	const auto& rotation = transform.getRenderRotation();
 	const auto& scale = transform.getWorldScale();
 	const float maxScale = std::max(std::max(std::max(scale.x, scale.y), scale.z), 0.0f);
 	const auto sphereOffset = MATH::QuaternionF::RotatePoint(boundingSphere.position, rotation) * maxScale;

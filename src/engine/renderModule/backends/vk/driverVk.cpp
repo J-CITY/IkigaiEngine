@@ -698,6 +698,13 @@ void DriverVk::init() {
 		|| mRTCoreFeatures.drawIndirectCount || mRTCoreFeatures.shaderBufferInt64Atomics || mRTCoreFeatures.samplerFilterMinmax) {
 		deviceFeatures.get<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>().pNext = &mRTCoreFeatures;
 	}
+	VkPhysicalDeviceMeshShaderFeaturesEXT meshFeatures { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT };
+	if (mGpuFeatures.MeshShader) {
+		meshFeatures.meshShader = VK_TRUE;
+		auto& tail = deviceFeatures.get<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+		meshFeatures.pNext = tail.pNext;
+		tail.pNext = &meshFeatures;
+	}
 #ifdef VK_EXT_device_fault
 	VkPhysicalDeviceFaultFeaturesEXT faultFeatures { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT };
 	if (std::any_of(all_device_extensions.begin(), all_device_extensions.end(),
@@ -726,6 +733,10 @@ void DriverVk::init() {
 
 	mDevice = mPhysicalDevice.createDevice(deviceInfo);
 	volkLoadDevice(*mDevice);
+	if (!vkCmdDrawMeshTasksEXT) {
+		mGpuFeatures.MeshShader = false;
+		mGpuFeatures.MaxMeshWorkGroupCountX = 0;
+	}
 
 	mDescriptorPool = createDrawDescriptorPool();
 
@@ -1160,6 +1171,9 @@ void DriverVk::transferGraphResources(VkCommandBuffer command, uint32_t source, 
 void DriverVk::setPushConstant(ShaderType stage, uint32_t offset, uint32_t size, const void* data) {
 	if (mCurrentState.mShader && *mCurrentState.mShader->mPipelineLayout) {
 		auto vkStage = stage == ShaderType::VERTEX ? vk::ShaderStageFlagBits::eVertex : vk::ShaderStageFlagBits::eFragment;
+		if (stage == ShaderType::MESH) {
+			vkStage = vk::ShaderStageFlagBits::eMeshEXT;
+		}
 		getCurrentFrame().mCommandBuffer.pushConstants(*mCurrentState.mShader->mPipelineLayout, vkStage, offset, size, data);
 	}
 }
@@ -1185,6 +1199,13 @@ static vk::PrimitiveTopology GraphicsTopology(const ShaderVk& shader, PrimitiveM
 
 vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 	std::vector<vk::PipelineShaderStageCreateInfo> pipeline_shader_stage_create_info;
+	const bool mesh = static_cast<bool>(*pipeline_state.mShader->mMeshShaderModule);
+	if (mesh) {
+		pipeline_shader_stage_create_info.push_back(vk::PipelineShaderStageCreateInfo()
+				.setStage(vk::ShaderStageFlagBits::eMeshEXT)
+				.setModule(*pipeline_state.mShader->mMeshShaderModule)
+				.setPName("main"));
+	}
 	if (*pipeline_state.mShader->mVertexShaderModule) {
 		pipeline_shader_stage_create_info.push_back(vk::PipelineShaderStageCreateInfo()
 				.setStage(vk::ShaderStageFlagBits::eVertex)
@@ -1284,8 +1305,11 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 		dynamic_states.insert(dynamic_states.end(),
 			{ vk::DynamicState::eColorWriteMaskEXT, vk::DynamicState::eColorBlendEquationEXT, vk::DynamicState::eColorBlendEnableEXT });
 	}
-	if (pipeline_state.mShader->vertexFetchMode() == VertexFetchMode::Pulling) {
+	if (mesh || pipeline_state.mShader->vertexFetchMode() == VertexFetchMode::Pulling) {
 		std::erase(dynamic_states, vk::DynamicState::eVertexInputBindingStride);
+	}
+	if (mesh) {
+		std::erase(dynamic_states, vk::DynamicState::ePrimitiveTopology);
 	}
 
 	auto pipeline_dynamic_state_create_info = vk::PipelineDynamicStateCreateInfo().setDynamicStates(dynamic_states);
@@ -1307,8 +1331,8 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 			  .setLayout(*pipeline_state.mShader->mPipelineLayout)
 			  .setFlags(vk::PipelineCreateFlagBits())
 			  .setStages(pipeline_shader_stage_create_info)
-			  .setPVertexInputState(&pipeline_vertex_input_state_create_info)
-			  .setPInputAssemblyState(&pipeline_input_assembly_state_create_info)
+			  .setPVertexInputState(mesh ? nullptr : &pipeline_vertex_input_state_create_info)
+			  .setPInputAssemblyState(mesh ? nullptr : &pipeline_input_assembly_state_create_info)
 			  .setPViewportState(&pipeline_viewport_state_create_info)
 			  .setPRasterizationState(&pipeline_rasterization_state_create_info)
 			  .setPMultisampleState(&pipeline_multisample_state_create_info)
@@ -1683,13 +1707,13 @@ void DriverVk::EnsureGraphicsState(bool draw_indexed) try {
 	EnsureMemoryState(cmdlist, vk::PipelineStageFlagBits2::eAllGraphics);
 	EnsureGraphicsPipelineState(cmdlist);
 	EnsureGraphicsDescriptors(cmdlist);
-	EnsureVertexBuffers(cmdlist);
-
-	if (draw_indexed) {
-		EnsureIndexBuffer(cmdlist);
+	if (!*mCurrentState.mShader->mMeshShaderModule) {
+		EnsureVertexBuffers(cmdlist);
+		if (draw_indexed) {
+			EnsureIndexBuffer(cmdlist);
+		}
+		EnsureTopology(cmdlist);
 	}
-
-	EnsureTopology(cmdlist);
 	EnsureViewport(cmdlist);
 	EnsureScissor(cmdlist);
 	EnsureCullMode(cmdlist);
@@ -1700,6 +1724,17 @@ void DriverVk::EnsureGraphicsState(bool draw_indexed) try {
 	activateRenderPass();
 } catch (const vk::DeviceLostError& error) {
 	checkFrameResult(VK_ERROR_DEVICE_LOST, error.what());
+}
+
+void DriverVk::drawMeshTasks(uint32_t groupCount) {
+	if (!mGpuFeatures.MeshShader || !mCurrentState.mShader || !*mCurrentState.mShader->mMeshShaderModule) {
+		throw UnsupportedGpuFeature("drawMeshTasks requires an enabled Vulkan mesh shader");
+	}
+	if (!groupCount || groupCount > mGpuFeatures.MaxMeshWorkGroupCountX) {
+		throw std::invalid_argument("drawMeshTasks: mesh group count outside device limits");
+	}
+	EnsureGraphicsState(false);
+	vkCmdDrawMeshTasksEXT(*getCurrentFrame().mCommandBuffer, groupCount, 1, 1);
 }
 
 void DriverVk::wait() {

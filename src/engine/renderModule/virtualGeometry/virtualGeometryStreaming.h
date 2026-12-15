@@ -16,7 +16,7 @@ struct VirtualGeometryStreamingStatistics {
 	uint64_t ReadBytes = 0; // Logical page payload bytes admitted to the I/O queue.
 	uint64_t CompletedReadBytes = 0; // Successfully decoded payload bytes, including obsolete generations.
 	uint64_t ReadFailures = 0; // Failed reads, excluding cancellations.
-	uint64_t UploadBytes = 0; // Decoded VB+IB payload recorded for upload, excluding fence completion.
+	uint64_t UploadBytes = 0; // VB+IB and optional resolve mirror recorded for upload, excluding fence completion.
 	uint64_t GpuRequests = 0;
 	uint64_t StaleFeedback = 0;
 	uint64_t DroppedFeedback = 0;

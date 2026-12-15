@@ -1,5 +1,7 @@
 #pragma once
 #include "mathModule/curves.h"
+#include "particleEffects.h"
+#include "ribbonSettings.h"
 #include <array>
 #include <cstdint>
 #include <map>
@@ -16,7 +18,7 @@ struct Source {
 	SourceMode mode = SourceMode::Constant;
 	Domain domain = Domain::ParticleNormalized;
 	int channels = 1;
-	Value min { }, max { };
+	Value min {}, max {};
 	std::array<MATH::CURVES::FloatCurve, 4> lower, upper;
 	bool independent = false;
 	std::string parameter;
@@ -45,7 +47,7 @@ enum class ModuleType {
 enum class ShapeType { Point, Segment, Rectangle, Circle, Ring, Box, Sphere, Cone, Cylinder };
 struct Shape {
 	ShapeType type = ShapeType::Point;
-	Value offset { }, rotation { }, size { 1, 1, 1, 0 };
+	Value offset {}, rotation {}, size { 1, 1, 1, 0 };
 	float radius = 1, innerRadius = 0, height = 1;
 	bool surface = false;
 };
@@ -60,7 +62,7 @@ struct Burst {
 	double time = 0, interval = 0;
 	uint32_t count = 0;
 };
-enum class EventType { Birth, Death };
+enum class EventType { Birth, Death, Collision };
 struct EventRoute {
 	uint64_t id = 0;
 	std::string emitterId;
@@ -80,6 +82,7 @@ struct ParticleEvent {
 	uint32_t depth = 0;
 	double time = 0;
 	MATH::Vector3f position, velocity;
+	MATH::Vector3f normal = { 0, 1, 0 };
 	Value color { 1, 1, 1, 1 };
 };
 struct EventStatistics {
@@ -87,7 +90,21 @@ struct EventStatistics {
 };
 enum class Blend { Alpha, Additive, Premultiplied };
 enum class Alignment { Camera, AxisLocked, Velocity };
+enum class Lighting { Unlit, Ambient, Directional, Local };
 struct Renderer {
+	float softDistance = 0;
+	float distortion = 0;
+	Lighting lighting = Lighting::Unlit;
+	float maxDistance = 0;
+	float fadeStart = 0;
+	bool frustumCulling = false;
+	bool sortByDepth = true;
+	RibbonSettings ribbon = {};
+	bool impactDecal = false;
+	float decalLifetime = 3;
+	float decalSize = .25f;
+	uint32_t decalLimit = 128;
+	std::string decalTexture = {};
 	std::string texture, atlas, piece, material, mesh;
 	uint32_t meshIndex = 0;
 	bool screen = true, depthTest = true;
@@ -107,6 +124,7 @@ struct EmitterDefinition {
 	std::vector<EventRoute> events;
 	std::vector<Module> spawn, update;
 	Renderer renderer;
+	ParticleEffects effects = {};
 };
 struct Definition {
 	int dimension = 2;
@@ -120,7 +138,8 @@ float random01(uint64_t key);
 template <int D> struct Particle {
 	uint64_t id = 0, randomKey = 0;
 	uint32_t eventDepth = 0;
-	std::array<float, D> position { }, previous { }, spawnPosition { }, velocity { }, offset { };
+	uint32_t bounces = 0;
+	std::array<float, D> position {}, previous {}, spawnPosition {}, velocity {}, offset {};
 	Value baseSize { 1, 1, 0, 0 }, size { 1, 1, 0, 0 }, baseColor { 1, 1, 1, 1 }, color { 1, 1, 1, 1 };
 	float age = 0, lifetime = 1, rotation = 0, baseRotation = 0, frame = 0, stepBirth = 0, planeZ = 0;
 	MATH::QuaternionF orientation, baseOrientation;
@@ -128,10 +147,20 @@ template <int D> struct Particle {
 };
 // Column basis includes particle scale and the emitter transform in the selected simulation space.
 MATH::Matrix4f meshTransform(const Particle<3>& particle, const EmitterDefinition& emitter, MATH::Matrix4f owner);
+struct ImpactStamp {
+	MATH::Vector3f position = {};
+	MATH::Vector3f normal = { 0, 1, 0 };
+	Value color = { 1, 1, 1, 1 };
+	float age = 0;
+};
 template <int D> struct EmitterState {
+	std::vector<ImpactStamp> impacts = {};
+	size_t nextImpact = 0;
 	std::vector<Particle<D>> particles;
 	uint64_t serial = 0, dropped = 0;
 	double fraction = 0;
+	double distanceFraction = 0;
+	double lodFraction = 0;
 };
 enum class State { Playing, Paused, Draining, Complete };
 template <int D> class Runtime {
@@ -146,7 +175,7 @@ public:
 	void setEventSpawnsEnabled(bool enabled);
 	bool eventSpawnsEnabled() const;
 	void emit(size_t emitter, uint32_t count);
-	void update(double dt, const MATH::Matrix4f& transform = MATH::Matrix4f::Identity);
+	void update(double dt, const MATH::Matrix4f& transform = MATH::Matrix4f::Identity, const ParticleEnvironment& environment = {});
 	bool isAlive() const;
 	bool isComplete() const {
 		return mState == State::Complete;
@@ -190,12 +219,15 @@ private:
 	bool mInitial = true, mHaveTransform = false;
 	bool mEventSpawnsEnabled = true;
 	MATH::Matrix4f mTransform = MATH::Matrix4f::Identity;
-	MATH::Vector3f mEmitterVelocity { }, mLastOrigin { };
-	void step(float dt, size_t manualEmitter = SIZE_MAX, uint32_t manualCount = 0);
+	MATH::Vector3f mEmitterVelocity {}, mLastOrigin {};
+	MATH::Vector3f mStepOrigin = {};
+	MATH::Vector3f mStepTravel = {};
+	void step(float dt, size_t manualEmitter = SIZE_MAX, uint32_t manualCount = 0, const ParticleEnvironment& environment = {});
 	size_t spawn(size_t emitter, float birth, float emitterAge, size_t liveCount, const SpawnContext* context = nullptr, uint64_t lineage = 0,
 		size_t reuseSlot = SIZE_MAX);
 	float emitterAge(size_t emitter, double time) const;
-	void updateParticle(Particle<D>& particle, const EmitterDefinition& emitter, float dt, float emitterAge);
+	std::optional<MATH::Vector3f> updateParticle(
+		Particle<D>& particle, const EmitterDefinition& emitter, float dt, float emitterAge, const ParticleEnvironment& environment);
 	Value sample(const Source& source, uint64_t key, float age, float lifetime, float emitterAge, float duration) const;
 };
 extern template class Runtime<2>;

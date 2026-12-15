@@ -85,7 +85,9 @@ if(MSVC)
 	target_compile_options(ikigai_ai_under_test PRIVATE /W4 /utf-8 /EHsc)
 endif()
 
-add_library(ikigai_particles_under_test STATIC "${IKIGAI_SOURCE_ROOT}/engine/particleModule/particles.cpp")
+add_library(ikigai_particles_under_test STATIC
+ "${IKIGAI_SOURCE_ROOT}/engine/particleModule/particles.cpp"
+ "${IKIGAI_SOURCE_ROOT}/engine/particleModule/particleEffects.cpp")
 target_include_directories(ikigai_particles_under_test PUBLIC "${IKIGAI_SOURCE_ROOT}/engine")
 target_link_libraries(ikigai_particles_under_test PUBLIC ikigai_math)
 target_compile_features(ikigai_particles_under_test PUBLIC cxx_std_20)

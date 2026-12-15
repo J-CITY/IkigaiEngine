@@ -13,6 +13,8 @@ struct InstanceTransform {
 struct InstanceMetaGpu {
 	MATH::Vector4f Parameters = {};
 	MATH::Vector4f Tint = { 1, 1, 1, 1 };
+	MATH::Matrix4f PreviousRelativeViewProjection = MATH::Matrix4f::Identity;
+	MATH::Vector4f PreviousCamera = {};
 };
 // Immutable draw payload. CPU transforms also remain available to fallback and RT paths.
 class InstanceBatch {

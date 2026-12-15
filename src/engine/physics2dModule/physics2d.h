@@ -4,6 +4,7 @@
 // Positions use world units, time uses seconds, angles use radians (XY, +Z CCW).
 #include "collisionPipeline.h"
 #include "physicsCommon/constraints.h"
+#include "physicsCommon/trigger.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -37,8 +38,13 @@ struct BodyDef {
 	float linearDamping = 0.05f, angularDamping = 0.05f;
 	bool allowSleep = true;
 	std::uint32_t layer = 1, mask = ~0u;
+	bool isTrigger = false;
+	bool continuous = false;
+	float ccdMotionThreshold = 0;
 };
 struct Body : BodyDef {
+	Vec2 previousPosition {};
+	float previousAngle = 0;
 	Id id = 0;
 	Vec2 force;
 	float torque = 0, inverseMass = 0, inverseInertia = 0, sleepTime = 0;
@@ -185,10 +191,15 @@ public:
 	void teleport(Id id, Vec2 position, float angle);
 	void setVelocity(Id id, Vec2 velocity, float angularVelocity = 0);
 	void step(float dt);
+	std::span<const PHYSICS_COMMON::TriggerEvent> triggerEvents() const {
+		return mTriggers.events;
+	}
 	void debugDraw(const DebugDraw& draw) const;
 
 private:
 	// Monotonic IDs never reuse a removed body's ID, so stale handles stay stale.
+	PHYSICS_COMMON::TriggerState mTriggers {};
+	void advanceContinuous(float dt);
 	CollisionPipeline mPipeline;
 	bool detect(const Body& a, const Body& b, Contact& out) const;
 	Id mNextId = 1;

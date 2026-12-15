@@ -6,6 +6,7 @@
 #include "impactEvent.h"
 #include "narrowPhase.h"
 #include "physicsCommon/constraints.h"
+#include "physicsCommon/trigger.h"
 #include "rigidJoint.h"
 #include "vehicle.h"
 #include <array>
@@ -36,8 +37,16 @@ struct BodyDef {
 	// Required for dynamic compounds, about the body origin (which must be its COM).
 	std::optional<MATH::Matrix3f> compoundInertiaPerUnitMass {};
 	RoadSurface roadSurface = RoadSurface::Collider;
+	bool isTrigger = false;
+	bool continuous = false;
+	float ccdMotionThreshold = 0;
 };
 struct Body : RigidBody {
+	bool isTrigger = false;
+	bool continuous = false;
+	float ccdMotionThreshold = 0;
+	Vec3 previousPosition {};
+	MATH::QuaternionF previousOrientation { 0, 0, 0, 1 };
 	Vec3 centerOfMass {};
 	Id id = 0;
 	Shape shape;
@@ -70,6 +79,19 @@ struct SoftBody : SoftBodyDef {
 	Id id = 0;
 	std::vector<float> restVolumes, linkLambda, volumeLambda;
 	std::vector<Vec3> previous;
+};
+struct RopeDef {
+	Vec3 start {};
+	Vec3 end { 0, -2, 0 };
+	int segments = 16;
+	float length = 2;
+	float radius = .025f;
+	float particleMass = .05f;
+	float compliance = 0;
+	float damping = .5f;
+	bool pinStart = true;
+	bool pinEnd = false;
+	bool selfCollision = false;
 };
 struct ClothDef {
 	int width = 16, height = 16;
@@ -143,6 +165,7 @@ public:
 	const std::map<Id, RigidJoint>& joints() const;
 	bool collisionEnabled(Id bodyA, Id bodyB) const;
 	Id createSoftBody(const SoftBodyDef& def);
+	Id createRope(const RopeDef& def);
 	Id createCloth(const ClothDef& def);
 	Id createFluid(const FluidDef& def);
 	Id createAttachment(const AttachmentDef& def);
@@ -192,6 +215,9 @@ public:
 	void wake(Id id);
 	// ContactBudgetExceeded leaves the previous tick and submitted forces intact.
 	void step(float dt);
+	std::span<const PHYSICS_COMMON::TriggerEvent> triggerEvents() const {
+		return mTriggers.events;
+	}
 	void debugDraw(const DebugDraw&) const;
 	void startFrame() { } // compatibility: step owns accumulator lifetime
 	void runPhysics(float dt) {
@@ -199,6 +225,8 @@ public:
 	}
 
 private:
+	PHYSICS_COMMON::TriggerState mTriggers {};
+	void advanceContinuous(float dt);
 	CollisionPipeline mPipeline;
 	COLLISION::Manifold3D detect(const COLLISION::ShapeView3D& a, const COLLISION::ShapeView3D& b) const;
 	Id mNextId = 1;

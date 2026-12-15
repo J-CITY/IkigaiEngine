@@ -234,6 +234,7 @@ class StreamlineUpscaler final : public UpscalerInterface {
 	StreamlineCallbacks native;
 	sl::DLSSOptions options;
 	MATH::Vector2i render {}, display {};
+	MATH::Vector2i minimum = {};
 	UpscalerQuality quality = UpscalerQuality::QUALITY;
 	bool configured = false;
 
@@ -272,9 +273,17 @@ public:
 		} catch (const UnsupportedFrameGeneration& e) {
 			throw UnsupportedUpscaler(e.what());
 		}
-		return { int(result.optimalRenderWidth), int(result.optimalRenderHeight) };
+		const MATH::Vector2i optimal { int(result.optimalRenderWidth), int(result.optimalRenderHeight) };
+		minimum = { int(result.renderWidthMin), int(result.renderHeightMin) };
+		if (minimum.x < 1 || minimum.y < 1 || minimum.x > optimal.x || minimum.y > optimal.y) {
+			minimum = optimal;
+		}
+		return optimal;
 	}
-	void configure(MATH::Vector2i r, MATH::Vector2i d, UpscalerQuality quality) override {
+	MATH::Vector2i minimumRenderSize() const override {
+		return minimum;
+	}
+	void configure(MATH::Vector2i r, MATH::Vector2i d, UpscalerQuality quality, bool) override {
 		if (configured && render == r && display == d && this->quality == quality) {
 			return;
 		}
@@ -302,6 +311,10 @@ public:
 	}
 	void dispatch(const UpscaleFrameInputs& f) override {
 		ValidateUpscalerTextures(f);
+		if (!configured || f.DisplaySize != display || f.RenderSize.x > render.x || f.RenderSize.y > render.y || f.RenderSize.x < minimum.x
+			|| f.RenderSize.y < minimum.y) {
+			throw UnsupportedUpscaler("Streamline render size outside the selected quality range");
+		}
 		if (!runtime->CameraReady) {
 			throw UnsupportedUpscaler("Streamline camera constants missing for this real frame");
 		}

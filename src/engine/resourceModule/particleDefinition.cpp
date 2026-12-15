@@ -350,6 +350,297 @@ namespace {
 		}
 		return v;
 	}
+
+	struct EffectsDescriptor {
+		bool collision = {};
+		std::string collisionSource = {};
+		std::string collisionResponse = {};
+		float planeHeight = {};
+		float radius = {};
+		float restitution = {};
+		float friction = {};
+		float maxBounces = {};
+		float killBelowSpeed = {};
+		bool wind = {};
+		float windStrength = {};
+		bool vortex = {};
+		float vortexStrength = {};
+		bool attraction = {};
+		float attractionStrength = {};
+		bool turbulence = {};
+		float turbulenceStrength = {};
+		float frequency = {};
+		bool vectorField = {};
+		std::string fieldType = {};
+		float fieldStrength = {};
+		float fieldSize = {};
+		float fieldResolution = {};
+		bool fieldRepeat = {};
+		bool followFlow = {};
+		bool distanceEmission = {};
+		float ratePerMeter = {};
+		float prewarm = {};
+		float particleBudget = {};
+		float lodStart = {};
+		float lodEnd = {};
+
+		template <class Context> static void serde(Context& context, EffectsDescriptor& value) {
+			using Self = EffectsDescriptor;
+			serde::serde_struct(context, value)
+				.field(&Self::collision, "Collision", optionalField<bool>(false))
+				.field(&Self::collisionSource, "CollisionSource", optionalField<std::string>("plane"))
+				.field(&Self::collisionResponse, "CollisionResponse", optionalField<std::string>("bounce"))
+				.field(&Self::planeHeight, "PlaneHeight", optionalField<float>(0))
+				.field(&Self::radius, "Radius", optionalField<float>(0))
+				.field(&Self::restitution, "Restitution", optionalField<float>(0.4))
+				.field(&Self::friction, "Friction", optionalField<float>(0.25))
+				.field(&Self::maxBounces, "MaxBounces", optionalField<float>(3))
+				.field(&Self::killBelowSpeed, "KillBelowSpeed", optionalField<float>(0))
+				.field(&Self::wind, "Wind", optionalField<bool>(false))
+				.field(&Self::windStrength, "WindStrength", optionalField<float>(1))
+				.field(&Self::vortex, "Vortex", optionalField<bool>(false))
+				.field(&Self::vortexStrength, "VortexStrength", optionalField<float>(1))
+				.field(&Self::attraction, "Attraction", optionalField<bool>(false))
+				.field(&Self::attractionStrength, "AttractionStrength", optionalField<float>(1))
+				.field(&Self::turbulence, "Turbulence", optionalField<bool>(false))
+				.field(&Self::turbulenceStrength, "TurbulenceStrength", optionalField<float>(1))
+				.field(&Self::frequency, "Frequency", optionalField<float>(1))
+				.field(&Self::vectorField, "VectorField", optionalField<bool>(false))
+				.field(&Self::fieldType, "FieldType", optionalField<std::string>("vortex"))
+				.field(&Self::fieldStrength, "FieldStrength", optionalField<float>(1))
+				.field(&Self::fieldSize, "FieldSize", optionalField<float>(10))
+				.field(&Self::fieldResolution, "FieldResolution", optionalField<float>(16))
+				.field(&Self::fieldRepeat, "FieldRepeat", optionalField<bool>(false))
+				.field(&Self::followFlow, "FollowFlow", optionalField<bool>(false))
+				.field(&Self::distanceEmission, "DistanceEmission", optionalField<bool>(false))
+				.field(&Self::ratePerMeter, "RatePerMeter", optionalField<float>(1))
+				.field(&Self::particleBudget, "ParticleBudget", optionalField<float>(0))
+				.field(&Self::lodStart, "LodStart", optionalField<float>(0))
+				.field(&Self::lodEnd, "LodEnd", optionalField<float>(0))
+				.field(&Self::prewarm, "Prewarm", optionalField<float>(0));
+		}
+	};
+
+	struct AppearanceEffectsDescriptor {
+		bool softParticles = {};
+		float softDistance = {};
+		std::string lighting = {};
+		bool distortion = {};
+		float distortionStrength = {};
+		float maxDistance = {};
+		float fadeStart = {};
+		bool frustumCulling = {};
+		bool sortByDepth = {};
+		bool ribbon = {};
+		float ribbonWidth = {};
+		float tileLength = {};
+		float breakDistance = {};
+		bool worldUp = {};
+		float maxPoints = {};
+		bool impactDecal = {};
+		float decalLifetime = {};
+		float decalSize = {};
+		float decalLimit = {};
+		std::string decalTexture = {};
+
+		template <class Context> static void serde(Context& context, AppearanceEffectsDescriptor& value) {
+			using Self = AppearanceEffectsDescriptor;
+			serde::serde_struct(context, value)
+				.field(&Self::softParticles, "SoftParticles", optionalField<bool>(false))
+				.field(&Self::softDistance, "SoftDistance", optionalField<float>(0.35))
+				.field(&Self::lighting, "Lighting", optionalField<std::string>("unlit"))
+				.field(&Self::distortion, "Distortion", optionalField<bool>(false))
+				.field(&Self::distortionStrength, "DistortionStrength", optionalField<float>(0.01))
+				.field(&Self::maxDistance, "MaxDistance", optionalField<float>(0))
+				.field(&Self::fadeStart, "FadeStart", optionalField<float>(0))
+				.field(&Self::frustumCulling, "FrustumCulling", optionalField<bool>(false))
+				.field(&Self::sortByDepth, "SortByDepth", optionalField<bool>(true))
+				.field(&Self::ribbon, "Ribbon", optionalField<bool>(false))
+				.field(&Self::ribbonWidth, "RibbonWidth", optionalField<float>(1))
+				.field(&Self::tileLength, "TileLength", optionalField<float>(0))
+				.field(&Self::breakDistance, "BreakDistance", optionalField<float>(0))
+				.field(&Self::worldUp, "WorldUp", optionalField<bool>(false))
+				.field(&Self::impactDecal, "ImpactDecal", optionalField<bool>(false))
+				.field(&Self::decalLifetime, "DecalLifetime", optionalField<float>(3))
+				.field(&Self::decalSize, "DecalSize", optionalField<float>(.25f))
+				.field(&Self::decalLimit, "DecalLimit", optionalField<float>(128))
+				.field(&Self::decalTexture, "DecalTexture", optionalField<std::string>(""))
+				.field(&Self::maxPoints, "MaxPoints", optionalField<float>(256));
+		}
+	};
+
+	struct ModuleSwitchDescriptor {
+		bool enabled = {};
+
+		template <class Context> static void serde(Context& context, ModuleSwitchDescriptor& value) {
+			using Self = ModuleSwitchDescriptor;
+			serde::serde_struct(context, value).field(&Self::enabled, "Enabled", optionalField<bool>(true));
+		}
+	};
+
+	void readEffects(J& j, const std::string& p, int dimension, EmitterDefinition& out, size_t& sampleCount) {
+		fields(j, p,
+			{ "Collision", "CollisionSource", "CollisionResponse", "PlaneHeight", "Radius", "Restitution", "Friction", "MaxBounces", "KillBelowSpeed",
+			"Wind", "WindStrength", "Vortex", "VortexStrength", "Attraction", "AttractionStrength", "Turbulence", "TurbulenceStrength", "Frequency",
+			"VectorField", "FieldType", "FieldStrength", "FieldSize", "FieldResolution", "FieldRepeat", "FollowFlow", "DistanceEmission",
+			"RatePerMeter", "Prewarm", "ParticleBudget", "LodStart", "LodEnd", "Center", "FieldSamples" });
+		const auto config = readDescriptor<EffectsDescriptor>(j, p);
+		auto& effects = out.effects;
+		effects.collision = config.collision;
+		effects.planeHeight = config.planeHeight;
+		effects.radius = config.radius;
+		effects.restitution = config.restitution;
+		effects.friction = config.friction;
+		effects.killBelowSpeed = config.killBelowSpeed;
+		effects.wind = config.wind;
+		effects.windStrength = config.windStrength;
+		effects.vortex = config.vortex;
+		effects.vortexStrength = config.vortexStrength;
+		effects.attraction = config.attraction;
+		effects.attractionStrength = config.attractionStrength;
+		effects.turbulence = config.turbulence;
+		effects.turbulenceStrength = config.turbulenceStrength;
+		effects.frequency = config.frequency;
+		effects.vectorField = config.vectorField;
+		effects.fieldStrength = config.fieldStrength;
+		effects.fieldSize = config.fieldSize;
+		effects.fieldRepeat = config.fieldRepeat;
+		effects.followFlow = config.followFlow;
+		effects.distanceEmission = config.distanceEmission;
+		effects.ratePerMeter = config.ratePerMeter;
+		effects.prewarm = config.prewarm;
+		effects.particleBudget = integer(config.particleBudget, p + "/ParticleBudget", 1000000);
+		effects.lodStart = config.lodStart;
+		effects.lodEnd = config.lodEnd;
+		if (config.lodStart < 0 || config.lodEnd < 0 || (config.lodEnd > 0 && (config.lodEnd <= config.lodStart || dimension != 3))) {
+			fail(p, "LOD requires 3D with 0 <= LodStart < LodEnd");
+		}
+		effects.maxBounces = integer(config.maxBounces, p + "/MaxBounces", 65535);
+		effects.fieldResolution = integer(config.fieldResolution, p + "/FieldResolution", 64);
+		if (config.collisionSource == "heightfield") {
+			effects.collisionSource = CollisionSource::Heightfield;
+		}
+		else if (config.collisionSource != "plane") {
+			fail(p + "/CollisionSource", "expected plane or heightfield");
+		}
+		if (config.collisionResponse == "kill") {
+			effects.collisionResponse = CollisionResponse::Kill;
+		}
+		else if (config.collisionResponse != "bounce") {
+			fail(p + "/CollisionResponse", "expected bounce or kill");
+		}
+		if (config.radius < 0 || config.friction < 0 || config.friction > 1 || config.restitution < 0 || config.restitution > 1
+			|| config.killBelowSpeed < 0) {
+			fail(p, "invalid collision radius, friction, restitution or speed");
+		}
+		if (config.fieldSize <= 0 || config.fieldResolution < 2 || config.frequency <= 0 || config.windStrength < 0 || config.ratePerMeter <= 0
+			|| config.prewarm < 0 || config.prewarm > 10) {
+			fail(p, "expected positive size, frequency and rate, nonnegative wind strength, resolution 2..64 and prewarm 0..10 seconds");
+		}
+		if (out.kinematic && (effects.collision || effects.hasForces())) {
+			fail(p, "collision and forces require IntegrateMotion");
+		}
+		if ((effects.wind || effects.distanceEmission || (effects.collision && effects.collisionSource == CollisionSource::Heightfield))
+			&& (out.local || dimension != 3)) {
+			fail(p, "wind, distance emission and heightfields require world-space 3D particles");
+		}
+		if (effects.distanceEmission && out.eventsOnly) {
+			fail(p, "distance emission requires automatic emission");
+		}
+		if (effects.vectorField && dimension != 3) {
+			fail(p, "vector fields require 3D particles");
+		}
+		if (j.contains("Center")) {
+			const auto v = value(j["Center"], 3, p + "/Center");
+			effects.center = { v[0], v[1], v[2] };
+		}
+		FieldType type = FieldType::Vortex;
+		if (config.fieldType == "grid") {
+			type = FieldType::Grid;
+		}
+		else if (config.fieldType == "curl") {
+			type = FieldType::Curl;
+		}
+		else if (config.fieldType != "vortex") {
+			fail(p + "/FieldType", "expected vortex, curl or grid");
+		}
+		const size_t n = effects.fieldResolution;
+		if (effects.vectorField && (sampleCount += n * n * n) > 1048576) {
+			fail(p, "effect exceeds 1048576 vector field samples");
+		}
+		if (j.contains("FieldSamples")) {
+			const auto& samples = j.at("FieldSamples");
+			if (!samples.is_array() || samples.size() != n * n * n || type != FieldType::Grid) {
+				fail(p + "/FieldSamples", "expected resolution cubed vectors with FieldType grid");
+			}
+			for (const auto& sample : samples) {
+				const auto v = value(sample, 3, p + "/FieldSamples");
+				if (effects.vectorField) {
+					effects.grid.push_back({ v[0], v[1], v[2] });
+				}
+			}
+		}
+		else if (effects.vectorField && type == FieldType::Grid) {
+			fail(p + "/FieldSamples", "missing grid samples");
+		}
+		if (effects.vectorField) {
+			effects.bake(type);
+		}
+	}
+	void readRenderEffects(J& j, const std::string& p, int dimension, Renderer& renderer) {
+		const auto config = readDescriptor<AppearanceEffectsDescriptor>(j, p);
+		if (config.softDistance <= 0 || config.distortionStrength <= 0 || config.maxDistance < 0 || config.fadeStart < 0
+			|| (config.maxDistance > 0 && config.fadeStart > config.maxDistance) || config.ribbonWidth <= 0 || config.breakDistance < 0
+			|| config.tileLength < 0 || config.maxPoints < 2) {
+			fail(p, "invalid soft, distortion, distance or ribbon settings");
+		}
+		if (config.lighting == "ambient") {
+			renderer.lighting = Lighting::Ambient;
+		}
+		else if (config.lighting == "directional") {
+			renderer.lighting = Lighting::Directional;
+		}
+		else if (config.lighting == "local") {
+			renderer.lighting = Lighting::Local;
+		}
+		else if (config.lighting != "unlit") {
+			fail(p + "/Lighting", "expected unlit, ambient, directional or local");
+		}
+		renderer.softDistance = config.softParticles ? config.softDistance : 0;
+		renderer.distortion = config.distortion ? config.distortionStrength : 0;
+		renderer.maxDistance = config.maxDistance;
+		renderer.fadeStart = config.fadeStart;
+		renderer.frustumCulling = config.frustumCulling;
+		renderer.sortByDepth = config.sortByDepth;
+		renderer.impactDecal = config.impactDecal;
+		renderer.decalTexture = config.decalTexture;
+		renderer.decalSize = config.decalSize;
+		renderer.decalLifetime = config.decalLifetime;
+		renderer.decalLimit = integer(config.decalLimit, p + "/DecalLimit", 4096);
+		if (!renderer.decalLimit || config.decalLifetime <= 0 || config.decalSize <= 0 || (config.impactDecal && dimension != 3)) {
+			fail(p, "impact decals require 3D and positive size, lifetime and limit");
+		}
+		renderer.ribbon.enabled = config.ribbon;
+		renderer.ribbon.width = config.ribbonWidth;
+		renderer.ribbon.tileLength = config.tileLength;
+		renderer.ribbon.breakDistance = config.breakDistance;
+		renderer.ribbon.worldUp = config.worldUp;
+		renderer.ribbon.maxPoints = integer(config.maxPoints, p + "/MaxPoints", 65536);
+		const bool billboardOnly = config.softParticles || config.distortion || config.ribbon;
+		if (billboardOnly && (!renderer.mesh.empty() || !renderer.material.empty())) {
+			fail(p, "soft particles, distortion and ribbon require a built-in billboard material");
+		}
+		const bool features = config.lighting != "unlit" || config.maxDistance > 0 || config.frustumCulling;
+		if (dimension != 3 && (billboardOnly || features || !config.sortByDepth)) {
+			fail(p, "extended rendering requires 3D");
+		}
+		if (config.ribbon
+			&& (features || config.softParticles || config.distortion || renderer.columns != 1 || renderer.rows != 1
+				|| (config.tileLength > 0 && !renderer.atlas.empty()))) {
+			fail(p, "unsupported ribbon material, atlas tiling, flipbook or billboard effects");
+		}
+	}
+
 	Source constant(Value v, int n) {
 		Source s;
 		s.channels = n;
@@ -489,8 +780,8 @@ namespace {
 	}
 	Module module(J& j, int d, bool mesh, bool spawn, const std::string& p, const Parameters& params) {
 		fields(j, p,
-			{ "Id", "Type", "Shape", "Offset", "Rotation", "Size", "Radius", "InnerRadius", "Height", "Sampling", "Lifetime", "Velocity", "Color",
-			"Speed", "Angle", "Value", "Operation", "Orientation" });
+			{ "Enabled", "Id", "Type", "Shape", "Offset", "Rotation", "Size", "Radius", "InnerRadius", "Height", "Sampling", "Lifetime", "Velocity",
+			"Color", "Speed", "Angle", "Value", "Operation", "Orientation" });
 		Module m;
 		const auto descriptor = readDescriptor<ModuleDescriptor>(j, p);
 		const auto& id = descriptor.id;
@@ -681,13 +972,14 @@ std::shared_ptr<const Definition> ReadParticleDefinition(std::string_view conten
 			fail(root + "/Emitters", "expected 1..128 emitters");
 		}
 		std::set<std::string> ids;
+		size_t sampleCount = 0;
 		uint64_t totalCapacity = 0;
 		for (size_t i = 0; i < emitters.size(); ++i) {
 			const auto p = root + "/Emitters/" + std::to_string(i);
 			auto& e = emitters[i];
 			fields(e, p,
 				{ "Id", "SimulationSpace", "Capacity", "Timing", "Emission", "Spawn", "Update", "Renderer", "ScalePolicy", "InheritVelocity",
-				"Events" });
+				"Events", "Effects" });
 			EmitterDefinition out;
 			const auto emitter = readDescriptor<EmitterDescriptor>(e, p);
 			out.id = emitter.id;
@@ -779,6 +1071,9 @@ std::shared_ptr<const Definition> ReadParticleDefinition(std::string_view conten
 				for (size_t k = 0; k < array.size(); ++k) {
 					const auto mp = p + "/" + key + "/" + std::to_string(k);
 					auto m = module(array[k], def->dimension, mesh, spawning, mp, def->parameters);
+					if (!readDescriptor<ModuleSwitchDescriptor>(array[k], mp).enabled) {
+						continue;
+					}
 					if (m.type == ModuleType::OrientationOverLife || m.type == ModuleType::AngularVelocity3D) {
 						if (++orientations > 1) {
 							fail(mp, "use one orientation update mode per emitter");
@@ -828,7 +1123,9 @@ std::shared_ptr<const Definition> ReadParticleDefinition(std::string_view conten
 			}
 			fields(r, rp,
 				{ "Type", "RenderSpace", "Texture", "Atlas", "Piece", "Material", "Blend", "Layer", "Order", "DepthTest", "Alignment", "Pivot",
-				"Columns", "Rows", "Mesh", "MeshIndex" });
+				"Columns", "Rows", "Mesh", "MeshIndex", "SoftParticles", "SoftDistance", "Lighting", "Distortion", "DistortionStrength",
+				"MaxDistance", "FadeStart", "FrustumCulling", "SortByDepth", "Ribbon", "RibbonWidth", "TileLength", "BreakDistance", "WorldUp",
+				"MaxPoints", "ImpactDecal", "DecalLifetime", "DecalSize", "DecalLimit", "DecalTexture" });
 			if (!mesh && rendererType != (def->dimension == 2 ? "sprite2D" : "billboard3D")) {
 				fail(rp + "/Type", "renderer incompatible with dimension");
 			}
@@ -903,6 +1200,10 @@ std::shared_ptr<const Definition> ReadParticleDefinition(std::string_view conten
 			else {
 				fail(rp + "/Alignment", "unsupported alignment");
 			}
+			if (e.contains("Effects")) {
+				readEffects(e["Effects"], p + "/Effects", def->dimension, out, sampleCount);
+			}
+			readRenderEffects(r, rp, def->dimension, rd);
 			if (e.contains("Events")) {
 				auto& routes = e["Events"];
 				if (!routes.is_array() || routes.size() > 64) {
@@ -921,10 +1222,10 @@ std::shared_ptr<const Definition> ReadParticleDefinition(std::string_view conten
 						fail(ep + "/Id", "empty or duplicate route id");
 					}
 					const auto& on = descriptor.on;
-					if (on != "birth" && on != "death") {
-						fail(ep + "/On", "expected birth or death");
+					if (on != "birth" && on != "death" && on != "collision") {
+						fail(ep + "/On", "expected birth, death or collision");
 					}
-					event.on = on == "birth" ? EventType::Birth : EventType::Death;
+					event.on = on == "birth" ? EventType::Birth : on == "collision" ? EventType::Collision : EventType::Death;
 					event.emitterId = descriptor.emitter;
 					event.count = integer(descriptor.count, ep + "/Count", 4096);
 					if (!event.count) {

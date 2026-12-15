@@ -54,6 +54,8 @@ else()
     message(FATAL_ERROR "Unknown IKIGAI_PLATFORM: ${platform}")
 endif()
 
+include(cmake/AnimationCooker.cmake)
+
 # Attach optional game sources after engine module ownership has been finalized.
 if(IKIGAI_GAME_PROJECT)
     if(NOT platform MATCHES "^(windows|linux|mac)$" OR IKIGAI_BUILD_TEST_MODULE)

@@ -23,16 +23,17 @@ uint32_t Pack(const IKIGAI::MATH::Vector3f& vec) {
 }
 
 LightOGL Light::generateOGLStruct() const {
+	return generateOGLStruct(getTransform());
+}
+
+LightOGL Light::generateOGLStruct(const ECS::Transform& transform) const {
 	LightOGL result {};
-	auto& world = RESOURCES::ServiceManager::Get<ECS::World>();
-	auto cm = world.getComponentManager();
-	auto transform = cm->getComponent<ECS::TransformComponent>(objId);
-	auto position = transform->getWorldPosition();
+	auto position = transform.getWorldPosition();
 	result.pos[0] = position.x;
 	result.pos[1] = position.y;
 	result.pos[2] = position.z;
 
-	auto forward = transform->getWorldForward();
+	auto forward = transform.getWorldForward();
 	result.forward[0] = forward.x;
 	result.forward[1] = forward.y;
 	result.forward[2] = forward.z;
@@ -55,6 +56,17 @@ LightOGL Light::generateOGLStruct() const {
 	result.shadowEnabled = castShadows ? 1 : 0;
 	result.shadowNear = shadowNear;
 	result.shadowFar = shadowFar;
+
+	if (type == Type::RECTANGLE) {
+		// Type 6 shares the 80-byte GPU record. Rectangles use solid angle instead
+		// of polynomial attenuation, so these lanes carry their world-space X axis.
+		const auto right = transform.getWorldRight();
+		result.constant = right.x;
+		result.linear = right.y;
+		result.quadratic = right.z;
+		result.cutoff = rectangleWidth * 0.5f;
+		result.outerCutoff = rectangleHeight * 0.5f;
+	}
 
 	return result;
 }
@@ -107,14 +119,14 @@ float calculateAmbientBoxLightRadius(const IKIGAI::MATH::Vector3f& pos, const IK
 
 float Light::getEffectRange() const {
 	switch (type) {
+	case Type::RECTANGLE:
+		return rectangleRange;
 	case Type::POINT:
 	case Type::SPOT:
 		return calculatePointLightRadius(constant, linear, quadratic, intensity);
 	case Type::AMBIENT_BOX: {
-		auto& world = RESOURCES::ServiceManager::Get<ECS::World>();
-		auto cm = world.getComponentManager();
-		auto transform = cm->getComponent<ECS::TransformComponent>(objId);
-		return calculateAmbientBoxLightRadius(transform->getWorldPosition(), { constant, linear, quadratic });
+		// Radius depends only on the box half extents, independent of the owning world.
+		return calculateAmbientBoxLightRadius({}, { constant, linear, quadratic });
 	}
 	case Type::AMBIENT_SPHERE:
 		return constant;

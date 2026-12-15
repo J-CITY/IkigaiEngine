@@ -9,6 +9,8 @@ set(IKIGAI_MANIFEST_environmentModule
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/environmentPresets.h"
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/environmentQuality.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/environmentQuality.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/surfaceTracks.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/surfaceTracks.h"
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/surfaceWeather.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/surfaceWeather.h"
     "${IKIGAI_SOURCE_ROOT}/engine/environmentModule/vegetationInteractionTrail.cpp"

@@ -3,6 +3,7 @@
 #include "prefabEditor.h"
 #ifdef USE_EDITOR
 #include "imgui.h"
+#include "particleEditor.h"
 #include "renderingDemos.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
@@ -39,6 +40,9 @@ constexpr OptionalDemo optionalDemos[] {
 	{ "3D Soft Body", SoftBodyPath, "/models/physics-demo/unit-box.gltf", USE_PHYSICS_3D },
 	{ "Voxel Landscape", "/scenes/voxel-coast.json" },
 	{ "GUI - Widget Playground", "/scenes/gui-widgets.json" },
+	{ "GUI - Responsive Settings", "/scenes/gui-flex.json" },
+	{ "GUI - Inventory Grid", "/scenes/gui-inventory.json" },
+	{ "GUI - World and Masks", "/scenes/gui-world.json" },
 	{ "GUI - Widgets and Curves", "/scenes/gui-demo.json" },
 	{ "Particles - 2D and 3D", "/scenes/particles-demo.json" },
 	{ "Particles - Events", ParticleEventPath },
@@ -131,6 +135,7 @@ void MenuBar::draw() {
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Menu")) {
+			ImGui::MenuItem("Particle Editor", nullptr, &mParticlesOpen);
 			if (ImGui::MenuItem("Save Current Scene", "CTRL+S")) {
 				if (RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().hasCurrentScene()) {
 					PREFABS::Try([] { PREFABS::Manager().saveToFile(); });
@@ -169,6 +174,9 @@ void MenuBar::draw() {
 			ImGui::EndMenu();
 		}
 		ImGui::EndMainMenuBar();
+	}
+	if (mParticlesOpen) {
+		DrawParticleEditor(mParticlesOpen);
 	}
 }
 #endif

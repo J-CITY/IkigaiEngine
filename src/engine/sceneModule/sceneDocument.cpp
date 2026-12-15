@@ -334,14 +334,16 @@ namespace {
 		}
 	}
 
-	void RemapOverride(Json& patch, const IdMap& ids) {
-		VisitOverrideReferences(patch, [&](Json& value, const char*) {
-			if (value != 0 && value != -1) {
-				value = MapId(Id(value), ids);
-			}
-		});
-	}
+}
+void RemapOverride(Json& patch, const IdMap& ids) {
+	VisitOverrideReferences(patch, [&](Json& value, const char*) {
+		if (value != 0 && value != -1) {
+			value = MapId(Id(value), ids);
+		}
+	});
+}
 
+namespace {
 	void ReserveOverrideTargets(const Json& entry, std::set<int>& reserved) {
 		const auto reserve = [&](Json& value, const char*) {
 			if (value != 0 && value != -1) {
@@ -478,6 +480,86 @@ namespace {
 		entry["Overrides"] = std::move(overrides);
 		entry.erase("RootOverrides");
 	}
+}
+
+Json DiffObject(const Json& baseline, const Json& current) {
+	Json patch = Json::object();
+	for (const char* key : { "Name", "Tag", "IsActive", "IsVisible" }) {
+		if (!current.contains(key)) {
+			continue;
+		}
+		const auto& value = current.at(key);
+		const Json fallback = std::string_view(key) == "Tag" ? Json("") : Json(true);
+		if ((baseline.contains(key) ? baseline.at(key) : fallback) != value) {
+			patch[key] = value;
+		}
+	}
+	const auto readTransform = [](const Json& object) -> const Json& {
+		for (const auto& component : object.at("Components")) {
+			if (Component(component, "TransformComponentType")) {
+				return component;
+			}
+		}
+		throw std::runtime_error("Object has no TransformComponent");
+	};
+	const auto& baseTransform = readTransform(baseline);
+	const auto& curTransform = readTransform(current);
+	Json transformPatch = Json::object();
+	for (const char* key : { "LocalPosition", "LocalRotation", "LocalScale" }) {
+		if (!curTransform.contains(key)) {
+			continue;
+		}
+		const auto& value = curTransform.at(key);
+		if (baseTransform.contains(key)) {
+			auto authored = baseTransform.at(key);
+			if (authored == value) {
+				continue;
+			}
+			// Compare with the exact representation written by TransformComponent.
+			// A float or Euler round trip must not freeze inherited values.
+			auto expected = serde::deserialize<MATH::Vector3f>(authored);
+			if (std::string_view(key) == "LocalRotation") {
+				const auto angles = MATH::QuaternionF::ToEulerAngles(MATH::QuaternionF(expected));
+				expected = { MATH::TO_DEGREES(angles.x), MATH::TO_DEGREES(angles.y), MATH::TO_DEGREES(angles.z) };
+			}
+			if (serde::serialize<Json>(expected) == value) {
+				continue;
+			}
+		}
+		transformPatch[key] = value;
+	}
+	if (!transformPatch.empty()) {
+		patch["Transform"] = std::move(transformPatch);
+	}
+	Json componentPatch = Json::object();
+	std::map<std::string, Json> baseByType;
+	for (const auto& component : baseline.at("Components")) {
+		baseByType.emplace(ComponentTypeKey(component), component);
+	}
+	for (const auto& component : current.at("Components")) {
+		const auto type = ComponentTypeKey(component);
+		if (type == "TransformComponentType") {
+			continue;
+		}
+		const auto& baseComponent = baseByType.at(type);
+		Json fields = Json::object();
+		for (auto it = component.begin(); it != component.end(); ++it) {
+			if (it.key() == type) {
+				continue;
+			}
+			const bool baseHas = baseComponent.contains(it.key());
+			if (!baseHas || baseComponent.at(it.key()) != it.value()) {
+				fields[it.key()] = it.value();
+			}
+		}
+		if (!fields.empty()) {
+			componentPatch[type] = std::move(fields);
+		}
+	}
+	if (!componentPatch.empty()) {
+		patch["Components"] = std::move(componentPatch);
+	}
+	return patch;
 }
 
 IdMap ReadMap(const Json& entry) {
@@ -779,7 +861,7 @@ Expanded Resolver::expandPrefab(Json entry, const ReadFn& read, const std::vecto
 	if (!nested.empty()) {
 		normalized["NestedInstances"] = std::move(nested);
 	}
-	result.instances.push_back({ std::move(normalized), Json::array() });
+	result.instances.push_back({ std::move(normalized), Json::array(), asset.value("##parent", std::string {}) });
 	return result;
 }
 
