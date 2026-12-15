@@ -23,6 +23,9 @@ CMakeFiles/
 3rd/emsdk/.emscripten_sanity
 3rd/emsdk/.emscripten_cache.lock
 CMakeCache.txt
+# Local art sources and exports, independent of file format.
+/art/
+
 *.obj
 *.fbx
 *.gltf
@@ -54,7 +57,6 @@ utils/tests
 imgui.ini
 nodeEditor.json
 
-# uncomment, docs
 docs/
 utils/tools/graphify.ps1
 
