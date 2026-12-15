@@ -16,11 +16,12 @@
 #include <GLES3/gl31.h>
 #include "util_egl.h"
 
+#include <array>
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #include <openxr/openxr_reflection.h>
+#include <string>
 #include <vector>
-#include <array>
 
 #include "util_log.h"
 #include "util_render_target.h"
@@ -40,7 +41,7 @@ typedef struct viewsurface_t
 int         oxr_initialize_loader (void *appVM, void *appCtx);
 
 /* Create OpenXR Instance with Android/OpenGLES binding */
-XrInstance  oxr_create_instance   (void *appVM, void *appCtx);
+XrInstance oxr_create_instance(void* appVM, void* appCtx, const std::vector<const char*>& optionalExtensions);
 std::string oxr_get_runtime_name (XrInstance instance);
 
 /*  Get OpenXR Sysem */
@@ -56,8 +57,8 @@ int         oxr_locate_views (XrSession session, XrTime dpy_time, XrSpace space,
 
 
 /* Swapchain operation */
-std::vector<viewsurface_t>
-            oxr_create_viewsurface (XrInstance instance, XrSystemId sysid, XrSession session);
+std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated);
+void oxr_destroy_viewsurfaces(std::vector<viewsurface_t>& views);
 int         oxr_acquire_viewsurface (viewsurface_t &viewSurface, render_target_t &rtarget, XrSwapchainSubImage &subImg);
 int         oxr_release_viewsurface (viewsurface_t &viewSurface);
 

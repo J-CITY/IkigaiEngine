@@ -46,6 +46,9 @@ CanvasGeometry canvasGeometry(const ECS::Object& object) {
 	MATH::Vector3f offset {};
 	MATH::Vector3f canvasOffset {};
 	bool foundCanvas = false;
+#ifdef OCULUS
+	const ECS::VectorCanvasComponent* menu = nullptr;
+#endif
 	MATH::Vector3f worldAdjustment {};
 	for (auto ancestor = &object; ancestor; ancestor = ancestor->getParent().get()) {
 		if (const auto parent = ancestor->getParent()) {
@@ -77,6 +80,11 @@ CanvasGeometry canvasGeometry(const ECS::Object& object) {
 			continue;
 		}
 		foundCanvas = true;
+#ifdef OCULUS
+		if (canvas->XrMenuSize.x > 0) {
+			menu = canvas;
+		}
+#endif
 		result.worldSpace = canvas->WorldSpace;
 		result.depthTest = canvas->DepthTest;
 		result.layer = canvas->SortingLayer;
@@ -108,6 +116,22 @@ CanvasGeometry canvasGeometry(const ECS::Object& object) {
 	result.correction(0, 3) += canvasOffset.x;
 	result.correction(1, 3) += canvasOffset.y;
 	result.correction(2, 3) += canvasOffset.z;
+#ifdef OCULUS
+	if (menu) {
+		result.menu = true;
+		result.hidden = !menu->xrMenuOpen;
+		result.worldSpace = true;
+		const auto& local = object.getTransform()->getWorldMatrix();
+		if (MATH::Matrix4f::Determinant(local) == 0.f) {
+			result.hidden = true;
+		}
+		if (!result.hidden) {
+			// World widgets invert local Y. Undo that inversion before projecting the original screen layout.
+			result.correction
+				= menu->xrPlacement * result.correction * local * MATH::Matrix4f::Scaling({ 1, -1, 1 }) * MATH::Matrix4f::Inverse(local);
+		}
+	}
+#endif
 	return result;
 }
 

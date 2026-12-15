@@ -408,6 +408,7 @@ struct RenderGraphPipeline {
 		std::string SettingsAsset;
 		SettingsDescriptor Settings;
 		bool TemporalJitter = false;
+		bool DirectXrOutput = false;
 		std::vector<TextureDesc> Textures;
 		std::vector<FrameDesc> FrameBuffers;
 		std::vector<BufferDescriptor> Buffers;
@@ -431,6 +432,7 @@ struct RenderGraphPipeline {
 				.field(&Self::Name, "Name")
 				.field(&Self::SettingsAsset, "SettingsAsset", default_ { std::string {} })
 				.field(&Self::Settings, "Settings", default_ { SettingsDescriptor {} })
+				.field(&Self::DirectXrOutput, "DirectXrOutput", default_ { false })
 				.field(&Self::TemporalJitter, "TemporalJitter", default_ { false })
 				.field(&Self::Textures, "Textures", default_ { decltype(Textures) {} })
 				.field(&Self::FrameBuffers, "FrameBuffers", default_ { decltype(FrameBuffers) {} })

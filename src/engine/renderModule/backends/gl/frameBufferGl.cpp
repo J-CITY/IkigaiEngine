@@ -12,8 +12,18 @@
 using namespace IKIGAI;
 using namespace IKIGAI::RENDER;
 
+#ifdef OCULUS
+static thread_local GLuint eyeFramebuffer = 0;
+void IKIGAI::RENDER::SetEyeFramebufferGl(unsigned framebuffer) {
+	eyeFramebuffer = framebuffer;
+	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+}
+#endif
 void IKIGAI::RENDER::BindDefaultFramebufferGl() {
 	GLuint framebuffer = 0;
+#ifdef OCULUS
+	framebuffer = eyeFramebuffer;
+#endif
 #if defined(USE_SDL) && defined(__APPLE__) && TARGET_OS_IPHONE
 	// UIKit renders into an FBO owned by SDL; framebuffer 0 is not the screen.
 	if (auto* window = SDL_GL_GetCurrentWindow()) {

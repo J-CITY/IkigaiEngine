@@ -21,6 +21,10 @@ struct CanvasGeometry {
 	int layer = 0;
 	int order = 0;
 	bool worldSpace = false;
+#ifdef OCULUS
+	bool menu = false;
+	bool hidden = false;
+#endif
 	bool depthTest = true;
 	float dpi = 1.f;
 };

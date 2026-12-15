@@ -170,6 +170,11 @@ VectorCanvasComponent::VectorCanvasComponent(UTILS::Ref<Object> object, const De
 	: ComponentBase(object) {
 	__NAME__ = "VectorCanvasComponent";
 	WorldSpace = d.WorldSpace;
+	XrMenuSize = d.XrMenuSize;
+	if ((XrMenuSize.x != 0 || XrMenuSize.y != 0)
+		&& (WorldSpace || !(XrMenuSize.x > 0 && XrMenuSize.y > 0 && XrMenuSize.x <= 16384 && XrMenuSize.y <= 16384))) {
+		throw std::invalid_argument("XrMenuSize requires a screen canvas with positive dimensions");
+	}
 	DepthTest = d.DepthTest;
 	SortingLayer = d.SortingLayer;
 	Order = d.Order;
@@ -179,6 +184,7 @@ VectorCanvasComponent::Descriptor VectorCanvasComponent::getDescriptor() const {
 	Descriptor d;
 	d.Type = GetType<VectorCanvasComponent>();
 	d.WorldSpace = WorldSpace;
+	d.XrMenuSize = XrMenuSize;
 	d.DepthTest = DepthTest;
 	d.SortingLayer = SortingLayer;
 	d.Order = Order;
@@ -250,6 +256,7 @@ uint64_t VectorPathComponent::configurationHash() const {
 uint64_t VectorCanvasComponent::configurationHash() const {
 	uint64_t h = 0;
 	fieldHash(h, WorldSpace);
+	fieldHash(h, XrMenuSize);
 	fieldHash(h, DepthTest);
 	fieldHash(h, SortingLayer);
 	fieldHash(h, Order);

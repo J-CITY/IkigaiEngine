@@ -5,6 +5,7 @@
 #include "utilsModule/enum.h"
 #include <chrono>
 #include <functional>
+#include <optional>
 #include <unordered_set>
 #include <utilsModule/event.h>
 #include <vector>
@@ -304,6 +305,15 @@ inline constexpr std::int64_t kMousePointerId = 0;
 
 class InputManager {
 public:
+	WINDOW::Window& window() const {
+		return mWindow;
+	}
+	void selectGamepad(std::optional<int> id) {
+		mSelectedGamepad = id;
+	}
+	const INPUT::Gamepad* selectedGamepad() const {
+		return mSelectedGamepad ? getGamepad(*mSelectedGamepad) : getFirstGamepad();
+	}
 	struct UiCapture {
 		bool keyboard = false;
 		bool mouse = false;
@@ -398,6 +408,7 @@ private:
 	INPUT::Gamepad* getGamepad(int id);
 
 	WINDOW::Window& mWindow;
+	std::optional<int> mSelectedGamepad;
 	UiCaptureProvider mUiCaptureProvider = nullptr;
 	MousePositionTransform mMousePositionTransform {};
 	MATH::Vector2f mGameViewportLogicalSize {};

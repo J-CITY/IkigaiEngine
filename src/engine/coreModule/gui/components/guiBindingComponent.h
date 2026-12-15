@@ -3,7 +3,7 @@
 #include "coreModule/ecs/componentReference.h"
 #include <optional>
 namespace IKIGAI::ECS {
-enum class GuiSource { Property, Variable, BusVolume, BusMuted, HighContrast, NextLanguage };
+enum class GuiSource { Property, Variable, BusVolume, BusMuted, HighContrast, NextLanguage, HapticStrength, Passthrough, PassthroughSupported };
 enum class GuiTarget { Slider, Checkbox, Progress, Percent, Visible, Activate };
 class GuiBindingComponent : public ComponentBase {
 public:

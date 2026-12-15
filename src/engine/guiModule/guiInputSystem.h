@@ -20,6 +20,9 @@ struct ControllerPointer {
 class GuiInputSystem : public System {
 public:
 	GuiInputSystem();
+#ifdef OCULUS
+	static void prepareControllers(SCENE_SYSTEM::Scene& scene, INPUT_SYSTEM::InputManager& input);
+#endif
 	~GuiInputSystem() override;
 	void onPhase(SystemPhase phase, World& world, CommandBuffer& cb, std::chrono::duration<double> dt, const SystemPhaseContext* context) override;
 	void onUpdate(World& world, CommandBuffer& cb, std::chrono::duration<double> dt) override;
@@ -37,7 +40,9 @@ private:
 	MATH::Vector2f center(const Target& target) const;
 	GUI::PointerView mView {};
 #ifdef OCULUS
-	ControllerPointer mHands[2] {};
+	// A hand and its Touch controller cannot inherit each other's press.
+	ControllerPointer mTouchPointers[2] {};
+	ControllerPointer mHandPointers[2] {};
 #endif
 	std::vector<RayEvent> mRays {};
 	std::optional<GUI::Ray> mActiveRay {};

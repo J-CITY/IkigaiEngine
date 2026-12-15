@@ -37,8 +37,13 @@ OxrInput::OxrInput(Window& window, XrInstance instance, XrSession session)
 	mSqueeze = oxr_create_action(mActionSet, XR_ACTION_TYPE_FLOAT_INPUT, "squeeze", "Squeeze", 2, hands);
 	mThumbstick = oxr_create_action(mActionSet, XR_ACTION_TYPE_VECTOR2F_INPUT, "thumbstick", "Thumbstick", 2, hands);
 
+	mVibration = oxr_create_action(mActionSet, XR_ACTION_TYPE_VIBRATION_OUTPUT, "vibrate", "Vibration", 2, hands);
 	std::vector<XrActionSuggestedBinding> bindings;
 	auto bind = [&](XrAction action, const char* path) { bindings.push_back({ action, oxr_str2path(instance, path) }); };
+	if (mVibration != XR_NULL_HANDLE) {
+		bind(mVibration, "/user/hand/left/output/haptic");
+		bind(mVibration, "/user/hand/right/output/haptic");
+	}
 	if (mAim != XR_NULL_HANDLE) {
 		bind(mAim, "/user/hand/left/input/aim/pose");
 		bind(mAim, "/user/hand/right/input/aim/pose");
@@ -58,12 +63,46 @@ OxrInput::OxrInput(Window& window, XrInstance instance, XrSession session)
 	bind(mTrigger, "/user/hand/right/input/trigger/value");
 	bind(mSqueeze, "/user/hand/right/input/squeeze/value");
 	bind(mThumbstick, "/user/hand/right/input/thumbstick");
-	oxr_bind_interaction(instance, "/interaction_profiles/oculus/touch_controller", bindings);
+	if (XR_FAILED(oxr_bind_interaction(instance, "/interaction_profiles/oculus/touch_controller", bindings))) {
+		LOGE("Touch controller bindings rejected");
+	}
 	oxr_bind_interaction(instance, "/interaction_profiles/facebook/touch_controller", bindings);
 	oxr_bind_interaction(instance, "/interaction_profiles/meta/touch_controller_pro", bindings);
-	oxr_attach_actionsets(session, mActionSet);
+	if (XR_FAILED(oxr_attach_actionsets(session, mActionSet))) {
+		LOGE("Cannot attach gameplay actions");
+	}
 }
 
+bool OxrInput::supportsHaptics(bool right) const {
+	if (!mVibration || !oxr_is_session_running()) {
+		return false;
+	}
+	XrInteractionProfileState state { XR_TYPE_INTERACTION_PROFILE_STATE };
+	return xrGetCurrentInteractionProfile(mSession, right ? mRightPath : mLeftPath, &state) == XR_SUCCESS && state.interactionProfile != XR_NULL_PATH;
+}
+HapticResult OxrInput::vibrate(HapticDevice device, HapticPulse pulse) {
+	if (!mVibration || device == HapticDevice::Gamepad || pulse.triggers) {
+		return HapticResult::Unsupported;
+	}
+	if (!oxr_is_session_running()) {
+		return HapticResult::Disconnected;
+	}
+	XrHapticActionInfo info { XR_TYPE_HAPTIC_ACTION_INFO };
+	info.action = mVibration;
+	info.subactionPath = device == HapticDevice::LeftHand ? mLeftPath : device == HapticDevice::RightHand ? mRightPath : XR_NULL_PATH;
+	const float amplitude = std::max(pulse.low, pulse.high);
+	if (amplitude > 0 && !(device != HapticDevice::RightHand && supportsHaptics(false))
+		&& !(device != HapticDevice::LeftHand && supportsHaptics(true))) {
+		return HapticResult::Disconnected;
+	}
+	const auto result = amplitude > 0 ? oxr_apply_haptic_feedback_vibrate(mSession, mVibration, info.subactionPath,
+											static_cast<XrDuration>(pulse.durationMs) * 1000000, XR_FREQUENCY_UNSPECIFIED, amplitude)
+									  : xrStopHapticFeedback(mSession, &info);
+	if (result == XR_SESSION_NOT_FOCUSED) {
+		return HapticResult::Unfocused;
+	}
+	return result == XR_SUCCESS ? HapticResult::Accepted : HapticResult::Failed;
+}
 void OxrInput::ensureAnnounced() {
 	if (mAnnounced) {
 		return;
@@ -222,11 +261,7 @@ ControllerAim OxrInput::locateAim(XrSpace base, XrTime time, XrSpace space, XrPa
 	if (XR_FAILED(xrLocateSpace(space, base, time, &location)) || (location.locationFlags & required) != required) {
 		return {};
 	}
-	const auto& p = location.pose.position;
-	const auto& q = location.pose.orientation;
-	// The renderer uses LOCAL space directly. The OpenXR aim direction is local -Z.
-	const auto forward = MATH::QuaternionF(q.x, q.y, q.z, q.w) * MATH::Vector3f { 0, 0, -1 };
-	return { { p.x, p.y, p.z }, forward, trigger.currentState, true };
+	return ControllerAim::fromPose(location.pose, trigger.currentState, false);
 }
 
 void OxrInput::sync(XrSpace base, XrTime time) {
@@ -262,59 +297,65 @@ void OxrInput::sync(XrSpace base, XrTime time) {
 	using Axis = INPUT::Gamepad::GAMEPAD_AXIS;
 	using Trig = INPUT::Gamepad::GAMEPAD_TRIGGER;
 
-	if (aState.isActive) {
+	// On a transition to hand tracking, neutralize the old Touch pad once.
+	// Keep Android events independent on frames with no OpenXR controller.
+	const bool releaseLeft = mLeftActive && !lTrigState.isActive;
+	const bool releaseRight = mRightActive && !rTrigState.isActive;
+	mLeftActive = lTrigState.isActive;
+	mRightActive = rTrigState.isActive;
+	if (aState.isActive || releaseRight) {
 		emitButton(0, Btn::btn_a, aState.currentState, mCombined.a);
 		emitButton(2, Btn::btn_a, aState.currentState, mRightHand.a);
 	}
-	if (bState.isActive) {
+	if (bState.isActive || releaseRight) {
 		emitButton(0, Btn::btn_b, bState.currentState, mCombined.b);
 		emitButton(2, Btn::btn_b, bState.currentState, mRightHand.b);
 	}
-	if (xState.isActive) {
+	if (xState.isActive || releaseLeft) {
 		emitButton(0, Btn::btn_x, xState.currentState, mCombined.x);
 		emitButton(1, Btn::btn_x, xState.currentState, mLeft.x);
 	}
-	if (yState.isActive) {
+	if (yState.isActive || releaseLeft) {
 		emitButton(0, Btn::btn_y, yState.currentState, mCombined.y);
 		emitButton(1, Btn::btn_y, yState.currentState, mLeft.y);
 	}
-	if (menuState.isActive) {
+	if (menuState.isActive || releaseLeft) {
 		emitButton(0, Btn::btn_start, menuState.currentState, mCombined.menu);
 		emitButton(1, Btn::btn_start, menuState.currentState, mLeft.menu);
 	}
-	if (lThumbState.isActive) {
+	if (lThumbState.isActive || releaseLeft) {
 		emitButton(0, Btn::btn_leftStick, lThumbState.currentState, mCombined.thumb);
 		emitButton(1, Btn::btn_leftStick, lThumbState.currentState, mLeft.thumb);
 	}
-	if (rThumbState.isActive) {
+	if (rThumbState.isActive || releaseRight) {
 		emitButton(0, Btn::btn_rightStick, rThumbState.currentState, mRight.thumb);
 		emitButton(2, Btn::btn_leftStick, rThumbState.currentState, mRightHand.thumb);
 	}
-	if (lGripState.isActive) {
+	if (lGripState.isActive || releaseLeft) {
 		const bool lGrip = lGripState.currentState >= kGripThreshold;
 		emitButton(0, Btn::btn_lb, lGrip, mCombined.grip);
 		emitButton(1, Btn::btn_lb, lGrip, mLeft.grip);
 	}
-	if (rGripState.isActive) {
+	if (rGripState.isActive || releaseRight) {
 		const bool rGrip = rGripState.currentState >= kGripThreshold;
 		emitButton(0, Btn::btn_rb, rGrip, mRight.grip);
 		emitButton(2, Btn::btn_lb, rGrip, mRightHand.grip);
 	}
-	if (lTrigState.isActive && !mAndroidLeftTrigger) {
+	if ((lTrigState.isActive || releaseLeft) && !mAndroidLeftTrigger) {
 		emitTrigger(0, Trig::leftTrigger, lTrigState.currentState, mCombined.trigger);
 		emitTrigger(1, Trig::leftTrigger, lTrigState.currentState, mLeft.trigger);
 	}
-	if (rTrigState.isActive && !mAndroidRightTrigger) {
+	if ((rTrigState.isActive || releaseRight) && !mAndroidRightTrigger) {
 		emitTrigger(0, Trig::rightTrigger, rTrigState.currentState, mRight.trigger);
 		emitTrigger(2, Trig::leftTrigger, rTrigState.currentState, mRightHand.trigger);
 	}
-	if (leftStick.isActive) {
+	if (leftStick.isActive || releaseLeft) {
 		emitAxis(0, Axis::leftStick_X, leftStick.currentState.x, mCombined.stickX);
 		emitAxis(0, Axis::leftStick_Y, leftStick.currentState.y, mCombined.stickY);
 		emitAxis(1, Axis::leftStick_X, leftStick.currentState.x, mLeft.stickX);
 		emitAxis(1, Axis::leftStick_Y, leftStick.currentState.y, mLeft.stickY);
 	}
-	if (rightStick.isActive) {
+	if (rightStick.isActive || releaseRight) {
 		emitAxis(0, Axis::rightStick_X, rightStick.currentState.x, mRight.stickX);
 		emitAxis(0, Axis::rightStick_Y, rightStick.currentState.y, mRight.stickY);
 		emitAxis(2, Axis::leftStick_X, rightStick.currentState.x, mRightHand.stickX);

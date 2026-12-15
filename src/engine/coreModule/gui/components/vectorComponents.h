@@ -422,6 +422,7 @@ public:
 	struct Descriptor : public ComponentBase::Descriptor {
 		std::string Type;
 		bool WorldSpace = false;
+		MATH::Vector2f XrMenuSize {};
 		bool DepthTest = true;
 		int SortingLayer = 0;
 		int Order = 0;
@@ -430,6 +431,7 @@ public:
 			serde::serde_struct(context, value)
 				.field(&Descriptor::Type, "VectorCanvasComponentType")
 				.field(&Descriptor::WorldSpace, "WorldSpace", serde::attribute::default_ { false })
+				.field(&Descriptor::XrMenuSize, "XrMenuSize", serde::attribute::default_ { MATH::Vector2f {} })
 				.field(&Descriptor::DepthTest, "DepthTest", serde::attribute::default_ { true })
 				.field(&Descriptor::SortingLayer, "SortingLayer", serde::attribute::default_ { 0 })
 				.field(&Descriptor::Order, "Order", serde::attribute::default_ { 0 })
@@ -443,6 +445,12 @@ public:
 	uint64_t configurationHash() const;
 	IKI_PROPERTY(Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
 	bool WorldSpace = false;
+	MATH::Vector2f XrMenuSize {};
+#ifdef OCULUS
+	// Runtime placement of an opt-in screen canvas. Its authored transform stays unchanged.
+	MATH::Matrix4f xrPlacement = MATH::Matrix4f::Identity;
+	bool xrMenuOpen = false;
+#endif
 	IKI_PROPERTY(Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
 	bool DepthTest = true;
 	IKI_PROPERTY(Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = DRAG_INT)

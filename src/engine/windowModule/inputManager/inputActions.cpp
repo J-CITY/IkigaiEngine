@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <optional>
+#include <stdexcept>
 
 namespace IKIGAI::INPUT_SYSTEM {
 namespace {
@@ -15,18 +16,27 @@ namespace {
 	ControlSample SampleResolvedBinding(
 		const InputManager& input, const ResolvedBinding& binding, const std::vector<InputProcessorDesc>& processors) {
 		ControlSample sample;
+		auto component = [&](const ResolvedControlPath& path) {
+			const auto part = SampleResolvedPath(input, path);
+			if (part.down || part.pressedThisFrame) {
+				sample.source = part.source;
+			}
+			return part.value;
+		};
 		if (binding.shape == BindingShape::Vector2) {
-			const float up = SampleResolvedPath(input, binding.up).value;
-			const float down = SampleResolvedPath(input, binding.down).value;
-			const float left = SampleResolvedPath(input, binding.left).value;
-			const float right = SampleResolvedPath(input, binding.right).value;
+			const float up = component(binding.up);
+			const float down = component(binding.down);
+			const float left = component(binding.left);
+			const float right = component(binding.right);
 			sample.value2 = { right - left, up - down };
 			sample.hasVec2 = true;
 			sample.value = std::max(std::abs(sample.value2.x), std::abs(sample.value2.y));
 			sample.down = sample.value > 0.0f;
 		}
 		else if (binding.shape == BindingShape::Axis1) {
-			sample.value = SampleResolvedPath(input, binding.positive).value - SampleResolvedPath(input, binding.negative).value;
+			const float positive = component(binding.positive);
+			const float negative = component(binding.negative);
+			sample.value = positive - negative;
 			sample.down = std::abs(sample.value) > 0.0f;
 		}
 		else {
@@ -85,6 +95,13 @@ InputActions::InputActions(InputManager& inputManager)
 	: mInput(inputManager) { }
 
 void InputActions::setConfig(InputConfig config) {
+	for (const auto& map : config.maps) {
+		for (const auto& action : map.actions) {
+			if (!(action.hapticStrength >= 0 && action.hapticStrength <= 1) || !action.hapticDurationMs || action.hapticDurationMs > 60000) {
+				throw std::invalid_argument("Invalid haptic settings for " + map.name + "/" + action.name);
+			}
+		}
+	}
 	mMaps.clear();
 	for (auto& map : config.maps) {
 		MapState state;
@@ -138,11 +155,17 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 		action.wasPressedThisFrame = false;
 		action.wasReleasedThisFrame = false;
 		action.phases.clear();
+		action.source.reset();
 		action.value = 0.0f;
 		action.value2 = {};
 
 		const auto mapIt = mMaps.find(record.mapName);
-		if (mapIt == mMaps.end() || !mapIt->second.activeThisFrame || record.desc == nullptr) {
+		if (
+#ifdef OCULUS
+			mInput.window().blocksActions() ||
+#endif
+			mapIt == mMaps.end() || !mapIt->second.activeThisFrame || record.desc == nullptr) {
+			std::fill(action.holdTimes.begin(), action.holdTimes.end(), 0.f);
 			if (action.isPressed) {
 				action.isPressed = false;
 				action.wasReleasedThisFrame = true;
@@ -153,6 +176,7 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 
 		if (action.holdTimes.size() != record.bindings.size()) {
 			action.holdTimes.assign(record.bindings.size(), 0.0f);
+			action.holdSources.resize(record.bindings.size());
 		}
 
 		bool anyDown = false;
@@ -163,6 +187,10 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 			const auto& binding = record.bindings[i];
 			const auto& processors = i < record.bindingProcessors.size() ? record.bindingProcessors[i] : std::vector<InputProcessorDesc> {};
 			const auto sample = SampleResolvedBinding(mInput, binding, processors);
+			if (action.holdSources[i] != sample.source) {
+				action.holdTimes[i] = 0;
+				action.holdSources[i] = sample.source;
+			}
 			const auto interaction = ToLower(binding.interaction.empty() ? "press" : binding.interaction);
 			if (sample.hasVec2 && sample.value > bestMag) {
 				bestMag = sample.value;
@@ -174,11 +202,15 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 				action.value = sample.value;
 			}
 
+			if (!performed && (sample.down || sample.pressedThisFrame)) {
+				action.source = sample.source;
+			}
 			if (interaction == "hold") {
 				if (sample.down) {
 					action.holdTimes[i] += delta;
-					anyDown = action.holdTimes[i] >= binding.duration;
+					anyDown = anyDown || action.holdTimes[i] >= binding.duration;
 					if (action.holdTimes[i] >= binding.duration && action.holdTimes[i] - delta < binding.duration) {
+						action.source = sample.source;
 						performed = true;
 					}
 				}
@@ -197,6 +229,7 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 					}
 				}
 				else if (sample.releasedThisFrame && action.holdTimes[i] > 0.0f && action.holdTimes[i] <= binding.maxDuration) {
+					action.source = sample.source;
 					performed = true;
 					action.holdTimes[i] = 0.0f;
 				}
@@ -226,6 +259,10 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 		}
 		if (action.wasPressedThisFrame) {
 			action.phases.push_back(InputPhase::Performed);
+			if (action.source && record.desc->hapticStrength > 0) {
+				const auto strength = record.desc->hapticStrength;
+				mInput.window().playHaptic(*action.source, { strength, strength, record.desc->hapticDurationMs });
+			}
 		}
 		if (action.wasReleasedThisFrame) {
 			action.phases.push_back(InputPhase::Canceled);
@@ -237,6 +274,11 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 			}
 		}
 	}
+}
+
+std::optional<WINDOW::HapticTarget> InputActions::hapticSource(ActionId id) const {
+	const auto* state = findActionState(id);
+	return state ? state->source : std::nullopt;
 }
 
 void InputActions::subscribe(Callback callback) {
@@ -411,6 +453,7 @@ void InputActions::rebuildActions() {
 				state.valueType = mActionRecords.back().valueType;
 			}
 			state.holdTimes.assign(mActionRecords.back().bindings.size(), 0.0f);
+			state.holdSources.assign(state.holdTimes.size(), std::nullopt);
 			mActionStates.push_back(std::move(state));
 		}
 	}

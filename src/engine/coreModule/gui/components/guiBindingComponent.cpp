@@ -6,8 +6,10 @@
 #include "guiLocalizedTextComponent.h"
 #include "guiThemeComponent.h"
 #include "guiWidgetComponents.h"
+#include "resourceModule/serviceManager.h"
 #include "spriteComponent.h"
 #include "vectorComponents.h"
+#include "windowModule/window/window.h"
 #include <stdexcept>
 namespace IKIGAI::ECS {
 namespace {
@@ -122,6 +124,34 @@ void GuiBindingComponent::resolve(SCENE_SYSTEM::Scene& scene) {
 		}
 		break;
 	}
+	case GuiSource::HapticStrength:
+		require(number, "haptic strength requires a numeric target");
+		if (interactive) {
+			const auto slider = obj->getComponent<SliderComponent>()->getDescriptor();
+			require(slider.Min >= 0 && slider.Max <= 1, "haptic strength range must be within [0,1]");
+			mWrite = [](const DATA::Value& value) { RESOURCES::ServiceManager::Get<WINDOW::Window>().setHapticStrength(std::get<float>(value)); };
+		}
+		mRead = []() { return DATA::Value { RESOURCES::ServiceManager::Get<WINDOW::Window>().hapticStrength() }; };
+		break;
+	case GuiSource::PassthroughSupported:
+		require(target() == GuiTarget::Visible, "passthrough support controls visibility");
+		mRead = []() {
+#ifdef OCULUS
+			return DATA::Value { RESOURCES::ServiceManager::Get<WINDOW::Window>().passthroughSupported() };
+#else
+			return DATA::Value { false };
+#endif
+		};
+		break;
+	case GuiSource::Passthrough:
+		require(target() == GuiTarget::Checkbox, "passthrough requires a checkbox");
+#ifdef OCULUS
+		mRead = []() { return DATA::Value { RESOURCES::ServiceManager::Get<WINDOW::Window>().passthroughActive() }; };
+		mWrite = [](const DATA::Value& value) { RESOURCES::ServiceManager::Get<WINDOW::Window>().setPassthrough(std::get<bool>(value)); };
+#else
+		mRead = []() { return DATA::Value { false }; };
+#endif
+		break;
 	case GuiSource::BusVolume:
 		require(number, "volume requires a numeric target");
 		if (interactive) {

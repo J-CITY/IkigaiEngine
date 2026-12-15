@@ -10,6 +10,8 @@ class OxrInput {
 public:
 	OxrInput(Window& window, XrInstance instance, XrSession session);
 	~OxrInput();
+	bool supportsHaptics(bool right) const;
+	HapticResult vibrate(HapticDevice device, HapticPulse pulse);
 	void sync(XrSpace base, XrTime time);
 	ControllerAim aim(bool right) const;
 	int32_t handleAndroidInput(AInputEvent* event);
@@ -17,6 +19,7 @@ public:
 private:
 	void ensureAnnounced();
 	ControllerAim locateAim(XrSpace base, XrTime time, XrSpace space, XrPath hand, const XrActionStateFloat& trigger) const;
+	XrAction mVibration = XR_NULL_HANDLE;
 	XrAction mAim = XR_NULL_HANDLE;
 	XrSpace mLeftAimSpace = XR_NULL_HANDLE;
 	XrSpace mRightAimSpace = XR_NULL_HANDLE;
@@ -59,6 +62,8 @@ private:
 	PadState mCombined;
 	PadState mRightHand;
 	bool mAnnounced = false;
+	bool mLeftActive = false;
+	bool mRightActive = false;
 	bool mAndroidLeftTrigger = false;
 	bool mAndroidRightTrigger = false;
 };

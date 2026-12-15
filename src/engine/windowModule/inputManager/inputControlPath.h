@@ -17,6 +17,7 @@ struct ControlSample {
 	float value = 0.0f;
 	MATH::Vector2f value2;
 	bool hasVec2 = false;
+	std::optional<WINDOW::HapticTarget> source;
 };
 
 enum class ControlSourceType {

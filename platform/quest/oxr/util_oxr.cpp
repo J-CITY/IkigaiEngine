@@ -72,12 +72,10 @@ oxr_enumerate_instance_ext ()
     }
 }
 
-XrInstance
-oxr_create_instance (void *appVM, void *appCtx)
-{
-    oxr_enumerate_instance_ext ();
+XrInstance oxr_create_instance(void* appVM, void* appCtx, const std::vector<const char*>& optionalExtensions) {
+	oxr_enumerate_instance_ext();
 
-    std::vector<const char*> extensions;
+	std::vector<const char*> extensions;
     extensions.push_back ("XR_KHR_android_create_instance");
     extensions.push_back ("XR_KHR_opengl_es_enable");
 #if defined (USE_OXR_HANDTRACK)
@@ -86,12 +84,10 @@ oxr_create_instance (void *appVM, void *appCtx)
     extensions.push_back (XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME);
     extensions.push_back (XR_FB_HAND_TRACKING_CAPSULES_EXTENSION_NAME);
 #endif
-#if defined (USE_OXR_PASSTHROUGH)
-    extensions.push_back (XR_FB_PASSTHROUGH_EXTENSION_NAME);
-#endif
+	extensions.insert(extensions.end(), optionalExtensions.begin(), optionalExtensions.end());
 
-    XrInstanceCreateInfoAndroidKHR ciAndroid = {XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
-    ciAndroid.applicationVM       = appVM;
+	XrInstanceCreateInfoAndroidKHR ciAndroid = { XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR };
+	ciAndroid.applicationVM       = appVM;
     ciAndroid.applicationActivity = appCtx;
 
     XrInstanceCreateInfo ci = {XR_TYPE_INSTANCE_CREATE_INFO};
@@ -101,11 +97,13 @@ oxr_create_instance (void *appVM, void *appCtx)
     ci.applicationInfo.apiVersion = XR_CURRENT_API_VERSION;
     strncpy (ci.applicationInfo.applicationName, "OXR_GLES_APP", XR_MAX_ENGINE_NAME_SIZE-1);
 
-    XrInstance instance;
-    OXR_CHECK (xrCreateInstance (&ci, &instance));
-    s_instance = instance;
+	XrInstance instance = XR_NULL_HANDLE;
+	if (XR_FAILED(xrCreateInstance(&ci, &instance))) {
+		return XR_NULL_HANDLE;
+	}
+	s_instance = instance;
 
-    /* query instance name, version */
+	/* query instance name, version */
     XrInstanceProperties prop = {XR_TYPE_INSTANCE_PROPERTIES};
     xrGetInstanceProperties (instance, &prop);
     LOGI("OpenXR Instance Runtime   : \"%s\", Version: %u.%u.%u", prop.runtimeName,
@@ -115,7 +113,6 @@ oxr_create_instance (void *appVM, void *appCtx)
 
     return instance;
 }
-
 
 std::string
 oxr_get_runtime_name (XrInstance instance)
@@ -142,10 +139,12 @@ oxr_get_system (XrInstance instance)
     XrSystemGetInfo sysInfo = {XR_TYPE_SYSTEM_GET_INFO};
     sysInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
 
-    XrSystemId sysid;
-    OXR_CHECK (xrGetSystem (instance, &sysInfo, &sysid));
+	XrSystemId sysid = XR_NULL_SYSTEM_ID;
+	if (XR_FAILED(xrGetSystem(instance, &sysInfo, &sysid))) {
+		return XR_NULL_SYSTEM_ID;
+	}
 
-    /* query system properties*/
+	/* query system properties*/
     XrSystemProperties prop = {XR_TYPE_SYSTEM_PROPERTIES};
 #if defined (USE_OXR_HANDTRACK)
     XrSystemHandTrackingPropertiesEXT handTrackProp {XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT};
@@ -226,15 +225,24 @@ oxr_enumerate_viewconfig (XrInstance instance, XrSystemId sysid, uint32_t *numvi
     XrViewConfigurationView *conf;
     XrViewConfigurationType viewType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
 
-    xrEnumerateViewConfigurationViews (instance, sysid, viewType, 0, &numConf, NULL);
+	*numview = 0;
+	if (XR_FAILED(xrEnumerateViewConfigurationViews(instance, sysid, viewType, 0, &numConf, nullptr)) || !numConf) {
+		return nullptr;
+	}
 
-    conf = (XrViewConfigurationView *)calloc (sizeof(XrViewConfigurationView), numConf);
-    for (uint32_t i = 0; i < numConf; i ++)
+	conf = (XrViewConfigurationView *)calloc (sizeof(XrViewConfigurationView), numConf);
+	if (!conf) {
+		return nullptr;
+	}
+	for (uint32_t i = 0; i < numConf; i ++)
         conf[i].type = XR_TYPE_VIEW_CONFIGURATION_VIEW;
 
-    xrEnumerateViewConfigurationViews (instance, sysid, viewType, numConf, &numConf, conf);
+	if (XR_FAILED(xrEnumerateViewConfigurationViews(instance, sysid, viewType, numConf, &numConf, conf))) {
+		free(conf);
+		return nullptr;
+	}
 
-    LOGI ("ViewConfiguration num: %d", numConf);
+	LOGI ("ViewConfiguration num: %d", numConf);
     for (uint32_t i = 0; i < numConf; i++)
     {
         XrViewConfigurationView &vp = conf[i];
@@ -261,13 +269,15 @@ oxr_locate_views (XrSession session, XrTime dpy_time, XrSpace space, uint32_t *v
     vloc.viewConfigurationType = viewType;
     vloc.displayTime           = dpy_time;
     vloc.space                 = space;
-    xrLocateViews (session, &vloc, &viewstat, view_cnt_in, &view_cnt_out, view_array);
+	if (XR_FAILED(xrLocateViews(session, &vloc, &viewstat, view_cnt_in, &view_cnt_out, view_array))) {
+		return -1;
+	}
+	*view_cnt = view_cnt_out;
 
-    if ((viewstat.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT)    == 0 ||
-        (viewstat.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) == 0) {
-        *view_cnt = 0;  // There is no valid tracking poses for the views.
-    }
-    return 0;
+	if ((viewstat.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) == 0 || (viewstat.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) == 0) {
+		*view_cnt = 0;  // There is no valid tracking poses for the views.
+	}
+	return 0;
 }
 
 
@@ -289,42 +299,50 @@ oxr_locate_views (XrSession session, XrTime dpy_time, XrSpace space, uint32_t *v
  *                   +----------------------------------------------+
  *
  * ---------------------------------------------------------------------------- */
-static XrSwapchain
-oxr_create_swapchain (XrSession session, uint32_t width, uint32_t height)
-{
-    XrSwapchainCreateInfo ci = {XR_TYPE_SWAPCHAIN_CREATE_INFO};
-    ci.usageFlags  = XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;
-    ci.format      = GL_RGBA8;
-    ci.width       = width;
-    ci.height      = height;
+static XrSwapchain oxr_create_swapchain(XrSession session, uint32_t width, uint32_t height, bool foveated) {
+	XrSwapchainCreateInfo ci = { XR_TYPE_SWAPCHAIN_CREATE_INFO };
+	ci.usageFlags  = XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;
+	XrSwapchainCreateInfoFoveationFB foveation { XR_TYPE_SWAPCHAIN_CREATE_INFO_FOVEATION_FB };
+	foveation.flags = XR_SWAPCHAIN_CREATE_FOVEATION_SCALED_BIN_BIT_FB;
+	if (foveated) {
+		ci.next = &foveation;
+	}
+	ci.format = GL_RGBA8;
+	ci.width = width;
+	ci.height      = height;
     ci.faceCount   = 1;
     ci.arraySize   = 1;
     ci.mipCount    = 1;
     ci.sampleCount = 1;
 
-    XrSwapchain swapchain;
-    xrCreateSwapchain (session, &ci, &swapchain);
+	XrSwapchain swapchain = XR_NULL_HANDLE;
+	if (XR_FAILED(xrCreateSwapchain(session, &ci, &swapchain))) {
+		return XR_NULL_HANDLE;
+	}
 
-    return swapchain;
+	return swapchain;
 }
-
 
 static int
 oxr_alloc_swapchain_rtargets (XrSwapchain swapchain, uint32_t width, uint32_t height,
                               std::vector<render_target_t> &rtarget_array)
 {
     uint32_t imgCnt;
-    xrEnumerateSwapchainImages (swapchain, 0, &imgCnt, NULL);
+	if (XR_FAILED(xrEnumerateSwapchainImages(swapchain, 0, &imgCnt, nullptr)) || !imgCnt) {
+		return -1;
+	}
 
-    XrSwapchainImageOpenGLESKHR *img_gles = (XrSwapchainImageOpenGLESKHR *)calloc(sizeof(XrSwapchainImageOpenGLESKHR), imgCnt);
-    for (uint32_t i = 0; i < imgCnt; i ++)
-        img_gles[i].type = XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR;
+	std::vector<XrSwapchainImageOpenGLESKHR> img_gles(imgCnt);
+	for (uint32_t i = 0; i < imgCnt; i++) {
+		img_gles[i].type = XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR;
+	}
 
-    xrEnumerateSwapchainImages (swapchain, imgCnt, &imgCnt, (XrSwapchainImageBaseHeader *)img_gles);
+	if (XR_FAILED(xrEnumerateSwapchainImages(swapchain, imgCnt, &imgCnt, reinterpret_cast<XrSwapchainImageBaseHeader*>(img_gles.data())))) {
+		return -1;
+	}
 
-    for (uint32_t i = 0; i < imgCnt; i ++)
-    {
-        GLuint tex_c = img_gles[i].image;
+	for (uint32_t i = 0; i < imgCnt; i++) {
+		GLuint tex_c = img_gles[i].image;
         GLuint tex_z = 0;
         GLuint fbo   = 0;
 
@@ -342,9 +360,11 @@ oxr_alloc_swapchain_rtargets (XrSwapchain swapchain, uint32_t width, uint32_t he
         GLenum stat = glCheckFramebufferStatus (GL_FRAMEBUFFER);
         if (stat != GL_FRAMEBUFFER_COMPLETE)
         {
-            LOGE ("FBO Imcomplete");
-            return -1;
-        }
+			LOGE("Incomplete eye framebuffer");
+			glDeleteFramebuffers(1, &fbo);
+			glDeleteRenderbuffers(1, &tex_z);
+			return -1;
+		}
         glBindRenderbuffer (GL_RENDERBUFFER, 0);
         glBindFramebuffer (GL_FRAMEBUFFER, 0);
 
@@ -357,9 +377,9 @@ oxr_alloc_swapchain_rtargets (XrSwapchain swapchain, uint32_t width, uint32_t he
         rtarget_array.push_back (rtarget);
 
         LOGI ("SwapchainImage[%d/%d] FBO:%d, TEXC:%d, TEXZ:%d, WH(%d, %d)", i, imgCnt, fbo, tex_c, tex_z, width, height);
-    }
-    free (img_gles);
-    return 0;
+	}
+
+	return 0;
 }
 
 
@@ -368,22 +388,36 @@ oxr_acquire_swapchain_img (XrSwapchain swapchain)
 {
     uint32_t imgIdx;
     XrSwapchainImageAcquireInfo acquireInfo {XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
-    xrAcquireSwapchainImage (swapchain, &acquireInfo, &imgIdx);
+	if (XR_FAILED(xrAcquireSwapchainImage(swapchain, &acquireInfo, &imgIdx))) {
+		return UINT32_MAX;
+	}
 
-    XrSwapchainImageWaitInfo waitInfo {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
-    waitInfo.timeout = XR_INFINITE_DURATION;
-    xrWaitSwapchainImage (swapchain, &waitInfo);
+	XrSwapchainImageWaitInfo waitInfo { XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO };
+	waitInfo.timeout = XR_INFINITE_DURATION;
+	if (xrWaitSwapchainImage(swapchain, &waitInfo) != XR_SUCCESS) {
+		return UINT32_MAX;
+	}
 
-    return imgIdx;
+	return imgIdx;
 }
 
+void oxr_destroy_viewsurfaces(std::vector<viewsurface_t>& views) {
+	for (auto& view : views) {
+		for (auto& target : view.rtarget_array) {
+			glDeleteFramebuffers(1, &target.fbo_id);
+			glDeleteRenderbuffers(1, &target.texz_id);
+		}
+		if (view.swapchain) {
+			xrDestroySwapchain(view.swapchain);
+		}
+	}
+	views.clear();
+}
 
-std::vector<viewsurface_t>
-oxr_create_viewsurface (XrInstance instance, XrSystemId sysid, XrSession session)
-{
-    std::vector<viewsurface_t> sfcArray;
+std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated) {
+	std::vector<viewsurface_t> sfcArray;
 
-    uint32_t viewCount;
+	uint32_t viewCount;
     XrViewConfigurationView *conf_views = oxr_enumerate_viewconfig (instance, sysid, &viewCount);
 
     for (uint32_t i = 0; i < viewCount; i ++)
@@ -394,18 +428,19 @@ oxr_create_viewsurface (XrInstance instance, XrSystemId sysid, XrSession session
 
         LOGI("Swapchain for view %d: WH(%d, %d), SampleCount=%d", i, vp_w, vp_h, vp.recommendedSwapchainSampleCount);
 
-        viewsurface_t sfc;
-        sfc.width     = vp_w;
-        sfc.height    = vp_h;
-        sfc.swapchain = oxr_create_swapchain (session, sfc.width, sfc.height);
-        oxr_alloc_swapchain_rtargets (sfc.swapchain, sfc.width, sfc.height, sfc.rtarget_array);
+		auto& sfc = sfcArray.emplace_back();
+		sfc.width = vp_w;
+		sfc.height    = vp_h;
+		sfc.swapchain = oxr_create_swapchain(session, sfc.width, sfc.height, foveated);
+		if (!sfc.swapchain || oxr_alloc_swapchain_rtargets(sfc.swapchain, sfc.width, sfc.height, sfc.rtarget_array) != 0) {
+			oxr_destroy_viewsurfaces(sfcArray);
+			break;
+		}
+	}
 
-        sfcArray.push_back (sfc);
-    }
-
-    return sfcArray;
+	free(conf_views);
+	return sfcArray;
 }
-
 
 int
 oxr_acquire_viewsurface (viewsurface_t &viewSurface, render_target_t &rtarget, XrSwapchainSubImage &subImg)
@@ -418,18 +453,19 @@ oxr_acquire_viewsurface (viewsurface_t &viewSurface, render_target_t &rtarget, X
     subImg.imageArrayIndex         = 0;
 
     uint32_t imgIdx = oxr_acquire_swapchain_img (viewSurface.swapchain);
-    rtarget = viewSurface.rtarget_array[imgIdx];
+	if (imgIdx >= viewSurface.rtarget_array.size()) {
+		return -1;
+	}
+	rtarget = viewSurface.rtarget_array[imgIdx];
 
-    return 0;
+	return 0;
 }
 
 int
 oxr_release_viewsurface (viewsurface_t &viewSurface)
 {
     XrSwapchainImageReleaseInfo releaseInfo {XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
-    xrReleaseSwapchainImage (viewSurface.swapchain, &releaseInfo);
-
-    return 0;
+	return xrReleaseSwapchainImage(viewSurface.swapchain, &releaseInfo);
 }
 
 
@@ -464,9 +500,7 @@ oxr_end_frame (XrSession session, XrTime dpy_time, std::vector<XrCompositionLaye
     frameEnd.environmentBlendMode = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
     frameEnd.layerCount           = (uint32_t)layers.size();
     frameEnd.layers               = layers.data();
-    xrEndFrame (session, &frameEnd);
-
-    return 0;
+	return xrEndFrame(session, &frameEnd);
 }
 
 
@@ -478,9 +512,9 @@ oxr_end_frame (XrSession session, XrTime dpy_time, std::vector<XrCompositionLaye
 XrSpace
 oxr_create_ref_space (XrSession session, XrReferenceSpaceType ref_space_type)
 {
-    XrSpace space;
-    XrReferenceSpaceCreateInfo ci = {XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
-    ci.referenceSpaceType                  = ref_space_type;
+	XrSpace space = XR_NULL_HANDLE;
+	XrReferenceSpaceCreateInfo ci = { XR_TYPE_REFERENCE_SPACE_CREATE_INFO };
+	ci.referenceSpaceType                  = ref_space_type;
     ci.poseInReferenceSpace.orientation.w  = 1;
     xrCreateReferenceSpace (session, &ci, &space);
 
@@ -558,9 +592,7 @@ oxr_bind_interaction (XrInstance instance, const char *profile, std::vector<XrAc
     bind.suggestedBindings      = bindings.data();
     bind.countSuggestedBindings = (uint32_t)bindings.size();
 
-    xrSuggestInteractionProfileBindings (instance, &bind);
-
-    return 0;
+	return xrSuggestInteractionProfileBindings(instance, &bind);
 }
 
 
@@ -570,9 +602,7 @@ oxr_attach_actionsets (XrSession session, XrActionSet actionSet)
     XrSessionActionSetsAttachInfo info {XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
     info.countActionSets = 1;
     info.actionSets      = &actionSet;
-    xrAttachSessionActionSets (session, &info);
-
-    return 0;
+	return xrAttachSessionActionSets(session, &info);
 }
 
 
@@ -656,9 +686,7 @@ oxr_apply_haptic_feedback_vibrate (XrSession session, XrAction action, XrPath su
     XrHapticActionInfo info {XR_TYPE_HAPTIC_ACTION_INFO};
     info.action        = action;
     info.subactionPath = subpath;
-    xrApplyHapticFeedback (session, &info, (XrHapticBaseHeader*)&vibration);
-
-    return 0;
+	return xrApplyHapticFeedback(session, &info, (XrHapticBaseHeader*)&vibration);
 }
 
 /* ---------------------------------------------------------------------------- *
@@ -679,10 +707,14 @@ oxr_create_session (XrInstance instance, XrSystemId sysid)
     ci.next     = &gfxBind;
     ci.systemId = sysid;
 
-    XrSession session;
-    xrCreateSession (instance, &ci, &session); 
+	s_session_state = XR_SESSION_STATE_UNKNOWN;
+	s_session_running = false;
+	XrSession session = XR_NULL_HANDLE;
+	if (XR_FAILED(xrCreateSession(instance, &ci, &session))) {
+		return XR_NULL_HANDLE;
+	}
 
-    return session;
+	return session;
 }
 
 
@@ -693,9 +725,7 @@ oxr_begin_session (XrSession session)
 
     XrSessionBeginInfo bi {XR_TYPE_SESSION_BEGIN_INFO};
     bi.primaryViewConfigurationType = viewType;
-    xrBeginSession (session, &bi);
-
-    return 0;
+	return xrBeginSession(session, &bi);
 }
 
 int
@@ -718,11 +748,10 @@ oxr_handle_session_state_changed (XrSession session, XrEventDataSessionStateChan
 
     switch (new_state) {
     case XR_SESSION_STATE_READY:
-        oxr_begin_session (session);
-        s_session_running = true;
-        break;
+		s_session_running = XR_SUCCEEDED(oxr_begin_session(session));
+		break;
 
-    case XR_SESSION_STATE_STOPPING:
+	case XR_SESSION_STATE_STOPPING:
         xrEndSession (session);
         s_session_running = false;
         break;

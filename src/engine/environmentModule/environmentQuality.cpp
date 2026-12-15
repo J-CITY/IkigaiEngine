@@ -31,49 +31,79 @@ void QualitySettings::validate() const {
 		throw std::invalid_argument("Environment quality budgets are out of range");
 	}
 }
+namespace {
+	QualitySettings ceiling {};
+	QualitySettings tierDefaults(const QualitySettings& input) {
+		const auto Tier = input.Tier;
+		if (Tier == QualityTier::Custom) {
+			return input;
+		}
+		QualitySettings result;
+		result.Tier = Tier;
+		switch (Tier) {
+		case QualityTier::Low:
+			result.CloudSteps = 24;
+			result.CloudLightSteps = 2;
+			result.CloudShadowSteps = 4;
+			result.CloudShadowUpdateFrames = 4;
+			result.ParticleLimit = 512;
+			result.CollisionLimit = 16;
+			result.SurfaceQueryLimit = 4;
+			result.InteractionSamples = 8;
+			result.FurShellLimit = 8;
+			result.MinimumIblUpdateSeconds = 4;
+			break;
+		case QualityTier::Medium:
+			result.CloudSteps = 48;
+			result.CloudLightSteps = 4;
+			result.CloudShadowSteps = 6;
+			result.CloudShadowUpdateFrames = 2;
+			result.ParticleLimit = 2048;
+			result.CollisionLimit = 64;
+			result.SurfaceQueryLimit = 16;
+			result.InteractionSamples = 16;
+			result.FurShellLimit = 16;
+			result.MinimumIblUpdateSeconds = 2;
+			break;
+		case QualityTier::High:
+			result.ParticleLimit = 8192;
+			result.CollisionLimit = 128;
+			result.SurfaceQueryLimit = 32;
+			result.MinimumIblUpdateSeconds = .5f;
+			break;
+		default:
+			break;
+		}
+		return result;
+	}
+}
+
+void setQualityCeiling(QualityTier tier) {
+	QualitySettings settings;
+	settings.Tier = tier;
+	settings.validate();
+	ceiling = tierDefaults(settings);
+}
+
 QualitySettings QualitySettings::resolved() const {
 	validate();
-	if (Tier == QualityTier::Custom) {
-		return *this;
+	auto result = tierDefaults(*this);
+	if (ceiling.Tier == QualityTier::Custom) {
+		return result;
 	}
-	QualitySettings result;
-	result.Tier = Tier;
-	switch (Tier) {
-	case QualityTier::Low:
-		result.CloudSteps = 24;
-		result.CloudLightSteps = 2;
-		result.CloudShadowSteps = 4;
-		result.CloudShadowUpdateFrames = 4;
-		result.ParticleLimit = 512;
-		result.CollisionLimit = 16;
-		result.SurfaceQueryLimit = 4;
-		result.InteractionSamples = 8;
-		result.FurShellLimit = 8;
-		result.MinimumIblUpdateSeconds = 4;
-		break;
-	case QualityTier::Medium:
-		result.CloudSteps = 48;
-		result.CloudLightSteps = 4;
-		result.CloudShadowSteps = 6;
-		result.CloudShadowUpdateFrames = 2;
-		result.ParticleLimit = 2048;
-		result.CollisionLimit = 64;
-		result.SurfaceQueryLimit = 16;
-		result.InteractionSamples = 16;
-		result.FurShellLimit = 16;
-		result.MinimumIblUpdateSeconds = 2;
-		break;
-	case QualityTier::High:
-		result.ParticleLimit = 8192;
-		result.CollisionLimit = 128;
-		result.SurfaceQueryLimit = 32;
-		result.MinimumIblUpdateSeconds = .5f;
-		break;
-	default:
-		break;
-	}
+	result.CloudSteps = std::min(result.CloudSteps, ceiling.CloudSteps);
+	result.CloudLightSteps = std::min(result.CloudLightSteps, ceiling.CloudLightSteps);
+	result.CloudShadowSteps = std::min(result.CloudShadowSteps, ceiling.CloudShadowSteps);
+	result.CloudShadowUpdateFrames = std::max(result.CloudShadowUpdateFrames, ceiling.CloudShadowUpdateFrames);
+	result.ParticleLimit = std::min(result.ParticleLimit, ceiling.ParticleLimit);
+	result.CollisionLimit = std::min(result.CollisionLimit, ceiling.CollisionLimit);
+	result.SurfaceQueryLimit = std::min(result.SurfaceQueryLimit, ceiling.SurfaceQueryLimit);
+	result.InteractionSamples = std::min(result.InteractionSamples, ceiling.InteractionSamples);
+	result.FurShellLimit = std::min(result.FurShellLimit, ceiling.FurShellLimit);
+	result.MinimumIblUpdateSeconds = std::max(result.MinimumIblUpdateSeconds, ceiling.MinimumIblUpdateSeconds);
 	return result;
 }
+
 Settings QualitySettings::limit(const Settings& settings) const {
 	const auto budgets = resolved();
 	auto result = settings;

@@ -1,4 +1,8 @@
 #include "app.h"
+#ifdef OCULUS
+#include "guiModule/guiInputSystem.h"
+#include "renderModule/backends/gl/frameBufferGl.h"
+#endif
 #include "captureModule/screenshot.h"
 #include "coreModule/config.h"
 #include "coreModule/ecs/componentTypes.h"
@@ -255,6 +259,9 @@ void App::update(std::chrono::duration<double> dt) {
 				}
 			}
 		}
+#ifdef OCULUS
+		ECS::GuiInputSystem::prepareControllers(core.sceneManager->getCurrentScene(), input);
+#endif
 		actions.prepareMaps(activeMapNames);
 		actions.resolve(dt);
 	}
@@ -339,8 +346,10 @@ void App::update(std::chrono::duration<double> dt) {
 #ifdef OCULUS
 	core.render->beginFrame();
 	core.window->update([this](XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID) {
+		RENDER::SetEyeFramebufferGl(rtarget.fbo_id);
 		static_cast<RENDER::GameRenderer*>(core.renderer.get())->renderSceneOculus(layerView, rtarget, stagePose, viewID);
 		core.render->flush();
+		RENDER::SetEyeFramebufferGl(0);
 	});
 	core.render->submit();
 #endif

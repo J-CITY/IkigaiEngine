@@ -1,6 +1,7 @@
 #include "core.h"
 #include "contentRoot.h"
 #include "editorFrontend.h"
+#include "environmentModule/environmentQuality.h"
 #include "reflectionModule/reflection_macros.h"
 #include "utilsModule/time/loadTimer.h"
 #if USE_PHYSICS_3D
@@ -245,7 +246,43 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	else {
 		RENDER::DriverInterface::settings = renderSettings.unwrap();
 	}
-	RENDER::DriverInterface::settings.defaultPipeline = RENDER::DriverInterface::settings.pipeline;
+	auto& graphics = RENDER::DriverInterface::settings;
+	const RENDER::GraphicsProfile* selected = nullptr;
+	auto tier = ENVIRONMENT::QualityTier::Custom;
+	switch (graphics.qualityProfile) {
+	case RENDER::GraphicsQuality::Custom:
+		break;
+	case RENDER::GraphicsQuality::Low:
+		selected = &graphics.lowProfile;
+		tier = ENVIRONMENT::QualityTier::Low;
+		break;
+	case RENDER::GraphicsQuality::Medium:
+		selected = &graphics.mediumProfile;
+		tier = ENVIRONMENT::QualityTier::Medium;
+		break;
+	case RENDER::GraphicsQuality::High:
+		selected = &graphics.highProfile;
+		tier = ENVIRONMENT::QualityTier::High;
+		break;
+	}
+	for (const auto* profile : { &graphics.lowProfile, &graphics.mediumProfile, &graphics.highProfile }) {
+		if (!(profile->scale >= .25f && profile->scale <= 1.f)) {
+			throw std::invalid_argument("Graphics profile scale must be in [0.25, 1]");
+		}
+	}
+	if (selected) {
+		if (!selected->pipeline.empty()) {
+			if (!fileSystem->isFileExist(selected->pipeline)) {
+				throw std::invalid_argument("Missing profile pipeline: " + selected->pipeline);
+			}
+			graphics.pipeline = selected->pipeline;
+		}
+		graphics.upscaler.resolution.scale = selected->scale;
+		graphics.upscaler.resolution.dynamic = false;
+		graphics.foveation = selected->foveation;
+	}
+	ENVIRONMENT::setQualityCeiling(tier);
+	graphics.defaultPipeline = graphics.pipeline;
 	// Resolve scene execution requirements before the driver allocates frame slots.
 	// ResolveRenderBackend applies the explicit CLI pipeline override afterwards.
 	if (!initialScene.empty()) {
@@ -260,6 +297,8 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	}
 	const auto configuredBackend = RENDER::DriverInterface::settings.backend;
 	RENDER::ResolveRenderBackend(RENDER::DriverInterface::settings);
+	std::cout << "Graphics profile " << magic_enum::enum_name(graphics.qualityProfile) << ", pipeline " << graphics.pipeline << ", requested scale "
+			  << graphics.upscaler.resolution.scale << '\n';
 	if (configuredBackend != RENDER::DriverInterface::settings.backend) {
 		std::cout << "Render backend: " << RENDER::BackendToString(RENDER::DriverInterface::settings.backend)
 				  << " (asset config: " << RENDER::BackendToString(configuredBackend) << ")\n";
@@ -316,6 +355,20 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	windowManager = std::make_unique<WINDOW::WindowManager>();
 #ifdef OCULUS
 	windowManager->setAndroidApp(platform.android);
+	windowSettings.passthrough = graphics.passthrough;
+	switch (graphics.foveation) {
+	case RENDER::FixedFoveation::Off:
+		break;
+	case RENDER::FixedFoveation::Low:
+		windowSettings.foveation = XR_FOVEATION_LEVEL_LOW_FB;
+		break;
+	case RENDER::FixedFoveation::Medium:
+		windowSettings.foveation = XR_FOVEATION_LEVEL_MEDIUM_FB;
+		break;
+	case RENDER::FixedFoveation::High:
+		windowSettings.foveation = XR_FOVEATION_LEVEL_HIGH_FB;
+		break;
+	}
 #endif
 	window = windowManager->createMainWindow(windowSettings);
 

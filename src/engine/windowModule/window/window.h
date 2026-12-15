@@ -1,4 +1,5 @@
 #pragma once
+#include "haptics.h"
 #include "windowModule/inputManager/gamepad/gamepad.h"
 #include <cstdint>
 #include <functional>
@@ -12,6 +13,7 @@
 #include <utilsModule/event.h>
 #include <vector>
 #ifdef OCULUS
+#include "questFeatures.h"
 #include "util_egl.h"
 #include "util_oxr.h"
 #include <android/input.h>
@@ -37,6 +39,10 @@ struct WindowSettings {
 	MATH::Vector2u size = MATH::Vector2u(800, 600);
 	int refreshRate = 60;
 	WindowSurfaceKind surfaceKind = WindowSurfaceKind::OpenGL;
+#ifdef OCULUS
+	XrFoveationLevelFB foveation = XR_FOVEATION_LEVEL_NONE_FB;
+	bool passthrough = false;
+#endif
 
 	template <class Context> constexpr static auto serde(Context& context, WindowSettings& value) {
 		using Self = WindowSettings;
@@ -128,6 +134,14 @@ public:
 	void show() const;
 	void focus() const;
 	[[nodiscard]] bool hasFocus() const;
+	HapticCapabilities hapticCapabilities(HapticTarget target) const;
+	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
+	HapticResult stopHaptic(HapticTarget target);
+	void stopAllHaptics();
+	void setHapticStrength(float strength);
+	float hapticStrength() const {
+		return mHapticStrength;
+	}
 	bool setTextInputEnabled(bool enabled) const;
 	void clearTextComposition() const;
 
@@ -142,6 +156,8 @@ public:
 	void* getGLContext() const;
 
 private:
+	float mHapticStrength = 1.f;
+	HapticResult sendHaptic(HapticTarget target, HapticPulse pulse);
 	[[nodiscard]] WindowSettings& getSetting();
 
 	void create(Window* sharedWindow = nullptr);
@@ -163,8 +179,19 @@ struct ControllerAim {
 	MATH::Vector3f direction {};
 	float trigger = 0.f;
 	bool valid = false;
+	bool optical = false;
+	static ControllerAim fromPose(const XrPosef& pose, float trigger, bool optical);
 };
 
+struct GuiPointer {
+	MATH::Vector3f origin {};
+	MATH::Vector3f end {};
+	bool visible = false;
+	bool hit = false;
+	bool consumesTrigger = false;
+	bool consumesStick = false;
+	bool held = false;
+};
 struct AndroidAppState {
 	ANativeWindow* NativeWindow = nullptr;
 	bool Resumed = false;
@@ -221,6 +248,14 @@ public:
 	void draw() const;
 	[[nodiscard]] bool isClosed() const;
 	[[nodiscard]] bool hasFocus() const;
+	HapticCapabilities hapticCapabilities(HapticTarget target) const;
+	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
+	HapticResult stopHaptic(HapticTarget target);
+	void stopAllHaptics();
+	void setHapticStrength(float strength);
+	float hapticStrength() const {
+		return mHapticStrength;
+	}
 	void setCursorVisible(bool isVisible, bool isLock) const;
 	XrSession getXrSession() const {
 		return m_session;
@@ -230,25 +265,66 @@ public:
 	}
 	int32_t onAndroidInput(AInputEvent* event);
 	ControllerAim controllerAim(bool right) const;
+	ControllerAim guiAim(bool right) const;
+	bool handMenuPressed() const {
+		return mFeatures.handMenuPressed();
+	}
+	GuiPointer& guiPointer(bool right) {
+		return mGuiPointers[right];
+	}
+	void setGuiModal(bool modal) {
+		mBlockActions = modal || mGuiModal;
+		mGuiModal = modal;
+	}
+	bool blocksActions() const {
+		return mBlockActions;
+	}
+	bool guiModal() const {
+		return mGuiModal;
+	}
+	bool setPassthrough(bool enabled);
+	bool menuPlacement(MATH::Vector2f size, MATH::Matrix4f& placement) const;
+	bool passthroughSupported() const {
+		return mFeatures.passthroughSupported();
+	}
+	bool passthroughActive() const {
+		return mFeatures.active();
+	}
+	XrFoveationLevelFB foveation() const {
+		return mFoveation;
+	}
 
 private:
+	float mHapticStrength = 1.f;
+	HapticResult sendHaptic(HapticTarget target, HapticPulse pulse);
 	MATH::Vector2u mSize;
 
 	struct android_app* m_app = nullptr;
 
-	XrInstance m_instance;
-	XrSession m_session;
-	XrSpace m_appSpace;
+	XrInstance m_instance = XR_NULL_HANDLE;
+	XrSession m_session = XR_NULL_HANDLE;
+	XrSpace m_appSpace = XR_NULL_HANDLE;
+	XrSpace mViewSpace = XR_NULL_HANDLE;
 	XrTime mDisplayTime = 0;
 	bool mFrameStarted = false;
 	bool mShouldRender = false;
-	XrSpace m_stageSpace;
-	XrSystemId m_systemId;
+	XrSpace m_stageSpace = XR_NULL_HANDLE;
+	XrSystemId m_systemId = XR_NULL_SYSTEM_ID;
 	std::vector<viewsurface_t> m_viewSurface;
 
 	AndroidAppState appState;
 
 	std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> m_RenderCb;
+	QuestFeatures mFeatures;
+	XrFoveationLevelFB mFoveation = XR_FOVEATION_LEVEL_NONE_FB;
+	bool mWantPassthrough = false;
+	bool mExitRequested = false;
+	bool mFocused = false;
+	GuiPointer mGuiPointers[2] {};
+	bool mGuiModal = false;
+	bool mBlockActions = false;
+	bool mEglReady = false;
+	void shutdownXr();
 	std::unique_ptr<OxrInput> mOxrInput;
 };
 #endif

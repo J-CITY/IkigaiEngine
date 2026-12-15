@@ -1,5 +1,6 @@
 #include "guiInputSystem.h"
 #include "coreModule/ecs/components/cameraComponent.h"
+#include "coreModule/gui/components/vectorComponents.h"
 #if USE_PHYSICS_3D
 #include "physicsModule/worldQueries.h"
 #endif
@@ -22,6 +23,15 @@ namespace {
 	using Target = UTILS::WeakPtr<InteractionComponent>;
 	using GUI::EventType;
 	constexpr std::int64_t keyboardPointer = -1;
+#ifdef OCULUS
+	constexpr std::int64_t leftTouchPointer = -2;
+	constexpr std::int64_t rightTouchPointer = -3;
+	constexpr std::int64_t leftHandPointer = -4;
+	constexpr std::int64_t rightHandPointer = -5;
+	bool isController(std::int64_t id) {
+		return id == leftTouchPointer || id == rightTouchPointer;
+	}
+#endif
 
 	struct Candidate {
 		Target target;
@@ -172,18 +182,28 @@ namespace {
 		return spine && spine->mIs3D;
 	}
 
-	std::vector<Candidate> collectCandidates(SCENE_SYSTEM::Scene& scene, const GUI::PointerView& view) {
+	std::vector<Candidate> collectCandidates(SCENE_SYSTEM::Scene& scene, const GUI::PointerView& view, bool clearEvents = true) {
 		std::vector<Candidate> result;
+#ifdef OCULUS
+		const bool modal = RESOURCES::ServiceManager::Get<WINDOW::Window>().guiModal();
+#endif
 		for (const auto& object : scene.getObjects()) {
 			auto target = object->getComponent<InteractionComponent>();
 			if (!target) {
 				continue;
 			}
-			target->clearGuiEvents();
+			if (clearEvents) {
+				target->clearGuiEvents();
+			}
 			if (!available(target) || isLegacy3D(*object)) {
 				continue;
 			}
 			auto canvas = GUI::canvasGeometry(*object);
+#ifdef OCULUS
+			if (canvas.hidden || (!canvas.menu && modal)) {
+				continue;
+			}
+#endif
 			const auto size = target->hitSize();
 			if (size.x <= 0.f || size.y <= 0.f) {
 				continue;
@@ -235,7 +255,7 @@ namespace {
 	}
 
 	Target hitTest(SCENE_SYSTEM::Scene& scene, const std::vector<Candidate>& candidates, MATH::Vector2f& position, const GUI::PointerView& view,
-		const std::optional<GUI::Ray>& controller) {
+		const std::optional<GUI::Ray>& controller, MATH::Vector3f* worldPoint = nullptr) {
 		auto inside = [](MATH::Vector2f p, MATH::Vector2f size) { return p.x >= 0 && p.y >= 0 && p.x < size.x && p.y < size.y; };
 		if (!controller) {
 			for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
@@ -278,6 +298,9 @@ namespace {
 			target = it->target;
 		}
 		if (controller && nearest) {
+			if (worldPoint) {
+				*worldPoint = nearest->point;
+			}
 			position = view.project(nearest->point).value_or(MATH::Vector2f {});
 		}
 		return target;
@@ -350,7 +373,7 @@ std::optional<PointerPhase> ControllerPointer::update(bool valid, float trigger)
 		return {};
 	}
 	tracked = true;
-	// A controller that reappears with the trigger held must first be released.
+	// Require a release after tracking loss, including a hand returning mid-pinch.
 	if (trigger <= .35f) {
 		armed = true;
 		if (std::exchange(pressed, false)) {
@@ -363,6 +386,59 @@ std::optional<PointerPhase> ControllerPointer::update(bool valid, float trigger)
 	}
 	return PointerPhase::Moved;
 }
+
+#ifdef OCULUS
+// InputActions run before the ECS update. Reserve controls here without emitting
+// widget events or changing pointer capture twice in a frame.
+void GuiInputSystem::prepareControllers(SCENE_SYSTEM::Scene& scene, InputManager& input) {
+	auto& window = input.window();
+	using Button = INPUT::Gamepad::GAMEPAD_BUTTON;
+	const bool toggle = window.hasFocus() && window.handMenuPressed();
+	const bool show = toggle || (window.hasFocus() && input.wasButtonPressedThisFrame(0, Button::btn_start));
+	const bool close = window.hasFocus() && input.wasButtonPressedThisFrame(0, Button::btn_b);
+	bool modal = false;
+	for (const auto& object : scene.getObjects()) {
+		auto canvas = object->getComponent<VectorCanvasComponent>();
+		if (!canvas || canvas->XrMenuSize.x <= 0) {
+			continue;
+		}
+		if (close || (toggle && canvas->xrMenuOpen) || !object->getIsActive() || !object->getIsVisible()) {
+			canvas->xrMenuOpen = false;
+		}
+		else if (show && window.menuPlacement(canvas->XrMenuSize, canvas->xrPlacement)) {
+			canvas->xrMenuOpen = true;
+		}
+		modal = modal || canvas->xrMenuOpen;
+	}
+	window.setGuiModal(modal);
+	const auto size = input.getGamePixelSize();
+	GUI::PointerView view {};
+	view.viewport = { float(size.x), float(size.y) };
+	const auto candidates = collectCandidates(scene, view, false);
+	const bool panels = std::any_of(candidates.begin(), candidates.end(), [](const Candidate& c) { return c.world; });
+	for (int hand = 0; hand < 2; ++hand) {
+		auto& pointer = window.guiPointer(hand == 1);
+		const auto aim = window.guiAim(hand == 1);
+		const bool valid = window.hasFocus() && aim.valid && !input.getUiCapture().mouse;
+		pointer.visible = valid && panels;
+		pointer.hit = false;
+		pointer.consumesStick = false;
+		if (pointer.visible) {
+			pointer.origin = aim.origin;
+			pointer.end = aim.origin + aim.direction * 2.f;
+			MATH::Vector2f unused {};
+			const GUI::Ray ray { aim.origin, aim.direction * 100.f };
+			if (auto hit = hitTest(scene, candidates, unused, view, ray, &pointer.end)) {
+				pointer.hit = true;
+				pointer.consumesStick = !aim.optical && (bool(hit->obj->getComponent<ScrollViewComponent>()) || bool(scrollParent(hit->obj.get())));
+			}
+		}
+		// Keep ownership when dragging outside and until the trigger returns to rest.
+		pointer.held = valid && !aim.optical && (pointer.hit || pointer.held) && aim.trigger > .2f;
+		pointer.consumesTrigger = !valid || aim.optical || pointer.hit || pointer.held;
+	}
+}
+#endif
 
 void GuiInputSystem::queueRay(std::int64_t pointerId, PointerPhase phase, GUI::Ray ray) {
 	if (pointerId != keyboardPointer && pointerId != kMousePointerId) {
@@ -396,6 +472,12 @@ void GuiInputSystem::emit(Target target, EventType type, MATH::Vector2f position
 		}
 	}
 	target->emitGuiEvent({ type, position, local.value_or(MATH::Vector2f {}), id });
+#ifdef OCULUS
+	if (type == EventType::Activate && isController(id)) {
+		auto& window = RESOURCES::ServiceManager::Get<WINDOW::Window>();
+		window.playHaptic({ id == rightTouchPointer ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand }, { .22f, .22f, 24 });
+	}
+#endif
 }
 
 MATH::Vector2f GuiInputSystem::center(const Target& target) const {
@@ -510,18 +592,16 @@ void GuiInputSystem::updateScene(SCENE_SYSTEM::Scene& scene, std::chrono::durati
 	const bool allowKeyboard = focused && !capture.keyboard;
 	const bool allowPointer = focused && !capture.mouse;
 #ifdef OCULUS
-	// The two eyes use different frusta. Test controller rays directly in LOCAL space.
+	// The two eyes use different frusta. Test XR rays directly in LOCAL space.
 	// Only one pointer owns hover/capture. A second idle hand must not erase the first hit.
 	std::optional<RayEvent> hover;
 	bool handAction = false;
-	for (int hand = 0; hand < 2; ++hand) {
-		const auto aim = window.controllerAim(hand == 1);
-		const auto phase = mHands[hand].update(allowPointer && aim.valid, aim.trigger);
-		const std::int64_t id = -2 - hand;
+	auto submit = [&](std::int64_t id, ControllerPointer& pointer, const WINDOW::ControllerAim& aim, bool active) {
+		const auto phase = pointer.update(allowPointer && active && aim.valid, aim.trigger);
 		if (!phase || (mPointer && *mPointer != id)) {
-			continue;
+			return;
 		}
-		const GUI::Ray ray { aim.origin, aim.direction * 100.f };
+		const GUI::Ray ray = *phase == PointerPhase::Cancelled ? GUI::Ray {} : GUI::Ray { aim.origin, aim.direction * 100.f };
 		if (mPointer || *phase == PointerPhase::Began) {
 			queueRay(id, *phase, ray);
 			handAction = true;
@@ -535,9 +615,30 @@ void GuiInputSystem::updateScene(SCENE_SYSTEM::Scene& scene, std::chrono::durati
 		else if (*phase == PointerPhase::Cancelled && !hover) {
 			hover = RayEvent { id, *phase, ray };
 		}
+	};
+	for (int hand = 0; hand < 2; ++hand) {
+		const bool right = hand == 1;
+		const auto aim = window.guiAim(right);
+		submit(right ? rightTouchPointer : leftTouchPointer, mTouchPointers[hand], aim, !aim.optical);
+		submit(right ? rightHandPointer : leftHandPointer, mHandPointers[hand], aim, aim.optical);
 	}
 	if (hover && !handAction) {
 		queueRay(hover->pointerId, hover->phase, hover->ray);
+		if (hover->phase == PointerPhase::Moved && isController(hover->pointerId)) {
+			MATH::Vector2f unused {};
+			if (auto hit = hitTest(scene, candidates, unused, mView, hover->ray)) {
+				auto scroll = hit->obj->getComponent<ScrollViewComponent>();
+				if (!scroll) {
+					scroll = scrollParent(hit->obj.get());
+				}
+				if (scroll) {
+					const auto axis = input.getAxisPosition(hover->pointerId == rightTouchPointer ? 2 : 1, INPUT::Gamepad::GAMEPAD_AXIS::leftStick_Y);
+					if (std::abs(axis) > .18f) {
+						scroll->setOffset(scroll->offset() - MATH::Vector2f { 0, axis * 480.f * float(dt.count()) });
+					}
+				}
+			}
+		}
 	}
 #endif
 	auto queued = std::exchange(mRays, {});
@@ -603,7 +704,7 @@ void GuiInputSystem::updateScene(SCENE_SYSTEM::Scene& scene, std::chrono::durati
 				break;
 			case PointerPhase::Moved:
 				if (mPointer) {
-					if (!mHoldActivated) {
+					if (!mHoldActivated && mPressed && !mPressed->mDraggable) {
 						if (auto scroll = dragOwner(mPressed, mPressOrigin, position, mView, mOriginRay, mActiveRay)) {
 							// Transfer the existing pointer capture without activating the child.
 							emit(mPressed, EventType::PressCancel, position, pointer.pointerId);
@@ -625,7 +726,22 @@ void GuiInputSystem::updateScene(SCENE_SYSTEM::Scene& scene, std::chrono::durati
 			case PointerPhase::Cancelled:
 				if (mPointer) {
 					mPressPosition = position;
+					const auto source = mPressed;
+					const bool drop = pointer.phase == PointerPhase::Ended && !mHoldActivated && available(source) && source->mDraggable
+						&& hit != source && available(hit) && hit->mOnDrop;
+					std::optional<MATH::Vector2f> dropPoint;
+					if (drop) {
+						const auto canvas = GUI::canvasGeometry(hit->obj.get());
+						const auto matrix = canvas.correction * hit->obj->getTransform()->getWorldMatrix();
+						dropPoint = canvas.worldSpace ? panelPoint(matrix, ray ? ray : mView.ray(position)) : GUI::localPoint(matrix, position);
+					}
 					finishPress(pointer.phase == PointerPhase::Cancelled, hit == mPressed);
+					// PressFinish callbacks can destroy either participant or replace the receiver.
+					if (dropPoint && available(source) && available(hit)) {
+						if (auto callback = hit->mOnDrop) {
+							callback(*source, *dropPoint);
+						}
+					}
 				}
 				if (touch || pointer.phase == PointerPhase::Cancelled) {
 					setHover({}, position, pointer.pointerId);

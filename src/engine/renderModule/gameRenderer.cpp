@@ -1621,7 +1621,12 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		mContext.render->updateUniformBuffer(mEngineUbo, uboData);
 		render.setViewport({ { 0, 0 }, size });
 		render.resetScissor();
-		render.setClearColor(stage->mDescriptor.ClearValue);
+		auto clearValue = stage->mDescriptor.ClearValue;
+#ifdef OCULUS
+		if (!outputFrameBuffer && mContext.window->passthroughActive())
+			clearValue = { 0, 0, 0, 0 };
+#endif
+		render.setClearColor(clearValue);
 		render.clear(stage->mDescriptor.ClearColor, stage->mDescriptor.ClearDepth, false);
 		if (stage->mName == "TAA" && stage->mDefaults.contains("data_UBOJitter")) {
 			stage->mDefaults.at("data_UBOJitter") = mJitter;
@@ -2203,7 +2208,7 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 		glBindFramebuffer(GL_FRAMEBUFFER, rtarget.fbo_id);
 		glViewport(rect.offset.x, rect.offset.y, rect.extent.width, rect.extent.height);
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-		glClearColor(0.f, 0.f, 0.f, 1.f);
+		glClearColor(0.f, 0.f, 0.f, mContext.window->passthroughActive() ? 0.f : 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		if (auto* loading = input.scene) {
 			uboData.ViewportSize = { float(rect.extent.width), float(rect.extent.height) };
@@ -2241,7 +2246,12 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	glBindFramebuffer(GL_FRAMEBUFFER, rtarget.fbo_id);
 	glViewport(view_x, view_y, view_w, view_h);
 	glEnable(GL_DEPTH_TEST);
-	glClearColor(0.05f, 0.05f, 0.08f, 1.0f);
+	if (window.passthroughActive()) {
+		glClearColor(0, 0, 0, 0);
+	}
+	else {
+		glClearColor(0.05f, 0.05f, 0.08f, 1.0f);
+	}
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	XrMatrix4x4f matP {};
@@ -2369,6 +2379,26 @@ static void ValidateShadowSettings(const RenderGraphPipeline::Descriptor& desc) 
 }
 static RenderGraphPipeline::Descriptor ResolvePipelineSettings(const RenderGraphPipeline::Descriptor& descriptor) {
 	auto resolved = descriptor;
+#ifdef OCULUS
+	// Direct forward graphs can target the acquired eye instead of foveating only a final copy.
+	if (resolved.DirectXrOutput) {
+		if (resolved.Stages.size() < 2 || resolved.Stages.back().Draw != DrawContent::QUAD || !resolved.Stages.back().FrameBuffer.empty()
+			|| resolved.FrameBuffers.size() != 1) {
+			throw std::invalid_argument("DirectXrOutput requires a single target followed by a present quad");
+		}
+		resolved.Stages.pop_back();
+		for (auto& stage : resolved.Stages) {
+			if (stage.FrameBuffer != resolved.FrameBuffers.front().Name
+				|| (stage.Draw != DrawContent::FORWARD && stage.Draw != DrawContent::GUI && stage.Draw != DrawContent::VECTOR_WORLD
+					&& stage.Draw != DrawContent::CLEAR)) {
+				throw std::invalid_argument("Unsupported direct XR stage: " + stage.Name);
+			}
+			stage.FrameBuffer.clear();
+		}
+		resolved.FrameBuffers.clear();
+		resolved.Textures.clear();
+	}
+#endif
 	RenderGraphPipeline::SettingsDescriptor merged;
 	auto apply = [&](RenderGraphPipeline::SettingsDescriptor settings) {
 		for (const auto& group : settings.Groups) {
@@ -2885,6 +2915,9 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 		if (texture.History) {
 			mTextures.try_emplace(texture.Name + "Previous");
 		}
+	}
+	if (!mSupportsRenderScale && DriverInterface::settings.upscaler.resolution.scale != 1.f) {
+		std::cout << "Render scale fixed at 1 (no RENDER targets): " << mPipelineAsset << '\n';
 	}
 	if (!visibility.Ids.empty()) {
 		mVgVisibilityIds = &mTextures.at(visibility.Ids);
@@ -3962,6 +3995,11 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 			continue;
 		}
 		const auto canvas = GUI::canvasGeometry(*object);
+#ifdef OCULUS
+		if (canvas.hidden || (canvas.menu && !worldVectors)) {
+			continue;
+		}
+#endif
 		if (!worldVectors || canvas.worldSpace) {
 			objects.push_back({ object, canvas, GUI::drawOrder(*object, canvas) });
 		}
@@ -4149,6 +4187,61 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 				draw.effects, {}, shaderMask ? MaskBinding { shaderMask, draw.sdf ? MaskSource::Sdf : MaskSource::Vector } : MaskBinding {});
 		}
 	}
+#ifdef OCULUS
+	if (worldVectors) {
+		// A crossed ribbon is visible from either eye, including near-vertical rays.
+		guiClipped = false;
+		for (int hand = 0; hand < 2; ++hand) {
+			const auto& pointer = mContext.window->guiPointer(hand == 1);
+			if (!pointer.visible) {
+				continue;
+			}
+			const auto delta = pointer.end - pointer.origin;
+			const float length = delta.magnitude();
+			if (length < .001f) {
+				continue;
+			}
+			const auto dir = delta / length;
+			const auto axis = std::abs(dir.y) < .95f ? MATH::Vector3f { 0, 1, 0 } : MATH::Vector3f { 1, 0, 0 };
+			auto side = dir.cross(axis);
+			side = side / side.magnitude();
+			const auto up = dir.cross(side);
+			const auto color = pointer.held ? MATH::Vector4f { 1, .7f, .1f, 1 }
+				: pointer.hit				? MATH::Vector4f { .2f, 1, .85f, 1 }
+											: MATH::Vector4f { .65f, .8f, 1, .48f };
+			std::vector<Vertex> vertices;
+			std::vector<unsigned> indices;
+			auto add = [&](MATH::Vector3f point) {
+				Vertex vertex(point, { .5f, .5f });
+				vertex.m_Weights = color;
+				vertices.push_back(vertex);
+			};
+			for (auto direction : { side, up }) {
+				const auto offset = direction * .001f;
+				const unsigned base = static_cast<unsigned>(vertices.size());
+				add(pointer.origin - offset);
+				add(pointer.origin + offset);
+				add(pointer.end + offset);
+				add(pointer.end - offset);
+				indices.insert(indices.end(), { base, base + 1, base + 2, base + 2, base + 3, base });
+			}
+			if (pointer.hit) {
+				const auto center = pointer.end - dir * .002f;
+				const float radius = std::clamp(length * .005f, .003f, .025f);
+				const unsigned base = static_cast<unsigned>(vertices.size());
+				add(center);
+				for (unsigned j = 0; j <= 20; ++j) {
+					const float angle = j * .314159265f;
+					add(center + (side * std::cos(angle) + up * std::sin(angle)) * radius);
+					if (j) {
+						indices.insert(indices.end(), { base, base + j, base + j + 1 });
+					}
+				}
+			}
+			submit(std::move(vertices), std::move(indices), mEmptyTexture, mGuiSpriteMaterial, MATH::Matrix4f::Identity, true);
+		}
+	}
+#endif
 	mVectorRenderer->flush(renderer);
 }
 }

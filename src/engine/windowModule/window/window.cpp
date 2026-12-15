@@ -1,9 +1,37 @@
 #include "window.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <stdexcept>
+namespace IKIGAI::WINDOW {
+void Window::setHapticStrength(float strength) {
+	if (!std::isfinite(strength)) {
+		return;
+	}
+	mHapticStrength = std::clamp(strength, 0.f, 1.f);
+	if (mHapticStrength == 0.f) {
+		stopAllHaptics();
+	}
+}
+HapticResult Window::playHaptic(HapticTarget target, HapticPulse pulse) {
+	if (!pulse.durationMs || !(pulse.low >= 0 && pulse.low <= 1 && pulse.high >= 0 && pulse.high <= 1)) {
+		return HapticResult::Invalid;
+	}
+	if (!hasFocus()) {
+		return HapticResult::Unfocused;
+	}
+	if (mHapticStrength == 0.f) {
+		return HapticResult::Disabled;
+	}
+	pulse.low *= mHapticStrength;
+	pulse.high *= mHapticStrength;
+	return sendHaptic(target, pulse);
+}
+}
 #ifdef USE_SDL
 #include <SDL3/SDL.h>
 #include <map>
 #include <optional>
-#include <set>
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #endif
@@ -41,29 +69,63 @@ struct Window::Internal {
 	SDL_GLContext mContext = nullptr;
 	bool mIsFocus = true;
 	std::optional<MATH::Vector2f> mMouseEventPosition;
-	std::set<SDL_Gamepad*> mGamepads;
-
-	void addGamepad(SDL_Gamepad* gp) {
-		mGamepads.insert(gp);
-	}
-	void removeGamepad(SDL_Gamepad* gp) {
-		mGamepads.erase(gp);
-	}
+	std::map<int, SDL_Gamepad*> mGamepads;
+	std::map<int, std::array<float, 6>> mAxes;
+	bool background = false;
 };
 
-std::vector<SDL_Gamepad*> findController() {
-	std::vector<SDL_Gamepad*> res;
-	int count = 0;
-	SDL_JoystickID* ids = SDL_GetGamepads(&count);
-	if (ids) {
-		for (int i = 0; i < count; ++i) {
-			if (SDL_Gamepad* gp = SDL_OpenGamepad(ids[i])) {
-				res.push_back(gp);
-			}
-		}
-		SDL_free(ids);
+static SDL_Gamepad* FindGamepad(const std::map<int, SDL_Gamepad*>& pads, HapticTarget target) {
+	if (target.device != HapticDevice::Gamepad) {
+		return nullptr;
 	}
-	return res;
+	auto found = pads.find(target.gamepadId);
+	return found == pads.end() ? nullptr : found->second;
+}
+
+HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
+	auto* pad = FindGamepad(mContext->mGamepads, target);
+	if (!pad) {
+		return {};
+	}
+	auto props = SDL_GetGamepadProperties(pad);
+	return { SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false),
+		SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN, false) };
+}
+
+HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
+	if (target.device != HapticDevice::Gamepad) {
+		return HapticResult::Unsupported;
+	}
+	auto* pad = FindGamepad(mContext->mGamepads, target);
+	if (!pad || !SDL_GamepadConnected(pad)) {
+		return HapticResult::Disconnected;
+	}
+	const auto caps = hapticCapabilities(target);
+	if (pulse.triggers ? !caps.triggers : !caps.rumble) {
+		return HapticResult::Unsupported;
+	}
+	const auto low = static_cast<Uint16>(std::lround(pulse.low * 65535.f));
+	const auto high = static_cast<Uint16>(std::lround(pulse.high * 65535.f));
+	const bool ok
+		= pulse.triggers ? SDL_RumbleGamepadTriggers(pad, low, high, pulse.durationMs) : SDL_RumbleGamepad(pad, low, high, pulse.durationMs);
+	return ok ? HapticResult::Accepted : HapticResult::Failed;
+}
+
+HapticResult Window::stopHaptic(HapticTarget target) {
+	auto result = sendHaptic(target, {});
+	if (hapticCapabilities(target).triggers) {
+		auto triggers = sendHaptic(target, { .triggers = true });
+		if (result == HapticResult::Unsupported || triggers != HapticResult::Accepted) {
+			return triggers;
+		}
+	}
+	return result;
+}
+
+void Window::stopAllHaptics() {
+	for (auto [id, pad] : mContext->mGamepads) {
+		stopHaptic({ HapticDevice::Gamepad, id });
+	}
 }
 
 Window::Window(const WindowSettings& p_windowSettings, bool isMain, Window* sharedWindow)
@@ -73,15 +135,15 @@ Window::Window(const WindowSettings& p_windowSettings, bool isMain, Window* shar
 	SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMEPAD);
 	create(sharedWindow);
 
-	const auto gamepads = findController();
-	for (auto gp : gamepads) {
-		int id = static_cast<int>(SDL_GetGamepadID(gp));
-		std::string name = SDL_GetGamepadName(gp) ? SDL_GetGamepadName(gp) : "";
-		gamepadAddEvent.run(INPUT::Gamepad(id, name));
-	}
+	// SDL emits GAMEPAD_ADDED for existing devices on initialization.
+	// Handle those after InputManager has subscribed, like hot-plugged devices.
 }
 
 Window::~Window() {
+	stopAllHaptics();
+	for (auto [id, pad] : mContext->mGamepads) {
+		SDL_CloseGamepad(pad);
+	}
 #ifdef OPENGL_BACKEND
 	if (mWindowSettings.surfaceKind == WindowSurfaceKind::OpenGL && mContext->mContext) {
 		SDL_GL_DestroyContext(mContext->mContext);
@@ -362,7 +424,7 @@ void Window::focus() const {
 }
 
 bool Window::hasFocus() const {
-	return mContext->mIsFocus;
+	return mContext->mIsFocus && !mContext->background;
 }
 
 MATH::Vector2f Window::getMouseEventPosition() const {
@@ -481,67 +543,67 @@ void Window::pollEvent() {
 			break;
 		}
 		case SDL_EVENT_GAMEPAD_ADDED: {
+			if (mContext->mGamepads.contains(static_cast<int>(event.gdevice.which))) {
+				break;
+			}
 			auto gp = SDL_OpenGamepad(event.gdevice.which);
 			if (!gp) {
 				break;
 			}
-			mContext->addGamepad(gp);
+			mContext->mGamepads.emplace(static_cast<int>(event.gdevice.which), gp);
 			int id = static_cast<int>(SDL_GetGamepadID(gp));
 			std::string name = SDL_GetGamepadName(gp) ? SDL_GetGamepadName(gp) : "";
 			gamepadAddEvent.run(INPUT::Gamepad(id, name));
 			break;
 		}
 		case SDL_EVENT_GAMEPAD_REMOVED: {
-			for (auto gp : mContext->mGamepads) {
-				if (gp && event.gdevice.which == SDL_GetGamepadID(gp)) {
-					SDL_CloseGamepad(gp);
-					mContext->removeGamepad(gp);
-					gamepadRemoveEvent.run(static_cast<int>(event.gdevice.which));
-					break;
-				}
+			auto node = mContext->mGamepads.extract(static_cast<int>(event.gdevice.which));
+			if (!node.empty()) {
+				mContext->mAxes.erase(node.key());
+				SDL_CloseGamepad(node.mapped());
+				gamepadRemoveEvent.run(node.key());
 			}
 			break;
 		}
-		case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
-			for (auto gp : mContext->mGamepads) {
-				int id = static_cast<int>(SDL_GetGamepadID(gp));
-				if (gp && event.gbutton.which == SDL_GetGamepadID(gp)) {
-					gamepadButtonPressedEvent.run(id, ToGamepadButton.at(static_cast<SDL_GamepadButton>(event.gbutton.button)));
-				}
-			}
-			break;
-		}
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
 		case SDL_EVENT_GAMEPAD_BUTTON_UP: {
-			for (auto gp : mContext->mGamepads) {
-				int id = static_cast<int>(SDL_GetGamepadID(gp));
-				if (gp && event.gbutton.which == SDL_GetGamepadID(gp)) {
-					gamepadButtonReleasedEvent.run(id, ToGamepadButton.at(static_cast<SDL_GamepadButton>(event.gbutton.button)));
-				}
+			const int id = static_cast<int>(event.gbutton.which);
+			auto button = ToGamepadButton.find(static_cast<SDL_GamepadButton>(event.gbutton.button));
+			if (mContext->mGamepads.contains(id) && button != ToGamepadButton.end()) {
+				(event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? gamepadButtonPressedEvent : gamepadButtonReleasedEvent).run(id, button->second);
 			}
 			break;
 		}
 		case SDL_EVENT_WINDOW_FOCUS_GAINED:
+			if (event.window.windowID != getId()) {
+				break;
+			}
 			mContext->mIsFocus = true;
 			break;
 		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			if (event.window.windowID != getId()) {
+				break;
+			}
 			mContext->mIsFocus = false;
+			stopAllHaptics();
 			break;
 		case SDL_EVENT_DID_ENTER_BACKGROUND:
+			mContext->background = true;
+			stopAllHaptics();
 			appPauseEvent.run();
 			break;
 		case SDL_EVENT_WILL_ENTER_FOREGROUND:
+			mContext->background = false;
 			appResumeEvent.run();
 			break;
 		default:
 			break;
 		}
 
-		for (auto gp : mContext->mGamepads) {
+		for (auto [id, gp] : mContext->mGamepads) {
 			if (gp) {
-				const int id = static_cast<int>(SDL_GetGamepadID(gp));
+				auto& [lxstick, lystick, rxstick, rystick, rtrigger, ltrigger] = mContext->mAxes[id];
 
-				static float lxstick = 0.0f;
-				static float lystick = 0.0f;
 				float x = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX) / (float)INT16_MAX;
 				float y = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY) / (float)INT16_MAX;
 				if (!MATH::CMP(lxstick, x)) {
@@ -553,8 +615,6 @@ void Window::pollEvent() {
 				lxstick = x;
 				lystick = y;
 
-				static float rxstick = 0.0f;
-				static float rystick = 0.0f;
 				x = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTX) / (float)INT16_MAX;
 				y = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTY) / (float)INT16_MAX;
 				if (!MATH::CMP(rxstick, x)) {
@@ -566,8 +626,6 @@ void Window::pollEvent() {
 				rxstick = x;
 				rystick = y;
 
-				static float rtrigger = 0.0f;
-				static float ltrigger = 0.0f;
 				x = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / (float)INT16_MAX;
 				y = (float)SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / (float)INT16_MAX;
 				if (!MATH::CMP(ltrigger, x)) {
@@ -778,6 +836,7 @@ static void ProcessAndroidCmd(struct android_app* app, int32_t cmd) {
 
 	case APP_CMD_PAUSE:
 		LOGI("APP_CMD_PAUSE");
+		appState->window->stopAllHaptics();
 		appState->Resumed = false;
 		break;
 
@@ -806,12 +865,18 @@ static void ProcessAndroidCmd(struct android_app* app, int32_t cmd) {
 
 Window::Window(const WindowSettings& p_windowSettings, android_app* app)
 	: m_app(app) {
+	mFoveation = p_windowSettings.foveation;
+	mWantPassthrough = p_windowSettings.passthrough;
 	appState.window = this;
 	app->userData = &appState;
 	app->onAppCmd = ProcessAndroidCmd;
 	app->onInputEvent = ProcessAndroidInput;
-
-	init();
+	try {
+		init();
+	} catch (...) {
+		shutdownXr();
+		throw;
+	}
 }
 
 int32_t Window::onAndroidInput(AInputEvent* event) {
@@ -827,21 +892,106 @@ void Window::init() {
 
 	oxr_initialize_loader(vm, clazz);
 
-	m_instance = oxr_create_instance(vm, clazz);
+	m_instance = mFeatures.createInstance(vm, clazz, mFoveation != XR_FOVEATION_LEVEL_NONE_FB);
+	if (!m_instance) {
+		throw std::runtime_error("OpenXR instance creation failed");
+	}
 	m_systemId = oxr_get_system(m_instance);
 
-	egl_init_with_pbuffer_surface(3, 24, 0, 0, 16, 16);
+	if (!m_systemId || egl_init_with_pbuffer_surface(3, 24, 0, 0, 16, 16) != 0) {
+		throw std::runtime_error("Cannot initialize OpenXR graphics");
+	}
+	mEglReady = true;
 	oxr_confirm_gfx_requirements(m_instance, m_systemId);
 
 	m_session = oxr_create_session(m_instance, m_systemId);
+	if (!m_session) {
+		throw std::runtime_error("OpenXR session creation failed");
+	}
 	m_appSpace = oxr_create_ref_space(m_session, XR_REFERENCE_SPACE_TYPE_LOCAL);
+	if (!m_appSpace) {
+		throw std::runtime_error("OpenXR LOCAL space unavailable");
+	}
+	mViewSpace = oxr_create_ref_space(m_session, XR_REFERENCE_SPACE_TYPE_VIEW);
 	m_stageSpace = oxr_create_ref_space(m_session, XR_REFERENCE_SPACE_TYPE_STAGE);
 
-	m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session);
+	mFeatures.initialize(m_instance, m_systemId, m_session);
+	if (mFeatures.foveationSupported()) {
+		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, true);
+		if (!mFeatures.applyFoveation(mFoveation, m_viewSurface)) {
+			oxr_destroy_viewsurfaces(m_viewSurface);
+		}
+	}
+	if (m_viewSurface.empty()) {
+		if (mFoveation != XR_FOVEATION_LEVEL_NONE_FB) {
+			LOGW("FFR unavailable, using normal stereo swapchains");
+		}
+		mFoveation = XR_FOVEATION_LEVEL_NONE_FB;
+		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, false);
+	}
+	if (m_viewSurface.empty()) {
+		throw std::runtime_error("Cannot create OpenXR eye targets");
+	}
+	setSize(m_viewSurface.front().width, m_viewSurface.front().height);
+	LOGI("OpenXR effective FFR level %d", int(mFoveation));
 	mOxrInput = std::make_unique<OxrInput>(*this, m_instance, m_session);
 }
 
-Window::~Window() = default;
+Window::~Window() {
+	shutdownXr();
+}
+void Window::shutdownXr() {
+	stopAllHaptics();
+	mOxrInput.reset();
+	mFeatures.shutdown();
+	oxr_destroy_viewsurfaces(m_viewSurface);
+	if (mViewSpace) {
+		xrDestroySpace(mViewSpace);
+	}
+	if (m_stageSpace) {
+		xrDestroySpace(m_stageSpace);
+	}
+	if (m_appSpace) {
+		xrDestroySpace(m_appSpace);
+	}
+	if (m_session) {
+		xrDestroySession(m_session);
+	}
+	if (m_instance) {
+		xrDestroyInstance(m_instance);
+	}
+	if (mEglReady) {
+		egl_terminate();
+	}
+	m_app->userData = nullptr;
+	m_app->onAppCmd = nullptr;
+	m_app->onInputEvent = nullptr;
+}
+
+bool Window::menuPlacement(MATH::Vector2f size, MATH::Matrix4f& placement) const {
+	if (!mViewSpace || !mShouldRender || !hasFocus() || !(size.x > 0 && size.y > 0)) {
+		return false;
+	}
+	XrSpaceLocation location { XR_TYPE_SPACE_LOCATION };
+	constexpr auto required = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+	if (XR_FAILED(xrLocateSpace(mViewSpace, m_appSpace, mDisplayTime, &location)) || (location.locationFlags & required) != required) {
+		return false;
+	}
+	const auto& p = location.pose.position;
+	const auto& q = location.pose.orientation;
+	const float metersPerUnit = std::min(1.25f / size.x, .85f / size.y);
+	placement = MATH::Matrix4f::Translation({ p.x, p.y, p.z }) * MATH::QuaternionF::ToMatrix4({ q.x, q.y, q.z, q.w })
+		* MATH::Matrix4f::Translation({ -.5f * size.x * metersPerUnit, .5f * size.y * metersPerUnit, -1.4f })
+		* MATH::Matrix4f::Scaling({ metersPerUnit, -metersPerUnit, metersPerUnit });
+	return true;
+}
+bool Window::setPassthrough(bool enabled) {
+	if (enabled && !mFeatures.passthroughSupported()) {
+		return false;
+	}
+	mWantPassthrough = enabled;
+	return true;
+}
 
 void Window::pollEvent() {
 	// TODO: send event to input system
@@ -871,7 +1021,7 @@ void Window::pollEvent() {
 }
 
 bool Window::isClosed() const {
-	return m_app->destroyRequested != 0;
+	return mExitRequested || m_app->destroyRequested != 0;
 }
 
 bool Window::hasFocus() const {
@@ -896,17 +1046,74 @@ void Window::setSize(unsigned int width, unsigned int height) {
 	mSize.y = height;
 }
 
+HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
+	if (!mOxrInput || target.device == HapticDevice::Gamepad) {
+		return {};
+	}
+	return { (target.device != HapticDevice::RightHand && mOxrInput->supportsHaptics(false))
+			|| (target.device != HapticDevice::LeftHand && mOxrInput->supportsHaptics(true)),
+		false };
+}
+HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
+	return mOxrInput ? mOxrInput->vibrate(target.device, pulse) : HapticResult::Disconnected;
+}
+HapticResult Window::stopHaptic(HapticTarget target) {
+	return sendHaptic(target, {});
+}
+void Window::stopAllHaptics() {
+	stopHaptic({ HapticDevice::BothHands });
+}
+
 void Window::preUpdate() {
 	bool exit_loop, req_restart;
 	oxr_poll_events(m_instance, m_session, &exit_loop, &req_restart);
+	if (exit_loop) {
+		mExitRequested = true;
+		if (req_restart) {
+			LOGW("OpenXR session lost, application restart required");
+		}
+		return;
+	}
+	if (mFocused && !hasFocus()) {
+		stopAllHaptics();
+	}
+	mFocused = hasFocus();
+	if (!mFeatures.setActive(mWantPassthrough && appState.Resumed && oxr_is_session_running())) {
+		LOGW("Passthrough state change failed, continuing in VR");
+		mWantPassthrough = false;
+	}
 	// Locate hands before ECS update at exactly the display time used by both eyes.
 	const int render = oxr_is_session_running() ? oxr_begin_frame(m_session, &mDisplayTime) : -1;
 	mFrameStarted = render >= 0;
 	mShouldRender = render > 0;
+	const XrTime inputTime = mShouldRender && mFocused ? mDisplayTime : 0;
 	if (mOxrInput) {
-		mOxrInput->sync(m_appSpace, mShouldRender ? mDisplayTime : 0);
+		mOxrInput->sync(m_appSpace, inputTime);
 	}
+	mFeatures.updateHands(m_appSpace, inputTime);
 }
+
+ControllerAim ControllerAim::fromPose(const XrPosef& pose, float trigger, bool optical) {
+	const auto& p = pose.position;
+	const auto& q = pose.orientation;
+	const float normSquared = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+	if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z) || !std::isfinite(trigger) || !(std::abs(normSquared - 1.f) < .01f)) {
+		return {};
+	}
+	// Both Touch and hand aim poses point along their local -Z in LOCAL space.
+	const auto forward = MATH::QuaternionF(q.x, q.y, q.z, q.w) * MATH::Vector3f { 0, 0, -1 };
+	return { { p.x, p.y, p.z }, forward, trigger, true, optical };
+}
+
+ControllerAim Window::guiAim(bool right) const {
+	const auto controller = controllerAim(right);
+	const auto& hand = mFeatures.handAim(right);
+	if (controller.valid || !hand.valid) {
+		return controller;
+	}
+	return ControllerAim::fromPose(hand.pose, hand.pinching ? 1.f : 0.f, true);
+}
+
 ControllerAim Window::controllerAim(bool right) const {
 	return mOxrInput ? mOxrInput->aim(right) : ControllerAim {};
 }
@@ -928,12 +1135,23 @@ void Window::update(
 
 	std::vector<XrCompositionLayerProjectionView> projLayerViews;
 	XrCompositionLayerProjection projLayer;
-	renderLayer(dpy_time, projLayerViews, projLayer);
+	if (!renderLayer(dpy_time, projLayerViews, projLayer)) {
+		oxr_end_frame(m_session, dpy_time, all_layers);
+		return;
+	}
+	auto background = mFeatures.composition();
+	if (mFeatures.active()) {
+		all_layers.push_back(reinterpret_cast<XrCompositionLayerBaseHeader*>(&background));
+		projLayer.layerFlags |= XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+	}
 
 	all_layers.push_back(reinterpret_cast<XrCompositionLayerBaseHeader*>(&projLayer));
 
 	/* Compose all layers */
-	oxr_end_frame(m_session, dpy_time, all_layers);
+	if (XR_FAILED(oxr_end_frame(m_session, dpy_time, all_layers)) && mFeatures.active()) {
+		LOGW("Passthrough submission failed");
+		mWantPassthrough = false;
+	}
 }
 
 void Window::draw() const { }
@@ -943,29 +1161,47 @@ bool Window::renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjecti
 	uint32_t viewCount = (uint32_t)m_viewSurface.size();
 
 	std::vector<XrView> views(viewCount, { XR_TYPE_VIEW });
-	oxr_locate_views(m_session, dpy_time, m_appSpace, &viewCount, views.data());
+	if (oxr_locate_views(m_session, dpy_time, m_appSpace, &viewCount, views.data()) != 0 || !viewCount || viewCount != m_viewSurface.size()) {
+		return false;
+	}
 
 	layerViews.resize(viewCount);
 
 	/* Acquire Stage Location (rerative to the View Location) */
 	XrSpaceLocation stageLoc { XR_TYPE_SPACE_LOCATION };
-	xrLocateSpace(m_stageSpace, m_appSpace, dpy_time, &stageLoc);
+	if (m_stageSpace) {
+		xrLocateSpace(m_stageSpace, m_appSpace, dpy_time, &stageLoc);
+	}
 
 	/* Render each view */
 	for (uint32_t i = 0; i < viewCount; i++) {
 		XrSwapchainSubImage subImg;
 		render_target_t rtarget;
 
-		oxr_acquire_viewsurface(m_viewSurface[i], rtarget, subImg);
+		if (oxr_acquire_viewsurface(m_viewSurface[i], rtarget, subImg) != 0) {
+			// The swapchain may still own an acquired image after a failed wait.
+			mExitRequested = true;
+			return false;
+		}
 
 		layerViews[i] = { XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW };
 		layerViews[i].pose = views[i].pose;
 		layerViews[i].fov = views[i].fov;
 		layerViews[i].subImage = subImg;
 
-		m_RenderCb(layerViews[i], rtarget, stageLoc.pose, i);
+		try {
+			m_RenderCb(layerViews[i], rtarget, stageLoc.pose, i);
+		} catch (...) {
+			oxr_release_viewsurface(m_viewSurface[i]);
+			std::vector<XrCompositionLayerBaseHeader*> empty;
+			oxr_end_frame(m_session, dpy_time, empty);
+			throw;
+		}
 
-		oxr_release_viewsurface(m_viewSurface[i]);
+		if (XR_FAILED(oxr_release_viewsurface(m_viewSurface[i]))) {
+			mExitRequested = true;
+			return false;
+		}
 	}
 	layer = { XR_TYPE_COMPOSITION_LAYER_PROJECTION };
 	layer.space = m_appSpace;

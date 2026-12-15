@@ -8,6 +8,8 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
     set(quest_only
         "engine/resourceModule/fileSystem/androidAssetFileSystem.cpp"
         "engine/resourceModule/fileSystem/androidAssetFileSystem.h"
+        "engine/windowModule/window/questFeatures.cpp"
+        "engine/windowModule/window/questFeatures.h"
         "engine/windowModule/window/oxrInput.cpp"
         "engine/windowModule/window/oxrInput.h"
         "platform/quest/android_main.cpp")

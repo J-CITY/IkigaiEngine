@@ -545,6 +545,9 @@ namespace ECS {
 		void clearGuiEvents();
 		void emitGuiEvent(const GUI::Event& event);
 		std::function<void(const GUI::Event&)> mOnGuiEvent;
+		// Opt in at both ends. The receiver gets the source widget and a point in receiver-local units.
+		bool mDraggable = false;
+		std::function<void(InteractionComponent&, MATH::Vector2f)> mOnDrop;
 
 		GuiEventType mCurEvent = GuiEventType::NONE;
 

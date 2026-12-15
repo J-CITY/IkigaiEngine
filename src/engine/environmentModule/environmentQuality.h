@@ -3,6 +3,8 @@
 
 namespace IKIGAI::ENVIRONMENT {
 enum class QualityTier { Custom, Low, Medium, High };
+// Set once during startup before simulation and rendering begin.
+void setQualityCeiling(QualityTier tier);
 void from_json(const nlohmann::json& json, QualityTier& value);
 void to_json(nlohmann::json& json, const QualityTier& value);
 

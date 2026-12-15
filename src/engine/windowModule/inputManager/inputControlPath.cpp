@@ -256,11 +256,21 @@ ControlSample SampleResolvedPath(const InputManager& input, const ResolvedContro
 		break;
 	}
 	case ControlSourceType::GamepadButton: {
-		const auto* gp = input.getFirstGamepad();
+		const auto* gp = input.selectedGamepad();
 		if (!gp) {
 			break;
 		}
 		const int id = gp->getId();
+#ifdef OCULUS
+		using Button = INPUT::Gamepad::GAMEPAD_BUTTON;
+		const bool right = id == 2
+			|| (id == 0
+				&& (path.gamepadButton == Button::btn_a || path.gamepadButton == Button::btn_b || path.gamepadButton == Button::btn_rb
+					|| path.gamepadButton == Button::btn_rightStick));
+		sample.source = WINDOW::HapticTarget { right ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand };
+#else
+		sample.source = WINDOW::HapticTarget { WINDOW::HapticDevice::Gamepad, id };
+#endif
 		setButton(input.isButtonPressed(id, path.gamepadButton), input.wasButtonPressedThisFrame(id, path.gamepadButton),
 			input.wasButtonReleasedThisFrame(id, path.gamepadButton));
 		break;
@@ -269,10 +279,22 @@ ControlSample SampleResolvedPath(const InputManager& input, const ResolvedContro
 	case ControlSourceType::GamepadRightStick:
 	case ControlSourceType::GamepadLeftTrigger:
 	case ControlSourceType::GamepadRightTrigger: {
-		const auto* gp = input.getFirstGamepad();
+		const auto* gp = input.selectedGamepad();
 		if (!gp) {
 			break;
 		}
+#ifdef OCULUS
+		const bool right = gp->getId() == 2
+			|| (gp->getId() == 0 && (path.type == ControlSourceType::GamepadRightStick || path.type == ControlSourceType::GamepadRightTrigger));
+		const auto& pointer = input.window().guiPointer(right);
+		const bool stick = path.type == ControlSourceType::GamepadRightStick || path.type == ControlSourceType::GamepadLeftStick;
+		if (stick ? pointer.consumesStick : pointer.consumesTrigger) {
+			break;
+		}
+		sample.source = WINDOW::HapticTarget { right ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand };
+#else
+		sample.source = WINDOW::HapticTarget { WINDOW::HapticDevice::Gamepad, gp->getId() };
+#endif
 		if (path.type == ControlSourceType::GamepadLeftStick) {
 			sample.value2 = { gp->getData().mLeftSticX, gp->getData().mLeftSticY };
 		}

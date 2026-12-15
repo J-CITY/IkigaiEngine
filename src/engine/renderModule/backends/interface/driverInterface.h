@@ -68,6 +68,21 @@ std::shared_ptr<T> AllocateMaterial(UTILS::IAllocator* allocator, MaterialDelete
 	return MEMORY::MakeSharedWithDeleter<T, MEMORY::Category::Material>(allocator, std::move(customDeleter), std::forward<Args>(args)...);
 }
 
+enum class GraphicsQuality { Custom, Low, Medium, High };
+enum class FixedFoveation { Off, Low, Medium, High };
+struct GraphicsProfile {
+	std::string pipeline;
+	float scale = 1.f;
+	FixedFoveation foveation = FixedFoveation::Off;
+	template <class Context> constexpr static auto serde(Context& context, GraphicsProfile& value) {
+		using namespace serde::attribute;
+		serde::serde_struct(context, value)
+			.field(&GraphicsProfile::pipeline, "pipeline", default_ { std::string {} })
+			.field(&GraphicsProfile::scale, "scale", default_ { 1.f })
+			.field(&GraphicsProfile::foveation, "foveation", default_ { FixedFoveation::Off });
+	}
+};
+
 struct RenderSettings {
 	enum class Backend { OPENGL, VULKAN, DIRECTX12, METAL };
 	// DEFAULT keeps each backend's historical behaviour (Vulkan FIFO, DX12
@@ -75,6 +90,12 @@ struct RenderSettings {
 	// (DX12 presents with sync interval 0 for both). Unsupported Vulkan modes fall back to FIFO.
 	enum class PresentMode { DEFAULT, FIFO, MAILBOX, IMMEDIATE };
 	enum class Execution { IMMEDIATE, DEFERRED, THREADED, PIPELINED };
+	GraphicsQuality qualityProfile = GraphicsQuality::Custom;
+	GraphicsProfile lowProfile { "", .7f };
+	GraphicsProfile mediumProfile { "", .85f };
+	GraphicsProfile highProfile {};
+	FixedFoveation foveation = FixedFoveation::Off;
+	bool passthrough = false;
 	Backend backend = Backend::OPENGL;
 	PresentMode presentMode = PresentMode::DEFAULT;
 	Execution execution = Execution::IMMEDIATE;
@@ -92,6 +113,12 @@ struct RenderSettings {
 	template <class Context> constexpr static auto serde(Context& context, RenderSettings& value) {
 		using namespace serde::attribute;
 		serde::serde_struct(context, value)
+			.field(&RenderSettings::qualityProfile, "qualityProfile", default_ { GraphicsQuality::Custom })
+			.field(&RenderSettings::lowProfile, "lowProfile", default_ { GraphicsProfile { "", .7f } })
+			.field(&RenderSettings::mediumProfile, "mediumProfile", default_ { GraphicsProfile { "", .85f } })
+			.field(&RenderSettings::highProfile, "highProfile", default_ { GraphicsProfile {} })
+			.field(&RenderSettings::foveation, "foveation", default_ { FixedFoveation::Off })
+			.field(&RenderSettings::passthrough, "passthrough", default_ { false })
 			.field(&RenderSettings::backend, "backend", default_ { Backend::OPENGL })
 			.field(&RenderSettings::pipeline, "pipeline", default_ { std::string {} })
 			.field(&RenderSettings::execution, "execution", default_ { Execution::IMMEDIATE })

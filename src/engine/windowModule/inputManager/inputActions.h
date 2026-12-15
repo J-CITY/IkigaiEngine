@@ -110,6 +110,8 @@ struct InputActionDesc {
 	std::string type = "Button";
 	std::string valueType;
 	std::vector<InputBindingDesc> bindings;
+	float hapticStrength = 0.f;
+	unsigned hapticDurationMs = 40;
 
 	template <class Context> constexpr static auto serde(Context& context, InputActionDesc& value) {
 		using namespace serde::attribute;
@@ -117,6 +119,8 @@ struct InputActionDesc {
 			.field(&InputActionDesc::name, "name", default_ { std::string {} })
 			.field(&InputActionDesc::type, "type", default_ { std::string { "Button" } })
 			.field(&InputActionDesc::valueType, "valueType", default_ { std::string {} })
+			.field(&InputActionDesc::hapticStrength, "hapticStrength", default_ { 0.f })
+			.field(&InputActionDesc::hapticDurationMs, "hapticDurationMs", default_ { 40u })
 			.field(&InputActionDesc::bindings, "bindings", default_ { std::vector<InputBindingDesc> {} });
 	}
 
@@ -126,6 +130,8 @@ struct InputActionDesc {
 			UTILS::MakeMemberInfo("type", &InputActionDesc::type),
 			UTILS::MakeMemberInfo("valueType", &InputActionDesc::valueType),
 			UTILS::MakeMemberInfo("bindings", &InputActionDesc::bindings),
+			UTILS::MakeMemberInfo("hapticStrength", &InputActionDesc::hapticStrength),
+			UTILS::MakeMemberInfo("hapticDurationMs", &InputActionDesc::hapticDurationMs),
 		};
 	}
 };
@@ -206,6 +212,7 @@ public:
 	void prepareMaps(std::span<const std::reference_wrapper<const std::string>> activeMapNames);
 	void resolve(std::chrono::duration<double> dt);
 	void subscribe(Callback callback);
+	std::optional<WINDOW::HapticTarget> hapticSource(ActionId id) const;
 
 	[[nodiscard]] ActionId findActionId(const std::string& action) const;
 	[[nodiscard]] const std::string& getActionName(ActionId id) const;
@@ -242,6 +249,8 @@ private:
 		MATH::Vector2f value2;
 		std::vector<InputPhase> phases;
 		std::vector<float> holdTimes;
+		std::vector<std::optional<WINDOW::HapticTarget>> holdSources;
+		std::optional<WINDOW::HapticTarget> source;
 	};
 
 	struct ActionRecord {

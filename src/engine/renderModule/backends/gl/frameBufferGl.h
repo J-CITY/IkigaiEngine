@@ -8,6 +8,9 @@
 
 namespace IKIGAI::RENDER {
 	void BindDefaultFramebufferGl();
+#ifdef OCULUS
+	void SetEyeFramebufferGl(unsigned framebuffer);
+#endif
 	class TextureGl;
 
 	class FrameBufferGl: public FrameBufferInterface {
