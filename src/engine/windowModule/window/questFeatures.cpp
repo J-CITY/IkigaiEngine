@@ -29,8 +29,12 @@ XrInstance QuestFeatures::createInstance(void* vm, void* activity, bool requestF
 		return std::any_of(properties.begin(), properties.end(), [&](const auto& prop) { return name == prop.extensionName; });
 	};
 	mSupported = has(XR_FB_PASSTHROUGH_EXTENSION_NAME);
-	const std::array ffr
-		= { XR_FB_SWAPCHAIN_UPDATE_STATE_EXTENSION_NAME, XR_FB_FOVEATION_EXTENSION_NAME, XR_FB_FOVEATION_CONFIGURATION_EXTENSION_NAME };
+	const std::array ffr = { XR_FB_SWAPCHAIN_UPDATE_STATE_EXTENSION_NAME, XR_FB_FOVEATION_EXTENSION_NAME, XR_FB_FOVEATION_CONFIGURATION_EXTENSION_NAME
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+		,
+		XR_FB_FOVEATION_VULKAN_EXTENSION_NAME, XR_FB_SWAPCHAIN_UPDATE_STATE_VULKAN_EXTENSION_NAME
+#endif
+	};
 	mFoveation = requestFoveation && std::all_of(ffr.begin(), ffr.end(), has);
 	std::vector<const char*> extensions;
 	if (mSupported) {

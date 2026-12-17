@@ -281,6 +281,11 @@ void IKIGAI::RENDER::ShaderVk::create(const ShaderResource& res) {
 	mReflection = ShaderReflection();
 
 	std::vector<std::string> defines;
+#ifdef OCULUS
+	if (DriverInterface::settings.xrMultiview) {
+		defines.emplace_back("IKIGAI_XR_MULTIVIEW");
+	}
+#endif
 
 	// SPIRV compilation
 	if (!res.spirvSources.empty()) {

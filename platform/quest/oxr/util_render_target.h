@@ -12,11 +12,17 @@
 
 typedef struct _render_target_t
 {
-    GLuint texc_id; /* color */
-    GLuint texz_id; /* depth */
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	VkImage image = VK_NULL_HANDLE;
+	VkImage densityMap = VK_NULL_HANDLE;
+	VkFormat format = VK_FORMAT_UNDEFINED;
+#else
+	GLuint texc_id; /* color */
+	GLuint texz_id; /* depth */
     GLuint fbo_id;
-    int width;
-    int height;
+#endif
+	int width;
+	int height;
 } render_target_t;
 
 

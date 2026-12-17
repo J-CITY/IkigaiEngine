@@ -5,6 +5,7 @@
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <tuple>
 #include <unordered_set>
 #include <variant>
 #include <vector>
@@ -27,6 +28,9 @@
 #include <volk.h>
 
 struct ImDrawData;
+#ifdef OCULUS
+struct _render_target_t;
+#endif
 
 namespace IKIGAI::RENDER {
 struct StreamlineCallbacks;
@@ -46,6 +50,22 @@ class DriverVk : public DriverInterface {
 	friend struct UtilityVk;
 
 public:
+#ifdef OCULUS
+	void beginEye(const _render_target_t& target);
+	void endEye();
+	void initializeEyeFrames();
+	struct EyeTarget {
+		std::shared_ptr<FrameBufferVk> framebuffer;
+		vk::raii::ImageView densityView = nullptr;
+		std::shared_ptr<TextureVk> resolve;
+		vk::SampleCountFlagBits samples = vk::SampleCountFlagBits::e1;
+	};
+	std::unordered_map<VkImage, EyeTarget> mEyeTargets;
+	vk::ImageView mEyeDensityView {};
+	bool mDensityMaps = false;
+	EyeTarget* mEye = nullptr;
+	uint32_t eyeViewMask() const;
+#endif
 	void waitForCompletion(GpuCompletionToken token) override;
 	bool isDeviceLost() const noexcept override;
 	bool hasGpuFailure() const noexcept override;
@@ -67,6 +87,8 @@ public:
 	vk::raii::PipelineCache mPipelineCache = nullptr;
 	std::string mPipelineCacheDeviceKey;
 	uint32_t mInstanceApiVersion = VK_API_VERSION_1_0;
+	uint32_t mDeviceApiVersion = VK_API_VERSION_1_0;
+	bool mDynamicBlend = false;
 	bool mPipelineCacheFeedback = false;
 	void initializePipelineCache() noexcept;
 	void savePipelineCache() noexcept;
@@ -250,7 +272,7 @@ public:
 		bool operator==(const PipelineFormats& other) const {
 			return std::equal(values.begin(), values.end(), other.values.begin(), other.values.end());
 		}
-		auto operator<=>(const PipelineFormats& other) const {
+		std::strong_ordering operator<=>(const PipelineFormats& other) const {
 			return std::lexicographical_compare_three_way(values.begin(), values.end(), other.values.begin(), other.values.end());
 		}
 	};
@@ -266,6 +288,11 @@ public:
 		vk::Format depthFormat = vk::Format::eUndefined;
 		vk::Format stencilFormat = vk::Format::eUndefined;
 		std::optional<VertexPipelineLayoutKey> vertexLayout;
+		std::optional<std::tuple<BlendFunction, BlendMode, BlendMode, BlendFunction, BlendMode, BlendMode, Color>> staticBlend;
+#ifdef OCULUS
+		bool densityMap = false;
+		uint32_t viewMask = 0;
+#endif
 		auto operator<=>(const PipelineKey&) const = default;
 	};
 

@@ -2205,18 +2205,28 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	const auto input = mContext.sceneInput();
 	if (input.loading || !input.scene) {
 		const auto& rect = layerView.subImage.imageRect;
+#ifdef VULKAN_BACKEND
+		mContext.render->resetFrameBuffer();
+		mContext.render->setViewport({ { 0, 0 }, { float(rect.extent.width), float(rect.extent.height) } });
+		mContext.render->resetScissor();
+		mContext.render->setClearColor(0.f, 0.f, 0.f, mContext.window->passthroughActive() ? 0.f : 1.f);
+		mContext.render->clear(true, true, false);
+#else
 		glBindFramebuffer(GL_FRAMEBUFFER, rtarget.fbo_id);
 		glViewport(rect.offset.x, rect.offset.y, rect.extent.width, rect.extent.height);
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 		glClearColor(0.f, 0.f, 0.f, mContext.window->passthroughActive() ? 0.f : 1.f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+#endif
 		if (auto* loading = input.scene) {
 			uboData.ViewportSize = { float(rect.extent.width), float(rect.extent.height) };
 			uboData.Time = static_cast<float>(TIME::Timer::GetInstance().getTimeSinceStart().count());
 			mContext.render->updateUniformBuffer(mEngineUbo, uboData);
 			renderGui(*loading);
 		}
+#ifndef VULKAN_BACKEND
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#endif
 		return;
 	}
 
@@ -2243,6 +2253,13 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	const int view_h = layerView.subImage.imageRect.extent.height;
 	window.setSize(static_cast<unsigned int>(view_w), static_cast<unsigned int>(view_h));
 
+#ifdef VULKAN_BACKEND
+	mContext.render->resetFrameBuffer();
+	mContext.render->setViewport({ { float(view_x), float(view_y) }, { float(view_w), float(view_h) } });
+	mContext.render->resetScissor();
+	mContext.render->setClearColor(window.passthroughActive() ? MATH::Vector4f { 0, 0, 0, 0 } : MATH::Vector4f { 0.05f, 0.05f, 0.08f, 1.f });
+	mContext.render->clear(true, true, false);
+#else
 	glBindFramebuffer(GL_FRAMEBUFFER, rtarget.fbo_id);
 	glViewport(view_x, view_y, view_w, view_h);
 	glEnable(GL_DEPTH_TEST);
@@ -2254,6 +2271,8 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	}
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+#endif
+	// renderScene converts GL depth to [0,1] and DriverVk flips the viewport once.
 	XrMatrix4x4f matP {};
 	XrMatrix4x4f matV {};
 	XrMatrix4x4f matC {};
@@ -2270,10 +2289,23 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	};
 	cameraComp->getCamera().cacheViewMatrix(toMat4(matV));
 	cameraComp->getCamera().cacheProjectionMatrix(toMat4(matP));
+#ifdef VULKAN_BACKEND
+	if (const auto* second = window.secondView()) {
+		XrMatrix4x4f_CreateProjectionFov(&matP, GRAPHICS_OPENGL_ES, second->fov, cameraComp->getNear(), cameraComp->getFar());
+		XrMatrix4x4f_CreateTranslationRotationScale(&matC, &second->pose.position, &second->pose.orientation, &scale);
+		XrMatrix4x4f_InvertRigidBody(&matV, &matC);
+		auto correction = MATH::Matrix4f::Identity;
+		correction(2, 2) = .5f;
+		correction(2, 3) = .5f;
+		uboData.RightViewProjection = MATH::Matrix4f::Transpose(correction * toMat4(matP) * toMat4(matV));
+	}
+#endif
 
 	renderScene(scene, *cameraComp, input.sourcePath);
 
+#ifndef VULKAN_BACKEND
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#endif
 }
 #endif
 } // namespace IKIGAI::RENDER
@@ -3936,6 +3968,9 @@ void GameRenderer::renderGui(SCENE_SYSTEM::Scene& scene, bool worldVectors) {
 		mVectorRenderer = std::make_shared<VECTOR::VectorRenderer>();
 	}
 	mVectorRenderer->beginFrame(worldVectors);
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	mVectorRenderer->setStereoProjection(uboData.View * uboData.Projection, uboData.RightViewProjection);
+#endif
 	if (!worldVectors) {
 		drawWorld2D(scene, renderer, *mVectorRenderer, guiSize, MATH::Matrix4f::Transpose(projection), *mGuiSpriteMaterial, mLit2DMaterial);
 	}

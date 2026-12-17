@@ -26,6 +26,9 @@ namespace IKIGAI::RENDER {
 		VkDescriptorSet mDescriptorSet = nullptr;
 		
 		TextureVk() = default;
+#ifdef OCULUS
+		TextureVk(uint32_t width, uint32_t height, vk::Format format, vk::Image external, uint32_t layers, vk::SampleCountFlagBits samples);
+#endif
 		TextureVk(const TextureResource& descriptor, const std::vector<void*>& data, std::shared_ptr<VmaImage>* backing = nullptr);
 		TextureVk(uint32_t width, uint32_t height, vk::Format format, vk::Image image);
 		~TextureVk() override;

@@ -65,6 +65,11 @@ public:
 		return mStatistics;
 	}
 	void beginFrame(bool world = false);
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	void setStereoProjection(const MATH::Matrix4f& left, const MATH::Matrix4f& right) {
+		mStereoProjection = { left, right };
+	}
+#endif
 	std::vector<PreparedDraw> prepare(ECS::Object&, float pixelsPerUnit, RENDER::Renderer&);
 	void enqueue(std::vector<::IKIGAI::Vertex> vertices, const std::vector<unsigned>& indices, std::shared_ptr<RENDER::TextureInterface> texture,
 		std::shared_ptr<RENDER::ShaderInterface> shader, const MATH::Matrix4f& projection, RENDER::Blending blend, RENDER::Depth depth,
@@ -82,6 +87,9 @@ public:
 	}
 
 private:
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	std::array<MATH::Matrix4f, 2> mStereoProjection { MATH::Matrix4f::Identity, MATH::Matrix4f::Identity };
+#endif
 	struct ComponentCache {
 		std::string key;
 		Mesh mesh;

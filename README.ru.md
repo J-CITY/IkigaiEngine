@@ -314,7 +314,15 @@ SoLoud обеспечивает двумерный и позиционный 3D-
 <details>
 <summary><strong>Meta Quest и OpenXR</strong></summary>
 
-Версия для Quest использует OpenXR для VR-рендеринга и ввода с контроллеров. Скрипт сборки собирает нативный APK через Gradle.
+Версия для Quest использует OpenXR для VR-рендеринга и ввода с контроллеров. В каждый APK входит один графический бэкенд. Для отладочной сборки Vulkan под автономный Quest 3 без сетевых зависимостей выполните
+
+```sh
+python run_vs.py -p quest -g vulkan -t Debug -D USE_NETWORK=OFF -o out/quest-vulkan --build
+```
+
+Отладочный APK собран с NDK 28.2.13676358 и CMake 3.31.6. По умолчанию версии выбирает Gradle, их можно задать в сгенерированном проекте.
+
+Для GLES укажите `-g opengl`. Версия Vulkan требует API 1.3, dynamic rendering, synchronization2 и `XR_KHR_vulkan_enable2`. GPU выбирает среда OpenXR. По умолчанию каждый глаз рисуется отдельным проходом. В `/Configs/render.json` можно задать `xrSamples` равным 1 (по умолчанию), 2 или 4. Режим `xrMultiview` по умолчанию выключен. Его можно пробовать со стартовым forward-шейдером и GUI. Остальным вершинным шейдерам нужен выбор матриц по `gl_ViewIndex`. Для фиксированной фовеации (`foveation` со значением `Low`, `Medium` или `High`) нужна поддержка OpenXR и карт плотности фрагментов. Перед совместным включением этих опций проверьте стерео, время кадра и расход памяти на шлеме.
 
 [Сборка для Quest](cmake/quest/CMakeLists.txt) · [Ввод через OpenXR](src/engine/windowModule/window/oxrInput.cpp)
 
@@ -338,10 +346,12 @@ SoLoud обеспечивает двумерный и позиционный 3D-
 | macOS | Metal, Vulkan через MoltenVK, OpenGL | `mac` |
 | iOS | Metal, OpenGL ES | `ios` |
 | Android | OpenGL ES 3.0 / 3.1 / 3.2 | `android` |
-| Meta Quest | OpenGL ES 3.0 / 3.1 / 3.2 с OpenXR | `quest` |
+| Meta Quest | OpenGL ES 3.2 или Vulkan 1.3+ с OpenXR | `quest` |
 | Web | WebGL 2 через Emscripten / WebAssembly | `web` |
 
-Параметр `-p` задаёт платформу сборки, а `-g` выбирает графические бэкенды, которые войдут в неё. При запуске `--render-backend=<backend>` выбирает один из собранных бэкендов и переопределяет настройку из `/Configs/render.json`. Для Android и Quest можно задать `--abi` и `--esVer`. Для Web параметр `--run` открывает готовую сборку через локальный инструмент Emscripten.
+Vulkan, DirectX 12 и Metal по умолчанию используют `--render-executor=pipelined` с двумя кадрами в работе. Для OpenGL выбран `immediate`. Явный выбор режима в CLI или `render.json` имеет приоритет. Конвейер позволяет CPU готовить кадр, пока GPU выполняет предыдущий. За подготовку отрисовки сцены на GPU в Windows отвечает отдельная опция `USE_GPU_DRIVEN` для Vulkan и DirectX 12.
+
+Параметр `-p` задаёт платформу сборки, а `-g` выбирает графические бэкенды, которые войдут в неё. При запуске `--render-backend=<backend>` выбирает один из собранных бэкендов и переопределяет настройку из `/Configs/render.json`. Для Android и Quest можно задать `--abi`. Версия `--esVer` выбирается для Android. Для Web параметр `--run` открывает готовую сборку через локальный инструмент Emscripten.
 
 ## Структура репозитория
 

@@ -35,6 +35,10 @@ public:
 		return mCurrentCommandBuffer != nil;
 	}
 	void submit() override;
+	void presentFrame() override;
+	void finishPresent() override;
+	void waitForPresentedFrame() override;
+	std::function<void()> presentedFrameWait(GpuCompletionToken token) override;
 	void cleanup() override;
 	void resize(size_t width, size_t height) override;
 
@@ -221,6 +225,7 @@ private:
 #endif
 	id<MTLCommandQueue> mCommandQueue = nil;
 	id<MTLCommandBuffer> mCurrentCommandBuffer = nil;
+	id<MTLCommandBuffer> mPresentedCommand = nil;
 	id<MTLRenderCommandEncoder> mCurrentEncoder = nil;
 	id<CAMetalDrawable> mCurrentDrawable = nil;
 	SDL_MetalView mMetalView = nullptr;
@@ -258,6 +263,7 @@ private:
 	std::deque<PendingBufferReadback> mPendingBufferReadbacks;
 	uint64_t mNextBufferReadbackTicket = 1;
 	std::map<std::string, id<MTLDepthStencilState>> mDepthStates;
+	std::vector<id<MTLBuffer>> mUniformArenas;
 	id<MTLBuffer> mUniformStaging = nil;
 	NSUInteger mUniformStagingOffset = 0;
 	id<MTLBuffer> mFallbackBuffer = nil;

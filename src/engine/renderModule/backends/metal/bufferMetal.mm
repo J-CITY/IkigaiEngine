@@ -37,7 +37,18 @@ namespace IKIGAI::RENDER {
 
     void UniformBufferMetal::setData(const void* data, size_t sz, size_t offset) {
 		requireOwnerThread();
-		if (mBuffer && data && sz > 0 && offset + sz <= mSizeByte) {
+		if (mBuffer && data && sz > 0 && offset <= mSizeByte && sz <= mSizeByte - offset) {
+			if (DriverInterface::settings.pipelined() && mLastRead) {
+				auto replacement = MakeSharedBuffer(mSizeByte, PROFILER::GpuResourceKind::UniformBuffer);
+				if (!replacement) {
+					throw std::runtime_error("Metal uniform allocation failed");
+				}
+				if (sz != mSizeByte) {
+					std::memcpy(replacement.contents, mBuffer.contents, mSizeByte);
+				}
+				mBuffer = replacement;
+				mLastRead = false;
+			}
 			std::memcpy((uint8_t*)[mBuffer contents] + offset, data, sz);
 		}
 	}
@@ -105,7 +116,7 @@ namespace IKIGAI::RENDER {
 		mStride = stride;
 		mSizeByte = sz * stride;
 
-		if (!mBuffer || [mBuffer length] < mSizeByte) {
+		if (DriverInterface::settings.pipelined() || !mBuffer || [mBuffer length] < mSizeByte) {
 			mBuffer = MakeSharedBuffer(mSizeByte, PROFILER::GpuResourceKind::VertexBuffer);
 		}
 
@@ -125,7 +136,7 @@ namespace IKIGAI::RENDER {
 		mStride = stride;
 		mSizeByte = sz * stride;
 
-		if (!mBuffer || [mBuffer length] < mSizeByte) {
+		if (DriverInterface::settings.pipelined() || !mBuffer || [mBuffer length] < mSizeByte) {
 			mBuffer = MakeSharedBuffer(mSizeByte, PROFILER::GpuResourceKind::IndexBuffer);
 		}
 

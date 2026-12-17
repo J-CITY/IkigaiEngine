@@ -5,6 +5,9 @@
 #include <stdexcept>
 
 namespace IKIGAI::RENDER {
+#ifdef METAL_BACKEND
+void RunMetalRenderJob(const std::function<void()>& work);
+#endif
 COROUTINE::Task<void> AwaitRender(RenderTicket ticket) {
 	while (ticket.valid() && ticket.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
 		co_await COROUTINE::NextFrame();
@@ -58,7 +61,11 @@ void RenderThread::run() {
 		}
 		std::exception_ptr failure;
 		try {
+#ifdef METAL_BACKEND
+			RunMetalRenderJob(job.Work);
+#else
 			job.Work();
+#endif
 		} catch (...) {
 			failure = std::current_exception();
 		}

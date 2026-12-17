@@ -86,19 +86,23 @@ vk::raii::ImageView UtilityVk::CreateImageView(vk::Image image, vk::Format forma
 }
 
 std::tuple<VmaImage, vk::raii::ImageView> UtilityVk::CreateImage(uint32_t width, uint32_t height, vk::Format format, vk::ImageUsageFlags usage,
-	vk::ImageAspectFlags aspect_flags, size_t layers, vk::ImageViewType type, uint32_t mip_levels, std::shared_ptr<VmaImage>* backing) {
-	auto image_create_info = vk::ImageCreateInfo()
-	                         .setFlags(type==vk::ImageViewType::eCube ? vk::ImageCreateFlagBits::eCubeCompatible : vk::ImageCreateFlags{})
-                             .setImageType(type==vk::ImageViewType::e3D ? vk::ImageType::e3D : vk::ImageType::e2D)
-	                         .setFormat(format)
-	                         .setExtent({width, height, type==vk::ImageViewType::e3D ? static_cast<uint32_t>(std::max<size_t>(1,layers)) : 1})
-	                         .setMipLevels(std::max(1u,mip_levels))
-	                         .setArrayLayers(type==vk::ImageViewType::eCube ? 6 : type==vk::ImageViewType::e2DArray ? std::max<size_t>(1,layers) : 1)
-	                         .setSamples(vk::SampleCountFlagBits::e1)
-	                         .setTiling(vk::ImageTiling::eOptimal)
-	                         .setUsage(usage)
-	                         .setSharingMode(vk::SharingMode::eExclusive)
-	                         .setInitialLayout(vk::ImageLayout::eUndefined);
+	vk::ImageAspectFlags aspect_flags, size_t layers, vk::ImageViewType type, uint32_t mip_levels, std::shared_ptr<VmaImage>* backing,
+	vk::SampleCountFlagBits samples) {
+	auto image_create_info
+		= vk::ImageCreateInfo()
+			  .setFlags(type == vk::ImageViewType::eCube ? vk::ImageCreateFlagBits::eCubeCompatible : vk::ImageCreateFlags {})
+			  .setImageType(type == vk::ImageViewType::e3D ? vk::ImageType::e3D : vk::ImageType::e2D)
+			  .setFormat(format)
+			  .setExtent({ width, height, type == vk::ImageViewType::e3D ? static_cast<uint32_t>(std::max<size_t>(1, layers)) : 1 })
+			  .setMipLevels(std::max(1u, mip_levels))
+			  .setArrayLayers(type == vk::ImageViewType::eCube ? 6
+					  : type == vk::ImageViewType::e2DArray	   ? std::max<size_t>(1, layers)
+															   : 1)
+			  .setSamples(samples)
+			  .setTiling(vk::ImageTiling::eOptimal)
+			  .setUsage(usage)
+			  .setSharingMode(vk::SharingMode::eExclusive)
+			  .setInitialLayout(vk::ImageLayout::eUndefined);
 	if (backing) {
 		image_create_info.flags |= vk::ImageCreateFlagBits::eAlias;
 	}

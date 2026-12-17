@@ -19,14 +19,18 @@
 #endif
 // #include "Render/vk/raytracing/dw/include/macros.h"
 #ifdef VULKAN_BACKEND
+#ifndef OCULUS
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_vulkan.h>
+#endif
 #include <string>
 #include <string_view>
 #include <unordered_set>
 #include <vector>
 
+#ifndef OCULUS
 #include "backends/imgui_impl_vulkan.h"
+#endif
 #include "renderModule/backends/imgui/imguiBackend.h"
 #include "renderModule/backends/interface/pixelFormatConversion.h"
 #include "renderModule/backends/interface/storageBufferInterface.h"
@@ -57,7 +61,9 @@
 #include "storageBufferVk.h"
 #include "textureVk.h"
 #include "uniformBufferVk.h"
+#ifndef OCULUS
 #include <../../3rd/imgui/imgui/imgui.h>
+#endif
 #include <assimp/postprocess.h>
 // #include "../../GUI.h"
 
@@ -202,7 +208,16 @@ DriverVk::DriverVk() {
 	mDlssRuntime = mVolkInit.Runtime;
 #endif
 	UtilityVk::mDriver = this;
+#ifdef OCULUS
+	try {
+		DriverVk::init();
+	} catch (...) {
+		RESOURCES::ServiceManager::Get<WINDOW::Window>().unbindVulkan();
+		throw;
+	}
+#else
 	DriverVk::init();
+#endif
 	initializePipelineCache();
 }
 
@@ -350,6 +365,10 @@ DriverVk::~DriverVk() {
 		}
 	}
 	mSwapchains.clear();
+#ifdef OCULUS
+	mEyeTargets.clear();
+	RESOURCES::ServiceManager::Get<WINDOW::Window>().unbindVulkan();
+#endif
 	mDlssRuntime.reset();
 
 #if defined(DEBUG) || defined(_DEBUG)
@@ -414,11 +433,13 @@ void DriverVk::init() {
 	//	};
 
 	std::vector<const char*> extensions;
+#ifndef OCULUS
 	Uint32 extensionCount = 0;
 	if (const char* const* names = SDL_Vulkan_GetInstanceExtensions(&extensionCount)) {
 		extensions.assign(names, names + extensionCount);
 	}
 	extensions.push_back(VK_KHR_SURFACE_EXTENSION_NAME);
+#endif
 	configureUpscalerInstanceExtensions(extensions);
 	if (enableValidation) {
 		extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
@@ -433,15 +454,15 @@ void DriverVk::init() {
 		throw std::runtime_error("VkInstance doesn't support the required extensions");
 	}
 
-	// auto version = mContext.enumerateInstanceVersion();
-	// auto major_version = VK_API_VERSION_MAJOR(version);
-	// auto minor_version = VK_API_VERSION_MINOR(version);
-	// auto patch_version = VK_API_VERSION_PATCH(version);
-
-	// std::cout << "available vulkan version: " << major_version << "." << minor_version << std::endl;
-
 	vk::ApplicationInfo applicationInfo {};
-	applicationInfo.setApiVersion(VK_API_VERSION_1_3);
+	mInstanceApiVersion = std::min(mContext.enumerateInstanceVersion(), uint32_t(VK_API_VERSION_1_4));
+#ifdef OCULUS
+	mInstanceApiVersion = win.vulkanApiVersion(mInstanceApiVersion);
+#endif
+	if (mInstanceApiVersion < VK_API_VERSION_1_3) {
+		throw std::runtime_error("Vulkan 1.3 or newer is required for dynamic rendering");
+	}
+	applicationInfo.setApiVersion(mInstanceApiVersion);
 
 	vk::InstanceCreateInfo instanceInfo {};
 	instanceInfo.setPEnabledExtensionNames(extensions);
@@ -475,38 +496,21 @@ void DriverVk::init() {
 
 #endif
 
-	const uint32_t apiVersions[] = {
-		VK_API_VERSION_1_3,
-		VK_API_VERSION_1_2,
-		VK_API_VERSION_1_1,
-	};
-	bool instanceCreated = false;
-	for (const uint32_t apiVersion : apiVersions) {
-		applicationInfo.setApiVersion(apiVersion);
-		try {
+#ifdef OCULUS
+	mInstance = vk::raii::Instance(mContext, win.createVulkanInstance(instanceInfo));
+#else
 #if defined(DEBUG) || defined(_DEBUG)
-			if (enableValidation) {
-				auto structureChain = vk::StructureChain<vk::InstanceCreateInfo, vk::DebugUtilsMessengerCreateInfoEXT, vk::ValidationFeaturesEXT>(
-					instanceInfo, debugMessengerInfo, validationFeatures);
-				mInstance = mContext.createInstance(structureChain.get<vk::InstanceCreateInfo>());
-			}
-			else
+	if (enableValidation) {
+		auto structureChain = vk::StructureChain<vk::InstanceCreateInfo, vk::DebugUtilsMessengerCreateInfoEXT, vk::ValidationFeaturesEXT>(
+			instanceInfo, debugMessengerInfo, validationFeatures);
+		mInstance = mContext.createInstance(structureChain.get<vk::InstanceCreateInfo>());
+	}
+	else
 #endif
-			{
-				mInstance = mContext.createInstance(instanceInfo);
-			}
-			instanceCreated = true;
-			mInstanceApiVersion = apiVersion;
-			std::cout << "Vulkan instance API " << VK_API_VERSION_MAJOR(apiVersion) << "." << VK_API_VERSION_MINOR(apiVersion) << "\n";
-			break;
-		} catch (const vk::IncompatibleDriverError&) {
-			std::cerr << "vkCreateInstance rejected Vulkan " << VK_API_VERSION_MAJOR(apiVersion) << "." << VK_API_VERSION_MINOR(apiVersion) << "\n";
-		}
+	{
+		mInstance = mContext.createInstance(instanceInfo);
 	}
-	if (!instanceCreated) {
-		throw std::runtime_error(
-			"vkCreateInstance failed: no compatible Vulkan driver. On macOS install MoltenVK (brew install molten-vk vulkan-loader).");
-	}
+#endif
 	volkLoadInstance(*mInstance);
 
 #if defined(DEBUG) || defined(_DEBUG)
@@ -515,20 +519,42 @@ void DriverVk::init() {
 	}
 #endif
 
+#ifdef OCULUS
+	mPhysicalDevice = vk::raii::PhysicalDevice(mInstance, win.vulkanPhysicalDevice(*mInstance));
+#else
 	auto devices = mInstance.enumeratePhysicalDevices();
-	size_t device_index = 0;
+	size_t device_index = devices.size();
 	auto preferred_device_type
 		= vk::PhysicalDeviceType::eDiscreteGpu; // TODO: adapter == Adapter::HighPerformance ? vk::PhysicalDeviceType::eDiscreteGpu :
 												// vk::PhysicalDeviceType::eIntegratedGpu;
 	for (size_t i = 0; i < devices.size(); i++) {
 		auto properties = devices.at(i).getProperties();
+		if (properties.apiVersion < VK_API_VERSION_1_3) {
+			continue;
+		}
+		const auto supported = devices.at(i).getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features>();
+		const auto& core = supported.get<vk::PhysicalDeviceVulkan13Features>();
+		if (!core.dynamicRendering || !core.synchronization2) {
+			continue;
+		}
+		if (device_index == devices.size()) {
+			device_index = i;
+		}
 		if (properties.deviceType == preferred_device_type) {
 			device_index = i;
 			break;
 		}
 	}
 
+	if (device_index == devices.size()) {
+		throw std::runtime_error("No Vulkan 1.3 device with dynamicRendering and synchronization2");
+	}
 	mPhysicalDevice = std::move(devices.at(device_index));
+#endif
+	mDeviceApiVersion = std::min(mInstanceApiVersion, mPhysicalDevice.getProperties().apiVersion);
+	if (mDeviceApiVersion < VK_API_VERSION_1_3) {
+		throw std::runtime_error("Selected GPU requires Vulkan 1.3 or newer");
+	}
 
 	auto properties = mPhysicalDevice.getQueueFamilyProperties();
 
@@ -539,18 +565,25 @@ void DriverVk::init() {
 		}
 	}
 
+	if (mQueueFamilyIndex == UINT32_MAX) {
+		throw std::runtime_error("Vulkan GPU has no graphics queue");
+	}
 	auto all_device_extensions = mPhysicalDevice.enumerateDeviceExtensionProperties();
 
 	for (auto device_extension : all_device_extensions) {
 		//	std::cout << device_extension.extensionName << std::endl;
 	}
 
-	std::vector device_extensions = {
-		VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-		// dynamic pipeline
-		VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
-		VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME,
+	std::vector<const char*> device_extensions;
+#ifndef OCULUS
+	device_extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+#endif
+	const auto supportsExtension = [&](std::string_view name) {
+		return std::ranges::any_of(all_device_extensions, [&](const auto& ext) { return name == ext.extensionName.data(); });
 	};
+	if (supportsExtension(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME)) {
+		device_extensions.push_back(VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME);
+	}
 #if IKIGAI_ENABLE_MEMORY_TRACKING
 	const bool memoryBudget = std::any_of(all_device_extensions.begin(), all_device_extensions.end(),
 		[](const auto& extension) { return std::string_view(extension.extensionName) == VK_EXT_MEMORY_BUDGET_EXTENSION_NAME; });
@@ -585,6 +618,19 @@ void DriverVk::init() {
 	auto deviceFeatures
 		= mPhysicalDevice
 			  .getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features, vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+	const auto& core13 = deviceFeatures.get<vk::PhysicalDeviceVulkan13Features>();
+	if (!core13.dynamicRendering || !core13.synchronization2) {
+		throw std::runtime_error("Vulkan requires dynamicRendering and synchronization2");
+	}
+	const auto& dynamic = deviceFeatures.get<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT>();
+	mDynamicBlend = !std::getenv("IKIGAI_DISABLE_DYNAMIC_BLEND") && supportsExtension(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME)
+		&& dynamic.extendedDynamicState3ColorBlendEnable && dynamic.extendedDynamicState3ColorBlendEquation
+		&& dynamic.extendedDynamicState3ColorWriteMask;
+	if (mDynamicBlend) {
+		device_extensions.push_back(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
+	}
+	std::cout << "Vulkan instance API 1." << VK_API_VERSION_MINOR(mInstanceApiVersion) << ", device API 1." << VK_API_VERSION_MINOR(mDeviceApiVersion)
+			  << ", dynamic blend " << mDynamicBlend << '\n';
 	configureRayTracing(device_extensions);
 	VkPhysicalDeviceVulkan12Features bindlessFeatures { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES };
 	VkPhysicalDeviceFeatures2 bindlessQuery { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
@@ -593,7 +639,7 @@ void DriverVk::init() {
 	const auto& graphicsFamily = properties.at(mQueueFamilyIndex);
 	// Presentation SDKs keep their requested queue indices. Use a separate queue for the graph.
 	uint32_t graphComputeIndex = 0;
-	if (settings.pipelined() && bindlessFeatures.timelineSemaphore) {
+	if (USE_RAY_TRACING && settings.pipelined() && bindlessFeatures.timelineSemaphore) {
 		for (uint32_t index = 0; index < properties.size(); ++index) {
 			const auto flags = properties[index].queueFlags;
 			if ((flags & vk::QueueFlagBits::eCompute) && !(flags & vk::QueueFlagBits::eGraphics) && properties[index].queueCount) {
@@ -722,6 +768,35 @@ void DriverVk::init() {
 	}
 #endif
 
+#ifdef OCULUS
+	if (settings.xrSamples != 1 && settings.xrSamples != 2 && settings.xrSamples != 4) {
+		throw std::invalid_argument("xrSamples must be 1, 2 or 4");
+	}
+	VkPhysicalDeviceMultiviewFeatures multiview { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_FEATURES };
+	if (settings.xrMultiview) {
+		VkPhysicalDeviceFeatures2 features { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &multiview };
+		vkGetPhysicalDeviceFeatures2(*mPhysicalDevice, &features);
+		if (multiview.multiview) {
+			auto& head = deviceFeatures.get<vk::PhysicalDeviceFeatures2>();
+			multiview.multiviewGeometryShader = VK_FALSE;
+			multiview.multiviewTessellationShader = VK_FALSE;
+			multiview.pNext = head.pNext;
+			head.pNext = &multiview;
+		}
+	}
+	VkPhysicalDeviceFragmentDensityMapFeaturesEXT density { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_FEATURES_EXT };
+	if (win.foveation() != XR_FOVEATION_LEVEL_NONE_FB && supportsExtension(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME)) {
+		VkPhysicalDeviceFeatures2 features { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &density };
+		vkGetPhysicalDeviceFeatures2(*mPhysicalDevice, &features);
+		mDensityMaps = density.fragmentDensityMap && density.fragmentDensityMapNonSubsampledImages;
+		if (mDensityMaps) {
+			device_extensions.push_back(VK_EXT_FRAGMENT_DENSITY_MAP_EXTENSION_NAME);
+			auto& head = deviceFeatures.get<vk::PhysicalDeviceFeatures2>();
+			density.pNext = head.pNext;
+			head.pNext = &density;
+		}
+	}
+#endif
 	vk::DeviceCreateInfo deviceInfo {};
 	deviceInfo.setQueueCreateInfos(queueInfos);
 	deviceInfo.setPEnabledExtensionNames(device_extensions);
@@ -731,7 +806,14 @@ void DriverVk::init() {
 	// else
 	deviceInfo.setPNext(&deviceFeatures.get<vk::PhysicalDeviceFeatures2>());
 
+	if (!mDynamicBlend) {
+		deviceFeatures.get<vk::PhysicalDeviceVulkan13Features>().pNext = dynamic.pNext;
+	}
+#ifdef OCULUS
+	mDevice = vk::raii::Device(mPhysicalDevice, win.createVulkanDevice(*mPhysicalDevice, deviceInfo));
+#else
 	mDevice = mPhysicalDevice.createDevice(deviceInfo);
+#endif
 	volkLoadDevice(*mDevice);
 	if (!vkCmdDrawMeshTasksEXT) {
 		mGpuFeatures.MeshShader = false;
@@ -749,7 +831,7 @@ void DriverVk::init() {
 		allocatorCreateInfo.physicalDevice = *mPhysicalDevice;
 		allocatorCreateInfo.device = *mDevice;
 		allocatorCreateInfo.instance = *mInstance;
-		allocatorCreateInfo.vulkanApiVersion = VK_API_VERSION_1_3;
+		allocatorCreateInfo.vulkanApiVersion = mDeviceApiVersion;
 		allocatorCreateInfo.pVulkanFunctions = &vulkanFunctions;
 #if IKIGAI_ENABLE_MEMORY_TRACKING
 		if (memoryBudget) {
@@ -843,11 +925,21 @@ void DriverVk::init() {
 
 	// TODO: add subscription for it
 
+#ifdef OCULUS
+	XrGraphicsBindingVulkan2KHR binding { XR_TYPE_GRAPHICS_BINDING_VULKAN2_KHR };
+	binding.instance = *mInstance;
+	binding.physicalDevice = *mPhysicalDevice;
+	binding.device = *mDevice;
+	binding.queueFamilyIndex = mQueueFamilyIndex;
+	binding.queueIndex = 0;
+	settings.xrMultiview = win.bindVulkan(binding, mDensityMaps, multiview.multiview);
+#endif
 	mWidth = win.getSize().x;
 	mHeight = win.getSize().y;
 
 	// mSurface = vk::raii::SurfaceKHR(mInstance, surfaceInfo);
 	mCurrentWindowID = win.getId();
+#ifndef OCULUS
 	VkSurfaceKHR surface = VK_NULL_HANDLE;
 #ifdef IKIGAI_USE_STREAMLINE
 	std::function<void(VkSurfaceKHR)> destroySurface;
@@ -896,6 +988,7 @@ void DriverVk::init() {
 		}
 	}
 
+#endif
 	vk::CommandPoolCreateInfo commandPoolInfo {};
 	commandPoolInfo.setFlags(vk::CommandPoolCreateFlagBits::eResetCommandBuffer);
 	commandPoolInfo.setQueueFamilyIndex(mQueueFamilyIndex);
@@ -906,8 +999,12 @@ void DriverVk::init() {
 	// mCurrentState.color_attachment_formats = {mSurfaceFormat.format};
 	// mCurrentState.depth_stencil_format = ContextVK::DefaultDepthStencilFormat;
 
+#ifdef OCULUS
+	initializeEyeFrames();
+#else
 	createSwapchain(mCurrentWindowID, mWidth, mHeight);
 	nextFrame();
+#endif
 	begin();
 }
 
@@ -980,8 +1077,11 @@ void DriverVk::begin() try {
 	}
 	resetTimestampPoolIfNeeded();
 
+#ifndef OCULUS
 	auto tex = std::static_pointer_cast<TextureVk>(getCurrentFrame().mFrameBuffer->getTextures()[0]);
 	tex->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eColorAttachmentOptimal);
+
+#endif
 } catch (const vk::DeviceLostError&) {
 	checkFrameResult(VK_ERROR_DEVICE_LOST, "begin frame");
 }
@@ -1013,6 +1113,7 @@ void DriverVk::end() try {
 	joinGraphCompute();
 	deactivateRenderPass();
 
+#ifndef OCULUS
 	auto tex = std::static_pointer_cast<TextureVk>(getCurrentFrame().mFrameBuffer->getTextures()[0]);
 	const auto& presenting = getCurrentSwapchainContext();
 	// FSR exposes virtual backbuffers consumed as sampled images by its
@@ -1021,6 +1122,8 @@ void DriverVk::end() try {
 		? (presenting.streamline ? vk::ImageLayout::eTransferSrcOptimal : vk::ImageLayout::eShaderReadOnlyOptimal)
 		: vk::ImageLayout::ePresentSrcKHR;
 	tex->setState(getCurrentFrame().mCommandBuffer, finalLayout);
+
+#endif
 
 	const auto& command = getCurrentFrame().mCommandBuffer;
 	checkFrameResult(command.getDispatcher()->vkEndCommandBuffer(*command), "vkEndCommandBuffer (frame)");
@@ -1035,14 +1138,20 @@ void DriverVk::end() try {
 	const VkFence fence = **frame.fence;
 	checkFrameResult(mDevice.getDispatcher()->vkResetFences(*mDevice, 1, &fence), "vkResetFences (graphics)");
 
+#ifdef OCULUS
+	submitGraphics({}, 0, **frame.fence);
+#else
 	submitGraphics(*frame.mRenderCompleteSemaphore, 0, **frame.fence);
+#endif
 	frame.Completion = completionSource()->submitted();
 	for (const auto& snapshot : mRecordedUniformSnapshots) {
 		snapshot->Recorded = false;
 	}
 	frame.UniformSnapshots.swap(mRecordedUniformSnapshots);
 	if (settings.pipelined()) {
+#ifndef OCULUS
 		getCurrentSwapchainContext().frames.at(mSemaphoreIndex).AcquireConsumed = frame.Completion;
+#endif
 		frame.Epoch = mSubmissionEpoch++;
 		frame.DescriptorSets.swap(mFrameDescriptorSets);
 		frame.RayTracingResources.swap(mRayTracingFrameResources);
@@ -1197,6 +1306,53 @@ static vk::PrimitiveTopology GraphicsTopology(const ShaderVk& shader, PrimitiveM
 	return TopologyMap.at(mode);
 }
 
+static vk::PipelineColorBlendAttachmentState BlendAttachment(const std::optional<Blending>& blending, PixelFormat format) {
+	static const std::unordered_map<BlendMode, vk::BlendFactor> BlendFactorMap
+		= { { BlendMode::ONE, vk::BlendFactor::eOne }, { BlendMode::ZERO, vk::BlendFactor::eZero },
+			  { BlendMode::SRC_COLOR, vk::BlendFactor::eSrcColor }, { BlendMode::ONE_MINUS_SRC_COLOR, vk::BlendFactor::eOneMinusSrcColor },
+			  { BlendMode::SRC_ALPHA, vk::BlendFactor::eSrcAlpha }, { BlendMode::ONE_MINUS_SRC_ALPHA, vk::BlendFactor::eOneMinusSrcAlpha },
+			  { BlendMode::DST_COLOR, vk::BlendFactor::eDstColor }, { BlendMode::ONE_MINUS_DST_COLOR, vk::BlendFactor::eOneMinusDstColor },
+			  { BlendMode::DST_ALPHA, vk::BlendFactor::eDstAlpha }, { BlendMode::ONE_MINUS_DST_ALPHA, vk::BlendFactor::eOneMinusDstAlpha } };
+
+	static const std::unordered_map<BlendFunction, vk::BlendOp> BlendFuncMap = {
+		{ BlendFunction::ADD, vk::BlendOp::eAdd },
+		{ BlendFunction::SUB, vk::BlendOp::eSubtract },
+		{ BlendFunction::REVERT_SUB, vk::BlendOp::eReverseSubtract },
+		{ BlendFunction::MIN, vk::BlendOp::eMin },
+		{ BlendFunction::MAX, vk::BlendOp::eMax },
+	};
+
+	const auto blend_mode = blending.value_or(Blending(BlendMode::ONE, BlendMode::ZERO));
+
+	auto color_mask = vk::ColorComponentFlags();
+
+	if ((blend_mode.mColorMask & Color::R) != Color::NONE) {
+		color_mask |= vk::ColorComponentFlagBits::eR;
+	}
+
+	if ((blend_mode.mColorMask & Color::G) != Color::NONE) {
+		color_mask |= vk::ColorComponentFlagBits::eG;
+	}
+
+	if ((blend_mode.mColorMask & Color::B) != Color::NONE) {
+		color_mask |= vk::ColorComponentFlagBits::eB;
+	}
+
+	if ((blend_mode.mColorMask & Color::A) != Color::NONE) {
+		color_mask |= vk::ColorComponentFlagBits::eA;
+	}
+
+	return vk::PipelineColorBlendAttachmentState()
+		.setBlendEnable(blending.has_value() && format != PixelFormat::RG32_INT)
+		.setColorWriteMask(color_mask)
+		.setSrcColorBlendFactor(BlendFactorMap.at(blend_mode.mColorSrc))
+		.setDstColorBlendFactor(BlendFactorMap.at(blend_mode.mColorDst))
+		.setColorBlendOp(BlendFuncMap.at(blend_mode.mColorFunc))
+		.setSrcAlphaBlendFactor(BlendFactorMap.at(blend_mode.mAlphaSrc))
+		.setDstAlphaBlendFactor(BlendFactorMap.at(blend_mode.mAlphaDst))
+		.setAlphaBlendOp(BlendFuncMap.at(blend_mode.mAlphaFunc));
+}
+
 vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 	std::vector<vk::PipelineShaderStageCreateInfo> pipeline_shader_stage_create_info;
 	const bool mesh = static_cast<bool>(*pipeline_state.mShader->mMeshShaderModule);
@@ -1257,10 +1413,8 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 	// MoltenVK indexes pAttachments while building fragment outputs. A count without
 	// the array crashes inside MVKGraphicsPipeline::addFragmentOutputToPipeline.
 	std::vector<vk::PipelineColorBlendAttachmentState> blendAttachments(fb->getTextures().size());
-	for (auto& attachment : blendAttachments) {
-		attachment.blendEnable = VK_FALSE;
-		attachment.colorWriteMask
-			= vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA;
+	for (size_t index = 0; index < blendAttachments.size(); ++index) {
+		blendAttachments[index] = BlendAttachment(mDynamicBlend ? std::nullopt : mBlendMode, fb->getTextures()[index]->getFormat());
 	}
 	auto pipeline_color_blend_state_create_info = vk::PipelineColorBlendStateCreateInfo().setAttachments(blendAttachments);
 
@@ -1301,7 +1455,7 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 		vk::DynamicState::eLineWidth, vk::DynamicState::eCullMode, vk::DynamicState::eFrontFace, vk::DynamicState::eVertexInputBindingStride,
 		vk::DynamicState::eDepthTestEnable, vk::DynamicState::eDepthCompareOp, vk::DynamicState::eDepthWriteEnable,
 		vk::DynamicState::eStencilTestEnable };
-	if (!blendAttachments.empty()) {
+	if (mDynamicBlend && !blendAttachments.empty()) {
 		dynamic_states.insert(dynamic_states.end(),
 			{ vk::DynamicState::eColorWriteMaskEXT, vk::DynamicState::eColorBlendEquationEXT, vk::DynamicState::eColorBlendEnableEXT });
 	}
@@ -1355,6 +1509,15 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 		graphics_pipeline_create_info.setPNext(&feedbackInfo);
 	}
 
+#ifdef OCULUS
+	pipeline_rendering_create_info.viewMask = eyeViewMask();
+	if (mEye && !pipeline_state.mFrameBuffer) {
+		pipeline_multisample_state_create_info.rasterizationSamples = mEye->samples;
+	}
+	if (!pipeline_state.mFrameBuffer && mEyeDensityView) {
+		graphics_pipeline_create_info.flags |= vk::PipelineCreateFlagBits::eRenderingFragmentDensityMapAttachmentEXT;
+	}
+#endif
 	UTILS::LoadTimer timing("graphics-pipeline", Config::PROFILE_LOADING, pipeline_state.mShader->mPath);
 	auto pipeline = mDevice.createGraphicsPipeline(*mPipelineCache ? &mPipelineCache : nullptr, graphics_pipeline_create_info);
 	if (mPipelineCacheFeedback && (feedback.flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT)) {
@@ -1533,70 +1696,19 @@ void DriverVk::EnsureBlendMode(vk::raii::CommandBuffer& cmdlist) {
 	}
 	clearDirty(Dirty::BLENDING);
 
-	static const std::unordered_map<BlendMode, vk::BlendFactor> BlendFactorMap
-		= { { BlendMode::ONE, vk::BlendFactor::eOne }, { BlendMode::ZERO, vk::BlendFactor::eZero },
-			  { BlendMode::SRC_COLOR, vk::BlendFactor::eSrcColor }, { BlendMode::ONE_MINUS_SRC_COLOR, vk::BlendFactor::eOneMinusSrcColor },
-			  { BlendMode::SRC_ALPHA, vk::BlendFactor::eSrcAlpha }, { BlendMode::ONE_MINUS_SRC_ALPHA, vk::BlendFactor::eOneMinusSrcAlpha },
-			  { BlendMode::DST_COLOR, vk::BlendFactor::eDstColor }, { BlendMode::ONE_MINUS_DST_COLOR, vk::BlendFactor::eOneMinusDstColor },
-			  { BlendMode::DST_ALPHA, vk::BlendFactor::eDstAlpha }, { BlendMode::ONE_MINUS_DST_ALPHA, vk::BlendFactor::eOneMinusDstAlpha } };
-
-	static const std::unordered_map<BlendFunction, vk::BlendOp> BlendFuncMap = {
-		{ BlendFunction::ADD, vk::BlendOp::eAdd },
-		{ BlendFunction::SUB, vk::BlendOp::eSubtract },
-		{ BlendFunction::REVERT_SUB, vk::BlendOp::eReverseSubtract },
-		{ BlendFunction::MIN, vk::BlendOp::eMin },
-		{ BlendFunction::MAX, vk::BlendOp::eMax },
-	};
-
-	const auto blend_mode = mBlendMode.value_or(Blending(BlendMode::ONE, BlendMode::ZERO));
-
-	auto color_mask = vk::ColorComponentFlags();
-
-	if ((blend_mode.mColorMask & Color::R) != Color::NONE) {
-		color_mask |= vk::ColorComponentFlagBits::eR;
+	if (!mDynamicBlend) {
+		return;
 	}
-
-	if ((blend_mode.mColorMask & Color::G) != Color::NONE) {
-		color_mask |= vk::ColorComponentFlagBits::eG;
-	}
-
-	if ((blend_mode.mColorMask & Color::B) != Color::NONE) {
-		color_mask |= vk::ColorComponentFlagBits::eB;
-	}
-
-	if ((blend_mode.mColorMask & Color::A) != Color::NONE) {
-		color_mask |= vk::ColorComponentFlagBits::eA;
-	}
-
-	auto color_blend_equation = vk::ColorBlendEquationEXT()
-									.setSrcColorBlendFactor(BlendFactorMap.at(blend_mode.mColorSrc))
-									.setDstColorBlendFactor(BlendFactorMap.at(blend_mode.mColorDst))
-									.setColorBlendOp(BlendFuncMap.at(blend_mode.mColorFunc))
-									.setSrcAlphaBlendFactor(BlendFactorMap.at(blend_mode.mAlphaSrc))
-									.setDstAlphaBlendFactor(BlendFactorMap.at(blend_mode.mAlphaDst))
-									.setAlphaBlendOp(BlendFuncMap.at(blend_mode.mAlphaFunc));
-
-	std::vector<uint32_t> blend_enable_array;
-	std::vector<vk::ColorComponentFlags> color_mask_array;
-	std::vector<vk::ColorBlendEquationEXT> color_blend_equation_array;
-
-	if (!mCurrentState.mFrameBuffer) {
-		blend_enable_array = { mBlendMode.has_value() };
-		color_mask_array = { color_mask };
-		color_blend_equation_array = { color_blend_equation };
-	}
-	else {
-		for (const auto& target : mCurrentState.mFrameBuffer->getTextures()) {
-			blend_enable_array.push_back(mBlendMode.has_value() && target->getFormat() != PixelFormat::RG32_INT);
-			color_mask_array.push_back(color_mask);
-			color_blend_equation_array.push_back(color_blend_equation);
-		}
-	}
-
-	if (!blend_enable_array.empty()) {
-		cmdlist.setColorBlendEnableEXT(0, blend_enable_array);
-		cmdlist.setColorWriteMaskEXT(0, color_mask_array);
-		cmdlist.setColorBlendEquationEXT(0, color_blend_equation_array);
+	const auto framebuffer = mCurrentState.mFrameBuffer ? mCurrentState.mFrameBuffer : getCurrentFrame().mFrameBuffer;
+	uint32_t index = 0;
+	for (const auto& target : framebuffer->getTextures()) {
+		const auto state = BlendAttachment(mBlendMode, target->getFormat());
+		const vk::ColorBlendEquationEXT equation(state.srcColorBlendFactor, state.dstColorBlendFactor, state.colorBlendOp, state.srcAlphaBlendFactor,
+			state.dstAlphaBlendFactor, state.alphaBlendOp);
+		cmdlist.setColorBlendEnableEXT(index, state.blendEnable);
+		cmdlist.setColorWriteMaskEXT(index, state.colorWriteMask);
+		cmdlist.setColorBlendEquationEXT(index, equation);
+		++index;
 	}
 }
 
@@ -1639,6 +1751,18 @@ DriverVk::PipelineKey DriverVk::graphicsPipelineKey() {
 	key.shaderGeneration = shader.generation();
 	key.layout = PROFILER::GpuHandleValue(static_cast<VkPipelineLayout>(*shader.mPipelineLayout));
 	key.topology = GraphicsTopology(shader, mPrimitiveMode);
+#ifdef OCULUS
+	key.densityMap = !mCurrentState.mFrameBuffer && bool(mEyeDensityView);
+	key.viewMask = eyeViewMask();
+	if (mEye && !mCurrentState.mFrameBuffer) {
+		key.samples = mEye->samples;
+	}
+#endif
+	if (!mDynamicBlend && mBlendMode) {
+		const auto& blend = *mBlendMode;
+		key.staticBlend.emplace(
+			blend.mColorFunc, blend.mColorSrc, blend.mColorDst, blend.mAlphaFunc, blend.mAlphaSrc, blend.mAlphaDst, blend.mColorMask);
+	}
 	const auto& framebuffer = mCurrentState.mFrameBuffer ? mCurrentState.mFrameBuffer : getCurrentFrame().mFrameBuffer;
 	for (const auto& texture : framebuffer->getTextures()) {
 		key.colorFormats.values.push_back(FormatMap.at(texture->getFormat()));
@@ -1705,8 +1829,22 @@ void DriverVk::EnsureGraphicsState(bool draw_indexed) try {
 	auto& cmdlist = getCurrentFrame().mCommandBuffer;
 
 	EnsureMemoryState(cmdlist, vk::PipelineStageFlagBits2::eAllGraphics);
+#ifdef OCULUS
+	if (eyeViewMask()) {
+		activateRenderPass();
+	}
+#endif
 	EnsureGraphicsPipelineState(cmdlist);
 	EnsureGraphicsDescriptors(cmdlist);
+#ifdef OCULUS
+	// A sampled image transition may have ended the scope while preparing descriptors.
+	// Rebind after starting multiview again, before any draw uses cached state.
+	if (eyeViewMask() && !render_pass_active) {
+		activateRenderPass();
+		EnsureGraphicsPipelineState(cmdlist);
+		EnsureGraphicsDescriptors(cmdlist);
+	}
+#endif
 	if (!*mCurrentState.mShader->mMeshShaderModule) {
 		EnsureVertexBuffers(cmdlist);
 		if (draw_indexed) {
@@ -2205,7 +2343,13 @@ void DriverVk::beginRenderPass() {
 	for (auto target : targets->getTextures()) {
 		auto* native = static_cast<TextureVk*>(target.get());
 		auto view = *native->mImageView;
-		if (target->getType() == TextureType::TEXTURE_3D) {
+#ifdef OCULUS
+		if (eyeViewMask()) {
+			native->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eGeneral);
+		}
+		else
+#endif
+			if (target->getType() == TextureType::TEXTURE_3D) {
 			native->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eGeneral);
 		}
 		else {
@@ -2225,7 +2369,13 @@ void DriverVk::beginRenderPass() {
 	}
 	if (targets->getDepth()) {
 		auto* native = static_cast<TextureVk*>(targets->getDepth().get());
-		native->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eDepthStencilAttachmentOptimal, 0, 0);
+#ifdef OCULUS
+		if (eyeViewMask()) {
+			native->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eDepthStencilAttachmentOptimal);
+		}
+		else
+#endif
+			native->setState(getCurrentFrame().mCommandBuffer, vk::ImageLayout::eDepthStencilAttachmentOptimal, 0, 0);
 		const auto view = native->getMipCount() > 1 ? native->attachmentView(0, 0) : *native->mImageView;
 		const auto load = std::exchange(native->mDiscardAliasContents, false) ? vk::AttachmentLoadOp::eDontCare : vk::AttachmentLoadOp::eLoad;
 		depth_stencil_attachment = vk::RenderingAttachmentInfo()
@@ -2246,7 +2396,26 @@ void DriverVk::beginRenderPass() {
 			rendering_info.setPStencilAttachment(&depth_stencil_attachment.value());
 		}
 	}
+#ifdef OCULUS
+	rendering_info.viewMask = eyeViewMask();
+	if (!mCurrentState.mFrameBuffer && mEye && mEye->resolve) {
+		color_attachments.front()
+			.setResolveMode(vk::ResolveModeFlagBits::eAverage)
+			.setResolveImageView(*mEye->resolve->mImageView)
+			.setResolveImageLayout(vk::ImageLayout::eColorAttachmentOptimal);
+	}
+	vk::RenderingFragmentDensityMapAttachmentInfoEXT density;
+	if (!mCurrentState.mFrameBuffer && mEyeDensityView) {
+		density.setImageView(mEyeDensityView).setImageLayout(vk::ImageLayout::eFragmentDensityMapOptimalEXT);
+		rendering_info.setPNext(&density);
+	}
+#endif
 	getCurrentFrame().mCommandBuffer.beginRendering(rendering_info);
+#ifdef OCULUS
+	if (rendering_info.viewMask) {
+		invalidateCommandState();
+	}
+#endif
 }
 
 void DriverVk::endRenderPass() {
@@ -2254,6 +2423,15 @@ void DriverVk::endRenderPass() {
 	render_pass_active = false;
 
 	getCurrentFrame().mCommandBuffer.endRendering();
+#ifdef OCULUS
+	// A later stage may resume the same eye after a texture transition. Its LOAD
+	// and resolve must wait for the previous depth/color stores even without a layout change.
+	if (mEye && !mCurrentState.mFrameBuffer) {
+		const auto stages = vk::PipelineStageFlagBits2::eColorAttachmentOutput | vk::PipelineStageFlagBits2::eEarlyFragmentTests
+			| vk::PipelineStageFlagBits2::eLateFragmentTests;
+		UtilityVk::SetMemoryBarrier(getCurrentFrame().mCommandBuffer, stages, stages);
+	}
+#endif
 }
 
 void DriverVk::activateRenderPass() {
@@ -3194,6 +3372,9 @@ void DriverVk::submit() {
 
 void DriverVk::presentFrame() try {
 	requireUsableDevice();
+#ifdef OCULUS
+	end();
+#else
 	if (!mPresentationUIRendered) {
 		if (auto* imgui = IKIGAI::IMGUI::Get()) {
 			imgui->renderDrawData();
@@ -3252,6 +3433,7 @@ void DriverVk::presentFrame() try {
 #endif
 
 	mSemaphoreIndex = (mSemaphoreIndex + 1) % getCurrentSwapchainContext().frames.size();
+#endif
 	if (!settings.pipelined()) {
 		++mSubmissionEpoch;
 	}
@@ -3283,7 +3465,14 @@ void DriverVk::finishPresent() {
 		mFrameGeneration->afterPresent();
 		mFrameGenerationStatus = mFrameGeneration->status();
 	}
+#ifdef OCULUS
+	mFrameIndex = (mFrameIndex + 1) % getCurrentSwapchainContext().frames.size();
+	if (getCurrentFrame().Completion.Value) {
+		waitForCompletion(getCurrentFrame().Completion);
+	}
+#else
 	nextFrame();
+#endif
 	begin();
 }
 

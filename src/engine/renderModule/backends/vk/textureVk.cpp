@@ -307,6 +307,31 @@ IKIGAI::RENDER::TextureVk::TextureVk(uint32_t width, uint32_t height, vk::Format
 	mImageView = UtilityVk::CreateImageView(image, format, vk::ImageAspectFlagBits::eColor, 1, vk::ImageViewType::e2D);
 }
 
+#ifdef OCULUS
+IKIGAI::RENDER::TextureVk::TextureVk(
+	uint32_t width, uint32_t height, vk::Format format, vk::Image external, uint32_t layers, vk::SampleCountFlagBits samples) {
+	mWidth = width;
+	mHeight = height;
+	mDepth = TextureInterface::mDepth = layers;
+	mFormat = FormatMap2.at(format);
+	mMipCount = 1;
+	const bool depth = format == vk::Format::eD32Sfloat;
+	mType = depth ? TextureType::DEPTH : TextureType::TEXTURE_2D;
+	mImageUsage = depth ? vk::ImageUsageFlagBits::eDepthStencilAttachment : vk::ImageUsageFlagBits::eColorAttachment;
+	mViewType = layers > 1 ? vk::ImageViewType::e2DArray : vk::ImageViewType::e2D;
+	mLayouts.assign(layers, vk::ImageLayout::eUndefined);
+	if (external) {
+		mImagePtr = external;
+		mImageView = UtilityVk::CreateImageView(external, format, layoutAspects(), layers, mViewType);
+	}
+	else {
+		std::tie(mImage, mImageView)
+			= UtilityVk::CreateImage(width, height, format, mImageUsage, layoutAspects(), layers, mViewType, 1, nullptr, samples);
+		mImagePtr = *mImage;
+	}
+}
+#endif
+
 IKIGAI::RENDER::TextureVk::~TextureVk() {
 	releaseResources();
 }
@@ -793,6 +818,11 @@ vk::ImageAspectFlags IKIGAI::RENDER::TextureVk::layoutAspects() const {
 }
 
 uint32_t IKIGAI::RENDER::TextureVk::arrayLayerCount() const {
+#ifdef OCULUS
+	if (mViewType == vk::ImageViewType::e2DArray) {
+		return static_cast<uint32_t>(mDepth);
+	}
+#endif
 	switch (mType) {
 	case TextureType::TEXTURE_CUBE:
 		return 6;

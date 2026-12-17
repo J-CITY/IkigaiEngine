@@ -2,11 +2,10 @@
  * The MIT License (MIT)
  * Copyright (c) 2022 terryky1220@gmail.com
  * ------------------------------------------------ */
-#include <string>
-#include <GLES3/gl31.h>
-#include "util_egl.h"
 #include "util_oxr.h"
-
+#include <algorithm>
+#include <cstring>
+#include <string>
 
 #define ENUM_CASE_STR(name, val) case name: return #name;
 #define MAKE_TO_STRING_FUNC(enumType)                  \
@@ -77,7 +76,11 @@ XrInstance oxr_create_instance(void* appVM, void* appCtx, const std::vector<cons
 
 	std::vector<const char*> extensions;
     extensions.push_back ("XR_KHR_android_create_instance");
-    extensions.push_back ("XR_KHR_opengl_es_enable");
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	extensions.push_back(XR_KHR_VULKAN_ENABLE2_EXTENSION_NAME);
+#else
+	extensions.push_back(XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME);
+#endif
 #if defined (USE_OXR_HANDTRACK)
     extensions.push_back (XR_EXT_HAND_TRACKING_EXTENSION_NAME);
     extensions.push_back (XR_FB_HAND_TRACKING_MESH_EXTENSION_NAME);
@@ -95,7 +98,7 @@ XrInstance oxr_create_instance(void* appVM, void* appCtx, const std::vector<cons
     ci.enabledExtensionCount      = extensions.size();
     ci.enabledExtensionNames      = extensions.data();
     ci.applicationInfo.apiVersion = XR_CURRENT_API_VERSION;
-    strncpy (ci.applicationInfo.applicationName, "OXR_GLES_APP", XR_MAX_ENGINE_NAME_SIZE-1);
+	strncpy(ci.applicationInfo.applicationName, "IkigaiEngine", XR_MAX_ENGINE_NAME_SIZE - 1);
 
 	XrInstance instance = XR_NULL_HANDLE;
 	if (XR_FAILED(xrCreateInstance(&ci, &instance))) {
@@ -184,6 +187,7 @@ oxr_get_system_name (XrInstance instance, XrSystemId sysid)
 /* ---------------------------------------------------------------------------- *
  *  Confirm OpenGLES version.
  * ---------------------------------------------------------------------------- */
+#ifndef XR_USE_GRAPHICS_API_VULKAN
 int
 oxr_confirm_gfx_requirements (XrInstance instance, XrSystemId sysid)
 {
@@ -213,7 +217,7 @@ oxr_confirm_gfx_requirements (XrInstance instance, XrSystemId sysid)
 
     return 0;
 }
-
+#endif
 
 /* ---------------------------------------------------------------------------- *
  *  View operation
@@ -299,20 +303,24 @@ oxr_locate_views (XrSession session, XrTime dpy_time, XrSpace space, uint32_t *v
  *                   +----------------------------------------------+
  *
  * ---------------------------------------------------------------------------- */
-static XrSwapchain oxr_create_swapchain(XrSession session, uint32_t width, uint32_t height, bool foveated) {
+static XrSwapchain oxr_create_swapchain(XrSession session, uint32_t width, uint32_t height, bool foveated, int64_t format, uint32_t layers) {
 	XrSwapchainCreateInfo ci = { XR_TYPE_SWAPCHAIN_CREATE_INFO };
 	ci.usageFlags  = XR_SWAPCHAIN_USAGE_SAMPLED_BIT | XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;
 	XrSwapchainCreateInfoFoveationFB foveation { XR_TYPE_SWAPCHAIN_CREATE_INFO_FOVEATION_FB };
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	foveation.flags = XR_SWAPCHAIN_CREATE_FOVEATION_FRAGMENT_DENSITY_MAP_BIT_FB;
+#else
 	foveation.flags = XR_SWAPCHAIN_CREATE_FOVEATION_SCALED_BIN_BIT_FB;
+#endif
 	if (foveated) {
 		ci.next = &foveation;
 	}
-	ci.format = GL_RGBA8;
+	ci.format = format;
 	ci.width = width;
 	ci.height      = height;
     ci.faceCount   = 1;
-    ci.arraySize   = 1;
-    ci.mipCount    = 1;
+	ci.arraySize = layers;
+	ci.mipCount    = 1;
     ci.sampleCount = 1;
 
 	XrSwapchain swapchain = XR_NULL_HANDLE;
@@ -323,15 +331,31 @@ static XrSwapchain oxr_create_swapchain(XrSession session, uint32_t width, uint3
 	return swapchain;
 }
 
-static int
-oxr_alloc_swapchain_rtargets (XrSwapchain swapchain, uint32_t width, uint32_t height,
-                              std::vector<render_target_t> &rtarget_array)
-{
-    uint32_t imgCnt;
+static int oxr_alloc_swapchain_rtargets(
+	XrSwapchain swapchain, uint32_t width, uint32_t height, std::vector<render_target_t>& rtarget_array, int64_t format, bool foveated) {
+	uint32_t imgCnt;
 	if (XR_FAILED(xrEnumerateSwapchainImages(swapchain, 0, &imgCnt, nullptr)) || !imgCnt) {
 		return -1;
 	}
 
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	std::vector<XrSwapchainImageVulkan2KHR> images(imgCnt, { XR_TYPE_SWAPCHAIN_IMAGE_VULKAN2_KHR });
+	std::vector<XrSwapchainImageFoveationVulkanFB> maps(imgCnt, { XR_TYPE_SWAPCHAIN_IMAGE_FOVEATION_VULKAN_FB });
+	if (foveated) {
+		for (uint32_t i = 0; i < imgCnt; ++i) {
+			images[i].next = &maps[i];
+		}
+	}
+	if (XR_FAILED(xrEnumerateSwapchainImages(swapchain, imgCnt, &imgCnt, reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data())))) {
+		return -1;
+	}
+	for (uint32_t i = 0; i < imgCnt; ++i) {
+		if (!images[i].image || (foveated && !maps[i].image)) {
+			return -1;
+		}
+		rtarget_array.push_back({ images[i].image, maps[i].image, static_cast<VkFormat>(format), int(width), int(height) });
+	}
+#else
 	std::vector<XrSwapchainImageOpenGLESKHR> img_gles(imgCnt);
 	for (uint32_t i = 0; i < imgCnt; i++) {
 		img_gles[i].type = XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR;
@@ -378,10 +402,10 @@ oxr_alloc_swapchain_rtargets (XrSwapchain swapchain, uint32_t width, uint32_t he
 
         LOGI ("SwapchainImage[%d/%d] FBO:%d, TEXC:%d, TEXZ:%d, WH(%d, %d)", i, imgCnt, fbo, tex_c, tex_z, width, height);
 	}
+#endif
 
 	return 0;
 }
-
 
 static uint32_t
 oxr_acquire_swapchain_img (XrSwapchain swapchain)
@@ -403,10 +427,12 @@ oxr_acquire_swapchain_img (XrSwapchain swapchain)
 
 void oxr_destroy_viewsurfaces(std::vector<viewsurface_t>& views) {
 	for (auto& view : views) {
+#ifndef XR_USE_GRAPHICS_API_VULKAN
 		for (auto& target : view.rtarget_array) {
 			glDeleteFramebuffers(1, &target.fbo_id);
 			glDeleteRenderbuffers(1, &target.texz_id);
 		}
+#endif
 		if (view.swapchain) {
 			xrDestroySwapchain(view.swapchain);
 		}
@@ -414,15 +440,46 @@ void oxr_destroy_viewsurfaces(std::vector<viewsurface_t>& views) {
 	views.clear();
 }
 
-std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated) {
+std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated, bool multiview) {
 	std::vector<viewsurface_t> sfcArray;
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	uint32_t count = 0;
+	if (XR_FAILED(xrEnumerateSwapchainFormats(session, 0, &count, nullptr)) || !count) {
+		return {};
+	}
+	std::vector<int64_t> formats(count);
+	if (XR_FAILED(xrEnumerateSwapchainFormats(session, count, &count, formats.data()))) {
+		return {};
+	}
+	int64_t format = VK_FORMAT_UNDEFINED;
+	for (const auto candidate : { VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_B8G8R8A8_UNORM }) {
+		if (std::find(formats.begin(), formats.end(), candidate) != formats.end()) {
+			format = candidate;
+			break;
+		}
+	}
+	if (format == VK_FORMAT_UNDEFINED) {
+		LOGE("No compatible OpenXR Vulkan color format");
+		return {};
+	}
+#else
+	const int64_t format = GL_RGBA8;
+#endif
 
 	uint32_t viewCount;
     XrViewConfigurationView *conf_views = oxr_enumerate_viewconfig (instance, sysid, &viewCount);
 
-    for (uint32_t i = 0; i < viewCount; i ++)
-    {
-        const XrViewConfigurationView &vp = conf_views[i];
+	if (!conf_views) {
+		return {};
+	}
+	if (multiview
+		&& (viewCount != 2 || conf_views[0].recommendedImageRectWidth != conf_views[1].recommendedImageRectWidth
+			|| conf_views[0].recommendedImageRectHeight != conf_views[1].recommendedImageRectHeight)) {
+		free(conf_views);
+		return {};
+	}
+	for (uint32_t i = 0; i < (multiview ? 1u : viewCount); ++i) {
+		const XrViewConfigurationView &vp = conf_views[i];
         uint32_t vp_w = vp.recommendedImageRectWidth;
         uint32_t vp_h = vp.recommendedImageRectHeight;
 
@@ -431,8 +488,8 @@ std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemI
 		auto& sfc = sfcArray.emplace_back();
 		sfc.width = vp_w;
 		sfc.height    = vp_h;
-		sfc.swapchain = oxr_create_swapchain(session, sfc.width, sfc.height, foveated);
-		if (!sfc.swapchain || oxr_alloc_swapchain_rtargets(sfc.swapchain, sfc.width, sfc.height, sfc.rtarget_array) != 0) {
+		sfc.swapchain = oxr_create_swapchain(session, sfc.width, sfc.height, foveated, format, multiview ? 2u : 1u);
+		if (!sfc.swapchain || oxr_alloc_swapchain_rtargets(sfc.swapchain, sfc.width, sfc.height, sfc.rtarget_array, format, foveated) != 0) {
 			oxr_destroy_viewsurfaces(sfcArray);
 			break;
 		}
@@ -695,17 +752,18 @@ oxr_apply_haptic_feedback_vibrate (XrSession session, XrAction action, XrPath su
 static XrSessionState s_session_state   = XR_SESSION_STATE_UNKNOWN;
 static bool           s_session_running = false;
 
-XrSession
-oxr_create_session (XrInstance instance, XrSystemId sysid)
-{
-    XrGraphicsBindingOpenGLESAndroidKHR gfxBind = {XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
-    gfxBind.display = egl_get_display();
+XrSession oxr_create_session(XrInstance instance, XrSystemId sysid, const void* binding) {
+#ifndef XR_USE_GRAPHICS_API_VULKAN
+	XrGraphicsBindingOpenGLESAndroidKHR gfxBind = { XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR };
+	gfxBind.display = egl_get_display();
     gfxBind.config  = egl_get_config();
     gfxBind.context = egl_get_context();
+	binding = &gfxBind;
+#endif
 
-    XrSessionCreateInfo ci = {XR_TYPE_SESSION_CREATE_INFO};
-    ci.next     = &gfxBind;
-    ci.systemId = sysid;
+	XrSessionCreateInfo ci = { XR_TYPE_SESSION_CREATE_INFO };
+	ci.next = binding;
+	ci.systemId = sysid;
 
 	s_session_state = XR_SESSION_STATE_UNKNOWN;
 	s_session_running = false;
@@ -716,7 +774,6 @@ oxr_create_session (XrInstance instance, XrSystemId sysid)
 
 	return session;
 }
-
 
 int
 oxr_begin_session (XrSession session)

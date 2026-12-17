@@ -35,7 +35,6 @@
 
 // TODO move include to .cpp
 #ifdef OCULUS
-#include "util_egl.h"
 #include "util_oxr.h"
 #endif
 

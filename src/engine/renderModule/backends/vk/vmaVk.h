@@ -9,7 +9,7 @@
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
 #endif
 #ifndef VMA_VULKAN_VERSION
-#define VMA_VULKAN_VERSION 1003000
+#define VMA_VULKAN_VERSION 1004000
 #endif
 
 #include "profilerModule/gpuMemoryProfiler.h"

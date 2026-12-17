@@ -69,7 +69,10 @@ void DriverVk::dispatchRayQueries(const RayTracingDispatch&) {
 void DriverVk::dispatchComputeProgram(const RayTracingDispatch&) {
 	rayTracingNotCompiled();
 }
-void DriverVk::executeRayProgram(const RayTracingDispatch&, bool) {
+void DriverVk::dispatchGraphCompute(const RayTracingDispatch&) {
+	rayTracingNotCompiled();
+}
+void DriverVk::executeRayProgram(const RayTracingDispatch&, bool, VkCommandBuffer) {
 	rayTracingNotCompiled();
 }
 #endif

@@ -49,6 +49,7 @@ public:
 		initInfo.PhysicalDevice = *driverVk->mPhysicalDevice;
 		initInfo.Device = *driverVk->mDevice;
 		initInfo.QueueFamily = driverVk->mQueueFamilyIndex;
+		initInfo.ApiVersion = driverVk->mDeviceApiVersion;
 		initInfo.Queue = *driverVk->mQueue;
 		initInfo.CheckVkResultFn = [](VkResult result) { IKIGAI::RENDER::UtilityVk::GetDriver()->checkFrameResult(result, "ImGui Vulkan"); };
 		initInfo.DescriptorPool = driverVk->mImguiPool;
@@ -66,7 +67,7 @@ public:
 		initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.stencilAttachmentFormat = VK_FORMAT_D32_SFLOAT_S8_UINT;
 
 		ImGui_ImplVulkan_LoadFunctions(
-			VK_API_VERSION_1_3,
+			driverVk->mDeviceApiVersion,
 			[](const char* functionName, void* vulkanInstance) {
 				if (strcmp("vkCmdBeginRenderingKHR", functionName) == 0) {
 					return vkGetInstanceProcAddr(*(reinterpret_cast<VkInstance*>(vulkanInstance)), "vkCmdBeginRendering");

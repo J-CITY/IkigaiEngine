@@ -136,16 +136,22 @@ ikigai_collect_engine_sources("${MAIN_SOURCE_DIR}" PROJECT_HEADERS PROJECT_SOURC
 include("${CMAKE_CURRENT_LIST_DIR}/PlatformSources.cmake")
 ikigai_filter_platform_sources(PROJECT_HEADERS PROJECT_SOURCES quest)
 
-set(QUEST_SOURCES
-    "${QUEST_COMMON_DIR}/util_egl.c"
-    "${QUEST_COMMON_DIR}/util_oxr.cpp"
-    "${QUEST_COMMON_DIR}/util_shader.c"
-    "${QUEST_COMMON_DIR}/util_matrix.c"
-    "${QUEST_COMMON_DIR}/util_debugstr.c"
-    "${QUEST_COMMON_DIR}/assertegl.c"
-    "${QUEST_COMMON_DIR}/assertgl.c"
-    "${QUEST_COMMON_DIR}/winsys/winsys_null.c"
-)
+set(QUEST_SOURCES "${QUEST_COMMON_DIR}/util_oxr.cpp" "${QUEST_COMMON_DIR}/util_matrix.c")
+if(USE_VULKAN)
+    list(APPEND QUEST_SOURCES "${QUEST_COMMON_DIR}/questVulkan.cpp" "${MAIN_SOURCE_DIR}/engine/renderModule/backends/vk/questPresentationVk.cpp")
+    add_library(volk STATIC "${THIRD_PARTY_DIR}/volk/volk.c")
+    target_include_directories(volk PUBLIC "${THIRD_PARTY_DIR}/volk" "${THIRD_PARTY_DIR}/Vulkan-Headers/include")
+    target_compile_definitions(volk PUBLIC VK_NO_PROTOTYPES)
+else()
+    list(APPEND QUEST_SOURCES
+        "${QUEST_COMMON_DIR}/util_egl.c"
+        "${QUEST_COMMON_DIR}/util_shader.c"
+        "${QUEST_COMMON_DIR}/util_debugstr.c"
+        "${QUEST_COMMON_DIR}/assertegl.c"
+        "${QUEST_COMMON_DIR}/assertgl.c"
+        "${QUEST_COMMON_DIR}/winsys/winsys_null.c"
+    )
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/VectorGraphics.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/EngineCore.cmake")
@@ -163,11 +169,6 @@ target_compile_definitions(main PRIVATE
     OCULUS
     XR_OS_ANDROID
     XR_USE_PLATFORM_ANDROID
-    XR_USE_GRAPHICS_API_OPENGL_ES
-    IKIGAI_HAS_OPENGL
-    OPENGL_BACKEND
-    USING_GLES
-    IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION}
     SOL_EXCEPTIONS_SAFE_PROPAGATION=1
     $<$<CONFIG:Debug>:SOL_ALL_SAFETIES_ON=1>
 )
@@ -201,8 +202,6 @@ find_library(ANDROID_LIB android)
 target_link_libraries(main PRIVATE
     native_app_glue
     openxr_loader
-    GLESv3
-    EGL
     android
     ${ANDROID_LOG_LIB}
     ${ANDROID_LIB}
@@ -221,7 +220,17 @@ target_link_libraries(main PRIVATE
     spirv-reflect
 )
 
-message(STATUS "IkigaiEngine Quest OpenXR GLES IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION}")
+if(USE_VULKAN)
+    target_compile_definitions(main PRIVATE XR_USE_GRAPHICS_API_VULKAN IKIGAI_HAS_VULKAN VULKAN_BACKEND)
+    target_include_directories(main PRIVATE "${THIRD_PARTY_DIR}/VMA/include")
+    target_link_libraries(main PRIVATE volk dl)
+    message(STATUS "IkigaiEngine Quest OpenXR Vulkan")
+else()
+    target_compile_definitions(main PRIVATE XR_USE_GRAPHICS_API_OPENGL_ES IKIGAI_HAS_OPENGL OPENGL_BACKEND
+        USING_GLES IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION})
+    target_link_libraries(main PRIVATE GLESv3 EGL)
+    message(STATUS "IkigaiEngine Quest OpenXR GLES IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION}")
+endif()
 message(STATUS "OpenXR loader: ${_OX_LOADER}")
 
 # Independent vector geometry and SDF font module

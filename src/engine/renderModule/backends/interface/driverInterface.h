@@ -89,16 +89,20 @@ struct RenderSettings {
 	// frameGeneration.vsync). FIFO forces vsync; MAILBOX/IMMEDIATE disable it
 	// (DX12 presents with sync interval 0 for both). Unsupported Vulkan modes fall back to FIFO.
 	enum class PresentMode { DEFAULT, FIFO, MAILBOX, IMMEDIATE };
-	enum class Execution { IMMEDIATE, DEFERRED, THREADED, PIPELINED };
+	enum class Execution { IMMEDIATE, DEFERRED, THREADED, PIPELINED, AUTO };
 	GraphicsQuality qualityProfile = GraphicsQuality::Custom;
 	GraphicsProfile lowProfile { "", .7f };
 	GraphicsProfile mediumProfile { "", .85f };
 	GraphicsProfile highProfile {};
 	FixedFoveation foveation = FixedFoveation::Off;
 	bool passthrough = false;
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	bool xrMultiview = false;
+	unsigned xrSamples = 1;
+#endif
 	Backend backend = Backend::OPENGL;
 	PresentMode presentMode = PresentMode::DEFAULT;
-	Execution execution = Execution::IMMEDIATE;
+	Execution execution = Execution::AUTO;
 	unsigned framesInFlight = 1; // Resolved from the startup pipeline.
 	[[nodiscard]] bool pipelined() const noexcept {
 		return execution == Execution::PIPELINED;
@@ -119,9 +123,13 @@ struct RenderSettings {
 			.field(&RenderSettings::highProfile, "highProfile", default_ { GraphicsProfile {} })
 			.field(&RenderSettings::foveation, "foveation", default_ { FixedFoveation::Off })
 			.field(&RenderSettings::passthrough, "passthrough", default_ { false })
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+			.field(&RenderSettings::xrMultiview, "xrMultiview", default_ { false })
+			.field(&RenderSettings::xrSamples, "xrSamples", default_ { 1u })
+#endif
 			.field(&RenderSettings::backend, "backend", default_ { Backend::OPENGL })
 			.field(&RenderSettings::pipeline, "pipeline", default_ { std::string {} })
-			.field(&RenderSettings::execution, "execution", default_ { Execution::IMMEDIATE })
+			.field(&RenderSettings::execution, "execution", default_ { Execution::AUTO })
 			.field(&RenderSettings::upscaler, "upscaler", default_ { UpscalerSettings {} })
 			.field(&RenderSettings::frameGeneration, "frameGeneration", default_ { FrameGenerationSettings {} })
 			.field(&RenderSettings::presentMode, "presentMode", default_ { PresentMode::DEFAULT });

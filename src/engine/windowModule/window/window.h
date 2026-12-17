@@ -14,7 +14,6 @@
 #include <vector>
 #ifdef OCULUS
 #include "questFeatures.h"
-#include "util_egl.h"
 #include "util_oxr.h"
 #include <android/input.h>
 #endif
@@ -199,7 +198,8 @@ struct AndroidAppState {
 };
 
 class Window {
-	bool renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjectionView>& layerViews, XrCompositionLayerProjection& layer);
+	bool renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjectionView>& layerViews, XrCompositionLayerProjection& layer,
+		const std::function<void()>& submit);
 
 public:
 	EVENT::Event<int> keyPressedEvent;
@@ -218,6 +218,17 @@ public:
 
 	explicit Window(const WindowSettings& p_windowSettings, android_app* app);
 	void init();
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+	uint32_t vulkanApiVersion(uint32_t available) const;
+	VkInstance createVulkanInstance(const VkInstanceCreateInfo& info) const;
+	VkPhysicalDevice vulkanPhysicalDevice(VkInstance instance) const;
+	VkDevice createVulkanDevice(VkPhysicalDevice physical, const VkDeviceCreateInfo& info) const;
+	bool bindVulkan(const XrGraphicsBindingVulkan2KHR& binding, bool densityMaps, bool multiview);
+	const XrView* secondView() const {
+		return mMultiview ? &mSecondView : nullptr;
+	}
+	void unbindVulkan();
+#endif
 
 	Window() = delete;
 	~Window();
@@ -244,7 +255,8 @@ public:
 
 	void preUpdate();
 	void update(
-		std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> renderCb);
+		std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> renderCb,
+		const std::function<void()>& submit);
 	void draw() const;
 	[[nodiscard]] bool isClosed() const;
 	[[nodiscard]] bool hasFocus() const;
@@ -311,6 +323,8 @@ private:
 	XrSpace m_stageSpace = XR_NULL_HANDLE;
 	XrSystemId m_systemId = XR_NULL_SYSTEM_ID;
 	std::vector<viewsurface_t> m_viewSurface;
+	bool mMultiview = false;
+	XrView mSecondView { XR_TYPE_VIEW };
 
 	AndroidAppState appState;
 
@@ -325,6 +339,7 @@ private:
 	bool mBlockActions = false;
 	bool mEglReady = false;
 	void shutdownXr();
+	void initializeSession(const void* binding, bool foveation);
 	std::unique_ptr<OxrInput> mOxrInput;
 };
 #endif

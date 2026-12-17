@@ -297,6 +297,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	}
 	const auto configuredBackend = RENDER::DriverInterface::settings.backend;
 	RENDER::ResolveRenderBackend(RENDER::DriverInterface::settings);
+	std::cout << "Render executor " << magic_enum::enum_name(graphics.execution) << ", frames in flight " << graphics.framesInFlight << '\n';
 	std::cout << "Graphics profile " << magic_enum::enum_name(graphics.qualityProfile) << ", pipeline " << graphics.pipeline << ", requested scale "
 			  << graphics.upscaler.resolution.scale << '\n';
 	if (configuredBackend != RENDER::DriverInterface::settings.backend) {

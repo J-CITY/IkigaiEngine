@@ -481,7 +481,7 @@ def main():
             'Graphics APIs compiled into one binary (default: opengl). '
             'Several values share one build, e.g. -g opengl vulkan metal. '
             'mac: opengl, vulkan, metal. win: opengl, vulkan, dx12. '
-            'linux: opengl, vulkan. '
+            'linux: opengl, vulkan. quest: opengl or vulkan (one per APK). '
             'Pick the active API at launch via Configs/render.json or --render-backend=. '
             'A binary with one API uses it if the asset config requests an unavailable API.'
         ),

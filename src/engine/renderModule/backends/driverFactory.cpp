@@ -256,6 +256,10 @@ void ResolveRenderBackend(RenderSettings& settings) {
 		}
 	}
 	ValidateBackendAvailable(settings.backend);
+	if (settings.execution == RenderSettings::Execution::AUTO) {
+		settings.execution
+			= settings.backend == RenderSettings::Backend::OPENGL ? RenderSettings::Execution::IMMEDIATE : RenderSettings::Execution::PIPELINED;
+	}
 	std::optional<int> frames;
 	if (!settings.pipeline.empty()) {
 		auto pipeline = UTILS::FromJson<PipelineExecutionAsset>(settings.pipeline);
@@ -276,15 +280,9 @@ void ResolveRenderBackend(RenderSettings& settings) {
 		}
 	}
 	settings.framesInFlight = frames ? static_cast<unsigned>(*frames) : (settings.pipelined() ? 2u : 1u);
-	if (settings.execution != RenderSettings::Execution::IMMEDIATE && settings.backend != RenderSettings::Backend::VULKAN
-		&& settings.backend != RenderSettings::Backend::DIRECTX12) {
-		throw std::invalid_argument("Deferred and threaded rendering require Vulkan or DirectX 12");
+	if (settings.backend == RenderSettings::Backend::OPENGL && settings.execution != RenderSettings::Execution::IMMEDIATE) {
+		throw std::invalid_argument("OpenGL requires the immediate render executor");
 	}
-#if !defined(_WIN32) || defined(OCULUS)
-	if (settings.execution == RenderSettings::Execution::THREADED || settings.pipelined()) {
-		throw std::invalid_argument("Threaded rendering is supported on Windows");
-	}
-#endif
 }
 
 std::unique_ptr<DriverInterface> CreateRenderDriver(RenderSettings::Backend backend, WINDOW::Window&) {

@@ -898,13 +898,22 @@ void Window::init() {
 	}
 	m_systemId = oxr_get_system(m_instance);
 
-	if (!m_systemId || egl_init_with_pbuffer_surface(3, 24, 0, 0, 16, 16) != 0) {
+	if (!m_systemId) {
+		throw std::runtime_error("Cannot find OpenXR system");
+	}
+#ifndef XR_USE_GRAPHICS_API_VULKAN
+	if (egl_init_with_pbuffer_surface(3, 24, 0, 0, 16, 16) != 0) {
 		throw std::runtime_error("Cannot initialize OpenXR graphics");
 	}
 	mEglReady = true;
 	oxr_confirm_gfx_requirements(m_instance, m_systemId);
 
-	m_session = oxr_create_session(m_instance, m_systemId);
+	initializeSession(nullptr, true);
+#endif
+}
+
+void Window::initializeSession(const void* binding, bool foveation) {
+	m_session = oxr_create_session(m_instance, m_systemId, binding);
 	if (!m_session) {
 		throw std::runtime_error("OpenXR session creation failed");
 	}
@@ -916,8 +925,8 @@ void Window::init() {
 	m_stageSpace = oxr_create_ref_space(m_session, XR_REFERENCE_SPACE_TYPE_STAGE);
 
 	mFeatures.initialize(m_instance, m_systemId, m_session);
-	if (mFeatures.foveationSupported()) {
-		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, true);
+	if (foveation && mFeatures.foveationSupported()) {
+		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, true, mMultiview);
 		if (!mFeatures.applyFoveation(mFoveation, m_viewSurface)) {
 			oxr_destroy_viewsurfaces(m_viewSurface);
 		}
@@ -927,7 +936,12 @@ void Window::init() {
 			LOGW("FFR unavailable, using normal stereo swapchains");
 		}
 		mFoveation = XR_FOVEATION_LEVEL_NONE_FB;
-		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, false);
+		m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, false, mMultiview);
+		if (m_viewSurface.empty() && mMultiview) {
+			LOGW("OpenXR array swapchain unavailable, falling back to separate eyes");
+			mMultiview = false;
+			m_viewSurface = oxr_create_viewsurface(m_instance, m_systemId, m_session, false, false);
+		}
 	}
 	if (m_viewSurface.empty()) {
 		throw std::runtime_error("Cannot create OpenXR eye targets");
@@ -941,6 +955,12 @@ Window::~Window() {
 	shutdownXr();
 }
 void Window::shutdownXr() {
+	m_app->userData = nullptr;
+	m_app->onAppCmd = nullptr;
+	m_app->onInputEvent = nullptr;
+	if (!m_instance) {
+		return;
+	}
 	stopAllHaptics();
 	mOxrInput.reset();
 	mFeatures.shutdown();
@@ -960,12 +980,13 @@ void Window::shutdownXr() {
 	if (m_instance) {
 		xrDestroyInstance(m_instance);
 	}
+	m_instance = XR_NULL_HANDLE;
+	m_session = XR_NULL_HANDLE;
+#ifndef XR_USE_GRAPHICS_API_VULKAN
 	if (mEglReady) {
 		egl_terminate();
 	}
-	m_app->userData = nullptr;
-	m_app->onAppCmd = nullptr;
-	m_app->onInputEvent = nullptr;
+#endif
 }
 
 bool Window::menuPlacement(MATH::Vector2f size, MATH::Matrix4f& placement) const {
@@ -1119,7 +1140,8 @@ ControllerAim Window::controllerAim(bool right) const {
 }
 
 void Window::update(
-	std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> renderCb) {
+	std::function<void(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID)> renderCb,
+	const std::function<void()>& submit) {
 	if (!mFrameStarted) {
 		return;
 	}
@@ -1135,7 +1157,7 @@ void Window::update(
 
 	std::vector<XrCompositionLayerProjectionView> projLayerViews;
 	XrCompositionLayerProjection projLayer;
-	if (!renderLayer(dpy_time, projLayerViews, projLayer)) {
+	if (!renderLayer(dpy_time, projLayerViews, projLayer, submit)) {
 		oxr_end_frame(m_session, dpy_time, all_layers);
 		return;
 	}
@@ -1156,12 +1178,15 @@ void Window::update(
 
 void Window::draw() const { }
 
-bool Window::renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjectionView>& layerViews, XrCompositionLayerProjection& layer) {
+bool Window::renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjectionView>& layerViews, XrCompositionLayerProjection& layer,
+	const std::function<void()>& submit) {
 	/* Acquire View Location */
-	uint32_t viewCount = (uint32_t)m_viewSurface.size();
+	const uint32_t surfaceCount = static_cast<uint32_t>(m_viewSurface.size());
+	const uint32_t expectedViews = mMultiview ? 2u : surfaceCount;
+	uint32_t viewCount = expectedViews;
 
 	std::vector<XrView> views(viewCount, { XR_TYPE_VIEW });
-	if (oxr_locate_views(m_session, dpy_time, m_appSpace, &viewCount, views.data()) != 0 || !viewCount || viewCount != m_viewSurface.size()) {
+	if (oxr_locate_views(m_session, dpy_time, m_appSpace, &viewCount, views.data()) != 0 || !viewCount || viewCount != expectedViews) {
 		return false;
 	}
 
@@ -1173,35 +1198,48 @@ bool Window::renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjecti
 		xrLocateSpace(m_stageSpace, m_appSpace, dpy_time, &stageLoc);
 	}
 
-	/* Render each view */
-	for (uint32_t i = 0; i < viewCount; i++) {
-		XrSwapchainSubImage subImg;
-		render_target_t rtarget;
-
-		if (oxr_acquire_viewsurface(m_viewSurface[i], rtarget, subImg) != 0) {
-			// The swapchain may still own an acquired image after a failed wait.
+	// Both views share a submission. Keep every acquired image until its commands are queued.
+	std::vector<render_target_t> targets(surfaceCount);
+	uint32_t acquired = 0;
+	auto release = [&] {
+		while (acquired) {
+			if (XR_FAILED(oxr_release_viewsurface(m_viewSurface[--acquired]))) {
+				mExitRequested = true;
+			}
+		}
+	};
+	for (uint32_t i = 0; i < viewCount; ++i) {
+		auto& view = layerViews[i];
+		view = { XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW };
+		view.pose = views[i].pose;
+		view.fov = views[i].fov;
+		if (mMultiview && i == 1) {
+			mSecondView = views[i];
+			view.subImage = layerViews.front().subImage;
+			view.subImage.imageArrayIndex = i;
+			continue;
+		}
+		if (oxr_acquire_viewsurface(m_viewSurface[i], targets[i], view.subImage) != 0) {
+			release();
 			mExitRequested = true;
 			return false;
 		}
-
-		layerViews[i] = { XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW };
-		layerViews[i].pose = views[i].pose;
-		layerViews[i].fov = views[i].fov;
-		layerViews[i].subImage = subImg;
-
-		try {
-			m_RenderCb(layerViews[i], rtarget, stageLoc.pose, i);
-		} catch (...) {
-			oxr_release_viewsurface(m_viewSurface[i]);
-			std::vector<XrCompositionLayerBaseHeader*> empty;
-			oxr_end_frame(m_session, dpy_time, empty);
-			throw;
+		++acquired;
+	}
+	try {
+		for (uint32_t i = 0; i < surfaceCount; ++i) {
+			m_RenderCb(layerViews[i], targets[i], stageLoc.pose, i);
 		}
-
-		if (XR_FAILED(oxr_release_viewsurface(m_viewSurface[i]))) {
-			mExitRequested = true;
-			return false;
-		}
+		submit();
+	} catch (...) {
+		release();
+		std::vector<XrCompositionLayerBaseHeader*> empty;
+		oxr_end_frame(m_session, dpy_time, empty);
+		throw;
+	}
+	release();
+	if (mExitRequested) {
+		return false;
 	}
 	layer = { XR_TYPE_COMPOSITION_LAYER_PROJECTION };
 	layer.space = m_appSpace;

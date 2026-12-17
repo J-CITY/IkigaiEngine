@@ -13,8 +13,12 @@
 #include <sys/system_properties.h>
 #endif
 
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+#include <vulkan/vulkan.h>
+#else
 #include <GLES3/gl31.h>
 #include "util_egl.h"
+#endif
 
 #include <array>
 #include <openxr/openxr.h>
@@ -49,15 +53,16 @@ XrSystemId  oxr_get_system (XrInstance instance);
 std::string oxr_get_system_name (XrInstance instance, XrSystemId sysid);
 
 /* Confirm OpenGLES version */
-int         oxr_confirm_gfx_requirements (XrInstance instance, XrSystemId systemId);
-
+#ifndef XR_USE_GRAPHICS_API_VULKAN
+int oxr_confirm_gfx_requirements(XrInstance instance, XrSystemId systemId);
+#endif
 
 /* View operation */
 int         oxr_locate_views (XrSession session, XrTime dpy_time, XrSpace space, uint32_t *view_cnt, XrView *view_array);
 
 
 /* Swapchain operation */
-std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated);
+std::vector<viewsurface_t> oxr_create_viewsurface(XrInstance instance, XrSystemId sysid, XrSession session, bool foveated, bool multiview);
 void oxr_destroy_viewsurfaces(std::vector<viewsurface_t>& views);
 int         oxr_acquire_viewsurface (viewsurface_t &viewSurface, render_target_t &rtarget, XrSwapchainSubImage &subImg);
 int         oxr_release_viewsurface (viewsurface_t &viewSurface);
@@ -97,7 +102,7 @@ int         oxr_apply_haptic_feedback_vibrate (XrSession session, XrAction actio
 
 
 /* Session operation */
-XrSession   oxr_create_session (XrInstance instance, XrSystemId sysid);
+XrSession oxr_create_session(XrInstance instance, XrSystemId sysid, const void* binding = nullptr);
 int         oxr_begin_session (XrSession session);
 int         oxr_handle_session_state_changed (XrSession session, XrEventDataSessionStateChanged &ev,
                                               bool *exitLoop, bool *reqRestart);

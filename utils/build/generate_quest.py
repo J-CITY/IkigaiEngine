@@ -176,6 +176,7 @@ def generate_quest(
         os.path.join(output_dir, "app"),
     ).replace("\\", "/")
     abi_filters = ", ".join("'%s'" % abi for abi in abis)
+    vulkan = str((cmake_cache_variables or {}).get("USE_VULKAN", "")).upper() in ("TRUE", "ON", "1", "YES")
     values = {
         "APP_NAME": "IkigaiEngine",
         "APP_ID": app_id,
@@ -184,7 +185,8 @@ def generate_quest(
         "MIN_SDK": MIN_SDK,
         "ANDROID_PLATFORM": "android-%d" % MIN_SDK,
         "GLES_CMAKE": GLES_CMAKE,
-        "GLES_HEX": GLES_HEX,
+        "GRAPHICS_FEATURE": ('android:name="android.hardware.vulkan.version" android:version="4206592"'
+                             if vulkan else f'android:glEsVersion="{GLES_HEX}"'),
         "ABI_FILTERS": abi_filters,
         "CMAKE_PATH": cmake_rel,
         "ARTIFACT_OUTPUT": artifact_path,
@@ -278,7 +280,8 @@ def generate_quest(
 
     meta = {
         "platform": "quest",
-        "gles": GLES_CMAKE,
+        "graphics": "vulkan" if vulkan else "opengl",
+        "gles": None if vulkan else GLES_CMAKE,
         "minSdk": MIN_SDK,
         "abis": abis,
         "appId": app_id,
@@ -288,8 +291,8 @@ def generate_quest(
     _write(os.path.join(output_dir, ".ikigai-build.json"), json.dumps(meta, indent=2) + "\n")
 
     print("Generated Quest project: %s" % output_dir)
-    print("OpenXR loader %s, GLES 3.2, minSdk %s, ABI %s" % (
-        spec["loader"]["version"], MIN_SDK, ",".join(abis)
+    print("OpenXR loader %s, %s, minSdk %s, ABI %s" % (
+        spec["loader"]["version"], "Vulkan" if vulkan else "GLES 3.2", MIN_SDK, ",".join(abis)
     ))
     return output_dir
 

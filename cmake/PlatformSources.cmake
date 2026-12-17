@@ -17,6 +17,7 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
     set(quest_excluded
         "engine/resourceModule/fileSystem/sdlFileSystem.cpp"
         # The Quest runtime has no ImGui view host.
+        "engine/renderModule/backends/vk/imguiBackendVk.cpp"
         "engine/renderModule/backends/gl/imguiBackendGl.cpp"
         "engine/renderModule/backends/imgui/imguiBackend.cpp"
         "engine/renderModule/backends/imgui/imguiBackend.h"
@@ -24,10 +25,10 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
         "main.cpp")
 
     set(excluded)
-    if(NOT USE_OPENGL AND NOT platform STREQUAL "android" AND NOT platform STREQUAL "quest")
+    if(NOT USE_OPENGL AND NOT platform STREQUAL "android")
         list(APPEND excluded ${IKIGAI_MANIFEST_renderGl})
     endif()
-    if(platform STREQUAL "android" OR platform STREQUAL "quest" OR platform STREQUAL "web" OR NOT USE_VULKAN)
+    if(platform STREQUAL "android" OR platform STREQUAL "web" OR NOT USE_VULKAN)
         list(APPEND excluded ${IKIGAI_MANIFEST_renderVk})
     endif()
     if(NOT platform STREQUAL "win" OR NOT USE_DX12)

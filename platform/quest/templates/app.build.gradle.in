@@ -15,6 +15,7 @@ android {
 
         externalNativeBuild {
             cmake {
+                targets 'main'
                 arguments {{CMAKE_ARGUMENTS}}
                 abiFilters {{ABI_FILTERS}}
             }

@@ -1,7 +1,11 @@
 #include "app.h"
 #ifdef OCULUS
 #include "guiModule/guiInputSystem.h"
+#ifdef VULKAN_BACKEND
+#include "renderModule/backends/vk/driverVk.h"
+#else
 #include "renderModule/backends/gl/frameBufferGl.h"
+#endif
 #endif
 #include "captureModule/screenshot.h"
 #include "coreModule/config.h"
@@ -345,13 +349,27 @@ void App::update(std::chrono::duration<double> dt) {
 
 #ifdef OCULUS
 	core.render->beginFrame();
-	core.window->update([this](XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID) {
-		RENDER::SetEyeFramebufferGl(rtarget.fbo_id);
-		static_cast<RENDER::GameRenderer*>(core.renderer.get())->renderSceneOculus(layerView, rtarget, stagePose, viewID);
-		core.render->flush();
-		RENDER::SetEyeFramebufferGl(0);
-	});
-	core.render->submit();
+	core.window->update(
+		[this](XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID) {
+#ifdef VULKAN_BACKEND
+			auto& driver = static_cast<RENDER::DriverVk&>(*core.render->getDriver());
+			driver.beginEye(rtarget);
+#else
+			RENDER::SetEyeFramebufferGl(rtarget.fbo_id);
+#endif
+			static_cast<RENDER::GameRenderer*>(core.renderer.get())->renderSceneOculus(layerView, rtarget, stagePose, viewID);
+			core.render->flush();
+#ifdef VULKAN_BACKEND
+			driver.endEye();
+#else
+			RENDER::SetEyeFramebufferGl(0);
+#endif
+		},
+		[this] { core.render->submitAsync(); });
+	// Even skipped XR frames may contain uploads recorded while loading.
+	if (core.render->hasActiveFrame()) {
+		core.render->submitAsync();
+	}
 #endif
 
 	if (!historyCommitted && presentationAllowed && core.sceneManager->hasCurrentScene() && !core.sceneManager->isTransitioning()) {

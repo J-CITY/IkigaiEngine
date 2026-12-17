@@ -133,6 +133,12 @@ namespace IKIGAI::RENDER {
 		}
 	}
 
+	void RunMetalRenderJob(const std::function<void()>& work) {
+		@autoreleasepool {
+			work();
+		}
+	}
+
 	id<MTLDevice> DeviceMetal::Get() {
 		auto* driver = dynamic_cast<DriverMetal*>(DriverInterface::Get());
 		return driver ? driver->getDevice() : nil;
@@ -199,7 +205,8 @@ namespace IKIGAI::RENDER {
         } catch (...) { mMemorySampler.reset(); }
 #endif
         mCommandQueue = [mDevice newCommandQueue];
-		mInFlightSemaphore = dispatch_semaphore_create(1);
+		mUniformArenas.resize(settings.framesInFlight);
+		mInFlightSemaphore = dispatch_semaphore_create(settings.framesInFlight);
 
 		auto& window = RESOURCES::ServiceManager::Get<WINDOW::Window>();
 		mMetalView = SDL_Metal_CreateView(window.getSDLWindow());
@@ -233,7 +240,8 @@ namespace IKIGAI::RENDER {
 		mCurrentCommandBuffer = [mCommandQueue commandBuffer];
 		mCurrentEncoder = nil;
 		mPushBytes = 0;
-		// The one-frame semaphore above waits for completion before arena reuse.
+		// One ordered command queue. Only reuse an arena after its frame has retired.
+		mUniformStaging = mUniformArenas[completion().lastSubmitted().Value % mUniformArenas.size()];
 		mUniformStagingOffset = 0;
 	}
 
@@ -325,6 +333,8 @@ namespace IKIGAI::RENDER {
             [mCurrentCommandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) { (void)resources;(void)buffers; }];
         }
 		auto completion = completionSource();
+		mUniformArenas[completion->lastSubmitted().Value % mUniformArenas.size()] = mUniformStaging;
+		mPresentedCommand = mCurrentCommandBuffer;
 		const auto token = completion->submitted();
 		[mCurrentCommandBuffer addCompletedHandler:^(id<MTLCommandBuffer> command) {
 			if (command.status == MTLCommandBufferStatusCompleted) {
@@ -337,6 +347,11 @@ namespace IKIGAI::RENDER {
 	}
 
 	void DriverMetal::submit() {
+		presentFrame();
+		finishPresent();
+	}
+
+	void DriverMetal::presentFrame() {
 		if (auto* imgui = IKIGAI::IMGUI::Get()) {
 			ensurePass();
 			if (mCurrentEncoder) {
@@ -351,20 +366,35 @@ namespace IKIGAI::RENDER {
 				*this, []() -> CAPTURE::ScreenshotImage { throw std::runtime_error("Metal window screenshots require a pipeline texture source"); });
 		}
 		end();
+	}
+
+	void DriverMetal::finishPresent() {
 		begin();
+	}
+
+	void DriverMetal::waitForPresentedFrame() {
+		presentedFrameWait(completion().lastSubmitted())();
+	}
+
+	std::function<void()> DriverMetal::presentedFrameWait(GpuCompletionToken token) {
+		if (!mPresentedCommand || token != completion().lastSubmitted()) {
+			throw std::logic_error("Metal command buffer does not match the submitted frame");
+		}
+		// Capture the exact command before the owner starts recording another frame.
+		return [command = mPresentedCommand, source = completionSource(), token] {
+			[command waitUntilCompleted];
+			if (command.status != MTLCommandBufferStatusCompleted) {
+				throw std::runtime_error("Metal frame submission failed");
+			}
+			source->completed(token);
+		};
 	}
 
 	void DriverMetal::waitForCompletion(GpuCompletionToken token) {
 		requireOwnerThread();
 		completionSource()->validate(token);
 		if (!completionSource()->isComplete(token)) {
-			id<MTLCommandBuffer> barrier = [mCommandQueue commandBuffer];
-			[barrier commit];
-			[barrier waitUntilCompleted];
-			if (barrier.status != MTLCommandBufferStatusCompleted) {
-				throw std::runtime_error("Metal completion wait failed");
-			}
-			completionSource()->completed(completionSource()->lastSubmitted());
+			waitForPresentedFrame();
 		}
 	}
 
@@ -388,6 +418,9 @@ namespace IKIGAI::RENDER {
 			dispatch_semaphore_signal(mInFlightSemaphore);
 			mHoldingFrame = false;
 		}
+		mPresentedCommand = nil;
+		mUniformArenas.clear();
+		mUniformStaging = nil;
 		mPipelines.clear();
 		mComputePipelines.clear();
 		mBufferTransferLibrary = nil;

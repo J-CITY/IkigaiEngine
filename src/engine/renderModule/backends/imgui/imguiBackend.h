@@ -32,7 +32,13 @@ namespace IKIGAI::IMGUI {
 	};
 
 	std::unique_ptr<IImGuiBackend> CreateImGuiBackend(RENDER::RenderSettings::Backend backend);
+#ifdef OCULUS
+	inline IImGuiBackend* Get() {
+		return nullptr;
+	}
+#else
 	IImGuiBackend* Get();
+#endif
 	void SetActive(IImGuiBackend* backend);
 	void ShutdownActive();
 }

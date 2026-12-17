@@ -466,7 +466,16 @@ void VectorRenderer::flushBatches(RENDER::Renderer& renderer, bool last) {
 		else {
 			renderer.resetScissor();
 		}
-		renderer.setUniformBuffer("engine_Gui", c.projection);
+#ifdef XR_USE_GRAPHICS_API_VULKAN
+		if (RENDER::DriverInterface::settings.xrMultiview) {
+			// Screen-space batches share an orthographic projection. World panels need both poses.
+			const auto projections
+				= MATH::Matrix4f::AreEquals(mStereoProjection[0], b.projection) ? mStereoProjection : std::array { b.projection, b.projection };
+			renderer.setUniformBuffer("engine_Gui", renderer.createUniformBuffer(projections));
+		}
+		else
+#endif
+			renderer.setUniformBuffer("engine_Gui", c.projection);
 		renderer.setTexture("Image", b.texture);
 		if (b.lighting.flatLights) {
 			renderer.setUniformBuffer("engine_Lighting2D", b.lighting.flatLights);

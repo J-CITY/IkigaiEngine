@@ -320,7 +320,15 @@ Use TCP and UDP on native targets and HTTP or WebSocket transports on supported 
 <details>
 <summary><strong>Meta Quest and OpenXR</strong></summary>
 
-The Quest application uses OpenXR for immersive rendering and controller input. The launcher builds a native APK through Gradle.
+The Quest application uses OpenXR for immersive rendering and controller input. The launcher builds one graphics backend per APK through Gradle. For a standalone Quest 3 Vulkan debug build without network dependencies, run
+
+```sh
+python run_vs.py -p quest -g vulkan -t Debug -D USE_NETWORK=OFF -o out/quest-vulkan --build
+```
+
+The debug APK was built with NDK 28.2.13676358 and CMake 3.31.6. Gradle selects the toolchain unless you specify versions in the generated project.
+
+Use `-g opengl` for the GLES build. Vulkan needs API 1.3, dynamic rendering, synchronization2 and `XR_KHR_vulkan_enable2`. The runtime selects the GPU. The default renders each eye separately. In `/Configs/render.json`, `xrSamples` requests 1 (default), 2 or 4 samples. `xrMultiview` defaults to false. Enable it for the startup forward shader and GUI only. Other vertex shaders must select their eye matrices using `gl_ViewIndex`. Fixed foveation (`foveation` set to `Low`, `Medium` or `High`) needs runtime and fragment density map support. Verify stereo, frame time and memory on the headset before enabling these options together.
 
 [Quest build](cmake/quest/CMakeLists.txt) · [OpenXR input](src/engine/windowModule/window/oxrInput.cpp)
 
@@ -344,10 +352,12 @@ Inspect frame timings and logs in the editor. Capture a PNG from the frame or a 
 | macOS | Metal, Vulkan via MoltenVK, OpenGL | `mac` |
 | iOS | Metal, OpenGL ES | `ios` |
 | Android | OpenGL ES 3.0 / 3.1 / 3.2 | `android` |
-| Meta Quest | OpenGL ES 3.0 / 3.1 / 3.2 with OpenXR | `quest` |
+| Meta Quest | OpenGL ES 3.2 or Vulkan 1.3+ with OpenXR | `quest` |
 | Web | WebGL 2 via Emscripten / WebAssembly | `web` |
 
-Pass `-p` to select a launcher platform and `-g` to include graphics backends. At runtime, `--render-backend=<backend>` selects a compiled backend and overrides the setting in `/Configs/render.json`. Android and Quest builds accept `--abi` and `--esVer`. For Web, use `--run` to open the built version with Emscripten’s local runner.
+Vulkan, DirectX 12 and Metal default to `--render-executor=pipelined` with two frames in flight. OpenGL defaults to `immediate`. Explicit executor settings in the CLI or `render.json` take priority. Pipelining overlaps CPU and GPU work. The separate Windows option `USE_GPU_DRIVEN` enables GPU scene submission on Vulkan and DirectX 12.
+
+Pass `-p` to select a launcher platform and `-g` to include graphics backends. At runtime, `--render-backend=<backend>` selects a compiled backend and overrides the setting in `/Configs/render.json`. Android and Quest accept `--abi`. Use `--esVer` for Android. For Web, use `--run` to open the built version with Emscripten’s local runner.
 
 ## Source guide
 

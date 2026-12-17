@@ -17,13 +17,17 @@ namespace IKIGAI::RENDER {
         virtual ~UniformBufferMetal() override = default;
         
         void setData(const void* data, size_t sz, size_t offset = 0) override;
-        id<MTLBuffer> getBuffer() const { return mBuffer; }
+		id<MTLBuffer> getBuffer() const {
+			mLastRead = true;
+			return mBuffer;
+		}
 
-    private:
-        id<MTLBuffer> mBuffer;
-    };
+	private:
+		id<MTLBuffer> mBuffer = nil;
+		mutable bool mLastRead = false;
+	};
 
-    class StorageBufferMetal : public StorageBufferInterface {
+	class StorageBufferMetal : public StorageBufferInterface {
     public:
         StorageBufferMetal(size_t sz, size_t stride, BufferUsage usage = BufferUsage::NONE, const void* data = nullptr);
         virtual ~StorageBufferMetal() override = default;
