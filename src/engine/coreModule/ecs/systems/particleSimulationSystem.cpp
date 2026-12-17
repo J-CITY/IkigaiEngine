@@ -1,5 +1,6 @@
 #include "particleSimulationSystem.h"
 #include "coreModule/ecs/components/environmentComponent.h"
+#include "coreModule/ecs/components/propertyAnimationComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "environmentSystem.h"
 #include "surfaceModule/surfaceGenerator.h"
@@ -37,6 +38,7 @@ namespace {
 	struct OrderedParticleTick {
 		std::size_t objectIndex = 0;
 		ParticleTick component = {};
+		double dt = 0.;
 	};
 	constexpr std::size_t MinSimulatingInstances = 8;
 
@@ -49,12 +51,12 @@ namespace {
 	struct ParticleUpdate {
 		std::variant<PARTICLES::Runtime<2>*, PARTICLES::Runtime<3>*> runtime = {};
 		MATH::Matrix4f transform = MATH::Matrix4f::Identity;
+		double dt = 0.;
 	};
 
 	struct ParticleBatchWork {
 		std::span<const ParticleUpdate> updates = {};
 		std::size_t chunkSize = 0;
-		double dt = 0.;
 		const PARTICLES::ParticleEnvironment* environment = nullptr;
 		std::array<std::exception_ptr, MaxParallelJobs> exceptions = {};
 	};
@@ -65,19 +67,19 @@ namespace {
 		const auto count = std::min(work.chunkSize, work.updates.size() - begin);
 		try {
 			for (const auto& update : work.updates.subspan(begin, count)) {
-				std::visit([&](auto* runtime) { runtime->update(work.dt, update.transform, *work.environment); }, update.runtime);
+				std::visit([&](auto* runtime) { runtime->update(update.dt, update.transform, *work.environment); }, update.runtime);
 			}
 		} catch (...) {
 			work.exceptions[chunk] = std::current_exception();
 		}
 	}
 
-	bool runParticleBatch(TASK::TaskSystem& tasks, std::size_t workerCount, std::span<const ParticleUpdate> updates, double dt,
+	bool runParticleBatch(TASK::TaskSystem& tasks, std::size_t workerCount, std::span<const ParticleUpdate> updates,
 		const PARTICLES::ParticleEnvironment& environment) {
 		const auto laneCount = std::min(workerCount + 1, MaxParallelJobs);
 		const auto chunkSize = 1 + (updates.size() - 1) / laneCount;
 		const auto chunkCount = 1 + (updates.size() - 1) / chunkSize;
-		ParticleBatchWork work { updates, chunkSize, dt, &environment };
+		ParticleBatchWork work { updates, chunkSize, &environment };
 		const TASK::JobDescriptor job { &executeParticleChunk, &work, "Update Scene Particles", TASK::JobAffinity::AnyCpu };
 		auto batch = tasks.createJobBatch();
 		TASK::JobBatchResult result = {};
@@ -189,13 +191,57 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 			};
 		}
 	};
+	// Resolve the player on the scene thread. Each parallel job receives only its own elapsed time.
+	const auto timelineDelta = [&](ParticleSystem3DComponent& effect) {
+		const auto& settings = effect.mDescriptor;
+		const auto player = components.getComponent<PropertyAnimationComponent>(Entity(Entity::ID(settings.TimelinePlayerId)));
+		const auto* animation = player && player->obj->getScene() == &scene && player->obj->getIsActive() ? player->getRuntimeAnimation() : nullptr;
+		const double target = animation && animation->getStatus() != ANIMATION::AnimationBase::Status::STOP
+			? animation->curTime - animation->frameToTime(settings.StartFrame)
+			: -1.;
+		auto& previous = effect.mTimelineSeconds;
+		if (!(target >= 0.)) {
+			if (previous >= 0.) {
+				effect.stop(true);
+				previous = -1.;
+			}
+			return -1.;
+		}
+		if (previous == target) {
+			return -1.;
+		}
+		if (previous < 0. || target < previous) {
+			effect.mRuntime->restart(settings.Seed);
+			previous = 0.;
+		}
+		double remaining = target - previous;
+		previous = target;
+		// Runtime drops excess wall time after eight fixed steps. Rebuild a seek in
+		// smaller batches, leaving one step for a fractional accumulator.
+		constexpr double batch = 7 * PARTICLES::Runtime<3>::Step;
+		if (remaining > batch) {
+			const auto transform = effect.obj->getTransform()->getWorldMatrix();
+			while (remaining > batch && !effect.isComplete()) {
+				effect.mRuntime->update(batch, transform, environment);
+				remaining -= batch;
+			}
+		}
+		return effect.isComplete() ? -1. : remaining;
+	};
 	const auto gather = [&](Entity, auto& component) {
 		const auto& owner = component.obj.get();
 		if (const auto index = scene.getObjectIndex(owner); index && component.runtime() && owner.getIsActive()) {
+			double elapsed = dt;
 			if constexpr (std::is_same_v<std::remove_cvref_t<decltype(component)>, ParticleSystem3DComponent>) {
 				prepareEnvironment(component.runtime());
+				if (component.mDescriptor.TimelinePlayerId) {
+					elapsed = timelineDelta(component);
+					if (elapsed < 0.) {
+						return;
+					}
+				}
 			}
-			ticks.push_back({ *index, &component });
+			ticks.push_back({ *index, &component, elapsed });
 		}
 	};
 	components.forEach<GpuParticleSystem3DComponent>([&](Entity, auto& component) {
@@ -251,14 +297,14 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 				[&](auto* component) {
 					using Component = std::remove_pointer_t<decltype(component)>;
 					if constexpr (!std::is_same_v<Component, SpriteParticleComponent>) {
-						updates.push_back({ component->mRuntime.get(), component->obj->getTransform()->getWorldMatrix() });
+						updates.push_back({ component->mRuntime.get(), component->obj->getTransform()->getWorldMatrix(), tick.dt });
 					}
 				},
 				tick.component);
 		}
 		// The phase owns the scene until the join. Jobs borrow independent
 		// runtimes and read the matrices copied on the caller.
-		return runParticleBatch(tasks, workerCount, updates, dt, environment);
+		return runParticleBatch(tasks, workerCount, updates, environment);
 	};
 	if (tryParallelUpdate()) {
 		return;
@@ -266,12 +312,12 @@ void ParticleSimulationSystem::update(SCENE_SYSTEM::Scene& scene, double dt) {
 #endif
 	for (const auto& tick : ticks) {
 		std::visit(
-			[dt, &environment](auto* component) {
+			[elapsed = tick.dt, &environment](auto* component) {
 				if constexpr (std::is_same_v<std::remove_pointer_t<decltype(component)>, ParticleSystem3DComponent>) {
-					component->mRuntime->update(dt, component->obj->getTransform()->getWorldMatrix(), environment);
+					component->mRuntime->update(elapsed, component->obj->getTransform()->getWorldMatrix(), environment);
 				}
 				else {
-					component->tick(dt);
+					component->tick(elapsed);
 				}
 			},
 			tick.component);

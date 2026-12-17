@@ -150,6 +150,8 @@ namespace AUDIO {
 		void stop(SoundResource& source);
 		void pause(SoundResource& source);
 		void play(SoundResource& source);
+		// Only fully decoded sounds support random access.
+		bool seekSound(const SoundResource& source, double seconds);
 		std::optional<double> playbackPosition(const SoundResource& source) const;
 		void unpause(SoundResource& source);
 		void setVolume(SoundResource& source, float vol);

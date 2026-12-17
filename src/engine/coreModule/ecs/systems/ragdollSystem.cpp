@@ -112,7 +112,9 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			// A valid resource replacement resets simulation at the next fixed boundary.
 			const bool activate = c.mActivateRequested;
 			auto impulses = std::move(c.mImpulses);
-			c.release();
+			if (c.mDefinition) {
+				c.release();
+			}
 			c.mImpulses = std::move(impulses);
 			c.mActivateRequested = activate;
 			c.mResource = resource;
@@ -164,13 +166,18 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			}
 			auto instance = std::make_shared<SKELETON::RagdollInstance>(c.mDefinition);
 			c.mCurrentPose = pose;
-			instance->activate(
-				scene.physics3dShared(), pose, root, c.mSamples > 1 ? &c.mPreviousPose : nullptr, c.mSamples > 1 ? &c.mPreviousRoot : nullptr, dt);
+			instance->activate(scene.physics3dShared(), pose, root, c.mSamples > 1 ? &c.mPreviousPose : nullptr,
+				c.mSamples > 1 ? &c.mPreviousRoot : nullptr, c.mTimelinePose ? c.mTimelineSampleDt : dt);
 			c.mSavedLocalPosition = object->tryGetTransform()->getLocalPosition();
 			c.mSavedLocalRotation = object->tryGetTransform()->getLocalRotation();
 			if (motor) {
 				c.mMotor = UTILS::WeakPtr<ComponentBase>(motor.get());
 				c.mSavedMotorPosition = motor->initialized ? motor->motor.capsule.feet : motor->obj->tryGetTransform()->getWorldPosition();
+			}
+			// Retain the last animated pose until the fixed step has built the bodies.
+			if (c.mTimelinePose) {
+				skeleton->clearPoseOverride(c.mTimelinePose);
+				c.clearTimelinePose(c.mTimelinePose);
 			}
 			skeleton->setPoseOverride(instance);
 			c.mInstance = std::move(instance);
@@ -197,7 +204,7 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 void RagdollSystem::afterPhysics(SCENE_SYSTEM::Scene& scene) {
 	for (auto& object : scene.getObjects()) {
 		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->state() == RagdollState::Simulated) {
-			c->mInstance->capture();
+			c->mInstance->capture(c->mFixedDt);
 			if (!c->mInstance->simulated()) {
 				c->release();
 				continue;
@@ -228,7 +235,7 @@ void RagdollSystem::afterPhysics(SCENE_SYSTEM::Scene& scene) {
 void RagdollSystem::afterAnimation(SCENE_SYSTEM::Scene& scene, float dt) {
 	for (auto& object : scene.getObjects()) {
 		auto c = object->getComponent<RagdollComponent>();
-		if (!c || !object->getIsActive() || c->settings.Definition.empty()
+		if (!c || !object->getIsActive() || c->mTimelinePose || c->settings.Definition.empty()
 			|| (c->state() == RagdollState::Simulated && !c->mRecovery && !needsAnimation(c->settings, *c->mDefinition))) {
 			continue;
 		}

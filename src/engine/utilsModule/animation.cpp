@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <stdexcept>
 
 using namespace IKIGAI::ANIMATION;
 using namespace IKIGAI::MATH;
@@ -320,9 +321,124 @@ double Animation::frameToTime(int frame) const {
 	return static_cast<double>(frame) / static_cast<double>(FPS);
 }
 
+namespace {
+bool validTimelineCount(double value) {
+	return value > 0.0 && value <= std::numeric_limits<int>::max() && std::trunc(value) == value;
+}
+}
+
+void TimelineAnimationDescriptor::validateCameraCuts() const {
+	if (cameraCuts.empty()) {
+		return;
+	}
+	if (!validTimelineCount(framesCount) || !validTimelineCount(FPS)) {
+		throw std::invalid_argument("CameraCuts require positive integer FramesCount and FPS");
+	}
+	int previousFrame = -1;
+	for (const auto& cut : cameraCuts) {
+		if (cut.frame < 0 || cut.frame >= static_cast<int>(framesCount)) {
+			throw std::invalid_argument("CameraCuts frame outside [0, FramesCount): " + std::to_string(cut.frame));
+		}
+		if (cut.frame <= previousFrame) {
+			throw std::invalid_argument("CameraCuts frames must increase strictly at frame " + std::to_string(cut.frame));
+		}
+		if (cut.objectId <= 0) {
+			throw std::invalid_argument("Invalid CameraCuts ObjectId at frame " + std::to_string(cut.frame));
+		}
+		previousFrame = cut.frame;
+	}
+}
+
+void TimelineAnimationDescriptor::validateSkeletalClips() const {
+	if (skeletalClips.empty()) {
+		return;
+	}
+	if (!validTimelineCount(framesCount) || !validTimelineCount(FPS)) {
+		throw std::invalid_argument("SkeletalClips require positive integer FramesCount and FPS");
+	}
+	// Two consecutive clips may crossfade. Keep the authored order during serialization.
+	std::map<int, std::vector<const SkeletalClipDescriptor*>> rangesByObject;
+	for (const auto& clip : skeletalClips) {
+		if (clip.objectId <= 0) {
+			throw std::invalid_argument("Invalid SkeletalClips ObjectId: " + std::to_string(clip.objectId));
+		}
+		if (clip.startFrame < 0 || clip.startFrame >= clip.endFrame || clip.endFrame > static_cast<int>(framesCount)) {
+			throw std::invalid_argument("Invalid SkeletalClips frame range for ObjectId " + std::to_string(clip.objectId));
+		}
+		const std::string_view path = clip.animationPath;
+		const auto filename = path.substr(path.find_last_of("/\\") + 1);
+		if (!filename.ends_with(".animation") || filename == ".animation") {
+			throw std::invalid_argument("Expected SkeletalClips AnimationPath to a .animation asset for ObjectId " + std::to_string(clip.objectId));
+		}
+		rangesByObject[clip.objectId].push_back(&clip);
+	}
+	for (auto& [objectId, ranges] : rangesByObject) {
+		std::ranges::sort(ranges, {}, &SkeletalClipDescriptor::startFrame);
+		for (std::size_t i = 1; i < ranges.size(); ++i) {
+			const auto& current = *ranges[i];
+			const auto& previous = *ranges[i - 1];
+			if (previous.ragdollOnEnd && current.startFrame <= previous.endFrame) {
+				throw std::invalid_argument("RagdollOnEnd needs a gap before the next clip for ObjectId " + std::to_string(objectId));
+			}
+			if (current.startFrame == previous.startFrame || current.endFrame <= previous.endFrame) {
+				throw std::invalid_argument("SkeletalClips must have increasing starts and ends for ObjectId " + std::to_string(objectId));
+			}
+			if (i >= 2 && current.startFrame < ranges[i - 2]->endFrame) {
+				throw std::invalid_argument("More than two simultaneous SkeletalClips for ObjectId " + std::to_string(objectId));
+			}
+		}
+	}
+}
+
+void TimelineAnimationDescriptor::validateAudioClips() const {
+	if (audioClips.empty()) {
+		return;
+	}
+	if (!validTimelineCount(framesCount) || !validTimelineCount(FPS)) {
+		throw std::invalid_argument("AudioClips require positive integer FramesCount and FPS");
+	}
+	std::vector<std::pair<int, int>> ranges;
+	ranges.reserve(audioClips.size());
+	for (const auto& clip : audioClips) {
+		if (clip.startFrame < 0 || clip.startFrame >= clip.endFrame || clip.endFrame > static_cast<int>(framesCount)) {
+			throw std::invalid_argument("Invalid AudioClips frame range for " + clip.soundPath);
+		}
+		const std::string_view path = clip.soundPath;
+		const auto filename = path.substr(path.find_last_of("/\\") + 1);
+		if (!filename.ends_with(".sound") || filename == ".sound") {
+			throw std::invalid_argument("Expected AudioClips SoundPath to a .sound asset at frame " + std::to_string(clip.startFrame));
+		}
+		if (!std::isfinite(clip.volume) || clip.volume < 0.0f) {
+			throw std::invalid_argument("AudioClips Volume must be finite and nonnegative for " + clip.soundPath);
+		}
+		ranges.emplace_back(clip.startFrame, clip.endFrame);
+	}
+	std::sort(ranges.begin(), ranges.end());
+	for (std::size_t i = 1; i < ranges.size(); ++i) {
+		if (ranges[i].first < ranges[i - 1].second) {
+			throw std::invalid_argument("Overlapping AudioClips at frame " + std::to_string(ranges[i].first));
+		}
+	}
+}
+
+std::optional<std::size_t> Animation::cameraCutIndex() const {
+	const auto next = std::upper_bound(
+		cameraCuts.begin(), cameraCuts.end(), curTime, [this](double time, const CameraCutDescriptor& cut) { return time < frameToTime(cut.frame); });
+	if (next == cameraCuts.begin()) {
+		return std::nullopt;
+	}
+	return static_cast<std::size_t>(next - cameraCuts.begin() - 1);
+}
+
 std::unique_ptr<Animation> Animation::createFromDescriptor(const TimelineAnimationDescriptor& desc, const TimelineTrackBinder& bindTrack) {
+	desc.validateCameraCuts();
+	desc.validateSkeletalClips();
+	desc.validateAudioClips();
 	auto animation = std::make_unique<Animation>(static_cast<unsigned int>(desc.framesCount), static_cast<unsigned int>(desc.FPS), desc.isLooped);
 	animation->trackDescriptors = desc.tracks;
+	animation->cameraCuts = desc.cameraCuts;
+	animation->skeletalClips = desc.skeletalClips;
+	animation->audioClips = desc.audioClips;
 
 	for (const auto& [trackName, track] : desc.tracks) {
 		AnimationProperty property;
@@ -436,12 +552,10 @@ void Animation::update(float dt) {
 		}
 	};
 
-	if (duration > 0.0 && curTime > duration) {
+	if (duration > 0.0 && curTime >= duration) {
 		if (isLooped) {
 			dispatchTimelineEvents(prevTime, duration);
-			while (curTime > duration) {
-				curTime -= duration;
-			}
+			curTime = std::fmod(curTime, duration);
 			dispatchTimelineEvents(0.0, curTime);
 		}
 		else {
@@ -453,7 +567,25 @@ void Animation::update(float dt) {
 	else {
 		dispatchTimelineEvents(prevTime, curTime);
 	}
+	sampleProperties();
+}
 
+void Animation::seek(double seconds) {
+	if (!std::isfinite(seconds)) {
+		throw std::invalid_argument("Animation seek time must be finite");
+	}
+	if (!isInit) {
+		init();
+	}
+	const double duration = getDurationSeconds();
+	curTime = std::max(seconds, 0.0);
+	if (curTime >= duration) {
+		curTime = isLooped && duration > 0.0 ? std::fmod(curTime, duration) : duration;
+	}
+	sampleProperties();
+}
+
+void Animation::sampleProperties() {
 	curState.clear();
 	for (auto& property : props) {
 		if (property.second.isTimelineEventTrack()) {
@@ -536,6 +668,9 @@ void Animation::update(float dt) {
 }
 
 void Animation::play() {
+	if (animStatus == Status::STOP && curTime >= getDurationSeconds()) {
+		seek(0.0);
+	}
 	animStatus = AnimationBase::Status::PLAY;
 }
 

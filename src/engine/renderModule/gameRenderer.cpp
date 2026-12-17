@@ -1845,10 +1845,10 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 }
 
 namespace {
-	// Skinned, morphing and instanced bounds can exceed the source mesh. Keep these
-	// on their existing conservative path. For rigid casters, project the local
-	// bounding sphere onto each page axis, including arbitrary scale and shear.
-	bool IntersectsShadowPage(const Drawable& drawable, const MATH::Matrix4f& pageViewProjection) {
+	// Project rigid mesh bounds onto the XY axes of the orthographic cascade or
+	// page. Keeping depth unrestricted also preserves casters ahead of receivers.
+	// Deformed and instanced geometry may extend beyond the source sphere.
+	bool IntersectsDirectionalShadow(const Drawable& drawable, const MATH::Matrix4f& lightViewProjection) {
 		if (!drawable.mesh || drawable.instances || drawable.skeleton || drawable.animationPlayable || drawable.facialAnimation
 			|| drawable.mesh->vertexLayout() || !drawable.mesh->morphTargets().empty()
 			|| drawable.material->deformation().Mode != DeformationMode::None || drawable.material->getGPUInstances() != 1) {
@@ -1858,7 +1858,7 @@ namespace {
 		if (!(sphere.radius > 0.f)) {
 			return true;
 		}
-		auto projection = pageViewProjection * drawable.world;
+		auto projection = lightViewProjection * drawable.world;
 		const auto center = projection * MATH::Vector4f(sphere.position, 1.f);
 		for (uint8_t axis = 0; axis < 2; ++axis) {
 			const MATH::Vector3f row { projection(axis, 0), projection(axis, 1), projection(axis, 2) };
@@ -2041,7 +2041,7 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 							return;
 						}
 #endif
-						if (paged && !IntersectsShadowPage(drawable, casterMatrix)) {
+						if (lightType == 1 && !IntersectsDirectionalShadow(drawable, casterMatrix)) {
 							return;
 						}
 						drawDrawable(drawable);

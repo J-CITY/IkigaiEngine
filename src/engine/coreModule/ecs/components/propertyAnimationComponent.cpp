@@ -4,6 +4,7 @@
 #include "coreModule/ecs/componentCatalog.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
+#include "sceneModule/scene.h"
 #include "utilsModule/log/logger.h"
 #include "utilsModule/serialization/typedDescriptor.h"
 
@@ -37,6 +38,11 @@ PropertyAnimationComponent::Descriptor PropertyAnimationComponent::getDescriptor
 }
 
 void PropertyAnimationComponent::rebuildRuntimeAnimation() {
+	releaseCamera();
+	mAudioPlayback.reset();
+	mSkeletalPlayback.reset();
+	mPoseUnavailable = false;
+	mCutCameras.clear();
 	mAnimation.reset();
 	mLoaded = false;
 	if (mTimelinePath.empty()) {
@@ -54,18 +60,37 @@ void PropertyAnimationComponent::rebuildRuntimeAnimation() {
 		return;
 	}
 
-	ANIMATION::TimelineAnimationDescriptor descriptor;
 	try {
-		descriptor = DATA::readDescriptor<ANIMATION::TimelineAnimationDescriptor>(nlohmann::json::parse(file->readStr()));
+		const auto descriptor = DATA::readDescriptor<ANIMATION::TimelineAnimationDescriptor>(nlohmann::json::parse(file->readStr()));
+		auto animation = ANIMATION::Animation::createFromDescriptor(descriptor, makeTimelineTrackBinder(obj->getWorld()));
+		auto* scene = obj->getScene();
+		if (!animation->skeletalClips.empty()) {
+			if (!scene) {
+				throw std::invalid_argument("SkeletalClips requires a scene");
+			}
+			mSkeletalPlayback = std::make_unique<TimelineSkeletalPlayback>(*scene, *animation);
+		}
+		std::vector<UTILS::WeakPtr<CameraComponent>> cameras;
+		cameras.reserve(descriptor.cameraCuts.size());
+		for (const auto& cut : descriptor.cameraCuts) {
+			auto camera = obj->getWorld().getComponentManager()->getComponent<CameraComponent>(Entity(Entity::ID(cut.objectId)));
+			if (!camera || !scene || camera->obj->getScene() != scene) {
+				throw std::invalid_argument("CameraCuts requires a CameraComponent in this scene on object " + std::to_string(cut.objectId)
+					+ " at frame " + std::to_string(cut.frame));
+			}
+			cameras.push_back(std::move(camera));
+		}
+		if (!animation->audioClips.empty()) {
+			mAudioPlayback = std::make_unique<TimelineAudioPlayback>(*animation);
+		}
+		mCutCameras = std::move(cameras);
+		mAnimation = std::move(animation);
 	} catch (const std::exception& ex) {
-		LOG_ERROR << "PropertyAnimationComponent: invalid timeline JSON at " << mTimelinePath << ": " << ex.what();
+		mSkeletalPlayback.reset();
+		LOG_ERROR << "PropertyAnimationComponent: invalid timeline at " << mTimelinePath << ": " << ex.what();
 		return;
 	}
 
-	mAnimation = ANIMATION::Animation::createFromDescriptor(descriptor, makeTimelineTrackBinder(obj->getWorld()));
-	if (!mAnimation) {
-		return;
-	}
 	if (mLoopOverride) {
 		mAnimation->setLooped(mLoop);
 	}
@@ -75,14 +100,15 @@ void PropertyAnimationComponent::rebuildRuntimeAnimation() {
 void PropertyAnimationComponent::onEnable() {
 	rebuildRuntimeAnimation();
 	if (mPlayOnStart && mAnimation) {
+		// Scene loading can enable objects before the first update on the game thread.
+		// Apply the starting pose now and let advance() start the sound.
 		mAnimation->play();
+		applyTimelineFrame();
 	}
 }
 
 void PropertyAnimationComponent::onDisable() {
-	if (mAnimation) {
-		mAnimation->stop();
-	}
+	stop();
 }
 
 void PropertyAnimationComponent::play() {
@@ -91,19 +117,106 @@ void PropertyAnimationComponent::play() {
 	}
 	if (mAnimation) {
 		mAnimation->play();
+		applyTimelineFrame();
+		syncAudio();
 	}
 }
 
 void PropertyAnimationComponent::pause() {
 	if (mAnimation) {
 		mAnimation->pause();
+		syncAudio();
 	}
 }
 
 void PropertyAnimationComponent::stop() {
+	releaseCamera();
+	if (mAudioPlayback) {
+		mAudioPlayback->release();
+	}
+	if (mSkeletalPlayback) {
+		mSkeletalPlayback->release();
+	}
 	if (mAnimation) {
 		mAnimation->stop();
 	}
+}
+
+void PropertyAnimationComponent::seek(double seconds) {
+	if (!mAnimation) {
+		rebuildRuntimeAnimation();
+	}
+	if (mAnimation) {
+		if (mSkeletalPlayback) {
+			mSkeletalPlayback->release();
+		}
+		mAnimation->seek(seconds);
+		// Seeking a stopped timeline previews the frame until play or stop.
+		if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP) {
+			mAnimation->pause();
+		}
+		applyTimelineFrame();
+		syncAudio(true);
+	}
+}
+
+void PropertyAnimationComponent::advance(float seconds) {
+	if (mAnimation) {
+		const bool advancing = isPlaying() && seconds > 0.f;
+		const bool wrapped = advancing && mAnimation->getLooped() && mAnimation->curTime + seconds >= mAnimation->getDurationSeconds();
+		if (wrapped && mSkeletalPlayback) {
+			mSkeletalPlayback->release();
+		}
+		mAnimation->update(seconds);
+		applyTimelineFrame(advancing);
+		syncAudio(wrapped);
+	}
+}
+
+void PropertyAnimationComponent::syncAudio(bool seek) {
+	if (!mAudioPlayback) {
+		return;
+	}
+	if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP) {
+		mAudioPlayback->release();
+		return;
+	}
+	mAudioPlayback->sample(mAnimation->curTime, isPlaying(), seek);
+}
+
+void PropertyAnimationComponent::applyTimelineFrame(bool advancing) {
+	if (mSkeletalPlayback) {
+		if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP) {
+			if (advancing) {
+				// Sample the exclusive end once. Explicit stop() also resets any simulation we started.
+				mSkeletalPlayback->sample(mAnimation->curTime, true);
+			}
+		}
+		else {
+			const bool available = mSkeletalPlayback->sample(mAnimation->curTime, advancing);
+			if (!available && !mPoseUnavailable) {
+				LOG_WARNING << "Timeline actor unavailable or pose already controlled: " << mTimelinePath;
+			}
+			mPoseUnavailable = !available;
+		}
+	}
+	if (mCutCameras.empty()) {
+		return;
+	}
+	auto* scene = obj->getScene();
+	const auto index = mAnimation->cameraCutIndex();
+	if (!scene || mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP || !index || !mCutCameras[*index]) {
+		releaseCamera();
+		return;
+	}
+	mOwnsCamera = scene->setCameraOverride(obj.get(), mCutCameras[*index]);
+}
+
+void PropertyAnimationComponent::releaseCamera() {
+	if (mOwnsCamera && obj->getScene()) {
+		obj->getScene()->clearCameraOverride(obj->getID());
+	}
+	mOwnsCamera = false;
 }
 
 bool PropertyAnimationComponent::isPlaying() const {

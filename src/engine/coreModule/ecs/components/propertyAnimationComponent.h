@@ -1,6 +1,9 @@
 #pragma once
 
+#include "cameraComponent.h"
 #include "component.h"
+#include "coreModule/ecs/timelineAudioPlayback.h"
+#include "coreModule/ecs/timelineSkeletalPlayback.h"
 #include "reflectionModule/reflection_macros.h"
 #include "utilsModule/animation.h"
 
@@ -48,6 +51,8 @@ public:
 	void play();
 	void pause();
 	void stop();
+	void seek(double seconds);
+	void advance(float seconds);
 	bool isPlaying() const;
 	ANIMATION::Animation* getRuntimeAnimation();
 	const ANIMATION::Animation* getRuntimeAnimation() const;
@@ -56,6 +61,9 @@ public:
 
 private:
 	void rebuildRuntimeAnimation();
+	void applyTimelineFrame(bool advancing = false);
+	void syncAudio(bool seek = false);
+	void releaseCamera();
 
 	std::string mTimelinePath;
 	bool mPlayOnStart = true;
@@ -63,6 +71,11 @@ private:
 	bool mLoop = false;
 	std::vector<std::string> mTimelineEvents;
 	std::unique_ptr<ANIMATION::Animation> mAnimation;
+	std::unique_ptr<TimelineAudioPlayback> mAudioPlayback;
+	std::unique_ptr<TimelineSkeletalPlayback> mSkeletalPlayback;
+	bool mPoseUnavailable = false;
+	std::vector<UTILS::WeakPtr<CameraComponent>> mCutCameras;
+	bool mOwnsCamera = false;
 	bool mLoaded = false;
 };
 

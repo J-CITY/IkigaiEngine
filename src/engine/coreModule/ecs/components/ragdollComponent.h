@@ -53,6 +53,12 @@ public:
 
 private:
 	friend class RagdollSystem;
+	friend class TimelineSkeletalPlayback;
+	void recordTimelinePose(SKELETON::IAnimationPlayable& pose, double seconds);
+	void clearTimelinePose(const SKELETON::IAnimationPlayable* owner);
+	const SKELETON::IAnimationPlayable* mTimelinePose = nullptr;
+	double mTimelineTime = 0.0;
+	float mTimelineSampleDt = 0.f;
 	struct PendingImpulse {
 		std::size_t segment = 0;
 		MATH::Vector3f impulse {};

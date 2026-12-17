@@ -94,6 +94,7 @@ struct RagdollDescriptor {
 	std::uint32_t Mask = ~0u;
 	std::vector<RagdollSegmentDescriptor> Segments {};
 	std::vector<RagdollJointDescriptor> Joints {};
+	bool FreezeOnRest = false;
 	template <class C> static auto serde(C& c, RagdollDescriptor& v) {
 		using namespace serde::attribute;
 		serde::serde_struct(c, v)
@@ -104,7 +105,8 @@ struct RagdollDescriptor {
 			.field(&RagdollDescriptor::Layer, "Layer", default_ { std::uint32_t(1) })
 			.field(&RagdollDescriptor::Mask, "Mask", default_ { ~std::uint32_t(0) })
 			.field(&RagdollDescriptor::Segments, "Segments")
-			.field(&RagdollDescriptor::Joints, "Joints");
+			.field(&RagdollDescriptor::Joints, "Joints")
+			.field(&RagdollDescriptor::FreezeOnRest, "FreezeOnRest", default_ { false });
 	}
 };
 struct RagdollSegment {
@@ -127,6 +129,7 @@ struct RagdollDefinition {
 	std::vector<int> boneSegments {};
 	std::size_t pelvis = 0;
 	float unitsToMeters = 1;
+	bool freezeOnRest = false;
 	static std::shared_ptr<const RagdollDefinition> compile(const RagdollDescriptor&, std::shared_ptr<const Skeleton>);
 };
 }

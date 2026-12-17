@@ -26,6 +26,7 @@ std::shared_ptr<const RagdollDefinition> RagdollDefinition::compile(const Ragdol
 	// Keep the binding stable if the loader replaces its mutable skeleton resource.
 	result->skeleton = std::make_shared<Skeleton>(*skeleton);
 	result->unitsToMeters = descriptor.UnitsToMeters;
+	result->freezeOnRest = descriptor.FreezeOnRest;
 	result->boneSegments.assign(result->skeleton->joints().size(), -1);
 	std::map<std::string, std::size_t> names {};
 	for (std::size_t index = 0; index < result->skeleton->joints().size(); ++index) {

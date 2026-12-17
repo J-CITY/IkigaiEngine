@@ -7,13 +7,19 @@ template <int D>
 ParticleSystemComponent<D>::ParticleSystemComponent(UTILS::Ref<Object> object, const Descriptor& descriptor)
 	: ComponentBase(object)
 	, mDescriptor(descriptor) {
+	if (descriptor.TimelinePlayerId < 0 || descriptor.StartFrame < 0 || (!descriptor.TimelinePlayerId && descriptor.StartFrame)) {
+		throw std::invalid_argument("Particle timeline requires a positive player ID and a nonnegative start frame");
+	}
 	mDescriptor.Type = GetType<ParticleSystemComponent<D>>();
 	mAsset = RESOURCES::ServiceManager::Get<RESOURCES::ParticleLoader>().loadResource(descriptor.EffectPath);
 	mRuntime = std::make_unique<PARTICLES::Runtime<D>>(mAsset->definition, descriptor.Seed);
 	for (const auto& [name, value] : descriptor.Parameters) {
 		mRuntime->setParameter(name, value);
 	}
-	if (!descriptor.AutoPlay) {
+	if (descriptor.TimelinePlayerId) {
+		mRuntime->stop(true);
+	}
+	else if (!descriptor.AutoPlay) {
 		mRuntime->pause();
 	}
 }
@@ -25,6 +31,7 @@ template <int D>
 ParticleSystemComponent<D>::ParticleSystemComponent(const ParticleSystemComponent& other)
 	: ComponentBase(other)
 	, mDescriptor(other.mDescriptor)
+	, mTimelineSeconds(other.mTimelineSeconds)
 	, mAsset(other.mAsset)
 	, mRuntime(other.mRuntime ? std::make_unique<PARTICLES::Runtime<D>>(*other.mRuntime) : nullptr) { }
 template <int D> auto ParticleSystemComponent<D>::operator=(const ParticleSystemComponent& other) -> ParticleSystemComponent& {
@@ -32,6 +39,7 @@ template <int D> auto ParticleSystemComponent<D>::operator=(const ParticleSystem
 		auto runtime = other.mRuntime ? std::make_unique<PARTICLES::Runtime<D>>(*other.mRuntime) : nullptr;
 		ComponentBase::operator=(other);
 		mDescriptor = other.mDescriptor;
+		mTimelineSeconds = other.mTimelineSeconds;
 		mAsset = other.mAsset;
 		mRuntime = std::move(runtime);
 	}

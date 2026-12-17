@@ -142,9 +142,14 @@ Scene::Scene(const Descriptor& _descriptor)
 Scene::~Scene() {
 	cancelTasks();
 	for (const auto& object : objects) {
-		object->dispose();
+		disposeObject(*object);
 	}
 	objects.clear();
+}
+
+void Scene::disposeObject(ECS::Object& object) {
+	object.dispose();
+	object.mScene = nullptr;
 }
 
 void Scene::go() {
@@ -369,7 +374,7 @@ void Scene::removeLastObject() {
 	}
 	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	objects.back()->detachFromParent();
-	objects.back()->dispose();
+	disposeObject(*objects.back());
 	objects.pop_back();
 }
 
@@ -522,7 +527,7 @@ void Scene::removeObjects(const std::unordered_set<int>& ids) {
 	for (auto& object : objects) {
 		if (ids.contains(object->getIDInt())) {
 			firstRemoved = std::min(firstRemoved, object->mSceneObjectIndex);
-			object->dispose();
+			disposeObject(*object);
 		}
 	}
 	std::erase_if(objects, [&](const auto& object) { return ids.contains(object->getIDInt()); });
@@ -562,6 +567,7 @@ std::shared_ptr<ECS::Object> Scene::createObjectBefore(ECS::Object::Id parentId,
 std::shared_ptr<ECS::Object> Scene::insertObject(std::shared_ptr<ECS::Object> object, std::size_t index) {
 	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	objects.insert(objects.begin() + index, object);
+	object->mScene = this;
 	refreshObjectIndices(index);
 	observeComponents(*object);
 	return object;
@@ -582,7 +588,7 @@ bool Scene::destroyObject(std::shared_ptr<ECS::Object> p_target) {
 	objects.erase(objects.begin() + *index);
 	refreshObjectIndices(*index);
 	// External references must not keep removed scene components or physics/render resources active.
-	p_target->dispose();
+	disposeObject(*p_target);
 	return true;
 }
 
@@ -654,7 +660,45 @@ std::optional<std::size_t> Scene::getObjectIndex(const ECS::Object& object) cons
 	return std::nullopt;
 }
 
-// TODO: void Scene::setMainCamera(Entity id) {}
+bool Scene::setMainCamera(ECS::Entity camera) {
+	const auto target = findObjectByID(camera);
+	auto component = target ? target->getComponent<ECS::CameraComponent>() : nullptr;
+	if (!component) {
+		return false;
+	}
+	mMainCamera = std::move(component);
+	return true;
+}
+
+void Scene::clearMainCamera() {
+	mMainCamera = nullptr;
+}
+
+bool Scene::setCameraOverride(ECS::Entity owner, ECS::Entity camera) {
+	const auto source = findObjectByID(owner);
+	const auto target = findObjectByID(camera);
+	return source && target && setCameraOverride(*source, target->getComponent<ECS::CameraComponent>());
+}
+
+bool Scene::setCameraOverride(ECS::Object& owner, const UTILS::WeakPtr<ECS::CameraComponent>& camera) {
+	if (!camera || owner.getScene() != this || !owner.getIsActive() || camera->obj->getScene() != this) {
+		return false;
+	}
+	const auto current = mCameraOverrideOwner.lock();
+	if (current && current.get() != &owner && current->getScene() == this && current->getIsActive() && mCameraOverride) {
+		return false;
+	}
+	mCameraOverrideOwner = owner.weak_from_this();
+	mCameraOverride = camera;
+	return true;
+}
+
+void Scene::clearCameraOverride(ECS::Entity owner) {
+	if (const auto current = mCameraOverrideOwner.lock(); !current || current->getID() == owner) {
+		mCameraOverrideOwner.reset();
+		mCameraOverride = nullptr;
+	}
+}
 
 void Scene::commitRenderTransforms() {
 	for (auto& component : getWorld().getComponentManager()->getComponentsArray<ECS::TransformComponent>()) {
@@ -664,18 +708,24 @@ void Scene::commitRenderTransforms() {
 }
 
 IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::CameraComponent> Scene::findMainCamera() {
+	const auto available = [this](ECS::Object& object) { return object.getScene() == this && object.getIsActive(); };
+	if (const auto owner = mCameraOverrideOwner.lock(); owner && available(*owner) && mCameraOverride && available(mCameraOverride->obj.get())) {
+		return mCameraOverride;
+	}
+	if (mMainCamera && available(mMainCamera->obj.get())) {
+		return mMainCamera;
+	}
 	auto cm = getWorld().getComponentManager();
 	for (auto& camera : cm->getComponentsArray<ECS::CameraComponent>()) {
-		if (camera.obj->getIsActive()) {
+		if (available(camera.obj.get())) {
 			if (camera.obj->getName().rfind("__", 0) == 0) { // TODO: refactor VR component and remove it
 				continue;
 			}
 			return camera.getWeak<ECS::CameraComponent>();
-			;
 		}
 	}
 	for (auto& camera : cm->getComponentsArray<ECS::VrCameraComponent>()) {
-		if (camera.obj->getIsActive()) {
+		if (available(camera.obj.get())) {
 			return camera.getWeak<ECS::CameraComponent>();
 		}
 	}

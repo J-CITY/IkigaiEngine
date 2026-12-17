@@ -43,6 +43,9 @@ public:
 	ECS::World& getWorld() const {
 		return *mWorld;
 	}
+	[[nodiscard]] SCENE_SYSTEM::Scene* getScene() const noexcept {
+		return mScene;
+	}
 	void setPendingActive(bool active) {
 		mIsActive = active;
 	}
@@ -260,6 +263,8 @@ private:
 	std::map<std::type_index, ComponentHandle<Component>> mComponents;
 	ComponentHandle<TransformComponent> mTransform;
 	friend class SCENE_SYSTEM::Scene;
+	// Borrowed only while this object belongs to the scene. A world can host several scenes.
+	SCENE_SYSTEM::Scene* mScene = nullptr;
 	std::size_t mSceneObjectIndex = std::numeric_limits<std::size_t>::max();
 };
 };

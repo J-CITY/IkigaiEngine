@@ -1132,6 +1132,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	mData->mDestructionCity.releaseExpired();
 #endif
 	if (manager.isEditingLocked()) {
+		mData->mTimelineAnimation->stopPreview();
 		mData->mDockspaceId
 			= frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
 		drawGameViewport(frame, frameResult);
@@ -1305,6 +1306,9 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			win->draw();
 		}
 		drawGuiAnimationGraphEditor();
+	}
+	else {
+		mData->mTimelineAnimation->stopPreview();
 	}
 	if (manager.hasCurrentScene()) {
 		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo && !flexDemo)

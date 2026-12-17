@@ -115,7 +115,7 @@ void RagdollInstance::activate(
 	mPrevious = mCurrent;
 	interpolate(1);
 }
-void RagdollInstance::reset() {
+void RagdollInstance::releaseBodies() {
 	if (auto world = mWorld.lock()) {
 		for (auto id : mJoints) {
 			world->destroyJoint(id);
@@ -126,12 +126,31 @@ void RagdollInstance::reset() {
 	}
 	mJoints.clear();
 	mBodies.clear();
+}
+void RagdollInstance::reset() {
+	releaseBodies();
+	mFrozen = false;
+	mDriven = false;
+	mRestTime = 0.f;
 	mWorld.reset();
 }
 bool RagdollInstance::simulated() const {
-	return !mBodies.empty() && !mWorld.expired();
+	return (mFrozen || !mBodies.empty()) && !mWorld.expired();
+}
+void RagdollInstance::resume() {
+	mRestTime = 0.f;
+	if (auto world = mWorld.lock(); mFrozen && world) {
+		mFrozen = false;
+		try {
+			activate(world, mOutput, mRoot);
+		} catch (...) {
+			mFrozen = true;
+			throw;
+		}
+	}
 }
 void RagdollInstance::relocate(RagdollFrame root) {
+	resume();
 	auto world = mWorld.lock();
 	if (!world || !simulated() || std::any_of(mBodies.begin(), mBodies.end(), [&](auto id) { return !world->body(id); })) {
 		return;
@@ -149,7 +168,7 @@ void RagdollInstance::relocate(RagdollFrame root) {
 	mPrevious = mCurrent;
 	interpolate(1);
 }
-void RagdollInstance::capture() {
+void RagdollInstance::capture(float fixedDt) {
 	if (auto world = mWorld.lock(); world && !mBodies.empty()) {
 		for (auto id : mBodies) {
 			if (!world->body(id)) {
@@ -163,12 +182,62 @@ void RagdollInstance::capture() {
 			mCurrent[index] = { body.getPosition(), body.getOrientation() };
 		}
 		mSimulationRoot.position = mCurrent[mDefinition->pelvis].position - mPelvisOffset;
+		if (mDefinition->freezeOnRest && !mDriven && fixedDt > 0) {
+			updateRest(*world, fixedDt);
+		}
+	}
+}
+void RagdollInstance::updateRest(const PHYSICS::World& world, float dt) {
+	// Compare RMS motion across the whole body. A single joint correction
+	// can spike for one tick even on level ground. Fast limbs still veto rest.
+	constexpr float restSpeed = .23f;
+	constexpr float peakSpeed = .85f;
+	constexpr float restSeconds = .45f;
+	float sumSquared = 0.f;
+	for (std::size_t i = 0; i < mCurrent.size(); ++i) {
+		const auto& shape = mDefinition->segments[i].body.shape;
+		const float radius = shape.kind == PHYSICS::Shape::Kind::Sphere ? shape.radius : shape.halfSize.magnitude();
+		const auto displacement = mCurrent[i].position - mPrevious[i].position;
+		const auto rotation = angularVelocity(mPrevious[i].rotation, mCurrent[i].rotation, dt);
+		const float speedSquared = displacement.dot(displacement) / (dt * dt) + rotation.dot(rotation) * radius * radius;
+		if (speedSquared > peakSpeed * peakSpeed) {
+			mRestTime = 0.f;
+			return;
+		}
+		sumSquared += speedSquared;
+	}
+	const auto gravity = world.settings.gravity;
+	const float threshold = .65f * gravity.magnitude();
+	const bool supported = std::ranges::any_of(world.contacts(), [&](const PHYSICS::Contact& contact) {
+		// Contact normals point from B to A.
+		for (int side = 0; side < 2; ++side) {
+			const auto* support = static_cast<const PHYSICS::Body*>(contact.body[1 - side]);
+			const auto* body = static_cast<const PHYSICS::Body*>(contact.body[side]);
+			if (support && body && support->type == PHYSICS::BodyType::Static
+				&& contact.contactNormal.dot(gravity) * (side == 0 ? -1.f : 1.f) > threshold
+				&& std::ranges::find(mBodies, body->id) != mBodies.end()) {
+				return true;
+			}
+		}
+		return false;
+	});
+	const bool quiet = sumSquared < restSpeed * restSpeed * static_cast<float>(mCurrent.size());
+	mRestTime = quiet && supported ? mRestTime + dt : std::max(0.f, mRestTime - 2.f * dt);
+	if (supported && quiet && mRestTime >= restSeconds) {
+		interpolate(1.f);
+		mFrozen = true;
+		releaseBodies();
 	}
 }
 void RagdollInstance::drive(const Pose& target, float dt, float frequencyHz, float dampingRatio, float maxTorque, float physicsBlend) {
 	if (!(dt > 0 && std::isfinite(dt) && frequencyHz >= 0 && frequencyHz <= 100 && dampingRatio >= 0 && dampingRatio <= 10 && std::isfinite(maxTorque)
 			&& maxTorque >= 0 && physicsBlend >= 0 && physicsBlend <= 1)) {
 		throw std::invalid_argument("Invalid physical animation drive");
+	}
+	mDriven = frequencyHz > 0 || physicsBlend < 1.f
+		|| (mDefinition->freezeOnRest && std::ranges::any_of(mDefinition->segments, [](const auto& segment) { return segment.physicsWeight < 1.f; }));
+	if (mDriven) {
+		resume();
 	}
 	auto world = mWorld.lock();
 	if (!world || mBodies.empty()) {
@@ -215,7 +284,7 @@ void RagdollInstance::drive(const Pose& target, float dt, float frequencyHz, flo
 	}
 }
 void RagdollInstance::interpolate(float alpha) {
-	if (!simulated()) {
+	if (mFrozen || !simulated()) {
 		return;
 	}
 	alpha = std::clamp(alpha, 0.f, 1.f);
@@ -272,10 +341,11 @@ void RagdollInstance::interpolate(float alpha) {
 	}
 }
 void RagdollInstance::applyImpulse(std::size_t segment, V impulse, V point) {
-	if (segment >= mBodies.size()) {
+	if (segment >= mDefinition->segments.size() || !simulated()) {
 		throw std::out_of_range("Ragdoll segment ID");
 	}
 	if (auto world = mWorld.lock()) {
+		resume();
 		world->applyImpulse(mBodies[segment], impulse, point);
 	}
 }

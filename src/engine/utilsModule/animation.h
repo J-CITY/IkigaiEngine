@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <functional>
 #include <map>
 #include <memory>
@@ -9,6 +10,7 @@
 #include <vector>
 
 #include "mathModule/curves.h"
+#include <serdepp/attribute/default.hpp>
 #include <serdepp/serializer.hpp>
 
 namespace IKIGAI::ANIMATION {
@@ -77,6 +79,51 @@ struct TimelineAnimationTrackDescriptor {
 	}
 };
 
+struct CameraCutDescriptor {
+	int frame = -1;
+	int objectId = -1;
+
+	template <class Context> constexpr static auto serde(Context& context, CameraCutDescriptor& value) {
+		using Self = CameraCutDescriptor;
+		serde::serde_struct(context, value).field(&Self::frame, "Frame").field(&Self::objectId, "ObjectId");
+	}
+};
+
+struct SkeletalClipDescriptor {
+	int objectId = -1;
+	int startFrame = -1;
+	int endFrame = -1; // Exclusive.
+	std::string animationPath;
+	bool ragdollOnEnd = false;
+
+	template <class Context> constexpr static auto serde(Context& context, SkeletalClipDescriptor& value) {
+		using Self = SkeletalClipDescriptor;
+		serde::serde_struct(context, value)
+			.field(&Self::objectId, "ObjectId")
+			.field(&Self::startFrame, "StartFrame")
+			.field(&Self::endFrame, "EndFrame")
+			.field(&Self::animationPath, "AnimationPath")
+			.field(&Self::ragdollOnEnd, "RagdollOnEnd", serde::attribute::default_ { false });
+	}
+};
+
+struct AudioClipDescriptor {
+	int startFrame = -1;
+	int endFrame = -1; // Exclusive.
+	std::string soundPath;
+	float volume = 1.0f;
+
+	template <class Context> constexpr static auto serde(Context& context, AudioClipDescriptor& value) {
+		using Self = AudioClipDescriptor;
+		using namespace serde::attribute;
+		serde::serde_struct(context, value)
+			.field(&Self::startFrame, "StartFrame")
+			.field(&Self::endFrame, "EndFrame")
+			.field(&Self::soundPath, "SoundPath")
+			.field(&Self::volume, "Volume", default_ { 1.0f });
+	}
+};
+
 struct TimelineAnimationDescriptor {
 	bool isLooped = false;
 	float framesCount = 100;
@@ -88,6 +135,13 @@ struct TimelineAnimationDescriptor {
 	std::map<std::string, std::vector<TimelineAnimationFrameDescriptor>> trackFrames;
 
 	std::string pathResource;
+	std::vector<CameraCutDescriptor> cameraCuts;
+	std::vector<SkeletalClipDescriptor> skeletalClips;
+	std::vector<AudioClipDescriptor> audioClips;
+
+	void validateCameraCuts() const;
+	void validateSkeletalClips() const;
+	void validateAudioClips() const;
 
 	template <class Context> constexpr static auto serde(Context& context, TimelineAnimationDescriptor& value) {
 		using Self = TimelineAnimationDescriptor;
@@ -97,7 +151,10 @@ struct TimelineAnimationDescriptor {
 			.field(&Self::framesCount, "FramesCount")
 			.field(&Self::FPS, "FPS")
 			.field(&Self::tracks, "Tracks")
-			.field(&Self::trackFrames, "TrackFrames");
+			.field(&Self::trackFrames, "TrackFrames")
+			.field(&Self::cameraCuts, "CameraCuts", default_ { std::vector<CameraCutDescriptor> {} })
+			.field(&Self::skeletalClips, "SkeletalClips", default_ { std::vector<SkeletalClipDescriptor> {} })
+			.field(&Self::audioClips, "AudioClips", default_ { std::vector<AudioClipDescriptor> {} });
 	}
 };
 
@@ -136,6 +193,9 @@ public:
 	std::map<std::string, std::map<int, Curve>> curves;
 	std::map<std::string, std::map<int, InterpolationType>> segmentInterpolation;
 	std::map<std::string, TimelineAnimationTrackDescriptor> trackDescriptors;
+	std::vector<CameraCutDescriptor> cameraCuts;
+	std::vector<SkeletalClipDescriptor> skeletalClips;
+	std::vector<AudioClipDescriptor> audioClips;
 	bool isInit = false;
 	std::map<std::string, std::vector<int>> fastAccess;
 	std::map<std::string, PropType> curState;
@@ -185,6 +245,10 @@ public:
 	bool hasFrameForProperty(int frame, const std::string& name);
 	double getDurationSeconds() const;
 	double frameToTime(int frame) const;
+	// Indices follow authored order. Before the first cut, the scene controls the camera.
+	[[nodiscard]] std::optional<std::size_t> cameraCutIndex() const;
+	// Sample properties at the requested time without dispatching events or changing playback status.
+	void seek(double seconds);
 
 	// The binder is used only during construction. Playback owns the resulting properties.
 	static std::unique_ptr<Animation> createFromDescriptor(const TimelineAnimationDescriptor& desc, const TimelineTrackBinder& bindTrack);
@@ -194,6 +258,9 @@ public:
 	void play() override;
 	void stop() override;
 	void pause() override;
+
+private:
+	void sampleProperties();
 };
 
 class StateMachine {

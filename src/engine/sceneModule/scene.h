@@ -105,6 +105,12 @@ public:
 	//[[nodiscard]] ECS::Object& getSkybox() const;
 	//[[nodiscard]] RESOURCES::CubeMap& getSkyboxTexture() const;
 
+	bool setMainCamera(ECS::Entity camera);
+	void clearMainCamera();
+	// A live owner holds the override until it releases it. The gameplay camera stays independent.
+	bool setCameraOverride(ECS::Entity owner, ECS::Entity camera);
+	bool setCameraOverride(ECS::Object& owner, const UTILS::WeakPtr<ECS::CameraComponent>& camera);
+	void clearCameraOverride(ECS::Entity owner);
 	IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::CameraComponent> findMainCamera();
 	// Advance once after all views have recorded a game frame.
 	void commitRenderTransforms();
@@ -154,6 +160,10 @@ private:
 	SceneSimulation& requireSimulation();
 	void runScheduledPhase(ECS::SystemPhase phase, std::chrono::duration<double> dt = {}, float interpolationAlpha = 0.f);
 	void observeComponents(ECS::Object& object);
+	void disposeObject(ECS::Object& object);
+	UTILS::WeakPtr<ECS::CameraComponent> mMainCamera;
+	UTILS::WeakPtr<ECS::CameraComponent> mCameraOverride;
+	std::weak_ptr<ECS::Object> mCameraOverrideOwner;
 	std::shared_ptr<ComponentChanges> mComponentChanges = std::make_shared<ComponentChanges>();
 	ECS::World* mWorld = nullptr;
 	std::unique_ptr<COROUTINE::CoroutineScope> mCoroutineScope;

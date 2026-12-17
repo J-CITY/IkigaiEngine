@@ -522,6 +522,17 @@ void IKIGAI::AUDIO::AudioManagerAL::play(SoundResource& source) {
 	addSource(source);
 }
 
+bool IKIGAI::AUDIO::AudioManagerAL::seekSound(const SoundResource& source, double seconds) {
+	if (!std::isfinite(seconds) || seconds < 0. || !isPlayingVoice(source) || source.data.type != SoundType::SOUND) {
+		return false;
+	}
+	const auto wav = dynamic_cast<SoLoud::Wav*>(source.clip.get());
+	if (!wav || seconds >= wav->getLength() || seconds * wav->mBaseSamplerate > std::numeric_limits<int>::max()) {
+		return false;
+	}
+	return audioEngine->seek(*source.id, seconds) == SoLoud::SO_NO_ERROR && isPlayingVoice(source);
+}
+
 std::optional<double> IKIGAI::AUDIO::AudioManagerAL::playbackPosition(const SoundResource& source) const {
 	if (!isReady() || !source.id || !audioEngine->isValidVoiceHandle(*source.id)) {
 		return std::nullopt;

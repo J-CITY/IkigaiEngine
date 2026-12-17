@@ -25,6 +25,9 @@
 #include <set>
 #include <stdexcept>
 #include <unordered_map>
+#ifdef _WIN32
+#include <Windows.h>
+#endif
 
 namespace IKIGAI::RESOURCES {
 RangeFileError::RangeFileError(RangeFileErrorCode code, const std::string& message)
@@ -252,6 +255,42 @@ namespace {
 			return relative == "." ? prefix : prefix + "/" + relative;
 		}
 	};
+	struct ResolvedEntry {
+		std::shared_ptr<Mount> mount;
+		vfspp::EntryInfo entry;
+	};
+
+	// Only skip a native overlay when a normal path component is absent. A file
+	// in place of a parent can mask lower mounts. Links and ambiguous errors
+	// must go through Entry and the regular storage boundary checks.
+	bool MissingNativePath(const Mount& mount, const std::string& path) {
+		if (mount.storage || !dynamic_cast<vfspp::NativeFileSystem*>(mount.fs.get()) || path == mount.info.alias) {
+			return false;
+		}
+		const auto offset = mount.info.alias == "/" ? 1 : mount.info.alias.size() + 1;
+		auto current = std::filesystem::u8path(mount.info.source);
+		for (const auto& part : std::filesystem::u8path(path.begin() + offset, path.end())) {
+			current /= part;
+#ifdef _WIN32
+			const auto attributes = GetFileAttributesW(current.c_str());
+			if (attributes == INVALID_FILE_ATTRIBUTES) {
+				const auto error = GetLastError();
+				return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
+			}
+			if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
+				return false;
+			}
+#else
+			std::error_code error;
+			const auto status = std::filesystem::symlink_status(current, error);
+			if (error || !std::filesystem::is_directory(status)) {
+				return status.type() == std::filesystem::file_type::not_found;
+			}
+#endif
+		}
+		return false;
+	}
+
 	std::optional<vfspp::EntryInfo> Entry(const Mount& mount, const std::string& path) {
 		if (path == mount.info.alias) {
 			return vfspp::EntryInfo(mount.info.alias, mount.info.source, path, vfspp::EntryType::Directory);
@@ -307,12 +346,17 @@ public:
 		std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a->info.alias.size() > b->info.alias.size(); });
 		return result;
 	}
-	std::shared_ptr<Mount> resolve(const std::string& path) const {
+	std::optional<ResolvedEntry> resolve(const std::string& path) const {
 		for (const auto& mount : ordered(path)) {
-			if (Reserved(path) && mount->info.alias == "/")
-				return { };
-			if (Entry(*mount, path))
-				return mount;
+			if (Reserved(path) && mount->info.alias == "/") {
+				return {};
+			}
+			if (mount->info.deletedPaths.empty() && !Reserved(path) && MissingNativePath(*mount, path)) {
+				continue;
+			}
+			if (auto entry = Entry(*mount, path)) {
+				return ResolvedEntry { mount, std::move(*entry) };
+			}
 			for (const auto& deleted : mount->info.deletedPaths)
 				if (Contains(deleted, path))
 					return { };
@@ -711,14 +755,12 @@ bool FileSystem::isValid(const std::string& path) const {
 	return bool(mInternal->resolve(normalizePath(path)));
 }
 bool FileSystem::isFileExist(const std::string& path) const {
-	const auto key = normalizePath(path);
-	const auto mount = mInternal->resolve(key);
-	return mount && !Entry(*mount, key)->IsDirectory();
+	const auto result = mInternal->resolve(normalizePath(path));
+	return result && !result->entry.IsDirectory();
 }
 bool FileSystem::isDir(const std::string& path) const {
-	const auto key = normalizePath(path);
-	const auto mount = mInternal->resolve(key);
-	return mount && Entry(*mount, key)->IsDirectory();
+	const auto result = mInternal->resolve(normalizePath(path));
+	return result && result->entry.IsDirectory();
 }
 std::string FileSystem::getFileExtension(const std::string& path) const {
 	return STORAGE::Utf8(std::filesystem::u8path(normalizePath(path)).extension());
@@ -727,11 +769,11 @@ std::string FileSystem::getFileName(const std::string& path) const {
 	return STORAGE::Utf8(std::filesystem::u8path(normalizePath(path)).filename());
 }
 std::optional<std::string> FileSystem::getAbsolutePath(const std::string& path) const {
-	const auto key = normalizePath(path);
-	const auto mount = mInternal->resolve(key);
-	if (mount && std::dynamic_pointer_cast<vfspp::NativeFileSystem>(mount->fs))
-		return Entry(*mount, key)->NativePath();
-	return { };
+	const auto result = mInternal->resolve(normalizePath(path));
+	if (result && std::dynamic_pointer_cast<vfspp::NativeFileSystem>(result->mount->fs)) {
+		return result->entry.NativePath();
+	}
+	return {};
 }
 std::optional<std::string> FileSystem::getNativeWatchPath(const std::string& path) const {
 	const auto key = normalizePath(path);
@@ -773,16 +815,13 @@ uintmax_t FileSystem::fileSize(const std::string& path) {
 }
 std::shared_ptr<const RangeFile> FileSystem::openRange(const std::string& path) const {
 	const auto key = normalizePath(path);
-	const auto mount = mInternal->resolve(key);
-	if (!mount) {
+	const auto result = mInternal->resolve(key);
+	if (!result || result->entry.IsDirectory()) {
 		throw RangeFileError(RangeFileErrorCode::NotFound, "Range file not found: " + key);
 	}
-	const auto entry = Entry(*mount, key);
-	if (!entry || entry->IsDirectory()) {
-		throw RangeFileError(RangeFileErrorCode::NotFound, "Range file not found: " + key);
-	}
+	const auto& mount = result->mount;
 	if (mount->zipRange) {
-		const auto extent = mount->zipRange->storedExtent(entry->VirtualPath());
+		const auto extent = mount->zipRange->storedExtent(result->entry.VirtualPath());
 		return std::shared_ptr<const RangeFile>(new RangeFile(mount->zipRange, extent.offset, extent.size));
 	}
 	if (std::dynamic_pointer_cast<vfspp::NativeFileSystem>(mount->fs)) {
@@ -796,15 +835,17 @@ std::shared_ptr<const RangeFile> FileSystem::openRange(const std::string& path) 
 }
 std::shared_ptr<File> FileSystem::getFile(const std::string& path, FileMode mode) {
 	const auto key = normalizePath(path);
-	auto mount = mInternal->resolve(key);
+	const auto result = mInternal->resolve(key);
+	auto mount = result ? result->mount : nullptr;
 	const bool writing = (static_cast<uint8_t>(mode) & 2) != 0;
 	if (!mount && writing) {
 		const auto candidates = mInternal->ordered(key);
-		if (!candidates.empty())
+		if (!candidates.empty()) {
 			mount = candidates.front();
+		}
 	}
 	vfspp::IFilePtr file;
-	if (mount && !isDir(key) && (!Reserved(key) || mount->info.alias != "/") && (!writing || !mount->info.readOnly)) {
+	if (mount && (!result || !result->entry.IsDirectory()) && (!Reserved(key) || mount->info.alias != "/") && (!writing || !mount->info.readOnly)) {
 		if (mount->storage) {
 			// Mutable streaming handles have no portable async commit contract.
 			// Use writeAtomic/profile.writeFile for writes to this mount.
@@ -864,9 +905,11 @@ std::vector<FileSystem::DirectoryEntry> FileSystem::listDirectory(const std::str
 		}
 	}
 	std::vector<DirectoryEntry> result;
-	for (const auto& candidate : candidates)
-		if (auto mount = mInternal->resolve(candidate))
-			result.push_back({ candidate, getFileName(candidate), Entry(*mount, candidate)->IsDirectory() });
+	for (const auto& candidate : candidates) {
+		if (auto resolved = mInternal->resolve(candidate)) {
+			result.push_back({ candidate, getFileName(candidate), resolved->entry.IsDirectory() });
+		}
+	}
 	return result;
 }
 std::vector<FileSystem::DirectoryEntry> FileSystem::listLiveDirectory(const std::string& path) const {
@@ -875,11 +918,14 @@ std::vector<FileSystem::DirectoryEntry> FileSystem::listLiveDirectory(const std:
 std::shared_future<void> FileSystem::writeAtomic(const std::string& path, std::span<const uint8_t> data) {
 	const auto key = normalizePath(path);
 	const auto candidates = mInternal->ordered(key);
-	if (isDir(key))
+	const auto result = mInternal->resolve(key);
+	if (result && result->entry.IsDirectory()) {
 		throw std::runtime_error("Cannot replace a VFS directory with a file");
-	auto mount = mInternal->resolve(key);
-	if (!mount && !candidates.empty())
+	}
+	auto mount = result ? result->mount : nullptr;
+	if (!mount && !candidates.empty()) {
 		mount = candidates.front();
+	}
 	if (mount && mount->storage) {
 		mount->storage->writeAtomic(mount->storagePath(key), data);
 		return mount->storage->commit();

@@ -25,6 +25,27 @@ RagdollComponent::~RagdollComponent() {
 RagdollComponent::Descriptor RagdollComponent::getDescriptor() const {
 	return settings;
 }
+void RagdollComponent::recordTimelinePose(SKELETON::IAnimationPlayable& pose, double seconds) {
+	if (mTimelinePose == &pose && seconds == mTimelineTime) {
+		return;
+	}
+	// Timeline runs on the presentation clock, independently of fixed physics ticks.
+	mTimelineSampleDt = mTimelinePose && seconds > mTimelineTime ? static_cast<float>(seconds - mTimelineTime) : 0.f;
+	mPreviousPose = mCurrentPose;
+	mPreviousRoot = mCurrentRoot;
+	mCurrentPose = *pose.getPose();
+	const auto transform = obj->tryGetTransform();
+	mCurrentRoot = { transform->getWorldPosition(), transform->getWorldRotation() };
+	mSamples = mTimelineSampleDt > 0.f ? 2u : 1u;
+	mTimelinePose = &pose;
+	mTimelineTime = seconds;
+}
+void RagdollComponent::clearTimelinePose(const SKELETON::IAnimationPlayable* owner) {
+	if (mTimelinePose && mTimelinePose == owner) {
+		mTimelinePose = nullptr;
+		mSamples = 0;
+	}
+}
 void RagdollComponent::activate() {
 	mActivateRequested = true;
 	mResetRequested = false;
@@ -106,6 +127,7 @@ void RagdollComponent::release(bool preservePlayback) {
 	mRecovery.reset();
 	mInstance.reset();
 	mMotor = nullptr;
+	mTimelinePose = nullptr;
 	mSamples = 0;
 	mImpulses.clear();
 	mActivateRequested = false;
