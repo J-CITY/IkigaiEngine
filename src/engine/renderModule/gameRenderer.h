@@ -370,13 +370,15 @@ struct RenderGraphPipeline {
 		std::vector<TextureDesc> Textures;
 		std::map<std::string, std::map<std::string, PipelineStage::Descriptor::UniformTypeDescr>> Materials;
 		std::vector<Group> Groups;
+		std::optional<int> MaterialAnisotropy {};
 		template <class Context> constexpr static auto serde(Context& context, SettingsDescriptor& value) {
 			using Self = SettingsDescriptor;
 			using namespace serde::attribute;
 			serde::serde_struct(context, value)
 				.field(&Self::Textures, "Textures", default_ { decltype(Textures) {} })
 				.field(&Self::Materials, "Materials", default_ { decltype(Materials) {} })
-				.field(&Self::Groups, "Groups", default_ { decltype(Groups) {} });
+				.field(&Self::Groups, "Groups", default_ { decltype(Groups) {} })
+				.field(&Self::MaterialAnisotropy, "MaterialAnisotropy");
 		}
 	};
 

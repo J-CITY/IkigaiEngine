@@ -22,6 +22,7 @@ namespace IKIGAI::RENDER {
 		bool mDiscardAliasContents = false;
 
 		vk::raii::Sampler mSampler = nullptr;
+		[[nodiscard]] vk::Sampler samplerForDraw(unsigned anisotropy);
 
 		VkDescriptorSet mDescriptorSet = nullptr;
 		
@@ -69,6 +70,8 @@ namespace IKIGAI::RENDER {
 		vk::ImageViewType mViewType = vk::ImageViewType::e2D;
 		vk::ImageUsageFlags mImageUsage {};
 		vk::raii::ImageView mBaseMipStorageView = nullptr;
+		vk::SamplerCreateInfo mMaterialSamplerInfo {};
+		std::map<unsigned, vk::raii::Sampler> mMaterialSamplers {};
 		std::vector<vk::ImageLayout> mLayouts { vk::ImageLayout::eUndefined };
 	};
 

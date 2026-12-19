@@ -144,12 +144,17 @@ namespace {
 		}
 		ImGui::Checkbox("Invert mask", &layer.InvertMask);
 		int mode = static_cast<int>(layer.BlendMode);
-		if (ImGui::Combo("Blend mode", &mode, "Linear\0Height\0Coat\0")) {
+		if (ImGui::Combo("Blend mode", &mode, "Linear\0Height\0Coat\0Detail\0")) {
 			layer.BlendMode = static_cast<RENDER::PbrBlendMode>(mode);
 		}
-		int normals = static_cast<int>(layer.NormalMode);
-		if (ImGui::Combo("Normal mode", &normals, "Replace\0Detail (RNM)\0")) {
-			layer.NormalMode = static_cast<RENDER::PbrNormalMode>(normals);
+		if (layer.BlendMode == RENDER::PbrBlendMode::Detail) {
+			ImGui::TextWrapped("Detail adds RNM normals and fine roughness from ORM green. Roughness controls the contrast.");
+		}
+		else {
+			int normals = static_cast<int>(layer.NormalMode);
+			if (ImGui::Combo("Normal mode", &normals, "Replace\0Detail (RNM)\0")) {
+				layer.NormalMode = static_cast<RENDER::PbrNormalMode>(normals);
+			}
 		}
 		ImGui::DragFloat("Height scale", &layer.HeightScale, .01f, 0.0f, 65536.0f);
 		ImGui::DragFloat("Height bias", &layer.HeightBias, .01f);

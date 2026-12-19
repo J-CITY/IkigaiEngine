@@ -688,7 +688,9 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 		}
 		// render->setCull(CullFace::NONE);
 
-		render->setShader(material->getShader());
+		const auto shaderAnisotropy
+			= material->getShader()->supportsPbrLayers() ? mRenderPipeline->mDescriptor.Settings.MaterialAnisotropy.value_or(1) : 1;
+		render->setShader(material->getShader(), static_cast<unsigned>(shaderAnisotropy));
 		material->bind(mEmptyTexture, true);
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 		if (gpuMaterialDraw) {
@@ -2433,6 +2435,13 @@ static RenderGraphPipeline::Descriptor ResolvePipelineSettings(const RenderGraph
 #endif
 	RenderGraphPipeline::SettingsDescriptor merged;
 	auto apply = [&](RenderGraphPipeline::SettingsDescriptor settings) {
+		if (settings.MaterialAnisotropy) {
+			const int level = *settings.MaterialAnisotropy;
+			if (level < 1 || level > 16 || (level & (level - 1)) != 0) {
+				throw std::invalid_argument("MaterialAnisotropy must be 1, 2, 4, 8 or 16");
+			}
+			resolved.Settings.MaterialAnisotropy = level;
+		}
 		for (const auto& group : settings.Groups) {
 			for (const auto& path : group.Materials) {
 				for (const auto& [name, value] : group.Uniforms) {

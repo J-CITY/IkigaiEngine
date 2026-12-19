@@ -15,7 +15,7 @@ namespace {
 		}
 		value = static_cast<Enum>(std::distance(names.begin(), found));
 	}
-	constexpr std::array<std::string_view, 3> blendNames { "Linear", "Height", "Coat" };
+	constexpr std::array<std::string_view, 4> blendNames { "Linear", "Height", "Coat", "Detail" };
 	constexpr std::array<std::string_view, 4> channelNames { "R", "G", "B", "A" };
 	constexpr std::array<std::string_view, 2> normalNames { "Replace", "Detail" };
 	constexpr std::array<std::string_view, 3> alphaNames { "Opaque", "Masked", "Blend" };
@@ -98,6 +98,9 @@ void PbrLayersDescriptor::validate(const std::string& materialPath) const {
 	for (size_t index = 0; index < Layers.size(); ++index) {
 		const auto& layer = Layers[index];
 		const auto label = context + ".Layers[" + std::to_string(index) + "]";
+		if (layer.BlendMode == PbrBlendMode::Detail && layer.NormalMap.empty() && layer.OrmMap.empty()) {
+			throw std::invalid_argument(label + ": Detail requires NormalMap or OrmMap");
+		}
 		requireMapping(layer.Mapping, label + ".Mapping");
 		if (layer.Mapping.Parallax != PbrParallaxMode::None && layer.HeightMap.empty()) {
 			throw std::invalid_argument(label + ": parallax requires HeightMap");

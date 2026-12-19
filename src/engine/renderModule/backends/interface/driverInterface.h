@@ -221,6 +221,10 @@ public:
 	virtual void setScissor(const Scissor& scissor) = 0;
 	virtual void resetScissor() = 0;
 	virtual void setShader(std::shared_ptr<ShaderInterface> shader) = 0;
+	// The sampling policy travels with the draw, including queued frames from before a settings reload.
+	virtual void setDrawShader(std::shared_ptr<ShaderInterface> shader, unsigned /*materialAnisotropy*/) {
+		setShader(std::move(shader));
+	}
 	virtual void setVertexBuffer(std::shared_ptr<VertexBufferInterface> buffer) = 0;
 	virtual void setIndexBuffer(std::shared_ptr<IndexBufferInterface> buffer) = 0;
 	// A null layout preserves the historical Vertex/MetalMeshVertex path.

@@ -90,6 +90,7 @@ struct CmdSetScissor : CommandHeader {
 };
 struct CmdSetShader : CommandHeader {
 	std::shared_ptr<ShaderInterface> shader {};
+	unsigned materialAnisotropy = 1;
 };
 struct CmdSetVertexBuffer : CommandHeader {
 	std::shared_ptr<VertexBufferInterface> buffer {};
@@ -364,8 +365,8 @@ public:
 	void setRasterization(RasterizationMode mode) {
 		push<CmdSetRasterization>(OpCode::SET_RASTERIZATION, mode);
 	}
-	void setShader(std::shared_ptr<ShaderInterface> shader) {
-		push<CmdSetShader>(OpCode::SET_SHADER, shader);
+	void setShader(std::shared_ptr<ShaderInterface> shader, unsigned materialAnisotropy = 1) {
+		push<CmdSetShader>(OpCode::SET_SHADER, shader, materialAnisotropy);
 	}
 	void setVertexBuffer(std::shared_ptr<VertexBufferInterface> buffer) {
 		push<CmdSetVertexBuffer>(OpCode::SET_VERTEX_BUFFER, buffer);

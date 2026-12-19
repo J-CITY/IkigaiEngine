@@ -671,6 +671,11 @@ void DriverVk::init() {
 	// Min/max reduction samplers (HZB); reported by gpuFeatures().SamplerMinMaxReduction.
 	mRTCoreFeatures.samplerFilterMinmax = bindlessFeatures.samplerFilterMinmax;
 	const auto bindlessLimits = mPhysicalDevice.getProperties().limits;
+	// These queried core features are also passed to vkCreateDevice below.
+	if (deviceFeatures.get<vk::PhysicalDeviceFeatures2>().features.samplerAnisotropy) {
+		mMaxMaterialAnisotropy = static_cast<unsigned>(bindlessLimits.maxSamplerAnisotropy);
+	}
+	std::cout << "Vulkan material anisotropy limit: " << mMaxMaterialAnisotropy << "x\n";
 	mBindlessCapabilities.sampledTextures = bindlessFeatures.shaderSampledImageArrayNonUniformIndexing;
 	mBindlessCapabilities.storageBuffers = bindlessFeatures.shaderStorageBufferArrayNonUniformIndexing;
 	mBindlessCapabilities.nonUniformIndexing = mBindlessCapabilities.sampledTextures;
@@ -2510,10 +2515,10 @@ void DriverVk::PushDescriptorTexture(
 	}
 	texture->setState(cmdlist, vk::ImageLayout::eGeneral);
 
-	const auto& sampler = texture->mSampler;
+	const auto sampler = texture->samplerForDraw(mMaterialAnisotropy);
 
 	auto descriptor_image_info
-		= vk::DescriptorImageInfo().setSampler(*sampler).setImageView(*(texture->mImageView)).setImageLayout(vk::ImageLayout::eGeneral);
+		= vk::DescriptorImageInfo().setSampler(sampler).setImageView(*(texture->mImageView)).setImageLayout(vk::ImageLayout::eGeneral);
 
 	auto write_descriptor_set = vk::WriteDescriptorSet()
 									.setDstBinding(binding)
@@ -2657,7 +2662,7 @@ void DriverVk::PushDescriptors(vk::raii::CommandBuffer& cmdlist, vk::PipelineBin
 				if (required.descriptorType == vk::DescriptorType::eCombinedImageSampler) {
 					auto t = std::static_pointer_cast<TextureVk>(entry.texture);
 					images.push_back({ required.binding, i, required.descriptorType,
-						vk::DescriptorImageInfo(*t->mSampler, *t->mImageView, vk::ImageLayout::eGeneral) });
+						vk::DescriptorImageInfo(t->samplerForDraw(mMaterialAnisotropy), *t->mImageView, vk::ImageLayout::eGeneral) });
 				}
 				else {
 					auto b = std::static_pointer_cast<StorageBufferVk>(entry.buffer);
@@ -2680,8 +2685,10 @@ void DriverVk::PushDescriptors(vk::raii::CommandBuffer& cmdlist, vk::PipelineBin
 				view = storageImage != mStorageImageBindings.end() ? texture->attachmentView(storageImage->second.Mip, storageImage->second.Layer)
 																   : texture->baseMipStorageView();
 			}
+			const auto sampler
+				= required.descriptorType == vk::DescriptorType::eStorageImage ? vk::Sampler {} : texture->samplerForDraw(mMaterialAnisotropy);
 			images.push_back(ImageWrite { binding, 0, required.descriptorType,
-				vk::DescriptorImageInfo().setSampler(*texture->mSampler).setImageView(view).setImageLayout(vk::ImageLayout::eGeneral) });
+				vk::DescriptorImageInfo().setSampler(sampler).setImageView(view).setImageLayout(vk::ImageLayout::eGeneral) });
 		}
 		else if (required.descriptorType == vk::DescriptorType::eUniformBuffer) {
 			auto buffer = mUniformBuffers.at(binding);
@@ -2827,9 +2834,15 @@ void DriverVk::setTexture(size_t binding, std::shared_ptr<TextureInterface> hand
 }
 
 void DriverVk::setShader(std::shared_ptr<ShaderInterface> shader) {
+	mMaterialAnisotropy = 1;
 	mCurrentState.mShader = std::static_pointer_cast<ShaderVk>(shader);
 	// Topology depends on the shader (tessellation -> patch list)
 	setDirty(Dirty::PRIMITIVE_MODE);
+}
+
+void DriverVk::setDrawShader(std::shared_ptr<ShaderInterface> shader, unsigned materialAnisotropy) {
+	setShader(std::move(shader));
+	mMaterialAnisotropy = std::min(materialAnisotropy, mMaxMaterialAnisotropy);
 }
 
 void DriverVk::setVertexBuffer(const std::shared_ptr<VertexBufferInterface> buffer) {

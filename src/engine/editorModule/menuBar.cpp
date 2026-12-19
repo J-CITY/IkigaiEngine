@@ -20,6 +20,9 @@ struct OptionalDemo {
 	bool enabled = true;
 };
 constexpr OptionalDemo optionalDemos[] {
+	{ "ADAM - Airlock", "/scenes/adam-airlock.json", "/animations/airlock/adam/Passage.json" },
+	{ "Time Ghost - Battle (Soldiers)", "/scenes/time-ghost-battle.json", "/animations/time-ghost/Battle.json" },
+	{ "Time Ghost - Landscape Flyover", "/scenes/time-ghost-landscape.json", "/animations/time-ghost/Landscape.json" },
 #if USE_AI
 	{ "AI - Dynamic NavMesh", "/scenes/navigation-gate.json", "/models/physics-demo/unit-box.gltf" },
 	{ "AI - 3D Flight", "/scenes/navigation-flight.json", "/models/physics-demo/unit-box.gltf" },

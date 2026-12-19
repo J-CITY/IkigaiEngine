@@ -303,11 +303,14 @@ MaterialInterface::PreparedMaterial MaterialInterface::prepareMaterial(const Mat
 		if (layer.InvertMask) {
 			flags |= 32;
 		}
-		if (layer.NormalMode == PbrNormalMode::Detail) {
+		if (layer.NormalMode == PbrNormalMode::Detail || layer.BlendMode == PbrBlendMode::Detail) {
 			flags |= 64;
 		}
 		if (layer.BlendMode == PbrBlendMode::Coat) {
 			flags |= 128;
+		}
+		if (layer.BlendMode == PbrBlendMode::Detail) {
+			flags |= 256;
 		}
 		put(member + "Color", layer.Color);
 		putMapping(member, layer.Mapping);

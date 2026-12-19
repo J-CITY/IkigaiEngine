@@ -28,15 +28,16 @@ vec4 u_LightmapScaleOffset;
 layout(location=1) out vec4 NormalOut;
 layout(location=2) out vec4 AlbedoOut; layout(location=3) out vec4 RoughOut;
 layout(location=0) out vec4 VelocityOut;
+#include "../lib/pbrAlbedo.glsl"
 #include "../lib/surfaceWeather.glsl"
 void main() { surfaceCoverage(UV);
 #ifdef IKIGAI_GPU_MATERIALS
 GpuMaterial material=engine_GpuMaterials.Rows[GpuMaterialId];
 vec2 uv=UV*material.UvTransform.xy+material.UvTransform.zw;
-vec4 albedo=texture(engine_GpuMaterialTextures[nonuniformEXT(material.Textures.x)],uv)*material.Albedo;
+vec4 albedo=pbrLinearAlbedo(texture(engine_GpuMaterialTextures[nonuniformEXT(material.Textures.x)],uv),material.Albedo);
 #else
 vec2 uv=UV*data_UBO.u_TextureTiling+data_UBO.u_TextureOffset;
-vec4 albedo=texture(u_AlbedoMap,uv)*data_UBO.u_Albedo;
+vec4 albedo=pbrLinearAlbedo(texture(u_AlbedoMap,uv),data_UBO.u_Albedo);
 #endif
 if(albedo.a<0.5) discard;
 vec3 n=normalize(TBN[2]);
@@ -55,7 +56,7 @@ if(!gl_FrontFacing) n=-n;
 #define GBUFFER_ROUGHNESS data_UBO.u_Roughness
 #define GBUFFER_DECAL_CHANNELS data_UBO.u_DecalChannels
 #endif
-AlbedoOut=vec4(pow(max(albedo.rgb,vec3(0)),vec3(2.2)),clamp(GBUFFER_METALLIC,0,1));
+AlbedoOut=vec4(albedo.rgb,clamp(GBUFFER_METALLIC,0,1));
 RoughOut=vec4(clamp(GBUFFER_ROUGHNESS,0.04,1),1,-(engine_UBO.View*vec4(World,1)).z,1);
 surfaceWeather(AlbedoOut.rgb,RoughOut.r,n,World);
 NormalOut=vec4(n,1.0+8.0*round(clamp(GBUFFER_DECAL_CHANNELS,0.0,7.0)));

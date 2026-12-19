@@ -103,7 +103,7 @@ struct PacketDispatcher {
 		}
 		case OpCode::SET_SHADER: {
 			auto* cmd = reinterpret_cast<const CmdSetShader*>(header);
-			driver->setShader(cmd->shader);
+			driver->setDrawShader(cmd->shader, cmd->materialAnisotropy);
 			break;
 		}
 		case OpCode::SET_VERTEX_BUFFER: {

@@ -89,6 +89,8 @@ public:
 	uint32_t mInstanceApiVersion = VK_API_VERSION_1_0;
 	uint32_t mDeviceApiVersion = VK_API_VERSION_1_0;
 	bool mDynamicBlend = false;
+	unsigned mMaxMaterialAnisotropy = 1;
+	unsigned mMaterialAnisotropy = 1;
 	bool mPipelineCacheFeedback = false;
 	void initializePipelineCache() noexcept;
 	void savePipelineCache() noexcept;
@@ -422,6 +424,7 @@ public:
 	void setScissor(const Scissor& scissor) override;
 	void setTexture(size_t binding, std::shared_ptr<TextureInterface> handle) override;
 	void setShader(std::shared_ptr<ShaderInterface> shader) override;
+	void setDrawShader(std::shared_ptr<ShaderInterface> shader, unsigned materialAnisotropy) override;
 	void setVertexBuffer(std::shared_ptr<VertexBufferInterface> buffer) override;
 	void setIndexBuffer(std::shared_ptr<IndexBufferInterface> buffer) override;
 	void setUniformBuffer(size_t binding, std::shared_ptr<UniformBufferInterface> handle) override;

@@ -215,6 +215,13 @@ void IKIGAI::RENDER::TextureVk::init(const TextureResource& descriptor, const st
 		sampler_create_info.setBorderColor(vk::BorderColor::eIntTransparentBlack);
 	}
 	mSampler = UtilityVk::GetDriver()->mDevice.createSampler(sampler_create_info);
+	// Only uploaded, mipmapped 2D images are eligible. Preserve point filtering,
+	// attachments, storage targets and the original sampler for non-material draws.
+	if (useMips && !data.empty() && desc.texType == TextureType::TEXTURE_2D && !desc.storage && !integerAttachment
+		&& desc.minFilter == MinMagFilter::LINEAR && desc.magFilter == MinMagFilter::LINEAR) {
+		mMaterialSamplerInfo = sampler_create_info;
+		mMaterialSamplerInfo.setAnisotropyEnable(true);
+	}
 
 	if (!data.empty()) {
 		setData(descriptor.width, descriptor.height, descriptor.pixelType, data, 0, 0, 0);
@@ -336,6 +343,20 @@ IKIGAI::RENDER::TextureVk::~TextureVk() {
 	releaseResources();
 }
 
+vk::Sampler IKIGAI::RENDER::TextureVk::samplerForDraw(unsigned anisotropy) {
+	if (anisotropy <= 1 || !mMaterialSamplerInfo.anisotropyEnable) {
+		return *mSampler;
+	}
+	const auto found = mMaterialSamplers.find(anisotropy);
+	if (found != mMaterialSamplers.end()) {
+		return *found->second;
+	}
+	auto info = mMaterialSamplerInfo;
+	info.setMaxAnisotropy(static_cast<float>(anisotropy));
+	auto sampler = UtilityVk::GetDriver()->mDevice.createSampler(info);
+	return *mMaterialSamplers.emplace(anisotropy, std::move(sampler)).first->second;
+}
+
 void IKIGAI::RENDER::TextureVk::releaseResources() {
 	if (auto* imgui = IKIGAI::IMGUI::Get()) {
 		imgui->unregisterGpuTexture(*this);
@@ -361,6 +382,11 @@ void IKIGAI::RENDER::TextureVk::releaseResources() {
 	}
 	if (*mImageView) driver->destroyDeferred(std::move(mImageView));
 	if (*mSampler) driver->destroyDeferred(std::move(mSampler));
+	for (auto& entry : mMaterialSamplers) {
+		driver->destroyDeferred(std::move(entry.second));
+	}
+	mMaterialSamplers.clear();
+	mMaterialSamplerInfo = vk::SamplerCreateInfo {};
 	if (mImage) driver->destroyDeferred(std::move(mImage));
 }
 
@@ -377,6 +403,8 @@ bool IKIGAI::RENDER::TextureVk::adoptReloadedTexture(TextureInterface& texture) 
 	swap(mDepth, replacement->mDepth);
 	swap(mDiscardAliasContents, replacement->mDiscardAliasContents);
 	swap(mSampler, replacement->mSampler);
+	swap(mMaterialSamplerInfo, replacement->mMaterialSamplerInfo);
+	swap(mMaterialSamplers, replacement->mMaterialSamplers);
 	swap(mDescriptorSet, replacement->mDescriptorSet);
 	swap(mAttachmentViews, replacement->mAttachmentViews);
 	swap(mViewType, replacement->mViewType);

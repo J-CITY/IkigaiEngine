@@ -9,7 +9,7 @@
 
 namespace IKIGAI::RENDER {
 
-enum class PbrBlendMode { Linear, Height, Coat };
+enum class PbrBlendMode { Linear, Height, Coat, Detail };
 enum class PbrMaskChannel { R, G, B, A };
 enum class PbrNormalMode { Replace, Detail };
 enum class PbrAlphaMode { Opaque, Masked, Blend };

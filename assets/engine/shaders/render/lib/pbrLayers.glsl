@@ -1,5 +1,6 @@
 // Included after the base PBR uniforms/samplers. Factors are linear; color maps
 // use the engine's existing manual gamma decode. ORM/masks/heights are data.
+#include "pbrAlbedo.glsl"
 #ifndef IKIGAI_PBR_LAYER_COUNT
 #define IKIGAI_PBR_LAYER_COUNT 0
 const mat3x4 PbrObjectTransform = mat3x4(1.0);
@@ -48,7 +49,8 @@ float pbrLayerWeight(vec2 inputUV, float baseHeight, vec4 blend, vec4 height, ve
 void pbrApplyCoverage(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 uvTransform,
     vec4 maskUV, vec4 blend, vec4 height, vec4 mapping, vec4 trace,
     sampler2D albedoMap, sampler2D maskMap, sampler2D heightMap) {
-    if (blend.x <= 0.0 || (int(height.z) & 128) != 0) return;
+    // Neither coatings nor surface detail change the silhouette or layer height.
+    if (blend.x <= 0.0 || (int(height.z) & (128 | 256)) != 0) return;
     PbrCoordinates coords = pbrCoordinates(inputUV, uvTransform, mapping, trace, heightMap);
     float layerHeight;
     float weight = pbrLayerWeight(inputUV, surface.height, blend, height, maskUV, maskMap, heightMap, coords, layerHeight);
@@ -58,6 +60,31 @@ void pbrApplyCoverage(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 u
 }
 
 #ifndef IKIGAI_PBR_COVERAGE_ONLY
+// Remove the local mean so an existing atlas can supply fine variation
+// without transferring whole painted regions to the material underneath.
+float pbrRoughnessDetail(sampler2D tex, vec2 uv, vec2 dx, vec2 dy) {
+    vec2 size = vec2(textureSize(tex, 0));
+    float footprint = max(length(dx * size), length(dy * size));
+    // Fade before the ordinary mip catches up to the eight-texel reference.
+    float fade = 1.0 - smoothstep(2.0, 8.0, footprint);
+    float fine = textureGrad(tex, uv, dx, dy).g;
+    float localMean = textureLod(tex, uv, 3.0).g;
+    return (fine - localMean) * fade;
+}
+
+float pbrRoughnessDetail(sampler2D tex, PbrCoordinates coords) {
+    if (!coords.planar) return pbrRoughnessDetail(tex, coords.uv, coords.dx, coords.dy);
+    return pbrRoughnessDetail(tex, fract(coords.uv), dFdx(coords.uv), dFdy(coords.uv)) * coords.weights.x
+         + pbrRoughnessDetail(tex, fract(coords.uvY), dFdx(coords.uvY), dFdy(coords.uvY)) * coords.weights.y
+         + pbrRoughnessDetail(tex, fract(coords.uvZ), dFdx(coords.uvZ), dFdy(coords.uvZ)) * coords.weights.z;
+}
+
+vec3 pbrReorientNormal(vec3 normal, vec3 detailNormal) {
+    vec3 base = normal + vec3(0.0, 0.0, 1.0);
+    vec3 detail = detailNormal * vec3(-1.0, -1.0, 1.0);
+    return pbrSafeNormal(base * dot(base, detail) - detail * base.z, normal);
+}
+
 void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 factors,
     vec4 uvTransform, vec4 maskUV, vec4 blend, vec4 height, vec4 mapping, vec4 trace, sampler2D albedoMap,
     sampler2D normalMap, sampler2D ormMap, sampler2D maskMap, sampler2D heightMap) {
@@ -66,12 +93,21 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
     float layerHeight;
     float weight = pbrLayerWeight(inputUV, surface.height, blend, height, maskUV, maskMap, heightMap, coords, layerHeight);
     int flags = int(height.z);
+    if ((flags & 256) != 0) {
+        if ((flags & 2) != 0) {
+            vec3 detail = pbrReorientNormal(surface.normal, pbrNormal(normalMap, coords, factors.w));
+            surface.normal = pbrSafeNormal(mix(surface.normal, detail, weight), surface.normal);
+        }
+        if ((flags & 4) != 0)
+            surface.roughness += weight * factors.y * pbrRoughnessDetail(ormMap, coords);
+        return;
+    }
     vec4 albedo = (flags & 1) != 0 ? pbrSample(albedoMap, coords) : vec4(1.0);
     vec3 orm = (flags & 4) != 0 ? pbrSample(ormMap, coords).rgb : vec3(1.0);
     // A thin coating tints the accumulated substrate and changes its finish.
     // Coverage, relief and metallic response still come from the surface below.
     if ((flags & 128) != 0) {
-        surface.color *= mix(vec3(1.0), pow(max(albedo.rgb, vec3(0.0)), vec3(2.2)) * color.rgb, weight);
+        surface.color *= mix(vec3(1.0), pbrLinearAlbedo(albedo.rgb, color.rgb), weight);
         surface.roughness = mix(surface.roughness, orm.g * factors.y, weight);
         return;
     }
@@ -81,11 +117,9 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
     }
     if ((flags & 64) != 0) {
         // RNM detail composition; interpolate strength separately from coverage.
-        vec3 base = surface.normal + vec3(0.0, 0.0, 1.0);
-        vec3 detail = layerNormal * vec3(-1.0, -1.0, 1.0);
-        layerNormal = pbrSafeNormal(base * dot(base, detail) - detail * base.z, surface.normal);
+        layerNormal = pbrReorientNormal(surface.normal, layerNormal);
     }
-    surface.color = mix(surface.color, pow(max(albedo.rgb, vec3(0.0)), vec3(2.2)) * color.rgb, weight);
+    surface.color = mix(surface.color, pbrLinearAlbedo(albedo.rgb, color.rgb), weight);
     surface.opacity = mix(surface.opacity, albedo.a * color.a, weight);
     surface.normal = pbrSafeNormal(mix(surface.normal, layerNormal, weight), surface.normal);
     surface.metallic = mix(surface.metallic, orm.b * factors.x, weight);
@@ -108,7 +142,7 @@ PbrSurface EvaluatePbrSurface(vec2 inputUV) {
     surface.ao = 1.0;
     surface.height = (pbr_Layers.Base.x > 0.5 ? pbrSample(u_HeightMap, coords).r : 0.5) * pbr_Layers.Alpha.y + pbr_Layers.Alpha.z;
 #ifndef IKIGAI_PBR_COVERAGE_ONLY
-    surface.color = pow(max(albedo.rgb, vec3(0.0)), vec3(2.2)) * data_UBO.u_Albedo.rgb;
+    surface.color = pbrLinearAlbedo(albedo.rgb, data_UBO.u_Albedo.rgb);
     vec3 metal = pbrSample(u_MetallicMap, coords).rgb;
     vec3 rough = pbrSample(u_RoughnessMap, coords).rgb;
     surface.metallic = (pbr_Layers.Base.y > 0.5 ? metal.b : metal.r) * data_UBO.u_Metallic;

@@ -1,4 +1,5 @@
 #version 450
+#include "../lib/pbrAlbedo.glsl"
 // Opt-in G-buffer variant: gbuffer.frag.glsl plus an Emissive target (location 4).
 // Pipelines declare the extra attachment in the Geometry framebuffer and use gbufferEmissive.mat as the
 // Geometry override material; pipelines that use gbuffer.mat are unaffected.
@@ -26,12 +27,12 @@ layout(location=0) out vec4 VelocityOut;
 layout(location=4) out vec4 EmissiveOut;
 void main() {
 vec2 uv=UV*data_UBO.u_TextureTiling+data_UBO.u_TextureOffset;
-vec4 albedo=texture(u_AlbedoMap,uv)*data_UBO.u_Albedo;
+vec4 albedo=pbrLinearAlbedo(texture(u_AlbedoMap,uv),data_UBO.u_Albedo);
 if(albedo.a<0.5) discard;
 vec3 n=normalize(TBN[2]);
 if(data_UBO.u_EnableNormalMapping) n=normalize(TBN*(texture(u_NormalMap,uv).xyz*2-1));
 NormalOut=vec4(n,1);
-AlbedoOut=vec4(pow(max(albedo.rgb,vec3(0)),vec3(2.2)),clamp(data_UBO.u_Metallic,0,1));
+AlbedoOut=vec4(albedo.rgb,clamp(data_UBO.u_Metallic,0,1));
 RoughOut=vec4(clamp(data_UBO.u_Roughness,0.04,1),1,-(engine_UBO.View*vec4(World,1)).z,1);
 vec2 previous=PreviousClip.xy/max(abs(PreviousClip.w),1e-5)*sign(PreviousClip.w)*0.5+0.5;
 previous.y=mix(previous.y,1-previous.y,engine_Frame.CameraParams.w);

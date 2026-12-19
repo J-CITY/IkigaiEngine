@@ -1,4 +1,5 @@
 #include "../lib/cloudShadow.glsl"
+#include "../lib/pbrAlbedo.glsl"
 
 layout(std140,set=0,binding=3) uniform FrameData {
 mat4 InvViewProjection; mat4 PreviousViewProjection; mat4 PreviousModel;
@@ -70,11 +71,11 @@ void main() { surfaceCoverage(UV);
 
 vec3 p=World,n=normalize(TBN[2]);
 vec2 uv=UV*data_UBO.u_TextureTiling+data_UBO.u_TextureOffset;
-vec4 sampleColor=texture(u_AlbedoMap,uv)*data_UBO.u_Albedo;
+vec4 sampleColor=pbrLinearAlbedo(texture(u_AlbedoMap,uv),data_UBO.u_Albedo);
 if(engine_Surface.Parameters.x < -0.5) hairCoverage(sampleColor, UV);
 if(sampleColor.a<0.001) discard;
 if(data_UBO.u_EnableNormalMapping) n=normalize(TBN*(texture(u_NormalMap,uv).xyz*2-1));
-vec4 a=vec4(pow(max(sampleColor.rgb,vec3(0)),vec3(2.2)),clamp(data_UBO.u_Metallic,0,1));float rough=clamp(data_UBO.u_Roughness,.04,1);
+vec4 a=vec4(sampleColor.rgb,clamp(data_UBO.u_Metallic,0,1));float rough=clamp(data_UBO.u_Roughness,.04,1);
 surfaceWeather(a.rgb,rough,n,World);
 vec3 v=normalize(engine_UBO.ViewPos-p),result=a.rgb*data_UBO.Ambient*1.0;
 #ifdef IKIGAI_CLUSTERED_LIGHTING

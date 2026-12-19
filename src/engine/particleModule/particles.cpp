@@ -332,8 +332,11 @@ template <int D> void Runtime<D>::update(double dt, const MATH::Matrix4f& transf
 	const auto p = transform * MATH::Vector4f(0, 0, 0, 1);
 	const MATH::Vector3f origin { p.x, p.y, p.z };
 	mEmitterVelocity = {};
-	if (mHaveTransform && dt > 0) {
-		mEmitterVelocity = (origin - mLastOrigin) / float(dt);
+	// Timeline seeks can leave a sub-epsilon remainder after the last batch.
+	// Keep that time in the accumulator, but do not differentiate over it.
+	const float velocityInterval = static_cast<float>(dt);
+	if (mHaveTransform && !MATH::CMP(velocityInterval, 0.f)) {
+		mEmitterVelocity = (origin - mLastOrigin) / velocityInterval;
 	}
 	if (!mHaveTransform) {
 		mStepOrigin = origin;

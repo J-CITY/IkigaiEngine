@@ -8,6 +8,8 @@
   "Uniforms": {
     "data_UBOHistoryWeight": 0.85,
     "data_UBODepthThreshold": 0.005,
-    "data_UBOJitter": { "X": 0.0, "Y": 0.0 }
+    "data_UBOJitter": { "X": 0.0, "Y": 0.0 },
+    "data_UBOStability": { "X": 0.0, "Y": 0.0, "Z": 0.0, "W": 0.0 },
+    "data_UBOCoverage": { "X": 0.0, "Y": 0.0 }
   }
 }

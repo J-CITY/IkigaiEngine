@@ -18,6 +18,11 @@ layout(std140,set=0,binding=4) uniform Parameters {
     float HistoryWeight;
     float DepthThreshold;
     vec2 Jitter;
+    // Relative depth tolerance, reactive strength, variance clip width, stable history floor.
+    // A zero depth tolerance keeps the original resolve for existing pipelines.
+    vec4 Stability;
+    // Subpixel coverage recovery and current reconstruction kernel exponent.
+    vec2 Coverage;
 } data_UBO;
 
 bool inside(vec2 uv) { return all(greaterThanEqual(uv,vec2(0))) && all(lessThanEqual(uv,vec2(1))); }
@@ -56,7 +61,10 @@ void main() {
     float weights = 0.0;
     ivec2 closest = center;
     float depth = texelFetch(Depth, center, 0).r;
+    float centerDepth = depth;
     float sharpness = engine_UBO.ViewportSize.x > float(extent.x) ? 3.5 : 2.5;
+    if (data_UBO.Stability.x > 0.0 && data_UBO.Coverage.y > 0.0)
+        sharpness = clamp(data_UBO.Coverage.y, 1.5, 4.0);
     for (int y = -1; y <= 1; ++y) {
         for (int x = -1; x <= 1; ++x) {
             ivec2 offset = center + ivec2(x, y);
@@ -95,17 +103,64 @@ void main() {
     if (projected.w <= 0.0) return;
     float z = projected.z / projected.w;
     float expected = mix(z * 0.5 + 0.5, z, engine_Frame.CameraParams.z);
-    if (abs(expected - oldDepth) > data_UBO.DepthThreshold) return;
+    float depthError = abs(expected - oldDepth);
+    bool recoverCoverage = data_UBO.Stability.x > 0.0 && data_UBO.Coverage.x > 0.0;
+    if (!recoverCoverage && depthError > data_UBO.DepthThreshold) return;
 
     vec3 mean = sum / 9.0;
     vec3 sigma = sqrt(max(squares / 9.0 - mean * mean, vec3(0.0)));
     vec2 halfTexel = 0.5 / vec2(textureSize(History, 0));
     vec3 history = toYCoCg(texture(History, clamp(previousUV, halfTexel, 1.0 - halfTexel)).rgb);
-    history = clamp(history, max(lower, mean - 1.5 * sigma), min(upper, mean + 1.5 * sigma));
+    float confidence = 1.0;
+    float width = 1.5;
+    if (data_UBO.Stability.x > 0.0) {
+        // In perspective depth, the same absolute z-buffer threshold accepts far
+        // more disocclusions in the distance. Keep the absolute test as a cap.
+        float tolerance = min(data_UBO.DepthThreshold,
+            max(0.000004, data_UBO.Stability.x * max(1.0 - expected, 0.0)));
+        confidence = 1.0 - smoothstep(tolerance, 2.0 * tolerance, depthError);
+        if (recoverCoverage && depthError > tolerance) {
+            // A blade or wire may cover another texel in the reprojected footprint.
+            // Accumulate only the bilinear support of matching depths. Do not search
+            // outside the footprint, where an unrelated foreground could win.
+            vec2 pos = previousDepthUV * vec2(oldSize) - 0.5;
+            ivec2 origin = ivec2(floor(pos));
+            vec2 f = fract(pos);
+            float support = 0.0;
+            for (int y = 0; y < 2; ++y) {
+                for (int x = 0; x < 2; ++x) {
+                    ivec2 q = clamp(origin + ivec2(x, y), ivec2(0), oldSize - 1);
+                    float err = abs(texelFetch(PreviousDepth, q, 0).r - expected);
+                    vec2 w = mix(1.0 - f, f, vec2(x, y));
+                    support += w.x * w.y * (1.0 - smoothstep(tolerance, 2.0 * tolerance, err));
+                }
+            }
+            confidence = max(confidence, clamp(data_UBO.Coverage.x, 0.0, 1.0) * smoothstep(0.03, 0.42, support));
+        }
+        // Dilation can pull the foreground motion onto a newly exposed background.
+        vec2 centerMotion = texelFetch(Velocity, center, 0).xy;
+        float mismatch = length((motion - centerMotion) * engine_UBO.ViewportSize);
+        float edge = smoothstep(tolerance, 3.0 * tolerance, centerDepth - depth);
+        confidence *= 1.0 - edge * smoothstep(0.75, 4.0, mismatch);
+
+        // Compare *unclipped* history with the neighbourhood. Fire, smoke and
+        // lighting changes can have no matching opaque motion vector.
+        vec3 residual = max(abs(history - mean) - 1.5 * sigma, vec3(0.0));
+        float change = max(residual.x, max(residual.y, residual.z)) / max(0.04, max(mean.x, history.x));
+        float reactive = smoothstep(0.08, 0.55, change) * clamp(data_UBO.Stability.y, 0.0, 1.0);
+        confidence *= 1.0 - reactive;
+        width = mix(clamp(data_UBO.Stability.z, 0.75, 2.0), 0.75, reactive);
+    }
+    history = clamp(history, max(lower, mean - width * sigma), min(upper, mean + width * sigma));
     float speed = length(motion * engine_UBO.ViewportSize);
     float contrast = abs(history.x - current.x) / max(max(history.x, current.x), 0.01);
     float blend = clamp(data_UBO.HistoryWeight, 0.0, 0.95);
     blend *= 1.0 - 0.45 * smoothstep(1.0, 16.0, speed);
     blend *= 1.0 - 0.5 * smoothstep(0.15, 0.8, contrast);
+    if (data_UBO.Stability.x > 0.0) {
+        float stillness = 1.0 - smoothstep(0.25, 2.0, speed);
+        float stable = min(clamp(data_UBO.Stability.w, 0.0, 0.95), data_UBO.HistoryWeight);
+        blend = max(blend, stable * stillness) * confidence;
+    }
     Color = vec4(max(toRgb(mix(current, history, blend)), vec3(0.0)), 1.0);
 }
