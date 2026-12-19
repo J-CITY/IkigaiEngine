@@ -21,6 +21,10 @@ RagdollComponent::RagdollComponent(UTILS::Ref<Object> owner, const ComponentBase
 	: RagdollComponent(owner) {
 	settings = static_cast<const Descriptor&>(descriptor);
 	settings.Active.validate();
+	if (!std::isfinite(settings.GetUpDuration) || settings.GetUpDuration < 0
+		|| (settings.GetUpDuration > 0 && settings.GetUpDuration <= 2 * settings.RecoveryBlend)) {
+		throw std::invalid_argument("GetUpDuration must be zero or longer than both recovery blends");
+	}
 	if (!std::isfinite(settings.ActiveSecondsAfterImpulse) || settings.ActiveSecondsAfterImpulse < 0
 		|| (settings.ActiveSecondsAfterImpulse > 0 && settings.Active.FrequencyHz <= 0)) {
 		throw std::invalid_argument("Invalid impulse tracking duration");
@@ -138,7 +142,7 @@ bool RagdollComponent::tryGetUp() {
 	if (!best) {
 		return false;
 	}
-	recoverAt(capsule.feet, heading, best->duration());
+	recoverAt(capsule.feet, heading, settings.GetUpDuration > 0 ? settings.GetUpDuration : best->duration());
 	mGetUp = best;
 	return true;
 }

@@ -13,6 +13,7 @@
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/componentReference.inl"
 #include "coreModule/ecs/components/cameraComponent.h"
+#include "coreModule/ecs/components/meleeComponent.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/skeletalStateGraphComponent.h"
 #include "coreModule/ecs/components/thirdPersonController.h"
@@ -287,6 +288,9 @@ void CharacterSystem::fixedUpdate(SCENE_SYSTEM::Scene& scene, float dt) {
 				if (m.motionStep.owner == CharacterMotionOwner::Motor) {
 					RagdollSystem::balanceMotor(scene, m, dt);
 					float change = headingChange(m.heading, m.desiredHeading, m.motor.velocity, dt);
+					if (object->getComponent<MeleeComponent>()) {
+						change = std::remainder(m.desiredHeading - m.heading, 360.f) * (1.f - std::exp(-18.f * dt));
+					}
 #if USE_AI
 					// Guards and the player in the arena can face a target at rest.
 					auto arena = object->getComponent<ArenaCombatComponent>();

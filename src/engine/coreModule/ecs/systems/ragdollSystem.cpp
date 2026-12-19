@@ -145,7 +145,8 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 				const auto rig = skeleton->getSkeleton();
 				auto animation = std::make_shared<SKELETON::Animation>(SKELETON::decodeAnimation(file->read(), *rig));
 				auto sample = std::make_shared<SKELETON::AnimSample>(rig, animation);
-				if (!(c.settings.RecoveryBlend > 0 && sample->duration() > 2 * c.settings.RecoveryBlend)) {
+				const float duration = c.settings.GetUpDuration > 0 ? c.settings.GetUpDuration : sample->duration();
+				if (!(sample->duration() > 0 && c.settings.RecoveryBlend > 0 && duration > 2 * c.settings.RecoveryBlend)) {
 					throw std::runtime_error("Invalid get-up blend duration");
 				}
 				sample->setLooping(false);
@@ -296,7 +297,8 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 				blend *= 1.f - SKELETON::CHARACTER::smooth(0, transition, time);
 				if (c.mGetUp) {
 					auto& sample = static_cast<SKELETON::AnimSample&>(*c.mGetUp);
-					sample.seek(time);
+					// Blend on the simulation clock but sample the entire get-up motion.
+					sample.seek(time * (sample.duration() / recovery.duration));
 					target = sample.getPose();
 					if (time > recovery.duration - transition) {
 						SKELETON::AnimBlend mixer(skeleton->getSkeleton());

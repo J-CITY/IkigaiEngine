@@ -15,6 +15,8 @@ public:
 		std::string Definition {};
 		ComponentReference Motor {};
 		std::vector<std::string> GetUpClips {};
+		// Zero preserves each clip's authored duration.
+		float GetUpDuration = 0.f;
 		float RecoveryBlend = .22f;
 		bool StartSimulated = false;
 		float DriveFrequencyHz = 0.f;
@@ -31,6 +33,7 @@ public:
 				.field(&Descriptor::Definition, "Definition", default_ { std::string {} })
 				.field(&Descriptor::Motor, "Motor", default_ { ComponentReference {} })
 				.field(&Descriptor::GetUpClips, "GetUpClips", default_ { std::vector<std::string> {} })
+				.field(&Descriptor::GetUpDuration, "GetUpDuration", default_ { 0.f })
 				.field(&Descriptor::RecoveryBlend, "RecoveryBlend", default_ { .22f })
 				.field(&Descriptor::StartSimulated, "StartSimulated", default_ { false })
 				.field(&Descriptor::DriveFrequencyHz, "DriveFrequencyHz", default_ { 0.f })

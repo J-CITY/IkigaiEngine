@@ -5,6 +5,7 @@
 #include "coreModule/ecs/components/capsuleColliderComponent.h"
 #include "coreModule/ecs/components/characterMotorComponent.h"
 #include "coreModule/ecs/components/climbingComponent.h"
+#include "coreModule/ecs/components/meleeComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
 #include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/transform.h"
@@ -75,6 +76,20 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 		arena->attention.aiming = false;
 	}
 #endif
+	if (auto melee = motor->obj->getComponent<MeleeComponent>()) {
+		using Button = INPUT_SYSTEM::EMouseButton;
+		if (!camera->captured) {
+			melee->input = {};
+		}
+		else if (!justCaptured) {
+			melee->input.pick |= input.wasKeyPressedThisFrame(K::KEY_E);
+			melee->input.toss |= input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_RIGHT);
+			melee->input.shove |= input.wasKeyPressedThisFrame(K::KEY_F);
+			melee->input.strike |= input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_LEFT);
+			melee->input.running = input.isMouseButtonPressed(Button::MOUSE_BUTTON_LEFT);
+			melee->input.pitch = camera->pitch;
+		}
+	}
 	if (camera->captured) {
 		const auto mouse = justCaptured ? MATH::Vector2f { 0, 0 } : input.getMouseDelta();
 		camera->yaw -= mouse.x * camera->settings.Sensitivity;
