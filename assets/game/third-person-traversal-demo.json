@@ -138,6 +138,24 @@
           "Actions": "/third-person/traversal.actions.json"
         },
         {
+          "ClimbingComponentType": "class IKIGAI::ECS::ClimbingComponent",
+          "ShoulderHeight": 1.4,
+          "ShoulderOffset": 0.18,
+          "ArmReach": 0.46,
+          "PalmOffset": 0.065,
+          "Speed": 0.65,
+          "Holds": [
+            { "X": 8.82, "Y": 1.63, "Z": -9.0 },
+            { "X": 9.18, "Y": 1.63, "Z": -9.0 },
+            { "X": 8.82, "Y": 1.99, "Z": -9.0 },
+            { "X": 9.18, "Y": 1.99, "Z": -9.0 },
+            { "X": 8.82, "Y": 2.35, "Z": -9.0 },
+            { "X": 9.18, "Y": 2.35, "Z": -9.0 },
+            { "X": 8.82, "Y": 2.71, "Z": -9.0 },
+            { "X": 9.18, "Y": 2.71, "Z": -9.0 }
+          ]
+        },
+        {
           "ThirdPersonControllerType": "class IKIGAI::ECS::ThirdPersonController",
           "Motor": {
             "ObjectId": 3,
@@ -151,6 +169,48 @@
         {
           "VariableContextComponentType": "class IKIGAI::ECS::VariableContextComponent",
           "Variables": {
+            "GripLeftTarget": {
+              "Type": "Vector3",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "LeftTarget"
+              }
+            },
+            "GripLeftPole": {
+              "Type": "Vector3",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "LeftPole"
+              }
+            },
+            "GripLeftWeight": {
+              "Type": "Float",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "LeftWeight"
+              }
+            },
+            "GripRightTarget": {
+              "Type": "Vector3",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "RightTarget"
+              }
+            },
+            "GripRightPole": {
+              "Type": "Vector3",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "RightPole"
+              }
+            },
+            "GripRightWeight": {
+              "Type": "Float",
+              "Property": {
+                "Target": { "ObjectId": 3, "Component": "ClimbingComponent" },
+                "Property": "RightWeight"
+              }
+            },
             "Speed": {
               "Type": "Float",
               "Expression": {
@@ -494,7 +554,25 @@
             "TraversalCancelled": "TraversalCancelled",
             "ActionId": "ActionId"
           },
-          "PoseOffset": "PoseOffset"
+          "PoseOffset": "PoseOffset",
+          "PoseModifiers": [
+            {
+              "Mode": "TwoBone",
+              "Start": "LeftArm",
+              "Tip": "LeftHand",
+              "Target": "GripLeftTarget",
+              "Pole": "GripLeftPole",
+              "WeightParameter": "GripLeftWeight"
+            },
+            {
+              "Mode": "TwoBone",
+              "Start": "RightArm",
+              "Tip": "RightHand",
+              "Target": "GripRightTarget",
+              "Pole": "GripRightPole",
+              "WeightParameter": "GripRightWeight"
+            }
+          ]
         }
       ]
     },

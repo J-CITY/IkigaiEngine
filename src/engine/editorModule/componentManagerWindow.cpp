@@ -411,7 +411,10 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 					DrawDestructionEditor(*destructible);
 				}
 				if (auto ragdoll = dynamic_cast<ECS::RagdollComponent*>(component.get())) {
-					ImGui::Text("State: %s", ragdoll->state() == ECS::RagdollState::Simulated ? "Simulated" : "Animated");
+					ImGui::Text("State: %s",
+						ragdoll->state() == ECS::RagdollState::Simulated	? "Simulated"
+							: ragdoll->state() == ECS::RagdollState::Active ? "Active"
+																			: "Animated");
 					if (!ragdoll->lastError().empty()) {
 						ImGui::TextWrapped("%s", ragdoll->lastError().c_str());
 					}

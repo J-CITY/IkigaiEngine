@@ -4,6 +4,8 @@ if(TARGET assimp AND NOT CMAKE_CROSSCOMPILING AND platform MATCHES "^(windows|li
         "${CMAKE_CURRENT_LIST_DIR}/../utils/tools/animationCooker.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/../src/engine/resourceModule/parser/assimpAnimation.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/../src/engine/skeletalModule/animation.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/../src/engine/skeletalModule/animationInstance.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/../src/engine/skeletalModule/motionMatching.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/../src/engine/skeletalModule/animationCodec.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/../src/engine/skeletalModule/skeleton.cpp")
     target_compile_features(IkigaiAnimationCooker PRIVATE cxx_std_20)

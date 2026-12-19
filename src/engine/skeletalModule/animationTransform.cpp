@@ -1,7 +1,7 @@
 #include "animationTransform.h"
 
 namespace IKIGAI::SKELETON {
-AnimLocalTransform::AnimLocalTransform(Skeleton* skeleton)
+AnimLocalTransform::AnimLocalTransform(const Skeleton* skeleton)
 	: mSkeleton(skeleton) {
 	for (int i = 0; i < MAXBONES; i++) {
 		mTransforms.transforms[i] = MATH::Matrix4f(1.0f);
@@ -27,10 +27,11 @@ MATH::Matrix4f AnimLocalTransform::transformFromKeyframe(const Keyframe& keyfram
 	return localTransform;
 }
 
-AnimGlobalTransform::AnimGlobalTransform(Skeleton* skeleton)
+AnimGlobalTransform::AnimGlobalTransform(const Skeleton* skeleton)
 	: mSkeleton(skeleton) {
-	for (int i = 0; i < MAXBONES; i++)
+	for (int i = 0; i < MAXBONES; i++) {
 		mTransforms.transforms[i] = MATH::Matrix4f(1.0f);
+	}
 }
 
 AnimGlobalTransform::~AnimGlobalTransform() { }

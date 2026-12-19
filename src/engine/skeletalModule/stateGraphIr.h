@@ -91,7 +91,12 @@ struct Blendspace1DNode {
 
 using StateGraphNode = std::variant<ClipNode, BlendNode, SelectNode, Blendspace1DNode>;
 
+struct MotionMatchingNode {
+	size_t filter = 0;
+};
+
 struct CompiledState {
+	std::optional<MotionMatchingNode> matching {};
 	std::string name;
 	uint16_t nodeIndex = 0;
 	uint16_t clockClipIndex = 0;
@@ -125,6 +130,7 @@ struct StateGraphIR {
 	size_t poseBudget = 0;
 	bool sharePoses = false;
 	std::vector<StateGraphNode> nodes;
+	std::vector<std::string> motionFilters {};
 	std::vector<CompiledClipMeta> clips;
 	std::vector<CompiledState> states;
 	std::vector<CompiledLayer> layers;

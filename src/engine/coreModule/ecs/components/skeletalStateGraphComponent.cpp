@@ -1,21 +1,56 @@
 #include "skeletalStateGraphComponent.h"
+#include "arenaCombatComponent.h"
 #include "coreModule/ecs/componentReference.inl"
 #include "coreModule/testHooks.h"
 #include "resourceModule/serviceManager.h"
 #include "resourceModule/skeletonStateGraphManager.h"
 #include "skeletalAnimationComponent.h"
 #include "skeletalComponent.h"
+#include "skeletalDynamicsComponent.h"
+#include "skeletalModule/motionMatchingPlayer.h"
 #include "transform.h"
 #include "variableContextComponent.h"
 #if USE_PHYSICS_3D
 #include "characterMotorComponent.h"
-#include "coreModule/ecs/systems/ragdollSystem.h"
 #include "sceneModule/scene.h"
 #endif
 #include <cmath>
 #include <iostream>
 
 namespace IKIGAI::ECS {
+#if USE_PHYSICS_3D
+namespace {
+	std::shared_ptr<SKELETON::MOTION::Player> loadPlayer(
+		const MotionMatchingDescriptor& config, const std::shared_ptr<SKELETON::Skeleton>& rig, float units, std::span<const std::string> filters) {
+		using namespace SKELETON::MOTION;
+		const auto read = [](const std::string& path) {
+			auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getFile(path);
+			if (!file || !file->isValid()) {
+				throw std::runtime_error("Missing motion resource: " + path);
+			}
+			return file->read();
+		};
+		if (config.Database.ends_with(".json")) {
+			auto player = std::make_shared<Player>(rig, config.Database, read, filters, units);
+			std::cout << "Motion Matching loaded " << player->clipCount() << " clips from " << config.Database << std::endl;
+			return player;
+		}
+		const auto directory = config.Database.substr(0, config.Database.find_last_of('/') + 1);
+		std::vector<Source> sources;
+		for (const auto& clip : config.Clips) {
+			if (!clip.File.ends_with(".ikanim") || clip.File.find_first_of("/\\:") != std::string::npos) {
+				throw std::runtime_error("Expected IKAN filename: " + clip.File);
+			}
+			sources.push_back({ clip.File, clip.Role, clip.Speed, read(directory + clip.File) });
+		}
+		const std::array joints { rig->findJointIndex(config.LeftFoot), rig->findJointIndex(config.RightFoot), rig->findJointIndex(config.Pelvis) };
+		const auto bytes = read(config.Database);
+		auto player = std::make_shared<Player>(rig, bytes, sources, joints, units);
+		std::cout << "Motion Matching loaded " << sources.size() << " clips from " << config.Database << std::endl;
+		return player;
+	}
+}
+#endif
 SkeletalStateGraphComponent::SkeletalStateGraphComponent(UTILS::Ref<Object> o)
 	: ComponentBase(o) {
 	__NAME__ = "SkeletalStateGraphComponent";
@@ -32,6 +67,8 @@ void SkeletalStateGraphComponent::onDisable() {
 	}
 	playbackTarget = nullptr;
 	instance.reset();
+	matching.reset();
+	matchingElapsed = 0.f;
 	environment.reset();
 	bindings.clear();
 	modifiers = {};
@@ -58,6 +95,7 @@ void SkeletalStateGraphComponent::update(SCENE_SYSTEM::Scene& scene, float dt, b
 		std::cerr << "State graph component requires a compiled graph: " << settings.Graph << std::endl;
 		return;
 	}
+	bool resetDynamics = !instance;
 	if (!instance) {
 		auto skeleton = animator->obj->getComponent<SkeletalComponent>();
 		if (!skeleton || !skeleton->getSkeleton()) {
@@ -69,6 +107,22 @@ void SkeletalStateGraphComponent::update(SCENE_SYSTEM::Scene& scene, float dt, b
 		// The owner validates context bindings before publishing a new definition.
 		instance = std::make_shared<SKELETON::SkeletalStateGraphInstance>(skeleton->getSkeleton(), resource, environment);
 		instance->setReloadPolicy(SKELETON::SkeletalStateGraphInstance::ReloadPolicy::OwnerValidated);
+#if USE_PHYSICS_3D
+		if (!settings.MotionMatching.Database.empty()) {
+			try {
+				if (settings.ApplyRootMotion) {
+					throw std::runtime_error("Ground motion matching requires motor-driven displacement");
+				}
+				if (!Resolve<CharacterMotorComponent>(scene, settings.MotionMatching.Motor)) {
+					throw std::runtime_error("Missing motion matching motor");
+				}
+				matching = loadPlayer(settings.MotionMatching, skeleton->getSkeleton(), instance->runtime()->ir().rig.unitsToMeters,
+					instance->runtime()->ir().motionFilters);
+			} catch (const std::exception& e) {
+				std::cerr << "Motion Matching disabled on " << obj->getName() << ": " << e.what() << std::endl;
+			}
+		}
+#endif
 		revision = resource->revision;
 	}
 	auto compileBindings = [&](const std::vector<SKELETON::StateGraphParameter>& parameters, UTILS::Environment& schema) {
@@ -100,12 +154,28 @@ void SkeletalStateGraphComponent::update(SCENE_SYSTEM::Scene& scene, float dt, b
 			auto schema = *environment;
 			auto candidate = compileBindings(resource->definition->parameters, schema);
 			auto candidateModifiers = bindModifiers(resource->definition->ir);
+#if USE_PHYSICS_3D
+			auto candidateMatching = matching;
+			if (settings.MotionMatching.Database.ends_with(".json") && !settings.ApplyRootMotion) {
+				const auto& graph = resource->definition->ir;
+				candidateMatching = loadPlayer(settings.MotionMatching, animator->obj->getComponent<SkeletalComponent>()->getSkeleton(),
+					graph.rig.unitsToMeters, graph.motionFilters);
+			}
+#endif
 			std::string error;
 			if (!instance->runtime()->replace(resource->definition, error)) {
 				throw std::runtime_error(error);
 			}
 			bindings = std::move(candidate);
 			modifiers = std::move(candidateModifiers);
+#if USE_PHYSICS_3D
+			matching = std::move(candidateMatching);
+#endif
+			if (matching) {
+				matching->reset();
+			}
+			matchingElapsed = 0.f;
+			resetDynamics = true;
 			updatePose = true;
 			if (TESTHOOK::stateGraphReloaded) {
 				TESTHOOK::stateGraphReloaded(instance->runtime()->state());
@@ -142,20 +212,100 @@ void SkeletalStateGraphComponent::update(SCENE_SYSTEM::Scene& scene, float dt, b
 			environment->set(b.parameter, *p);
 		}
 	}
+	MATH::Vector3f offset {};
 	if (!settings.PoseOffset.empty()) {
-		instance->runtime()->setPoseOffset(std::get<MATH::Vector3f>(context->read(context->slot(settings.PoseOffset))));
+		offset = std::get<MATH::Vector3f>(context->read(context->slot(settings.PoseOffset)));
+		instance->runtime()->setPoseOffset(offset);
 	}
 	const auto* previousState = &instance->runtime()->activeState();
 	const bool poseUpdated = instance->update(dt, updatePose);
 	if (previousState != &instance->runtime()->activeState()) {
 		motionWarp.cancel();
 	}
+#if USE_PHYSICS_3D
+	if (matching) {
+		auto motor = Resolve<CharacterMotorComponent>(scene, settings.MotionMatching.Motor);
+		const auto& state = instance->runtime()->activeState();
+		bool releasing = false;
+#if USE_AI
+		if (motor && motor->motionStep.owner == CharacterMotionOwner::Traversal) {
+			auto actor = motor->obj->getComponent<ArenaCombatComponent>();
+			releasing = actor && (actor->activity.autoTraversal || actor->activity.atLedge() || actor->activity.phase == ArenaPhase::Slide);
+		}
+#endif
+		if (!motor || !motor->initialized || !motor->obj->getIsActive() || (motor->motionStep.owner != CharacterMotionOwner::Motor && !releasing)
+			|| motor->motionStep.result == CharacterMotionResult::Reset || settings.ApplyRootMotion) {
+			matching->reset();
+			matchingElapsed = 0.f;
+		}
+		else if (releasing || (matching->profiled() ? !state.matching : (!motor->motor.grounded || state.lockTransitions))) {
+			matchingElapsed += dt;
+			if (poseUpdated) {
+				matching->releaseTo(instance->editablePose(), matchingElapsed);
+				matchingElapsed = 0.f;
+			}
+		}
+		else {
+			matchingElapsed += dt;
+			if (poseUpdated) {
+				SKELETON::MOTION::Input input { motor->motor.velocity, motor->wish, motor->heading, motor->desiredHeading, motor->fixedDt };
+				input.filter = state.matching ? state.matching->filter : 0;
+				input.origin = motor->motor.capsule.feet;
+				input.sweep = [&](MATH::Vector3f start, MATH::Vector3f delta) {
+					auto shape = motor->motor.capsule;
+					shape.feet += start;
+					auto hit = PHYSICS::CHARACTER::sweep(scene.physics3d(), shape, delta, motor->motor.filter);
+					return hit ? hit.fraction : 1.f;
+				};
+				auto& pose = instance->editablePose();
+				const auto& rig = instance->runtime()->ir().rig;
+				const bool offsetRoot = state.applyPoseOffset && rig.rootJoint >= 0 && rig.rootJoint < int(pose.numKeyframes);
+				// The graph has already added the visual offset to the fallback pose.
+				// Keep it out of the first query and the crossfade source.
+				if (!matching->active() && offsetRoot) {
+					pose.keyframes[rig.rootJoint].translation -= offset / rig.unitsToMeters;
+				}
+				pose = matching->update(input, matchingElapsed, pose);
+				matchingElapsed = 0.f;
+				if (offsetRoot) {
+					pose.keyframes[rig.rootJoint].translation += offset / rig.unitsToMeters;
+				}
+			}
+		}
+	}
+#endif
 	if (poseUpdated) {
+#if USE_AI && USE_PHYSICS_3D
+		if (auto fighter = context->obj->getComponent<ArenaCombatComponent>()) {
+			if (auto skeleton = animator->obj->getComponent<SkeletalComponent>()) {
+				auto& arenaPose = instance->editablePose();
+				const auto& rig = skeleton->getSkeleton();
+				fighter->applyPose(rig, arenaPose, std::max(dt, poseElapsed));
+				if (fighter->worldEnabled) {
+					// Older UE packs contain animated joint stretch on stops and dodges.
+					// This mannequin drives a rigid skeleton. Keep the authored bind
+					// scale before dynamics, contacts and the active ragdoll sample it.
+					for (size_t i = 0; i < arenaPose.numKeyframes; ++i) {
+						arenaPose.keyframes[i].scale = rig->joints()[i].bindPose.scale;
+					}
+				}
+			}
+		}
+#endif
+		if (auto dynamics = animator->obj->getComponent<SkeletalDynamicsComponent>()) {
+			dynamics->update(scene, instance->editablePose(), instance->runtime()->ir().rig.unitsToMeters, std::max(dt, poseElapsed),
+				matching ? matching->contactMask() : std::nullopt, resetDynamics);
+		}
 		if (!modifiers.empty()) {
 			if (auto transform = animator->obj->getTransform()) {
 				modifiers.apply(scene, *context, *instance->runtime(), transform->getWorldMatrix(), instance->editablePose());
 			}
 		}
+#if USE_AI && USE_PHYSICS_3D
+		if (auto fighter = context->obj->getComponent<ArenaCombatComponent>()) {
+			fighter->updateContacts(instance->editablePose());
+		}
+#endif
 		poseElapsed = poseInterval > 0.f && poseElapsed >= poseInterval ? std::fmod(poseElapsed, poseInterval) : 0.f;
 	}
 #if USE_PHYSICS_3D
@@ -166,20 +316,14 @@ void SkeletalStateGraphComponent::update(SCENE_SYSTEM::Scene& scene, float dt, b
 				TESTHOOK::rootMotionSampled(motion);
 			}
 			if (auto motor = Resolve<CharacterMotorComponent>(scene, settings.RootMotionMotor)) {
-				if (RagdollSystem::controlsMotor(scene, *motor)) {
-					motionWarp.cancel();
-					lastTick = context->tick();
-					return;
-				}
-				auto& capsule = motor->motor.capsule;
-				const bool warping = motionWarp.active();
-				const auto step = motionWarp.advance(capsule.feet, motor->heading, motion.translationDeltaMeters, dt);
-				if (warping && !PHYSICS::CHARACTER::clearPath(scene.physics3d(), capsule, capsule.feet + step.translation)) {
+				// Character.FixedUpdate already ran. Only the motor commits displacement on the next tick.
+				if (!motor->initialized || !motor->obj->getIsActive() || motor->motionStep.owner == CharacterMotionOwner::Ragdoll
+					|| motor->motionStep.owner == CharacterMotionOwner::Traversal || motor->motionStep.owner == CharacterMotionOwner::Climbing
+					|| motor->motionStep.result == CharacterMotionResult::Reset) {
 					motionWarp.cancel();
 				}
 				else {
-					capsule.feet += step.translation;
-					motor->heading = step.headingDegrees;
+					motor->queueRootMotion(*this, motion.translationDeltaMeters, dt, instance->runtime()->clockTime());
 				}
 			}
 		}

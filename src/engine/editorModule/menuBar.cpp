@@ -62,6 +62,10 @@ constexpr OptionalDemo optionalDemos[] {
 	{ "Nanite-style - Virtual Geometry", VirtualGeometryGalleryPath, "/models/geometry-gallery/engraved-ring.vmesh" },
 	{ "Fur - Rabbit", FurRabbitPath, "/models/fur-rabbit/rabbit.glb" },
 	{ "Third Person - Parkour Playground", "/third-person-traversal-demo.json", "/third-person/guy.fbx", USE_PHYSICS_3D },
+	{ "Third Person - UE Motion Matching", "/third-person/game-animation-sample/mannequin/preview.json",
+	"/third-person/game-animation-sample/mannequin/motion.json", USE_PHYSICS_3D },
+	{ "Third Person - Active Ragdoll", "/third-person/game-animation-sample/mannequin/active-ragdoll.json",
+	"/third-person/game-animation-sample/mannequin/active-ragdoll.json", USE_PHYSICS_3D },
 	{ "Pica Pica - Hybrid PBR", "/scenes/pica-pica-demo.json", "/models/pica_pica/scene.bin" },
 };
 }

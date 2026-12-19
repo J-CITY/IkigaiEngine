@@ -7,7 +7,11 @@
 #include "coreModule/ecs/components/ragdollComponent.h"
 #include "coreModule/ecs/components/skeletalAnimationComponent.h"
 #include "coreModule/ecs/components/skeletalComponent.h"
+#include "resourceModule/fileSystem/fileSystem.h"
 #include "sceneModule/scene.h"
+#include "skeletalModule/animationBlend.h"
+#include "skeletalModule/animationCodec.h"
+#include "skeletalModule/animationInstance.h"
 #include "skeletalModule/characterAnimation.h"
 
 namespace IKIGAI::ECS {
@@ -61,6 +65,21 @@ bool RagdollSystem::controlsMotor(SCENE_SYSTEM::Scene& scene, CharacterMotorComp
 		}
 	}
 	return false;
+}
+void RagdollSystem::balanceMotor(SCENE_SYSTEM::Scene& scene, CharacterMotorComponent& motor, float dt) {
+	if (motor.settings.Visual.empty()) {
+		return;
+	}
+	auto visual = Resolve<TransformComponent>(scene, motor.settings.Visual);
+	if (!visual) {
+		return;
+	}
+	auto rag = visual->obj->getComponent<RagdollComponent>();
+	if (!rag || rag->state() != RagdollState::Active || rag->mActivateRequested || rag->mResetRequested) {
+		return;
+	}
+	const bool stationary = motor.wish.squareMagnitude() < .01f && std::abs(motor.turnRate) < 30.f && !motor.jumpAccepted && !motor.landed;
+	rag->mInstance->balance().advance(scene.physics3d(), motor.motor, stationary, dt);
 }
 void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 	for (auto& object : scene.getObjects()) {
@@ -117,6 +136,22 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			}
 			c.mImpulses = std::move(impulses);
 			c.mActivateRequested = activate;
+			std::vector<std::shared_ptr<SKELETON::IAnimationPlayable>> getUps;
+			for (const auto& path : c.settings.GetUpClips) {
+				auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getFile(path);
+				if (!file || !file->isValid()) {
+					throw std::runtime_error("Missing get-up clip " + path);
+				}
+				const auto rig = skeleton->getSkeleton();
+				auto animation = std::make_shared<SKELETON::Animation>(SKELETON::decodeAnimation(file->read(), *rig));
+				auto sample = std::make_shared<SKELETON::AnimSample>(rig, animation);
+				if (!(c.settings.RecoveryBlend > 0 && sample->duration() > 2 * c.settings.RecoveryBlend)) {
+					throw std::runtime_error("Invalid get-up blend duration");
+				}
+				sample->setLooping(false);
+				getUps.push_back(std::move(sample));
+			}
+			c.mGetUpClips = std::move(getUps);
 			c.mResource = resource;
 			c.mDefinition = resource->definition;
 			c.mLastError.clear();
@@ -124,7 +159,50 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			c.mLoadedPath = c.settings.Definition;
 		}
 		compatible(*skeleton->getSkeleton(), *c.mDefinition->skeleton);
-		if (c.mActivateRequested && c.state() == RagdollState::Animated) {
+		// Active tracking owns the pose only. A fall hands the very same bodies,
+		// including velocities and contacts, to the free simulation.
+		if (c.mActive && c.mActivateRequested) {
+			c.mInstance->stopFollowing();
+			c.mActive = false;
+			c.mSavedLocalPosition = object->tryGetTransform()->getLocalPosition();
+			c.mSavedLocalRotation = object->tryGetTransform()->getLocalRotation();
+			c.mSavedMotorPosition = c.mCurrentRoot.position;
+		}
+		const float window = c.settings.ActiveSecondsAfterImpulse;
+		if (window > 0 && c.state() != RagdollState::Simulated && !c.mActivateRequested) {
+			if (!c.mImpulses.empty() || c.mPush.squareMagnitude() > 0) {
+				c.mActiveRemaining = window;
+			}
+			else {
+				c.mActiveRemaining = std::max(0.f, c.mActiveRemaining - dt);
+			}
+			// Pose history is still recorded after animation. A new impact
+			// can inherit both pose and velocity without idle physics bodies.
+			if (!c.mActive && (c.mActiveRemaining <= 0 || !c.mSamples)) {
+				continue;
+			}
+		}
+		bool follow = false;
+		if (c.settings.Active.FrequencyHz > 0 && c.state() != RagdollState::Simulated && !c.mTimelinePose && c.mSamples) {
+			auto motor = Resolve<CharacterMotorComponent>(scene, c.settings.Motor);
+			if (!motor) {
+				throw std::runtime_error("Active ragdoll motor is missing");
+			}
+			follow = (window == 0 || c.mActiveRemaining > 0) && motor->initialized && motor->obj->getIsActive()
+				&& motor->motionStep.owner == CharacterMotionOwner::Motor && motor->motionStep.result != CharacterMotionResult::Reset;
+		}
+		if (window > 0 && !follow && !c.mActive && !c.mActivateRequested && c.state() == RagdollState::Animated) {
+			// The motor may have handed off to traversal since the hit.
+			c.mImpulses.clear();
+			c.mPush = {};
+			c.mActiveRemaining = 0;
+			continue;
+		}
+		if (c.mActive && !follow) {
+			c.release(true);
+			continue;
+		}
+		if ((c.mActivateRequested || follow) && c.state() == RagdollState::Animated) {
 			if (object->getComponent<Physics3DComponent>()) {
 				throw std::runtime_error("Ragdoll and rigid body cannot drive the same transform");
 			}
@@ -181,16 +259,17 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			}
 			skeleton->setPoseOverride(instance);
 			c.mInstance = std::move(instance);
+			c.mActive = follow && !c.mActivateRequested;
 			c.mRemainder = 0;
 		}
 		c.mActivateRequested = false;
-		if (c.state() == RagdollState::Simulated) {
-			float blend = c.settings.PhysicsBlend;
-			if (c.mRecovery) {
-				const auto& recovery = *c.mRecovery;
-				blend *= 1.f - SKELETON::CHARACTER::smooth(0, 1, (recovery.elapsed + dt) / recovery.duration);
+		// Read the post-impact velocity when calculating this tick's damping.
+		// Delaying that response by one tick makes short pushes depend on the step size.
+		if (c.state() != RagdollState::Animated) {
+			if (c.mPush.squareMagnitude() > 0) {
+				c.mInstance->push(c.mPush);
+				c.mPush = {};
 			}
-			c.mInstance->drive(c.mCurrentPose, dt, c.settings.DriveFrequencyHz, c.settings.DampingRatio, c.settings.MaxTorque, blend);
 			for (const auto& pending : c.mImpulses) {
 				c.mInstance->applyImpulse(pending.segment, pending.impulse, pending.point);
 			}
@@ -199,17 +278,60 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			throw std::runtime_error("Ragdoll impulse requires an active or requested simulation");
 		}
 		c.mImpulses.clear();
+		if (c.state() == RagdollState::Active) {
+			auto active = c.settings.Active;
+			if (window > 0) {
+				active.PhysicsBlend *= std::min(1.f, c.mActiveRemaining / std::min(.16f, window));
+			}
+			c.mInstance->follow(c.mCurrentPose, c.mCurrentRoot, dt, active);
+		}
+		if (c.state() == RagdollState::Simulated) {
+			float blend = c.settings.PhysicsBlend;
+			auto* target = &c.mCurrentPose;
+			SKELETON::Pose standing {};
+			if (c.mRecovery) {
+				const auto& recovery = *c.mRecovery;
+				const float time = recovery.elapsed + dt;
+				const float transition = c.mGetUp ? c.settings.RecoveryBlend : recovery.duration;
+				blend *= 1.f - SKELETON::CHARACTER::smooth(0, transition, time);
+				if (c.mGetUp) {
+					auto& sample = static_cast<SKELETON::AnimSample&>(*c.mGetUp);
+					sample.seek(time);
+					target = sample.getPose();
+					if (time > recovery.duration - transition) {
+						SKELETON::AnimBlend mixer(skeleton->getSkeleton());
+						standing = *mixer.blend(
+							target, &c.mCurrentPose, SKELETON::CHARACTER::smooth(recovery.duration - transition, recovery.duration, time));
+						target = &standing;
+					}
+				}
+			}
+			c.mInstance->drive(*target, dt, c.settings.DriveFrequencyHz, c.settings.DampingRatio, c.settings.MaxTorque, blend);
+		}
 	}
 }
 void RagdollSystem::afterPhysics(SCENE_SYSTEM::Scene& scene) {
 	for (auto& object : scene.getObjects()) {
-		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->state() == RagdollState::Simulated) {
+		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->mInstance) {
 			c->mInstance->capture(c->mFixedDt);
 			if (!c->mInstance->simulated()) {
 				c->release();
 				continue;
 			}
 			c->mInstance->interpolate(1);
+			if (c->mActive) {
+				const auto& config = c->settings.Active;
+				if (c->trackingError() > config.FallDistance) {
+					c->mUnbalancedTime += c->mFixedDt;
+					if (c->mUnbalancedTime >= config.FallDelay) {
+						c->activate();
+					}
+				}
+				else {
+					c->mUnbalancedTime = 0;
+				}
+				continue;
+			}
 			if (c->mRecovery) {
 				auto& recovery = *c->mRecovery;
 				recovery.elapsed += c->mFixedDt;
@@ -258,14 +380,16 @@ void RagdollSystem::afterAnimation(SCENE_SYSTEM::Scene& scene, float dt) {
 }
 void RagdollSystem::update(SCENE_SYSTEM::Scene& scene, float dt) {
 	for (auto& object : scene.getObjects()) {
-		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->state() == RagdollState::Simulated) {
+		if (auto c = object->getComponent<RagdollComponent>(); object->getIsActive() && c && c->mInstance) {
 			c->mRemainder += dt;
 			c->mInstance->interpolate(c->mRemainder / c->mFixedDt);
-			const auto root = c->presentationRoot(c->mInstance->root());
-			setRoot(*object, root);
-			if (c->mMotor) {
-				auto& motor = static_cast<CharacterMotorComponent&>(*c->mMotor);
-				motor.rendered = root.position;
+			if (!c->mActive) {
+				const auto root = c->presentationRoot(c->mInstance->root());
+				setRoot(*object, root);
+				if (c->mMotor) {
+					auto& motor = static_cast<CharacterMotorComponent&>(*c->mMotor);
+					motor.rendered = root.position;
+				}
 			}
 			if (auto model = object->getComponent<ModelRenderer>()) {
 				object->componentChangedEvent.run(model.get());

@@ -9,6 +9,7 @@ public:
 		std::string Type;
 		ComponentReference Motor;
 		ComponentReference Camera;
+		float WalkSpeed = 0.f;
 		float RunSpeed = 3.5f;
 		float SprintSpeed = 6.5f;
 		template <class C> static auto serde(C& c, Descriptor& v) {
@@ -17,6 +18,7 @@ public:
 				.field(&Descriptor::Type, "ThirdPersonControllerType")
 				.field(&Descriptor::Motor, "Motor")
 				.field(&Descriptor::Camera, "Camera")
+				.field(&Descriptor::WalkSpeed, "WalkSpeed", default_ { 0.f })
 				.field(&Descriptor::RunSpeed, "RunSpeed", default_ { 3.5f })
 				.field(&Descriptor::SprintSpeed, "SprintSpeed", default_ { 6.5f });
 		}

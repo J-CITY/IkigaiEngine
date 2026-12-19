@@ -13,7 +13,7 @@ struct StateGraphIR;
 }
 namespace IKIGAI::ECS {
 class VariableContextComponent;
-enum class PoseModifierMode { TwoBone, FABRIK, LookAt, FootPlacement, StrideWarp, OrientationWarp };
+enum class PoseModifierMode { TwoBone, FABRIK, LookAt, FootPlacement, StrideWarp, OrientationWarp, FullBody };
 
 struct PoseModifierDescriptor {
 	PoseModifierMode Mode = PoseModifierMode::TwoBone;
@@ -34,6 +34,7 @@ struct PoseModifierDescriptor {
 	float ProbeDistance = .35f;
 	float SoleOffset = .08f;
 	std::string Pelvis {};
+	float MaxRootShift = .18f;
 	float MaxPelvisDrop = .2f;
 	template <class C> static auto serde(C& context, PoseModifierDescriptor& value) {
 		using Self = PoseModifierDescriptor;
@@ -57,6 +58,7 @@ struct PoseModifierDescriptor {
 			.field(&Self::ProbeDistance, "ProbeDistance", default_ { .35f })
 			.field(&Self::SoleOffset, "SoleOffset", default_ { .08f })
 			.field(&Self::Pelvis, "Pelvis", default_ { std::string {} })
+			.field(&Self::MaxRootShift, "MaxRootShift", default_ { .18f })
 			.field(&Self::MaxPelvisDrop, "MaxPelvisDrop", default_ { .2f });
 	}
 };
@@ -87,6 +89,8 @@ private:
 		float weight = 1.f;
 		float probeDistance = 0.f;
 		float soleOffset = 0.f;
+		std::vector<int> body {};
+		float maxRootShift = 0;
 		float maxPelvisDrop = 0.f;
 	};
 	std::vector<Entry> mEntries {};

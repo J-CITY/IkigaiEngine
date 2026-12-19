@@ -4,6 +4,18 @@
 #include "coreModule/ecs/components/component.h"
 #include "physicsModule/characterMotor.h"
 namespace IKIGAI::ECS {
+class SkeletalStateGraphComponent;
+enum class CharacterMotionOwner { Motor, Traversal, RootMotion, Ragdoll, Climbing };
+enum class CharacterMotionResult { Applied, Blocked, Interrupted, Reset };
+
+struct CharacterMotionStep {
+	CharacterMotionOwner owner = CharacterMotionOwner::Motor;
+	CharacterMotionResult result = CharacterMotionResult::Applied;
+	MATH::Vector3f requestedDelta {};
+	MATH::Vector3f appliedDelta {};
+	float clockSeconds = 0.f;
+};
+
 class CharacterMotorComponent : public ComponentBase {
 public:
 	struct Descriptor : ComponentBase::Descriptor {
@@ -28,6 +40,9 @@ public:
 	};
 	explicit CharacterMotorComponent(UTILS::Ref<Object>);
 	CharacterMotorComponent(UTILS::Ref<Object>, const ComponentBase::Descriptor& d);
+	void onDisable() override;
+	void queueRootMotion(SkeletalStateGraphComponent& source, MATH::Vector3f localDelta, float sampleSeconds, float clockSeconds);
+	void discardRootMotion();
 	Descriptor getDescriptor() const {
 		return settings;
 	}
@@ -35,6 +50,8 @@ public:
 		return std::tuple {};
 	}
 	Descriptor settings;
+	CharacterMotionStep motionStep {};
+	bool resetRequested = false;
 	PHYSICS::CHARACTER::Motor motor;
 	bool initialized = false;
 	bool jump = false;
@@ -54,6 +71,18 @@ public:
 	float impactSpeed = 0;
 	float remainder = 0;
 	float fixedDt = 1.f / 60;
+
+private:
+	friend class CharacterSystem;
+	struct RootMotionCommand {
+		UTILS::WeakPtr<ComponentBase> graph {};
+		SkeletalStateGraphComponent* source();
+		uint64_t generation = 0;
+		MATH::Vector3f localDelta {};
+		float sampleSeconds = 0.f;
+		float clockSeconds = 0.f;
+	};
+	RootMotionCommand mPendingRoot {};
 };
 template <> inline std::string GetType<CharacterMotorComponent>() {
 	return "class IKIGAI::ECS::CharacterMotorComponent";

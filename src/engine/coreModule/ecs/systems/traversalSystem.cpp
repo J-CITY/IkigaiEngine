@@ -1,6 +1,7 @@
 #include "traversalSystem.h"
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/characterMotorComponent.h"
+#include "coreModule/ecs/components/climbingComponent.h"
 #include "coreModule/ecs/components/traversalComponent.h"
 #include "coreModule/testHooks.h"
 #include "resourceModule/fileSystem/fileSystem.h"
@@ -71,11 +72,18 @@ void TraversalSystem::prepare(TraversalComponent& t) {
 }
 bool TraversalSystem::tryStart(const PHYSICS::World& world, CharacterMotorComponent& m, TraversalComponent& t, Vec3 direction) {
 	prepare(t);
-	if (!m.motor.grounded || length(direction) < .1f) {
+	auto hands = m.obj->getComponent<ClimbingComponent>();
+	const bool hanging = hands && hands->supported();
+	if (hanging) {
+		direction = MATH::QuaternionF(Vec3 { 0, m.heading, 0 }) * Vec3 { 0, 0, 1 };
+	}
+	if ((!m.motor.grounded && !hanging) || length(direction) < .1f) {
 		return false;
 	}
 	const auto plan = planTraversal(world, m.motor.capsule, direction);
-	if (!plan) {
+	if (!plan || (hanging && (plan.vault || std::ranges::none_of(hands->hands, [&](const auto& hand) {
+			return hand.phase == ClimbingComponent::Phase::Planted && hand.body == plan.obstacle;
+		})))) {
 		return false;
 	}
 	t.traversalStart = plan.start;
@@ -110,12 +118,12 @@ bool TraversalSystem::tryStart(const PHYSICS::World& world, CharacterMotorCompon
 	}
 	t.actionDuration = t.actionClip.duration;
 	t.vault = plan.vault;
-	m.heading = std::atan2(direction.x, direction.z) / radians;
+	const float heading = std::atan2(direction.x, direction.z) / radians;
 	auto& clip = t.actionClip;
 	clip.sample->seek(0);
-	t.originStart = t.traversalStart - rotate(Motion::feet(*t.skeleton, *clip.sample->getPose(), t.rig), m.heading);
+	t.originStart = t.traversalStart - rotate(Motion::feet(*t.skeleton, *clip.sample->getPose(), t.rig), heading);
 	clip.sample->seek(clip.sample->duration());
-	t.originEnd = t.traversalEnd - rotate(Motion::feet(*t.skeleton, *clip.sample->getPose(), t.rig), m.heading);
+	t.originEnd = t.traversalEnd - rotate(Motion::feet(*t.skeleton, *clip.sample->getPose(), t.rig), heading);
 	t.plantPhase = clip.metadata.Plant;
 	t.releasePhase = clip.metadata.Release;
 	if (clip.metadata.Contact && !t.vault) {
@@ -138,6 +146,7 @@ bool TraversalSystem::tryStart(const PHYSICS::World& world, CharacterMotorCompon
 			return false;
 		}
 	}
+	m.heading = heading;
 	t.actionId = clip.id;
 	t.progress = 0;
 	t.traversing = true;
@@ -164,6 +173,7 @@ void TraversalSystem::update(SCENE_SYSTEM::Scene& scene, CharacterMotorComponent
 	else {
 		target = raisedEnd + (t.traversalEnd - raisedEnd) * ((phase - .8f) / .2f);
 	}
+	m.motionStep.requestedDelta = target - m.motor.capsule.feet;
 	if (pathClear(world, m.motor.capsule, target)) {
 		m.motor.capsule.feet = target;
 	}

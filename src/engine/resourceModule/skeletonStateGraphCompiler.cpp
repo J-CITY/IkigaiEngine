@@ -379,7 +379,20 @@ std::shared_ptr<const StateGraphDefinition> SkeletonStateGraphLoader::CompileDef
 	for (const auto& [name, s] : states) {
 		CompiledState state;
 		state.name = name;
-		state.nodeIndex = compileNode(s.Node, 0);
+		if (s.Node.is_object() && s.Node.contains("MotionMatching")) {
+			auto filter = s.Node.at("MotionMatching").get<std::string>();
+			require(!filter.empty(), "empty motion filter in " + name);
+			auto& filters = result->ir.motionFilters;
+			auto found = std::find(filters.begin(), filters.end(), filter);
+			state.matching = MotionMatchingNode { size_t(found - filters.begin()) };
+			if (found == filters.end()) {
+				filters.push_back(filter);
+			}
+			state.nodeIndex = compileNode(s.Node.at("Fallback"), 0);
+		}
+		else {
+			state.nodeIndex = compileNode(s.Node, 0);
+		}
 		state.clockClipIndex = clipIndex.at(s.Clock);
 		if (s.Rate) {
 			state.rateProgram = compileProgram(*s.Rate, false);

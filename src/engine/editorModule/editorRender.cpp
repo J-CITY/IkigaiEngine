@@ -43,6 +43,7 @@
 #include "physicsDebugWindow.h"
 #include "tilePainter.h"
 #if USE_PHYSICS_3D
+#include "coreModule/ecs/components/arenaCombatComponent.h"
 #include "coreModule/ecs/components/materialRenderer.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/vehicleComponent.h"
@@ -1163,9 +1164,10 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	const bool boatDemo = path == "scenes/drifting-boat.json";
 	const bool flexDemo = path == "scenes/gui-flex.json" || path == "scenes/gui-inventory.json" || path == "scenes/gui-world.json";
 	const bool navigationDemo = path == "scenes/navigation-gate.json" || path == "scenes/navigation-flight.json";
-	const bool focusedDemo = navigationDemo || facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery || furRabbit || cloth2D
-		|| cloth3D || softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander || directionalSprite
-		|| layeredSpine || path == "scenes/lantern-terrace.json" || path == std::string_view(SpineboyMixerPath).substr(1)
+	const bool motionMatchingDemo = path == "third-person/game-animation-sample/mannequin/preview.json";
+	const bool focusedDemo = motionMatchingDemo || navigationDemo || facialPlayground || weatheredCar || screenProbeRoom || virtualGeometryGallery
+		|| furRabbit || cloth2D || cloth3D || softBody || particleEvents || vfxDemo || weatherDemo || boatDemo || vehicleDemo || rocketLander
+		|| directionalSprite || layeredSpine || path == "scenes/lantern-terrace.json" || path == std::string_view(SpineboyMixerPath).substr(1)
 		|| path == std::string_view(SponzaLightShaftsPath).substr(1) || flexDemo;
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
@@ -1194,7 +1196,8 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		GlobalState.mSelectObject.reset();
 	}
 	PREFABS::CompletePending();
-	if (!frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene() && mData->mSpineShowcase.clean()) {
+	if (!frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene()
+		&& mData->mSpineShowcase.clean()) {
 		mData->mSpineShowcase.draw(manager.getCurrentScene(), false);
 		return frameResult;
 	}
@@ -1217,6 +1220,15 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 				ImGui::EndMenu();
 			}
 #if USE_PHYSICS_3D
+#if USE_AI
+			for (const auto& object : manager.getCurrentScene().getObjects()) {
+				auto player = object->getComponent<IKIGAI::ECS::ArenaCombatComponent>();
+				if (player && !player->guard() && object->getIsActive()) {
+					ImGui::MenuItem("Disable guard attacks", "F7", &player->pacifist);
+					break;
+				}
+			}
+#endif
 			if (vehicleDemo && ImGui::BeginMenu("Track")) {
 				auto& scene = manager.getCurrentScene();
 				for (auto& driver : scene.getWorld().getComponentManager()->getComponentsArray<IKIGAI::ECS::VehicleComponent>()) {
@@ -1285,8 +1297,11 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		mData->mResetLayout = false;
 	}
 	drawGameViewport(frame, frameResult);
-	if ((mData->mWorkspaceVisible || cloth2D) && manager.hasCurrentScene()) {
-		DrawPhysicsDebug(manager.getCurrentScene(), cloth2D);
+	if (manager.hasCurrentScene()) {
+		DrawArenaPrompt(manager.getCurrentScene());
+		if (mData->mWorkspaceVisible || cloth2D) {
+			DrawPhysicsDebug(manager.getCurrentScene(), cloth2D);
+		}
 	}
 #if USE_PHYSICS_3D
 	if (mData->mVehicleOpen && manager.hasCurrentScene()) {
@@ -1313,8 +1328,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	if (manager.hasCurrentScene()) {
 		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo && !flexDemo)
 			|| mData->mWorkspaceVisible || mData->mSceneTransform.enabled) {
-			SceneTransformTool::Viewport viewport {
-				{ GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
+			SceneTransformTool::Viewport viewport { { GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
 				{ GlobalState.mViewportExtent.x, GlobalState.mViewportExtent.y }, GlobalState.mViewportPixels, GlobalState.mViewportHovered,
 				GlobalState.mViewportPlatform };
 			if (!frame.viewportMode || (viewport.size.x > 0 && viewport.size.y > 0)) {

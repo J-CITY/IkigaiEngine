@@ -128,6 +128,7 @@ void RagdollInstance::releaseBodies() {
 	mBodies.clear();
 }
 void RagdollInstance::reset() {
+	stopFollowing();
 	releaseBodies();
 	mFrozen = false;
 	mDriven = false;
@@ -182,6 +183,9 @@ void RagdollInstance::capture(float fixedDt) {
 			mCurrent[index] = { body.getPosition(), body.getOrientation() };
 		}
 		mSimulationRoot.position = mCurrent[mDefinition->pelvis].position - mPelvisOffset;
+		if (mAnchor && fixedDt > 0) {
+			mBalance.observe(*world, mBodies, fixedDt);
+		}
 		if (mDefinition->freezeOnRest && !mDriven && fixedDt > 0) {
 			updateRest(*world, fixedDt);
 		}
@@ -261,7 +265,7 @@ void RagdollInstance::drive(const Pose& target, float dt, float frequencyHz, flo
 	for (const auto& joint : mDefinition->joints) {
 		auto* parent = world->body(mBodies[joint.parent]);
 		auto* child = world->body(mBodies[joint.child]);
-		const float weight = mDefinition->segments[joint.child].driveWeight;
+		const float weight = mDefinition->segments[joint.child].driveWeight * (1.f - .8f * mBalance.reaction(joint.child));
 		if (!parent || !child || weight == 0) {
 			continue;
 		}
@@ -283,6 +287,128 @@ void RagdollInstance::drive(const Pose& target, float dt, float frequencyHz, flo
 		}
 	}
 }
+void ActiveRagdollSettings::validate() const {
+	Balance.validate();
+	if (!(FrequencyHz >= 0 && FrequencyHz <= 30 && DampingRatio > 0 && DampingRatio <= 4 && MaxAcceleration > 0 && MaxAcceleration <= 1000
+			&& MaxTorque > 0 && MaxTorque <= 10000 && PhysicsBlend >= 0 && PhysicsBlend <= 1 && FallDistance > 0 && FallDistance <= 10
+			&& FallDelay >= 0 && FallDelay <= 5)) {
+		throw std::invalid_argument("Invalid active ragdoll settings");
+	}
+}
+void RagdollInstance::follow(const Pose& target, RagdollFrame root, float dt, const ActiveRagdollSettings& settings) {
+	settings.validate();
+	if (!unit(root.rotation) || !PHYSICS_COMMON::finite(root.position) || settings.FrequencyHz <= 0) {
+		throw std::invalid_argument("Invalid active ragdoll target");
+	}
+	auto world = mWorld.lock();
+	if (!world || !simulated()) {
+		return;
+	}
+	// At high travel speeds, a bounded servo cannot accelerate a swinging
+	// limb as fast as a sprint clip. Reduce the visible lag smoothly using
+	// travel speed relative to the velocity the drive can correct in 1/omega.
+	// Keep simulating contacts and measuring balance at full strength.
+	const float omega = 2 * MATH::PI * settings.FrequencyHz;
+	const float speedRatio = mAnchor ? (root.position - mAnchor->position).magnitude() * omega / (settings.MaxAcceleration * dt) : 0.f;
+	const float desiredBlend = settings.PhysicsBlend / (1.f + speedRatio * speedRatio);
+	const float blend = mAnchor ? mPhysicsBlend + (desiredBlend - mPhysicsBlend) * (1.f - std::exp(-omega * dt)) : desiredBlend;
+	if (!mAnchor) {
+		mBalance.configure(*mDefinition, settings.Balance);
+	}
+	Pose corrected = target;
+	mBalance.apply(corrected, root, false);
+	if (!settings.Balance.Feet.empty()) {
+		mBalance.observe(*world, mBodies, 0.f);
+	}
+	drive(corrected, dt, settings.FrequencyHz, settings.DampingRatio, settings.MaxTorque, blend);
+	const auto frames = modelFrames(*mDefinition->skeleton, corrected, mDefinition->unitsToMeters);
+	const bool first = !mAnchor;
+	mAnchor = root;
+	mTargets.resize(mBodies.size());
+	const float stiffness = omega * omega;
+	const float damping = 2 * settings.DampingRatio * omega;
+	const float gain = 1.f / (1.f + dt * damping + dt * dt * stiffness);
+	const auto limited = [](V value, float cap) {
+		float length = value.magnitude();
+		return length > cap ? value * (cap / length) : value;
+	};
+	// Track the next sampled centre with a bounded implicit spring. Include the
+	// target velocity so steady locomotion doesn't leave the bodies behind.
+	for (size_t i = 0; i < mBodies.size(); ++i) {
+		auto* body = world->body(mBodies[i]);
+		if (!body) {
+			continue;
+		}
+		const auto& segment = mDefinition->segments[i];
+		const auto& frame = frames[segment.bone];
+		auto& previous = mTargets[i];
+		const V goal = root.position + root.rotation * (frame.position + frame.rotation * segment.offset);
+		const Q orientation = Q::Normalize(root.rotation * frame.rotation * segment.rotation);
+		const V velocity = first ? V {} : (goal - previous.position) * (1.f / dt);
+		const V speed = body->getVelocity();
+		const V acceleration = ((goal - body->getPosition() - speed * dt) * stiffness + (velocity - speed) * damping) * gain
+			- world->settings.gravity * body->gravityScale;
+		const float strength = segment.driveWeight * (1.f - .8f * mBalance.reaction(i));
+		body->addForce(limited(acceleration, settings.MaxAcceleration * strength) * body->getMass());
+		// Internal joint drives conserve angular momentum. Only the pelvis receives
+		// a world-space righting torque from the character controller.
+		if (i == mDefinition->pelvis) {
+			const V spin = body->getRotation();
+			const V desired = first ? V {} : angularVelocity(previous.rotation, orientation, dt);
+			const V error = angularVelocity(body->getOrientation(), orientation, 1.f);
+			const V angular = ((error - spin * dt) * stiffness + (desired - spin) * damping) * gain;
+			const float magnitude = angular.magnitude();
+			if (magnitude > 1.e-6f) {
+				const V axis = angular * (1.f / magnitude);
+				const float inertia = axis.dot(body->getInverseInertiaTensorWorld().transform(axis));
+				if (inertia > 1.e-8f) {
+					body->addTorque(axis * (strength * std::min(settings.MaxTorque, magnitude / inertia)));
+				}
+			}
+			mPelvisOffset = goal - root.position;
+		}
+		previous = { goal, orientation };
+	}
+}
+void RagdollInstance::stopFollowing() {
+	mBalance.clear();
+	if (mAnchor) {
+		mSimulationRoot.rotation = mAnchor->rotation;
+		mRoot.rotation = mAnchor->rotation;
+		mAnchor.reset();
+		mTargets.clear();
+	}
+}
+float RagdollInstance::trackingError() const {
+	if (!mAnchor || mTargets.size() != mCurrent.size()) {
+		return 0.f;
+	}
+	V error {};
+	float mass = 0;
+	for (size_t i = 0; i < mCurrent.size(); ++i) {
+		const float weight = mDefinition->segments[i].body.mass;
+		error += (mCurrent[i].position - mTargets[i].position) * weight;
+		mass += weight;
+	}
+	return mass > 0 ? error.magnitude() / mass : 0.f;
+}
+void RagdollInstance::push(V impulse) {
+	if (!PHYSICS_COMMON::finite(impulse)) {
+		throw std::invalid_argument("Invalid ragdoll impulse");
+	}
+	if (auto world = mWorld.lock(); world && simulated()) {
+		resume();
+		float mass = 0;
+		for (const auto& segment : mDefinition->segments) {
+			mass += segment.body.mass;
+		}
+		for (auto id : mBodies) {
+			if (auto* body = world->body(id)) {
+				world->applyImpulse(id, impulse * (body->getMass() / mass), body->getPosition());
+			}
+		}
+	}
+}
 void RagdollInstance::interpolate(float alpha) {
 	if (mFrozen || !simulated()) {
 		return;
@@ -293,7 +419,12 @@ void RagdollInstance::interpolate(float alpha) {
 		frames[index] = { V::Lerp(mPrevious[index].position, mCurrent[index].position, alpha),
 			Q::Normalize(Q::Slerp(mPrevious[index].rotation, mCurrent[index].rotation, alpha)) };
 	}
-	mRoot.position = frames[mDefinition->pelvis].position - mPelvisOffset;
+	if (mAnchor) {
+		mRoot = *mAnchor;
+	}
+	else {
+		mRoot.position = frames[mDefinition->pelvis].position - mPelvisOffset;
+	}
 	const Q inverseRoot = Q::Conjugate(mRoot.rotation);
 	std::vector<RagdollFrame> bones(mDefinition->skeleton->joints().size());
 	mOutput = mReference;
@@ -315,7 +446,13 @@ void RagdollInstance::interpolate(float alpha) {
 			mOutput.keyframes[index].translation
 				= Q::Conjugate(base.rotation) * (bones[index].position - base.position) * (1.f / mDefinition->unitsToMeters);
 			mOutput.keyframes[index].rotation = Q::Normalize(Q::Conjugate(base.rotation) * bones[index].rotation);
-			const float weight = mPhysicsBlend * segment.physicsWeight;
+			// Rigid joint anchors can drift or have fixed lengths unlike stretchy IK.
+			// Keep the authored limb translations and let only the pelvis carry drift.
+			if (mAnchor && static_cast<size_t>(segmentIndex) != mDefinition->pelvis) {
+				mOutput.keyframes[index].translation = mReference.keyframes[index].translation;
+			}
+			const float response = mBalance.reaction(segmentIndex);
+			const float weight = (mPhysicsBlend + (1.f - mPhysicsBlend) * response) * segment.physicsWeight;
 			if (weight < 1.f) {
 				blended = true;
 				auto& key = mOutput.keyframes[index];
@@ -325,6 +462,9 @@ void RagdollInstance::interpolate(float alpha) {
 			}
 		}
 		mBoundsRadius = std::max(mBoundsRadius, bones[index].position.magnitude());
+	}
+	if (mAnchor) {
+		mBalance.apply(mOutput, *mAnchor, true);
 	}
 	// The final local blend can move the rendered limb outside the rigid bodies.
 	if (blended) {
@@ -347,6 +487,9 @@ void RagdollInstance::applyImpulse(std::size_t segment, V impulse, V point) {
 	if (auto world = mWorld.lock()) {
 		resume();
 		world->applyImpulse(mBodies[segment], impulse, point);
+		if (mAnchor) {
+			mBalance.hit(segment, impulse.magnitude());
+		}
 	}
 }
 void RagdollInstance::update(float) { }

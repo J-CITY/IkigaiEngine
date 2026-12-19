@@ -111,7 +111,7 @@ struct SceneRenderData::SpatialIndex {
 			bounds.radius += DeformationPadding(*materials) * std::max({ 1.0f, std::abs(scale.x), std::abs(scale.y), std::abs(scale.z) });
 		}
 #if USE_PHYSICS_3D
-		if (auto ragdoll = object.getComponent<ECS::RagdollComponent>(); ragdoll && ragdoll->state() == ECS::RagdollState::Simulated) {
+		if (auto ragdoll = object.getComponent<ECS::RagdollComponent>(); ragdoll && ragdoll->state() != ECS::RagdollState::Animated) {
 			auto skeletal = object.getComponent<ECS::SkeletalComponent>();
 			auto* pose = skeletal ? dynamic_cast<SKELETON::RagdollInstance*>(skeletal->finalPlayable(nullptr)) : nullptr;
 			if (pose) {

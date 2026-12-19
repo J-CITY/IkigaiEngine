@@ -12,7 +12,7 @@ namespace {
 
 	Vec normalized(Vec v, Vec fallback) {
 		const float length = Vec::Length(v);
-		return length > epsilon && std::isfinite(length) ? v / length : fallback;
+		return length > epsilon && std::isfinite(length) ? v * (1.f / length) : fallback;
 	}
 	Vec perpendicular(Vec direction) {
 		const Vec axis = std::abs(direction.x) < .9f ? Vec { 1, 0, 0 } : Vec { 0, 1, 0 };

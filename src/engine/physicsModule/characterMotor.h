@@ -1,4 +1,5 @@
 #pragma once
+#include "characterResponse.h"
 #include "worldQueries.h"
 #include <algorithm>
 #include <cmath>
@@ -167,9 +168,7 @@ public:
 			grounded = false;
 			coyote = jumpBuffer = stepGrace = 0;
 		}
-		const float response = (grounded ? 18.f : 5.f) * dt;
-		velocity.x += (wishVelocity.x - velocity.x) * std::min(1.f, response);
-		velocity.z += (wishVelocity.z - velocity.z) * std::min(1.f, response);
+		approachVelocity(velocity, wishVelocity, grounded, dt);
 		if (!grounded) {
 			velocity.y -= gravity * dt;
 		}
