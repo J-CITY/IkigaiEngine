@@ -1,4 +1,7 @@
 #include "window.h"
+#ifdef IKIGAI_PHONE_HAPTICS
+#include "phoneHaptics.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,6 +29,23 @@ HapticResult Window::playHaptic(HapticTarget target, HapticPulse pulse) {
 	pulse.low *= mHapticStrength;
 	pulse.high *= mHapticStrength;
 	return sendHaptic(target, pulse);
+}
+HapticResult Window::playPhoneHaptic(HapticEffect effect) {
+#ifdef IKIGAI_PHONE_HAPTICS
+	if (effect < HapticEffect::LightImpact || effect > HapticEffect::Error) {
+		return HapticResult::Invalid;
+	}
+	if (!hasFocus()) {
+		return HapticResult::Unfocused;
+	}
+	if (mHapticStrength == 0.f) {
+		return HapticResult::Disabled;
+	}
+	return PhoneHaptics::playEffect(effect, mHapticStrength);
+#else
+	(void)effect;
+	return HapticResult::Unsupported;
+#endif
 }
 }
 #ifdef USE_SDL
@@ -83,6 +103,11 @@ static SDL_Gamepad* FindGamepad(const std::map<int, SDL_Gamepad*>& pads, HapticT
 }
 
 HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
+#ifdef IKIGAI_PHONE_HAPTICS
+	if (target.device == HapticDevice::Phone) {
+		return { PhoneHaptics::available(), false };
+	}
+#endif
 	auto* pad = FindGamepad(mContext->mGamepads, target);
 	if (!pad) {
 		return {};
@@ -93,6 +118,15 @@ HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
 }
 
 HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
+#ifdef IKIGAI_PHONE_HAPTICS
+	if (target.device == HapticDevice::Phone) {
+		if (pulse.triggers) {
+			return HapticResult::Unsupported;
+		}
+		const float amplitude = std::max(pulse.low, pulse.high);
+		return amplitude > 0.f ? PhoneHaptics::playPulse(amplitude, pulse.durationMs) : PhoneHaptics::stop();
+	}
+#endif
 	if (target.device != HapticDevice::Gamepad) {
 		return HapticResult::Unsupported;
 	}
@@ -113,7 +147,7 @@ HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
 
 HapticResult Window::stopHaptic(HapticTarget target) {
 	auto result = sendHaptic(target, {});
-	if (hapticCapabilities(target).triggers) {
+	if (target.device == HapticDevice::Gamepad && hapticCapabilities(target).triggers) {
 		auto triggers = sendHaptic(target, { .triggers = true });
 		if (result == HapticResult::Unsupported || triggers != HapticResult::Accepted) {
 			return triggers;
@@ -123,6 +157,9 @@ HapticResult Window::stopHaptic(HapticTarget target) {
 }
 
 void Window::stopAllHaptics() {
+#ifdef IKIGAI_PHONE_HAPTICS
+	PhoneHaptics::stop();
+#endif
 	for (auto [id, pad] : mContext->mGamepads) {
 		stopHaptic({ HapticDevice::Gamepad, id });
 	}
@@ -1068,7 +1105,7 @@ void Window::setSize(unsigned int width, unsigned int height) {
 }
 
 HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
-	if (!mOxrInput || target.device == HapticDevice::Gamepad) {
+	if (!mOxrInput || target.device == HapticDevice::Gamepad || target.device == HapticDevice::Phone) {
 		return {};
 	}
 	return { (target.device != HapticDevice::RightHand && mOxrInput->supportsHaptics(false))

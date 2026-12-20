@@ -81,7 +81,7 @@ bool OxrInput::supportsHaptics(bool right) const {
 	return xrGetCurrentInteractionProfile(mSession, right ? mRightPath : mLeftPath, &state) == XR_SUCCESS && state.interactionProfile != XR_NULL_PATH;
 }
 HapticResult OxrInput::vibrate(HapticDevice device, HapticPulse pulse) {
-	if (!mVibration || device == HapticDevice::Gamepad || pulse.triggers) {
+	if (!mVibration || device == HapticDevice::Gamepad || device == HapticDevice::Phone || pulse.triggers) {
 		return HapticResult::Unsupported;
 	}
 	if (!oxr_is_session_running()) {

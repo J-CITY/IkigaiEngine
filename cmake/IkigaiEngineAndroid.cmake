@@ -167,6 +167,7 @@ ikigai_configure_reflection(main)
 target_compile_definitions(main PRIVATE
     NOMINMAX
     USE_SDL
+    IKIGAI_PHONE_HAPTICS
     IKIGAI_HAS_OPENGL
     OPENGL_BACKEND
     USING_GLES

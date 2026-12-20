@@ -471,6 +471,12 @@ void GuiInputSystem::emit(Target target, EventType type, MATH::Vector2f position
 			}
 		}
 	}
+#ifdef IKIGAI_PHONE_HAPTICS
+	// Queued controller rays also use PointerSource::Touch. Only screen taps get phone feedback.
+	if (type == EventType::Activate && mTouchHover && !mActiveRay && id != keyboardPointer) {
+		RESOURCES::ServiceManager::Get<InputManager>().window().playPhoneHaptic(WINDOW::HapticEffect::LightImpact);
+	}
+#endif
 	target->emitGuiEvent({ type, position, local.value_or(MATH::Vector2f {}), id });
 #ifdef OCULUS
 	if (type == EventType::Activate && isController(id)) {

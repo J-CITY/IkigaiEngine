@@ -2,7 +2,9 @@
 #include <cstdint>
 
 namespace IKIGAI::WINDOW {
-enum class HapticDevice { Gamepad, LeftHand, RightHand, BothHands };
+enum class HapticDevice { Gamepad, LeftHand, RightHand, BothHands, Phone };
+// Stable IDs shared with the Android activity. Zero is reserved for a custom pulse.
+enum class HapticEffect { LightImpact = 1, HeavyImpact = 2, Selection = 3, Success = 4, Error = 5 };
 enum class HapticResult { Accepted, Unsupported, Disconnected, Disabled, Unfocused, Invalid, Failed };
 struct HapticTarget {
 	HapticDevice device = HapticDevice::Gamepad;

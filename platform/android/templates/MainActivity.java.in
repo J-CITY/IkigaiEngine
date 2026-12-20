@@ -1,8 +1,110 @@
 package {{APP_ID}};
 
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.os.Build;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+
 import org.libsdl.app.SDLActivity;
 
 public class MainActivity extends SDLActivity {
+    // Called by phoneHapticsAndroid.cpp. Positive IDs match HapticEffect in haptics.h.
+    private static final int QUERY = -1;
+    private static final int PULSE = 0;
+    private static final int LIGHT_IMPACT = 1;
+    private static final int HEAVY_IMPACT = 2;
+    private static final int SELECTION = 3;
+    private static final int SUCCESS = 4;
+    private static final int ERROR = 5;
+
+    private Vibrator phoneVibrator() {
+        if (Build.VERSION.SDK_INT >= 31) {
+            VibratorManager manager = getSystemService(VibratorManager.class);
+            return manager == null ? null : manager.getDefaultVibrator();
+        }
+        return (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+    }
+
+    @SuppressWarnings("deprecation")
+    public boolean phoneHaptic(int effect, float strength, long durationMs) {
+        Vibrator vibrator = phoneVibrator();
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return false;
+        }
+        if (effect == QUERY) {
+            return true;
+        }
+        if (effect == PULSE && durationMs == 0) {
+            vibrator.cancel();
+            return true;
+        }
+
+        int preset = -1;
+        long[] pattern = null;
+        switch (effect) {
+            case PULSE:
+                break;
+            case LIGHT_IMPACT:
+                preset = VibrationEffect.EFFECT_CLICK;
+                durationMs = 18;
+                break;
+            case HEAVY_IMPACT:
+                preset = VibrationEffect.EFFECT_HEAVY_CLICK;
+                durationMs = 40;
+                break;
+            case SELECTION:
+                preset = VibrationEffect.EFFECT_TICK;
+                durationMs = 10;
+                break;
+            case SUCCESS:
+                preset = VibrationEffect.EFFECT_DOUBLE_CLICK;
+                pattern = new long[] {0, 15, 45, 25};
+                break;
+            case ERROR:
+                pattern = new long[] {0, 35, 45, 35, 45, 35};
+                break;
+            default:
+                return false;
+        }
+
+        AudioAttributes audio = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build();
+        if (Build.VERSION.SDK_INT < 26) {
+            if (pattern == null) {
+                vibrator.vibrate(durationMs, audio);
+            } else {
+                vibrator.vibrate(pattern, -1, audio);
+            }
+            return true;
+        }
+
+        VibrationEffect vibration;
+        if (Build.VERSION.SDK_INT >= 29 && preset >= 0 && strength == 1.f) {
+            vibration = VibrationEffect.createPredefined(preset);
+        } else {
+            int amplitude = vibrator.hasAmplitudeControl()
+                    ? Math.max(1, Math.round(strength * 255)) : VibrationEffect.DEFAULT_AMPLITUDE;
+            if (pattern == null) {
+                vibration = VibrationEffect.createOneShot(durationMs, amplitude);
+            } else {
+                int[] amplitudes = new int[pattern.length];
+                for (int i = 1; i < pattern.length; i += 2) {
+                    amplitudes[i] = amplitude;
+                }
+                vibration = VibrationEffect.createWaveform(pattern, amplitudes, -1);
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            vibrator.vibrate(vibration, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+        } else {
+            vibrator.vibrate(vibration, audio);
+        }
+        return true;
+    }
+
     @Override
     protected String[] getLibraries() {
         return new String[] {

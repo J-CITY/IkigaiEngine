@@ -25,11 +25,10 @@ if(NOT USE_SDL)
     message(FATAL_ERROR "The iOS target requires the SDL window backend")
 endif()
 
-if(USE_METAL)
-    enable_language(OBJCXX)
-    set(CMAKE_OBJCXX_STANDARD 20)
-    set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
-endif()
+# Core Haptics uses Objective-C++ with either renderer.
+enable_language(OBJCXX)
+set(CMAKE_OBJCXX_STANDARD 20)
+set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 
 # Silence availability errors for std::to_chars (used by fmt/spdlog via json/format)
 add_compile_definitions(_LIBCPP_DISABLE_AVAILABILITY)
@@ -246,7 +245,7 @@ set_target_properties(${APP_NAME} PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIR
 target_compile_options(${APP_NAME} PRIVATE -Wall -Wextra -Wno-deprecated-declarations -Wno-error=deprecated-declarations -Wno-error=format -Wno-error=format-security -Wno-format-security)
 
 # Definitions
-target_compile_definitions(${APP_NAME} PRIVATE SOL_EXCEPTIONS_SAFE_PROPAGATION=1 SOL_NO_LUA_HPP=1)
+target_compile_definitions(${APP_NAME} PRIVATE SOL_EXCEPTIONS_SAFE_PROPAGATION=1 SOL_NO_LUA_HPP=1 IKIGAI_PHONE_HAPTICS)
 
 if(USE_SDL)
     target_compile_definitions(${APP_NAME} PRIVATE USE_SDL)
@@ -262,12 +261,12 @@ endif()
 
 if(USE_METAL)
     target_compile_definitions(${APP_NAME} PRIVATE IKIGAI_HAS_METAL METAL_BACKEND)
-    foreach(src ${PROJECT_ABSOLUTE_SOURCES})
-        if(src MATCHES "\\.(mm|m)$")
-            set_source_files_properties(${src} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
-        endif()
-    endforeach()
 endif()
+foreach(src ${PROJECT_ABSOLUTE_SOURCES})
+    if(src MATCHES "\\.(mm|m)$")
+        set_source_files_properties(${src} PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    endif()
+endforeach()
 
 # Additional definitions
 target_compile_definitions(${APP_NAME} PRIVATE JSON_HAS_STD_FORMAT=0)
@@ -336,6 +335,7 @@ endif()
 target_link_libraries(${APP_NAME} PRIVATE 
     ${LIBS_TO_LINK}
     "-framework UIKit"
+    "-framework CoreHaptics"
     "-framework QuartzCore"
     "-framework Foundation"
     "-framework CoreVideo"

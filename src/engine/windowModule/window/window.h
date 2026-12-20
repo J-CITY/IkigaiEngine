@@ -135,6 +135,7 @@ public:
 	[[nodiscard]] bool hasFocus() const;
 	HapticCapabilities hapticCapabilities(HapticTarget target) const;
 	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
+	HapticResult playPhoneHaptic(HapticEffect effect);
 	HapticResult stopHaptic(HapticTarget target);
 	void stopAllHaptics();
 	void setHapticStrength(float strength);
@@ -262,6 +263,7 @@ public:
 	[[nodiscard]] bool hasFocus() const;
 	HapticCapabilities hapticCapabilities(HapticTarget target) const;
 	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
+	HapticResult playPhoneHaptic(HapticEffect effect);
 	HapticResult stopHaptic(HapticTarget target);
 	void stopAllHaptics();
 	void setHapticStrength(float strength);
