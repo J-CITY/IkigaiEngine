@@ -7,6 +7,7 @@
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
 #include "resourceModule/shaderManager.h"
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -18,6 +19,39 @@ namespace IKIGAI::RENDER {
 namespace {
 	constexpr size_t RayAlbedoCapacity = 64;
 	constexpr size_t RayInstanceCapacity = 4096;
+	// Secondary hits have one albedo texture and scalar BRDF factors. A full
+	// linear layer replaces the base, while detail only changes the primary
+	// surface's normal and roughness. Never flatten a partial or masked blend.
+	const PbrLayerDescriptor* raySurfaceLayer(const MaterialInterface& material) {
+		const auto& layers = material.pbrLayers();
+		const PbrLayerDescriptor* surface = nullptr;
+		for (const auto& layer : layers.Layers) {
+			if (!layer.Enabled || layer.Weight == 0.f || layer.BlendMode == PbrBlendMode::Detail) {
+				continue;
+			}
+			if (layer.BlendMode != PbrBlendMode::Linear || layer.Weight != 1.f || !layer.MaskMap.empty()) {
+				throw UnsupportedRayTracing("Ray tracing requires a full unmasked PBR layer: " + material.getPath());
+			}
+			surface = &layer;
+		}
+		const auto& mapping = surface ? surface->Mapping : layers.Mapping;
+		if (mapping.Projection != PbrProjection::UV || mapping.Parallax != PbrParallaxMode::None) {
+			throw UnsupportedRayTracing("Ray tracing requires plain UV mapping: " + material.getPath());
+		}
+		return surface;
+	}
+
+	uint32_t rayCoverage(const MaterialInterface& material) {
+		const auto& layers = material.pbrLayers();
+		// RTInstances.z uses zero for legacy providers and one for opaque surfaces.
+		if (layers.AlphaMode == PbrAlphaMode::Opaque) {
+			const auto shader = material.getShader();
+			return shader && shader->supportsPbrLayers() ? 1u : 0u;
+		}
+		const float cutoff = layers.AlphaMode == PbrAlphaMode::Masked ? layers.AlphaCutoff : 0.001f;
+		return std::bit_cast<uint32_t>(cutoff) + 1u;
+	}
+
 	using RaySceneClock = std::chrono::steady_clock;
 	double elapsedMilliseconds(RaySceneClock::time_point start) {
 		return std::chrono::duration<double, std::milli>(RaySceneClock::now() - start).count();
@@ -171,7 +205,20 @@ void GameRenderer::prepareRayTracingScene(const std::vector<RenderChunk>& chunks
 				continue;
 			}
 			auto albedoMap = mRayWhite;
-			if (drawable.material) {
+			const auto* layer = drawable.material ? raySurfaceLayer(*drawable.material) : nullptr;
+			const auto coverage = drawable.material ? rayCoverage(*drawable.material) : 0u;
+			if (layer) {
+				if (!layer->AlbedoMap.empty()) {
+					const auto index = layer - drawable.material->pbrLayers().Layers.data();
+					const auto name = "pbr_Layer" + std::to_string(index) + "AlbedoMap";
+					const auto* texture = std::get_if<std::shared_ptr<TextureInterface>>(drawable.material->findUniform(name));
+					if (!texture || !*texture) {
+						throw UnsupportedRayTracing("Missing ray tracing albedo: " + drawable.material->getPath());
+					}
+					albedoMap = *texture;
+				}
+			}
+			else if (drawable.material) {
 				for (const auto* name : { "u_AlbedoMap", "u_DiffuseMap" }) {
 					if (auto* value = std::get_if<std::shared_ptr<TextureInterface>>(drawable.material->findUniform(name)); value && *value) {
 						albedoMap = *value;
@@ -275,16 +322,15 @@ void GameRenderer::prepareRayTracingScene(const std::vector<RenderChunk>& chunks
 			MATH::Vector4f albedo { .7f, .7f, .7f, 1 };
 			float roughness = .5f, metallic = 0;
 			MATH::Vector2f tiling { 1, 1 }, offset { 0, 0 };
-			MATH::Vector3f emissive { 0, 0, 0 };
-			if (drawable.material) {
-				emissive = drawable.material->emissive().radiance();
-				const auto& layers = drawable.material->pbrLayers();
-				if (!layers.Layers.empty()) {
-					throw std::runtime_error("Ray tracing does not yet support layered PBR textures: " + drawable.material->getPath());
-				}
-				if (layers.Mapping.Projection != PbrProjection::UV || layers.Mapping.Parallax != PbrParallaxMode::None) {
-					throw std::runtime_error("Ray tracing requires plain UV mapping: " + drawable.material->getPath());
-				}
+			const auto emissive = drawable.material ? drawable.material->emissive().radiance() : MATH::Vector3f { 0, 0, 0 };
+			if (layer) {
+				albedo = layer->Color;
+				roughness = layer->Roughness;
+				metallic = layer->Metallic;
+				tiling = layer->Tiling;
+				offset = layer->Offset;
+			}
+			else if (drawable.material) {
 				for (const auto* name : { "data_UBOu_Albedo", "data_UBOu_Diffuse", "u_Diffuse" }) {
 					if (auto* v = std::get_if<MATH::Vector4f>(drawable.material->findUniform(name))) {
 						albedo = *v;
@@ -322,7 +368,8 @@ void GameRenderer::prepareRayTracingScene(const std::vector<RenderChunk>& chunks
 			hashBytes(materialHash, &revision, sizeof(revision));
 			hashBytes(materialHash, &tiling, sizeof(tiling));
 			hashBytes(materialHash, &offset, sizeof(offset));
-			offsets.push_back({ triangleCount, slot->second + 1, 0, 0 });
+			hashBytes(materialHash, &coverage, sizeof(coverage));
+			offsets.push_back({ triangleCount, slot->second + 1, coverage, 0 });
 			batches.push_back({ pose ? entry.DeformedBuffer : entry.Source->RigidVertices, entry.Source,
 				{ MATH::Matrix4f::Transpose(drawable.world), albedo, { roughness, metallic, 0, 0 }, { tiling.x, tiling.y, offset.x, offset.y },
 				{ emissive.x, emissive.y, emissive.z, 0 } },

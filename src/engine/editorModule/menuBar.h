@@ -14,6 +14,7 @@ public:
 
 private:
 	bool mParticlesOpen = false;
+	bool mRayTracingAvailable = false;
 	void updateDemoAvailability(bool opened);
 	std::vector<bool> mAvailable {};
 	std::shared_ptr<std::vector<bool>> mPending {};

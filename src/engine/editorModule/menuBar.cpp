@@ -4,6 +4,8 @@
 #ifdef USE_EDITOR
 #include "imgui.h"
 #include "particleEditor.h"
+#include "renderModule/backends/driverFactory.h"
+#include "renderModule/backends/interface/driverInterface.h"
 #include "renderingDemos.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
@@ -18,11 +20,18 @@ struct OptionalDemo {
 	const char* scene;
 	const char* requiredAsset = nullptr;
 	bool enabled = true;
+	const char* rtPipeline = nullptr;
 };
 constexpr OptionalDemo optionalDemos[] {
 	{ "ADAM - Airlock", "/scenes/adam-airlock.json", "/animations/airlock/adam/Passage.json" },
 	{ "Time Ghost - Battle (Soldiers)", "/scenes/time-ghost-battle.json", "/animations/time-ghost/Battle.json" },
 	{ "Time Ghost - Landscape Flyover", "/scenes/time-ghost-landscape.json", "/animations/time-ghost/Landscape.json" },
+	{ "ADAM - Airlock + RT Reflections", "/scenes/adam-airlock-rt.json", "/animations/airlock/adam/Passage.json", true,
+	"/renderPipeline/adam-airlock-cinematic-high-rt.json" },
+	{ "Time Ghost - Battle + RT Reflections", "/scenes/time-ghost-battle-rt.json", "/animations/time-ghost/Battle.json", true,
+	"/renderPipeline/time-ghost-battle-high-rt.json" },
+	{ "Time Ghost - Landscape Flyover + RT Reflections", "/scenes/time-ghost-landscape-rt.json", "/animations/time-ghost/Landscape.json", true,
+	"/renderPipeline/time-ghost-high-rt.json" },
 #if USE_AI
 	{ "AI - Dynamic NavMesh", "/scenes/navigation-gate.json", "/models/physics-demo/unit-box.gltf" },
 	{ "AI - 3D Flight", "/scenes/navigation-flight.json", "/models/physics-demo/unit-box.gltf" },
@@ -94,11 +103,15 @@ void MenuBar::updateDemoAvailability(bool opened) {
 	if (!opened && mContentGeneration == generation) {
 		return;
 	}
+	// Access the driver on the owner thread, never in the background file scan.
+	const auto* driver = RENDER::DriverInterface::Get();
+	mRayTracingAvailable = driver && driver->rayTracingCapabilities().Pipeline && !RENDER::HasCliRenderPipelineOverride();
 	auto result = std::make_shared<std::vector<bool>>(std::size(optionalDemos), false);
 	auto scan = [&content, result](std::stop_token stop) {
 		for (size_t i = 0; i < std::size(optionalDemos) && !stop.stop_requested(); ++i) {
 			const auto& demo = optionalDemos[i];
-			(*result)[i] = demo.enabled && content.isFileExist(demo.scene) && (!demo.requiredAsset || content.isFileExist(demo.requiredAsset));
+			(*result)[i] = demo.enabled && content.isFileExist(demo.scene) && (!demo.requiredAsset || content.isFileExist(demo.requiredAsset))
+				&& (!demo.rtPipeline || content.isFileExist(demo.rtPipeline));
 		}
 	};
 	auto& tasks = RESOURCES::ServiceManager::Get<TASK::TaskSystem>();
@@ -169,9 +182,19 @@ void MenuBar::draw() {
 				for (size_t i = 0; i < std::size(optionalDemos); ++i) {
 					const auto& entry = optionalDemos[i];
 					const bool installed = !mAvailable.empty() && mAvailable[i];
-					demo(entry.label, entry.scene, installed);
-					if (!installed && entry.enabled && !mAvailable.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-						ImGui::SetTooltip("Check demo resources with utils/assets/sync_packs.py status");
+					const bool available = installed && (!entry.rtPipeline || mRayTracingAvailable);
+					demo(entry.label, entry.scene, available);
+					if (!available && entry.enabled && !mAvailable.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+						if (entry.rtPipeline && !mRayTracingAvailable) {
+							ImGui::SetTooltip("Requires hardware ray tracing and no --pipeline override");
+						}
+						else if (entry.rtPipeline) {
+							ImGui::SetTooltip(
+								"Build the installed cutscenes with utils/assets/build_cutscene_profiles.py --activate --rt-reflections");
+						}
+						else {
+							ImGui::SetTooltip("Check demo resources with utils/assets/sync_packs.py status");
+						}
 					}
 				}
 				ImGui::EndMenu();
