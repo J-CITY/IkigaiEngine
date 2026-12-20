@@ -11,11 +11,12 @@ ThirdPersonCameraComponent::ThirdPersonCameraComponent(UTILS::Ref<Object> o)
 ThirdPersonCameraComponent::ThirdPersonCameraComponent(UTILS::Ref<Object> o, const ComponentBase::Descriptor& d)
 	: ThirdPersonCameraComponent(o) {
 	settings = static_cast<const Descriptor&>(d);
-	if (!(std::isfinite(settings.Distance) && settings.Distance >= .5f && std::isfinite(settings.PivotHeight) && std::isfinite(settings.Sensitivity)
+	const bool validView
+		= settings.FirstPerson ? settings.PivotHeight > 0 : settings.Distance >= .5f && std::abs(settings.ShoulderOffset) <= settings.Distance;
+	if (!(validView && std::isfinite(settings.Distance) && std::isfinite(settings.PivotHeight) && std::isfinite(settings.Sensitivity)
 			&& settings.Sensitivity >= 0 && settings.FollowHalfLife >= 0 && settings.FollowHalfLife <= 2 && settings.HeightHalfLife >= 0
-			&& settings.HeightHalfLife <= 2 && std::isfinite(settings.ShoulderOffset) && std::abs(settings.ShoulderOffset) <= settings.Distance
-			&& std::isfinite(settings.MaxLag) && settings.MaxLag >= 0)) {
-		throw std::invalid_argument("Invalid third-person camera configuration");
+			&& settings.HeightHalfLife <= 2 && std::isfinite(settings.ShoulderOffset) && std::isfinite(settings.MaxLag) && settings.MaxLag >= 0)) {
+		throw std::invalid_argument("Invalid character camera configuration");
 	}
 }
 void ThirdPersonCameraComponent::onDisable() {

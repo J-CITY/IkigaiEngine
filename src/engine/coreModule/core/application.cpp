@@ -1,4 +1,7 @@
 #include "application.h"
+#ifdef OCULUS
+#include <android/log.h>
+#endif
 #include "app.h"
 #include "captureModule/screenshot.h"
 #include "contentRoot.h"
@@ -163,7 +166,11 @@ int RunApplication(int argc, char* argv[], PlatformContext platform) {
 		application.run();
 		return 0;
 	} catch (const std::exception& error) {
+#ifdef OCULUS
+		__android_log_print(ANDROID_LOG_ERROR, "IKIGAI", "Application failed: %s", error.what());
+#else
 		std::cerr << "Application failed: " << error.what() << '\n';
+#endif
 		return 1;
 	}
 }

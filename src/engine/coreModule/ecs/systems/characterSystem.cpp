@@ -48,21 +48,26 @@ namespace {
 	}
 	Vec3 cameraPivot(ThirdPersonCameraComponent& camera, const PHYSICS::World& world, Vec3 target, float dt, bool reset) {
 		const auto& cfg = camera.settings;
-		if (cfg.FollowHalfLife == 0 && cfg.HeightHalfLife == 0 && cfg.ShoulderOffset == 0) {
+		// In first person keep the eye centered on the capsule. Smooth only
+		// height changes so that steps and ragdoll recovery don't jerk the view.
+		const float horizontalHalfLife = cfg.FirstPerson ? 0.f : cfg.FollowHalfLife;
+		const float shoulder = cfg.FirstPerson ? 0.f : cfg.ShoulderOffset;
+		if (horizontalHalfLife == 0 && cfg.HeightHalfLife == 0 && shoulder == 0) {
 			return target;
 		}
 		auto& position = camera.followPosition;
 		auto& velocity = camera.followVelocity;
-		if (!camera.following || reset || (target - position).squareMagnitude() > cfg.Distance * cfg.Distance) {
+		const float resetDistance = cfg.FirstPerson ? cfg.PivotHeight : cfg.Distance;
+		if (!camera.following || reset || (target - position).squareMagnitude() > resetDistance * resetDistance) {
 			camera.following = true;
 			position = target;
 			velocity = {};
 			camera.arm = cfg.Distance;
 		}
 		else {
-			smoothFollow(target.x, cfg.FollowHalfLife, dt, position.x, velocity.x);
+			smoothFollow(target.x, horizontalHalfLife, dt, position.x, velocity.x);
 			smoothFollow(target.y, cfg.HeightHalfLife, dt, position.y, velocity.y);
-			smoothFollow(target.z, cfg.FollowHalfLife, dt, position.z, velocity.z);
+			smoothFollow(target.z, horizontalHalfLife, dt, position.z, velocity.z);
 			const Vec3 lag = position - target;
 			const float distance = length(lag);
 			if (distance > cfg.MaxLag) {
@@ -76,7 +81,7 @@ namespace {
 		// Move the pivot into the shoulder view only through free space, then
 		// the main boom can retract independently without crossing a corner.
 		const Vec3 right { -std::cos(camera.yaw * radians), 0, std::sin(camera.yaw * radians) };
-		const Vec3 delta = position - target + right * cfg.ShoulderOffset;
+		const Vec3 delta = position - target + right * shoulder;
 		const float distance = length(delta);
 		if (distance < 1.e-5f) {
 			return target;
@@ -366,18 +371,21 @@ void CharacterSystem::update(SCENE_SYSTEM::Scene& scene, float dt) {
 											: motor->initialized ? motor->rendered
 																 : motor->obj->tryGetTransform()->getWorldPosition())
 					+ Vec3 { 0, pivotHeight, 0 };
-				const Vec3 forward { std::sin(c->yaw * radians) * std::cos(c->pitch * radians), -std::sin(c->pitch * radians),
-					std::cos(c->yaw * radians) * std::cos(c->pitch * radians) };
-				const float desired = c->settings.Distance;
-				if (!std::isfinite(desired) || desired < .5f) {
-					throw std::runtime_error("Invalid camera distance");
-				}
-				const Vec3 pivot
+				Vec3 position
 					= cameraPivot(*c, scene.physics3d(), target, std::max(0.f, dt), motor->motionStep.result == CharacterMotionResult::Reset);
-				const auto hit = sweep(scene.physics3d(), Capsule { pivot - Vec3 { 0, .18f, 0 }, .18f, .36f }, forward * (-desired));
-				const float safe = hit ? std::max(0.f, desired * hit.fraction - .06f) : desired;
-				c->arm = safe < c->arm ? safe : c->arm + (safe - c->arm) * (1 - std::exp(-8 * dt));
-				setWorldPosition(*camera->obj->tryGetTransform(), pivot - forward * c->arm);
+				if (!c->settings.FirstPerson) {
+					const float desired = c->settings.Distance;
+					if (!std::isfinite(desired) || desired < .5f) {
+						throw std::runtime_error("Invalid camera distance");
+					}
+					const Vec3 forward { std::sin(c->yaw * radians) * std::cos(c->pitch * radians), -std::sin(c->pitch * radians),
+						std::cos(c->yaw * radians) * std::cos(c->pitch * radians) };
+					const auto hit = sweep(scene.physics3d(), Capsule { position - Vec3 { 0, .18f, 0 }, .18f, .36f }, forward * (-desired));
+					const float safe = hit ? std::max(0.f, desired * hit.fraction - .06f) : desired;
+					c->arm = safe < c->arm ? safe : c->arm + (safe - c->arm) * (1 - std::exp(-8 * dt));
+					position -= forward * c->arm;
+				}
+				setWorldPosition(*camera->obj->tryGetTransform(), position);
 				setWorldRotation(*camera->obj->tryGetTransform(), MATH::QuaternionF(Vec3 { c->pitch, c->yaw, 0 }));
 			}
 		}

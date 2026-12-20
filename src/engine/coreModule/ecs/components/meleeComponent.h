@@ -29,8 +29,12 @@ public:
 	struct Target {
 		ComponentReference Motor {};
 		ComponentReference Burst {};
+		ComponentReference HitEffect {};
 		template <class C> static void serde(C& c, Target& v) {
-			serde::serde_struct(c, v).field(&Target::Motor, "Motor").field(&Target::Burst, "Burst");
+			serde::serde_struct(c, v)
+				.field(&Target::Motor, "Motor")
+				.field(&Target::Burst, "Burst")
+				.field(&Target::HitEffect, "HitEffect", serde::attribute::default_ { ComponentReference {} });
 		}
 	};
 	struct Descriptor : ComponentBase::Descriptor {
@@ -39,12 +43,14 @@ public:
 		std::vector<Target> Targets {};
 		float Health = 100;
 		float RespawnSeconds = 3;
+		float MaxArmStretch = 1.f;
 		template <class C> static void serde(C& c, Descriptor& v) {
 			serde::serde_struct(c, v)
 				.field(&Descriptor::Type, "MeleeComponentType")
 				.field(&Descriptor::Weapons, "Weapons")
 				.field(&Descriptor::Targets, "Targets")
 				.field(&Descriptor::Health, "Health", serde::attribute::default_ { 100.f })
+				.field(&Descriptor::MaxArmStretch, "MaxArmStretch", serde::attribute::default_ { 1.f })
 				.field(&Descriptor::RespawnSeconds, "RespawnSeconds", serde::attribute::default_ { 3.f });
 		}
 	};
@@ -64,6 +70,7 @@ public:
 		float cooldown = 0;
 		float downTime = 0;
 		float respawn = 0;
+		UTILS::WeakPtr<ParticleSystemComponent<3>> hitEffect {};
 	};
 	explicit MeleeComponent(UTILS::Ref<Object>);
 	MeleeComponent(UTILS::Ref<Object>, const ComponentBase::Descriptor&);
@@ -74,12 +81,16 @@ public:
 		return std::tuple {};
 	}
 	void onFixedUpdate(std::chrono::duration<double>) override;
+	void onLateUpdate(std::chrono::duration<double>) override;
 	void onDisable() override;
 	Descriptor settings {};
 	Input input {};
 	std::vector<UTILS::WeakPtr<Physics3DComponent>> bodies {};
 	std::vector<Dummy> targets {};
 	UTILS::WeakPtr<RagdollComponent> player {};
+	std::vector<int> armChain {};
+	MATH::Vector3f previousLook {};
+	float sweepReach = 0.f;
 	size_t handSlot = 0;
 	size_t weightSlot = 0;
 	int held = -1;

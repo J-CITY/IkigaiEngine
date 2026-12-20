@@ -69,7 +69,7 @@ constexpr OptionalDemo optionalDemos[] {
 	"/third-person/game-animation-sample/mannequin/motion.json", USE_PHYSICS_3D },
 	{ "Third Person - Active Ragdoll", "/third-person/game-animation-sample/mannequin/active-ragdoll.json",
 	"/third-person/game-animation-sample/mannequin/active-ragdoll.json", USE_PHYSICS_3D },
-	{ "Third Person - Knockdown", "/third-person/game-animation-sample/mannequin/knockdown.json",
+	{ "Knockdown - First Person", "/third-person/game-animation-sample/mannequin/knockdown.json",
 	"/third-person/game-animation-sample/mannequin/knockdown.json", USE_PHYSICS_3D },
 	{ "Pica Pica - Hybrid PBR", "/scenes/pica-pica-demo.json", "/models/pica_pica/scene.bin" },
 };

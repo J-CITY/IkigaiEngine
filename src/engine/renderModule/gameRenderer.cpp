@@ -845,7 +845,10 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 	}
 }
 // TODO: split it
-void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent& cameraComponent, const std::string& sceneSourcePath) {
+void GameRenderer::renderScene(
+	SCENE_SYSTEM::Scene& scene, ECS::CameraComponent& cameraComponent, const std::string& sceneSourcePath, uint32_t eyeIndex) {
+	// Stereo can reuse a single scene camera. Keep the 32-bit entity ID and distinguish its views in the high word.
+	const uint64_t viewId = (uint64_t(eyeIndex) << 32) | cameraComponent.obj->getID().getUniqueId().value();
 	IKIGAI_PROFILE_SCOPE("Record Scene View");
 	// Draw lists are local to view recording. Recorded commands own their payloads and resource handles.
 	mDrawableArena.reset();
@@ -1061,7 +1064,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		virtualGeometryInput.View.ProjectionScale = float(renderSize.y) * unjitteredProjection.getData()[1 * 4 + 1] * 0.5f;
 		virtualGeometryInput.View.ZNear = cameraComponent.getNear();
 		virtualGeometryInput.Frame = mFrameCount;
-		virtualGeometryInput.ViewId = static_cast<uint64_t>(cameraComponent.obj->getID().getUniqueId());
+		virtualGeometryInput.ViewId = viewId;
 		virtualGeometryInput.VisibilityRequested = bool(mRenderPipeline->mVgVisibilityShader);
 		virtualGeometryInput.ViewMatrix = cameraComponent.getCamera().getViewMatrix();
 		virtualGeometryInput.GpuProfiler = &mGpuProfiler;
@@ -1193,7 +1196,7 @@ void GameRenderer::renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&
 		presentationDriver->setTemporalCamera(temporalCamera);
 	}
 	RenderViewSnapshot viewSnapshot;
-	viewSnapshot.ViewId = cameraComponent.obj->getID().getUniqueId().value();
+	viewSnapshot.ViewId = viewId;
 	std::copy_n(temporalCamera.View.getData(), 16, viewSnapshot.View.begin());
 	std::copy_n(temporalCamera.Projection.getData(), 16, viewSnapshot.Projection.begin());
 	std::copy_n(temporalCamera.PreviousViewProjection.getData(), 16, viewSnapshot.PreviousViewProjection.begin());
@@ -2303,7 +2306,7 @@ void GameRenderer::renderSceneOculus(XrCompositionLayerProjectionView& layerView
 	}
 #endif
 
-	renderScene(scene, *cameraComp, input.sourcePath);
+	renderScene(scene, *cameraComp, input.sourcePath, viewID);
 
 #ifndef VULKAN_BACKEND
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);

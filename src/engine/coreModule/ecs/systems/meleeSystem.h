@@ -5,6 +5,7 @@ class MeleeComponent;
 class MeleeSystem {
 public:
 	static void step(MeleeComponent&, float dt);
+	static void poseGrip(MeleeComponent&);
 };
 }
 #endif

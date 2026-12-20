@@ -76,6 +76,12 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 		arena->attention.aiming = false;
 	}
 #endif
+	if (camera->captured && !justCaptured) {
+		const auto mouse = input.getMouseDelta();
+		camera->yaw -= mouse.x * camera->settings.Sensitivity;
+		const float pitch = camera->pitch + mouse.y * camera->settings.Sensitivity;
+		camera->pitch = camera->settings.FirstPerson ? std::clamp(pitch, -80.f, 82.f) : std::clamp(pitch, -35.f, 70.f);
+	}
 	if (auto melee = motor->obj->getComponent<MeleeComponent>()) {
 		using Button = INPUT_SYSTEM::EMouseButton;
 		if (!camera->captured) {
@@ -87,13 +93,10 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 			melee->input.shove |= input.wasKeyPressedThisFrame(K::KEY_F);
 			melee->input.strike |= input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_LEFT);
 			melee->input.running = input.isMouseButtonPressed(Button::MOUSE_BUTTON_LEFT);
-			melee->input.pitch = camera->pitch;
 		}
+		melee->input.pitch = camera->pitch;
 	}
 	if (camera->captured) {
-		const auto mouse = justCaptured ? MATH::Vector2f { 0, 0 } : input.getMouseDelta();
-		camera->yaw -= mouse.x * camera->settings.Sensitivity;
-		camera->pitch = std::clamp(camera->pitch + mouse.y * camera->settings.Sensitivity, -35.f, 70.f);
 		const float x = float(input.isKeyPressed(K::KEY_D)) - float(input.isKeyPressed(K::KEY_A));
 		const float z = float(input.isKeyPressed(K::KEY_W)) - float(input.isKeyPressed(K::KEY_S));
 		Vec3 local { x, 0, z };

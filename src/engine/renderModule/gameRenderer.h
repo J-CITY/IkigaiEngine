@@ -749,7 +749,7 @@ class GameRenderer : public RENDER::GameRendererInterface {
 	unsigned long long mFrameCount = 0ull;
 	PROFILER::GpuStageProfiler mGpuProfiler = {};
 
-	void renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&, const std::string& sceneSourcePath);
+	void renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&, const std::string& sceneSourcePath, uint32_t eyeIndex = 0);
 	void updateLights(SCENE_SYSTEM::Scene& scene);
 	void updateLightsInFrustum(SCENE_SYSTEM::Scene& scene, const Frustum& frustum);
 

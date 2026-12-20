@@ -10,6 +10,7 @@ public:
 		std::string Type;
 		ComponentReference Camera = {};
 		ComponentReference Target = {};
+		bool FirstPerson = false;
 		float Distance = 3.5f;
 		float Sensitivity = .12f;
 		float PivotHeight = 1.45f;
@@ -23,6 +24,7 @@ public:
 				.field(&Descriptor::Type, "ThirdPersonCameraComponentType")
 				.field(&Descriptor::Camera, "Camera", default_ { ComponentReference {} })
 				.field(&Descriptor::Target, "Target", default_ { ComponentReference {} })
+				.field(&Descriptor::FirstPerson, "FirstPerson", default_ { false })
 				.field(&Descriptor::Distance, "Distance", default_ { float(3.5f) })
 				.field(&Descriptor::Sensitivity, "Sensitivity", default_ { float(.12f) })
 				.field(&Descriptor::PivotHeight, "PivotHeight", default_ { float(1.45f) })

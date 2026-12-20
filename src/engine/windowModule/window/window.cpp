@@ -1076,9 +1076,19 @@ void Window::update(
 	all_layers.push_back(reinterpret_cast<XrCompositionLayerBaseHeader*>(&projLayer));
 
 	/* Compose all layers */
-	if (XR_FAILED(oxr_end_frame(m_session, dpy_time, all_layers)) && mFeatures.active()) {
-		LOGW("Passthrough submission failed");
-		mWantPassthrough = false;
+	const auto result = oxr_end_frame(m_session, dpy_time, all_layers);
+	if (XR_FAILED(result)) {
+		LOGE("OpenXR projection submission failed: %d", int(result));
+		if (mFeatures.active()) {
+			mWantPassthrough = false;
+		}
+	}
+	else if (result == XR_SUCCESS) {
+		static bool reportedProjection = false;
+		if (!reportedProjection) {
+			LOGI("OpenXR first projection submitted: %u views, %zu swapchains", projLayer.viewCount, m_viewSurface.size());
+			reportedProjection = true;
+		}
 	}
 }
 
@@ -1093,6 +1103,11 @@ bool Window::renderLayer(XrTime dpy_time, std::vector<XrCompositionLayerProjecti
 
 	std::vector<XrView> views(viewCount, { XR_TYPE_VIEW });
 	if (oxr_locate_views(m_session, dpy_time, m_appSpace, &viewCount, views.data()) != 0 || !viewCount || viewCount != expectedViews) {
+		static bool reportedMissingViews = false;
+		if (!reportedMissingViews) {
+			LOGW("OpenXR skipping projection: no valid stereo poses yet");
+			reportedMissingViews = true;
+		}
 		return false;
 	}
 

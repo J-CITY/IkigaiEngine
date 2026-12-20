@@ -1,6 +1,7 @@
 #ifdef OCULUS
 #include "androidAssetFileSystem.h"
 
+#include <algorithm>
 #include <android_native_app_glue.h>
 #include <functional>
 #include <jni.h>
@@ -109,6 +110,7 @@ bool AndroidAssetFileSystem::Initialize() {
 	m_isInitialized = true;
 	m_fileList.clear();
 	collectEntries();
+	std::ranges::sort(m_fileList, {}, &vfspp::EntryInfo::VirtualPath);
 	return true;
 }
 
@@ -234,11 +236,23 @@ bool AndroidAssetFileSystem::IsReadOnly() const {
 }
 
 std::optional<vfspp::EntryInfo> AndroidAssetFileSystem::GetEntryInfo(const std::string& virtualPath) const {
-	return vfspp::EntryInfo(m_aliasPath, m_basePath, virtualPath);
+	if (virtualPath.empty() || virtualPath == m_aliasPath) {
+		return vfspp::EntryInfo(m_aliasPath, m_basePath, virtualPath, vfspp::EntryType::Directory);
+	}
+	// A miss must fall through to the next mount (game, packs, engine).
+	const auto entry = std::ranges::lower_bound(m_fileList, virtualPath, {}, &vfspp::EntryInfo::VirtualPath);
+	if (entry == m_fileList.end() || entry->VirtualPath() != virtualPath) {
+		return std::nullopt;
+	}
+	return *entry;
 }
 
 vfspp::IFilePtr AndroidAssetFileSystem::OpenFile(const std::string& virtualPath, vfspp::IFile::FileMode mode) {
-	auto file = std::make_shared<AndroidAssetFile>(GetEntryInfo(virtualPath).value(), m_assets);
+	const auto entry = GetEntryInfo(virtualPath);
+	if (!entry || !entry->IsFile()) {
+		return nullptr;
+	}
+	auto file = std::make_shared<AndroidAssetFile>(*entry, m_assets);
 	if (!file->Open(mode)) {
 		return nullptr;
 	}
@@ -274,27 +288,16 @@ bool AndroidAssetFileSystem::RenameDirectory(const std::string&, const std::stri
 }
 
 bool AndroidAssetFileSystem::IsFileExists(const std::string& virtualPath) const {
-	if (!m_assets) {
-		return false;
-	}
-	AAsset* asset = AAssetManager_open(m_assets, GetEntryInfo(virtualPath).value().NativePath().c_str(), AASSET_MODE_UNKNOWN);
-	if (asset) {
-		AAsset_close(asset);
-		return true;
-	}
-	return false;
+	const auto entry = GetEntryInfo(virtualPath);
+	return entry && entry->IsFile();
 }
 
 bool AndroidAssetFileSystem::IsDirectoryExists(const std::string& virtualPath) const {
 	if (virtualPath.empty() || virtualPath == "/" || virtualPath == m_aliasPath) {
 		return true;
 	}
-	for (const auto& entry : m_fileList) {
-		if (entry.IsDirectory() && entry.VirtualPath() == virtualPath) {
-			return true;
-		}
-	}
-	return false;
+	const auto entry = GetEntryInfo(virtualPath);
+	return entry && entry->IsDirectory();
 }
 
 }
