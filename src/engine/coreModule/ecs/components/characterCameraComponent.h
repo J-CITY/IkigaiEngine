@@ -4,7 +4,7 @@
 #include "coreModule/ecs/components/component.h"
 #include "mathModule/math.h"
 namespace IKIGAI::ECS {
-class ThirdPersonCameraComponent : public ComponentBase {
+class CharacterCameraComponent : public ComponentBase {
 public:
 	struct Descriptor : ComponentBase::Descriptor {
 		std::string Type;
@@ -21,7 +21,7 @@ public:
 		template <class C> static auto serde(C& c, Descriptor& v) {
 			using namespace serde::attribute;
 			serde::serde_struct(c, v)
-				.field(&Descriptor::Type, "ThirdPersonCameraComponentType")
+				.field(&Descriptor::Type, "CharacterCameraComponentType")
 				.field(&Descriptor::Camera, "Camera", default_ { ComponentReference {} })
 				.field(&Descriptor::Target, "Target", default_ { ComponentReference {} })
 				.field(&Descriptor::FirstPerson, "FirstPerson", default_ { false })
@@ -34,8 +34,8 @@ public:
 				.field(&Descriptor::MaxLag, "MaxLag", default_ { .65f });
 		}
 	};
-	explicit ThirdPersonCameraComponent(UTILS::Ref<Object>);
-	ThirdPersonCameraComponent(UTILS::Ref<Object>, const ComponentBase::Descriptor& d);
+	explicit CharacterCameraComponent(UTILS::Ref<Object>);
+	CharacterCameraComponent(UTILS::Ref<Object>, const ComponentBase::Descriptor& d);
 	Descriptor getDescriptor() const {
 		return settings;
 	}
@@ -55,11 +55,11 @@ public:
 		onDisable();
 	}
 };
-template <> inline std::string GetType<ThirdPersonCameraComponent>() {
-	return "class IKIGAI::ECS::ThirdPersonCameraComponent";
+template <> inline std::string GetType<CharacterCameraComponent>() {
+	return "class IKIGAI::ECS::CharacterCameraComponent";
 }
-template <> inline std::string GetComponentName<ThirdPersonCameraComponent>() {
-	return "ThirdPersonCameraComponent";
+template <> inline std::string GetComponentName<CharacterCameraComponent>() {
+	return "CharacterCameraComponent";
 }
 }
 #endif

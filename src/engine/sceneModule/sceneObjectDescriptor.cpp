@@ -85,8 +85,8 @@ SceneObjectDescriptor ReadSceneObjectDescriptor(nlohmann::json& data) {
 	validatePhysicsFeatures(data,
 		{ "Physics3DComponentType", "SoftBody3DComponentType", "Cloth3DComponentType", "RopeComponentType", "Fluid3DComponentType",
 		"ForceField3DComponentType", "PhysicsComponentType", "ThirdPersonControllerType", "CapsuleColliderComponentType",
-		"CharacterMotorComponentType", "ThirdPersonCameraComponentType", "TraversalComponentType", "RagdollComponentType",
-		"DestructibleMeshComponentType" },
+		"CharacterMotorComponentType", "CharacterCameraComponentType", "ThirdPersonCameraComponentType", "TraversalComponentType",
+		"RagdollComponentType", "DestructibleMeshComponentType" },
 		"Scene requires 3D physics, but USE_PHYSICS_3D=OFF");
 #endif
 

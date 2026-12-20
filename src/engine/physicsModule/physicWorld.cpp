@@ -827,8 +827,9 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 					c.penetration = manifold.points[i].penetration;
 					c.contactNormal = -manifold.normal; // Legacy solver uses B-to-A.
 					c.setBodyData(&a, &b, std::sqrt(a.friction * b.friction), std::max(a.restitution, b.restitution));
-					const auto relative = a.getVelocity() + a.getRotation().cross(c.contactPoint - a.getPosition()) - b.getVelocity()
-						- b.getRotation().cross(c.contactPoint - b.getPosition());
+					const auto velocityA = a.getVelocity() + a.getRotation().cross(c.contactPoint - a.getPosition());
+					const auto relative = velocityA - b.getVelocity() - b.getRotation().cross(c.contactPoint - b.getPosition());
+					c.normalSpeedA = -velocityA.dot(c.contactNormal);
 					c.closingSpeed = std::max(0.f, -relative.dot(c.contactNormal));
 				}
 			}
@@ -856,6 +857,9 @@ void PhysicWorld::solveRigid(float dt, bool jointIteration) {
 		auto& impact = mImpacts[found->second];
 		impact.normalImpulse += contact.normalImpulse;
 		if (contact.closingSpeed >= impact.closingSpeed) {
+			impact.bodyA = a;
+			impact.bodyB = b;
+			impact.normalSpeedA = contact.normalSpeedA;
 			impact.closingSpeed = contact.closingSpeed;
 			impact.point = contact.contactPoint;
 			impact.normal = -contact.contactNormal;

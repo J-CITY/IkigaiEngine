@@ -1,15 +1,15 @@
-#include "thirdPersonCameraComponent.h"
+#include "characterCameraComponent.h"
 #if USE_PHYSICS_3D
 #include "resourceModule/serviceManager.h"
 #include "windowModule/window/window.h"
 namespace IKIGAI::ECS {
-ThirdPersonCameraComponent::ThirdPersonCameraComponent(UTILS::Ref<Object> o)
+CharacterCameraComponent::CharacterCameraComponent(UTILS::Ref<Object> o)
 	: ComponentBase(o) {
-	__NAME__ = "ThirdPersonCameraComponent";
-	settings.Type = "class IKIGAI::ECS::ThirdPersonCameraComponent";
+	__NAME__ = GetComponentName<CharacterCameraComponent>();
+	settings.Type = GetType<CharacterCameraComponent>();
 }
-ThirdPersonCameraComponent::ThirdPersonCameraComponent(UTILS::Ref<Object> o, const ComponentBase::Descriptor& d)
-	: ThirdPersonCameraComponent(o) {
+CharacterCameraComponent::CharacterCameraComponent(UTILS::Ref<Object> o, const ComponentBase::Descriptor& d)
+	: CharacterCameraComponent(o) {
 	settings = static_cast<const Descriptor&>(d);
 	const bool validView
 		= settings.FirstPerson ? settings.PivotHeight > 0 : settings.Distance >= .5f && std::abs(settings.ShoulderOffset) <= settings.Distance;
@@ -19,7 +19,7 @@ ThirdPersonCameraComponent::ThirdPersonCameraComponent(UTILS::Ref<Object> o, con
 		throw std::invalid_argument("Invalid character camera configuration");
 	}
 }
-void ThirdPersonCameraComponent::onDisable() {
+void CharacterCameraComponent::onDisable() {
 	if (captured && RESOURCES::ServiceManager::Check<WINDOW::Window>()) {
 		RESOURCES::ServiceManager::Get<WINDOW::Window>().setCursorVisible(true, false);
 	}
@@ -31,7 +31,9 @@ void ThirdPersonCameraComponent::onDisable() {
 #include "coreModule/ecs/componentCatalog.h"
 namespace {
 [[maybe_unused]] const bool kRegisterComponents = [] {
-	IKIGAI::ECS::ComponentCatalog::enroll<IKIGAI::ECS::ThirdPersonCameraComponent>();
+	IKIGAI::ECS::ComponentCatalog::enroll<IKIGAI::ECS::CharacterCameraComponent>();
+	IKIGAI::ECS::ComponentCatalog::instance().addAlias(
+		typeid(IKIGAI::ECS::CharacterCameraComponent), "ThirdPersonCameraComponent", "class IKIGAI::ECS::ThirdPersonCameraComponent");
 	return true;
 }();
 }

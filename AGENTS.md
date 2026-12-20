@@ -26,3 +26,6 @@
 - The primary goal of this project is to learn. Treat the user as a student of engine architecture and modern C++: explain *why*, not only *what*; prefer short teaching asides when a design trade-off matters.
 - Challenge the user's statements when they are incomplete or misleading. Do not agree for politeness. Push back with concrete code evidence, industry counter-examples, and a clearer mental model.
 - Prefer "here is the usual industry practice, here is why your case differs, here is what I recommend for learning" over absolute dogma.
+
+
+For any game-development task, load the `router` skill first and follow the skill it points to.

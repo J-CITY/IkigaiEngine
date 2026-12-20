@@ -62,6 +62,8 @@ public:
 	// The returned bool is only there so a static initializer can call enroll.
 	template <class T> static bool enroll(StorageType storage = StorageType::Sparse, bool lightweight = false);
 
+	// Accept previous scene identifiers without registering duplicate storage or editor entries.
+	void addAlias(std::type_index type, const std::string& name, const std::string& typeName);
 	void applyStorage(World& world) const;
 	void setPrepare(std::type_index type, PrepareFn prepare);
 	const Record* findByName(std::string_view name) const;

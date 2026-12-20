@@ -9,5 +9,7 @@ struct ImpactEvent {
 	MATH::Vector3f normal {};
 	float normalImpulse = 0;
 	float closingSpeed = 0;
+	// Signed pre-solve velocity of A at the impact point along the A-to-B normal.
+	float normalSpeedA = 0;
 };
 }

@@ -264,6 +264,20 @@ void RagdollSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float dt) {
 			c.mRemainder = 0;
 		}
 		c.mActivateRequested = false;
+		// The capsule changes vertical speed instantly at takeoff and landing.
+		// Allow the bounded body drives to catch up unless a real push intervenes.
+		if (c.mActive && c.settings.JumpLandingGrace > 0 && c.mMotor) {
+			const auto& motor = static_cast<const CharacterMotorComponent&>(*c.mMotor);
+			if (c.mPush.squareMagnitude() > 0 || !c.mImpulses.empty()) {
+				c.mJumpGraceRemaining = 0.f;
+			}
+			else if (motor.jumpAccepted) {
+				c.mJumpGraceRemaining = c.settings.JumpLandingGrace;
+			}
+			else if (motor.motor.grounded && !motor.landed) {
+				c.mJumpGraceRemaining = std::max(0.f, c.mJumpGraceRemaining - dt);
+			}
+		}
 		// Read the post-impact velocity when calculating this tick's damping.
 		// Delaying that response by one tick makes short pushes depend on the step size.
 		if (c.state() != RagdollState::Animated) {
@@ -323,7 +337,7 @@ void RagdollSystem::afterPhysics(SCENE_SYSTEM::Scene& scene) {
 			c->mInstance->interpolate(1);
 			if (c->mActive) {
 				const auto& config = c->settings.Active;
-				if (c->trackingError() > config.FallDistance) {
+				if (c->mJumpGraceRemaining <= 0 && c->trackingError() > config.FallDistance) {
 					c->mUnbalancedTime += c->mFixedDt;
 					if (c->mUnbalancedTime >= config.FallDelay) {
 						c->activate();

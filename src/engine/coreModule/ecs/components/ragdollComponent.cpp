@@ -21,6 +21,9 @@ RagdollComponent::RagdollComponent(UTILS::Ref<Object> owner, const ComponentBase
 	: RagdollComponent(owner) {
 	settings = static_cast<const Descriptor&>(descriptor);
 	settings.Active.validate();
+	if (!std::isfinite(settings.JumpLandingGrace) || settings.JumpLandingGrace < 0) {
+		throw std::invalid_argument("JumpLandingGrace must be finite and nonnegative");
+	}
 	if (!std::isfinite(settings.GetUpDuration) || settings.GetUpDuration < 0
 		|| (settings.GetUpDuration > 0 && settings.GetUpDuration <= 2 * settings.RecoveryBlend)) {
 		throw std::invalid_argument("GetUpDuration must be zero or longer than both recovery blends");
@@ -184,7 +187,26 @@ void RagdollComponent::applyImpulse(std::size_t segment, MATH::Vector3f impulse,
 	mImpulses.push_back({ segment, impulse, point });
 }
 bool RagdollComponent::ownsBody(PHYSICS::Id body) const {
-	return mInstance && std::ranges::find(mInstance->bodies(), body) != mInstance->bodies().end();
+	return segmentForBody(body).has_value();
+}
+const SKELETON::RagdollInstance* RagdollComponent::simulation() const {
+	return mInstance.get();
+}
+std::optional<std::size_t> RagdollComponent::segmentForBody(PHYSICS::Id body) const {
+	if (mInstance) {
+		const auto& bodies = mInstance->bodies();
+		const auto found = std::ranges::find(bodies, body);
+		if (found != bodies.end()) {
+			return static_cast<std::size_t>(found - bodies.begin());
+		}
+	}
+	return std::nullopt;
+}
+const SKELETON::RagdollSegment& RagdollComponent::segment(std::size_t index) const {
+	if (!mDefinition) {
+		throw std::logic_error("Ragdoll has no definition");
+	}
+	return mDefinition->segments.at(index);
 }
 RagdollState RagdollComponent::state() const {
 	if (!mInstance || !mInstance->simulated()) {
@@ -231,6 +253,7 @@ void RagdollComponent::release(bool preservePlayback) {
 	mActive = false;
 	mActiveRemaining = 0.f;
 	mUnbalancedTime = 0;
+	mJumpGraceRemaining = 0.f;
 	mPush = {};
 	mMotor = nullptr;
 	mTimelinePose = nullptr;

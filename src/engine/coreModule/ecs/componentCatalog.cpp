@@ -23,6 +23,18 @@ void ComponentCatalog::add(Record record) {
 	mRecords.push_back(std::move(record));
 }
 
+void ComponentCatalog::addAlias(std::type_index type, const std::string& name, const std::string& typeName) {
+	const auto key = name + "Type";
+	const auto target = mByType.find(type);
+	if (target == mByType.end() || name.empty() || typeName.empty() || mByName.contains(name) || mByTypeKey.contains(key)
+		|| mByTypeName.contains(typeName)) {
+		throw std::logic_error("Invalid component alias: " + name);
+	}
+	mByName.emplace(name, target->second);
+	mByTypeName.emplace(typeName, target->second);
+	mByTypeKey.emplace(key, target->second);
+}
+
 const ComponentCatalog::Record* ComponentCatalog::find(const std::unordered_map<std::string, std::size_t>& index, std::string_view key) const {
 	const auto found = index.find(std::string(key));
 	if (found == index.end()) {
@@ -68,7 +80,8 @@ const ComponentCatalog::Record* ComponentCatalog::findInJson(const nlohmann::jso
 			throw std::runtime_error("Component type identifier must be a string: " + item.key());
 		}
 		const auto& identifier = item.value().get_ref<const std::string&>();
-		if (identifier != record->name && identifier != record->typeName) {
+		if (identifier != record->name && identifier != record->typeName && find(mByName, identifier) != record
+			&& find(mByTypeName, identifier) != record) {
 			throw std::runtime_error("Component type identifier does not match its discriminator: " + item.key());
 		}
 		if (found) {

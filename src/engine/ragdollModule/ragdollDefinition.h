@@ -27,6 +27,7 @@ struct RagdollRotation {
 			.field(&RagdollRotation::W, "W");
 	}
 };
+enum class HitZone { Torso, Pelvis, Head, Arm, Leg, Foot };
 struct RagdollSegmentDescriptor {
 	std::string Name {};
 	std::string Bone {};
@@ -39,6 +40,7 @@ struct RagdollSegmentDescriptor {
 	float Friction = .5f;
 	float DriveWeight = 1.f;
 	float PhysicsWeight = 1.f;
+	HitZone Zone = HitZone::Torso;
 	template <class C> static auto serde(C& c, RagdollSegmentDescriptor& v) {
 		using namespace serde::attribute;
 		serde::serde_struct(c, v)
@@ -52,7 +54,8 @@ struct RagdollSegmentDescriptor {
 			.field(&RagdollSegmentDescriptor::Mass, "Mass", default_ { 1.f })
 			.field(&RagdollSegmentDescriptor::Friction, "Friction", default_ { .5f })
 			.field(&RagdollSegmentDescriptor::DriveWeight, "DriveWeight", default_ { 1.f })
-			.field(&RagdollSegmentDescriptor::PhysicsWeight, "PhysicsWeight", default_ { 1.f });
+			.field(&RagdollSegmentDescriptor::PhysicsWeight, "PhysicsWeight", default_ { 1.f })
+			.field(&RagdollSegmentDescriptor::Zone, "HitZone", default_ { HitZone::Torso });
 	}
 };
 struct RagdollJointDescriptor {
@@ -116,6 +119,7 @@ struct RagdollSegment {
 	PHYSICS::BodyDef body {};
 	MATH::Vector3f offset {};
 	MATH::QuaternionF rotation {};
+	HitZone zone = HitZone::Torso;
 };
 struct RagdollJoint {
 	std::size_t parent = 0;

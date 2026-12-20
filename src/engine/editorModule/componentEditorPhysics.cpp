@@ -7,13 +7,13 @@
 #endif
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/capsuleColliderComponent.h"
+#include "coreModule/ecs/components/characterCameraComponent.h"
 #include "coreModule/ecs/components/characterMotorComponent.h"
 #include "coreModule/ecs/components/destructibleMeshComponent.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/physicsComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
 #include "coreModule/ecs/components/ropeComponent.h"
-#include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/thirdPersonController.h"
 #include "coreModule/ecs/components/traversalComponent.h"
 #endif
@@ -27,7 +27,7 @@ void registerPhysicsComponentEditors(ComponentEditorRegistry& registry) {
 #if USE_PHYSICS_3D
 	addComponentEditorHooks<ECS::CapsuleColliderComponent, ECS::CharacterMotorComponent, ECS::DestructibleMeshComponent, ECS::Physics3DComponent,
 		ECS::SoftBody3DComponent, ECS::Cloth3DComponent, ECS::RopeComponent, ECS::Fluid3DComponent, ECS::ForceField3DComponent, ECS::PhysicsComponent,
-		ECS::RagdollComponent, ECS::ThirdPersonCameraComponent, ECS::ThirdPersonController, ECS::TraversalComponent>(registry);
+		ECS::RagdollComponent, ECS::CharacterCameraComponent, ECS::ThirdPersonController, ECS::TraversalComponent>(registry);
 #endif
 }
 }

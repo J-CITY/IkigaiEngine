@@ -106,6 +106,18 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/physicsGrabComponent.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/meleeComponent.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/meleeComponent.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeImpact.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeCoop.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeCoop.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeDurability.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeDurability.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeFeedback.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeFeedback.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeHand.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeHand.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeImpact.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeReaction.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeReaction.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeSystem.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeSystem.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/physics3dComponent.cpp"
@@ -153,8 +165,8 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/waterSystem.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/surfaceComponent.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/surfaceComponent.h"
-    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/thirdPersonCameraComponent.cpp"
-    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/thirdPersonCameraComponent.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/characterCameraComponent.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/characterCameraComponent.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/thirdPersonController.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/thirdPersonController.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/components/transform.cpp"
@@ -335,3 +347,6 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/perceptionSystem.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/perceptionSystem.h"
 )
+if(MSVC)
+    set_property(SOURCE "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/systems/meleeCoop.cpp" APPEND PROPERTY COMPILE_OPTIONS /utf-8)
+endif()

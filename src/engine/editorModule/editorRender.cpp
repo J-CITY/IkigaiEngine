@@ -37,6 +37,7 @@
 #include "guiAnimationGraphEditor.h"
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "meleeSettingsWindow.h"
 #include "menuBar.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "pbrMaterialEditor.h"
@@ -45,6 +46,7 @@
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/components/arenaCombatComponent.h"
 #include "coreModule/ecs/components/materialRenderer.h"
+#include "coreModule/ecs/components/meleeComponent.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/vehicleComponent.h"
 #include "resourceModule/materialManager.h"
@@ -843,6 +845,9 @@ struct EditorRender::Internal {
 	TilePainter mTilePainter {};
 	bool mWaterOpen = false;
 	bool mVehicleOpen = false;
+#if USE_PHYSICS_3D
+	IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::MeleeComponent> mMelee {};
+#endif
 	bool mWorkspaceVisible = true;
 	bool mLayoutInitialized = false;
 	bool mResetLayout = false;
@@ -1179,8 +1184,21 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		mData->mFaceControls.error.clear();
 		mData->mWaterOpen = boatDemo;
 		mData->mVehicleOpen = vehicleDemo;
-		mData->mWorkspaceVisible = path != "scenes/gui-widgets.json" && !destructionPlayground && !layeredPlayground && !focusedDemo;
-		if (focusedDemo || destructionPlayground) {
+		bool focusGame = focusedDemo || destructionPlayground;
+#if USE_PHYSICS_3D
+		mData->mMelee = nullptr;
+		for (const auto& object : manager.getCurrentScene().getObjects()) {
+			if (auto melee = object->getComponent<IKIGAI::ECS::MeleeComponent>(); melee && object->getIsActive()) {
+				mData->mMelee = melee;
+				focusGame = true;
+				const auto* screen = ImGui::GetMainViewport();
+				ImGui::SetWindowPos("Camera Tools###json-view/camera_tools", { screen->Pos.x + screen->Size.x - 378.f, screen->WorkPos.y + 12.f });
+				break;
+			}
+		}
+#endif
+		mData->mWorkspaceVisible = path != "scenes/gui-widgets.json" && !layeredPlayground && !focusGame;
+		if (focusGame) {
 			ImGui::SetWindowCollapsed("Camera Tools###json-view/camera_tools", true);
 		}
 		if (city || vfxDemo || flexDemo) {
@@ -1278,6 +1296,11 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			ImGui::EndMenu();
 		}
 		ImGui::Separator();
+#if USE_PHYSICS_3D
+		if (mData->mMelee && ImGui::MenuItem("Combat  [F4]", nullptr, mData->mMelee->settingsOpen)) {
+			mData->mMelee->settingsOpen = !mData->mMelee->settingsOpen;
+		}
+#endif
 		const auto fps = ImGui::GetIO().Framerate;
 		ImGui::Text("%.1f FPS | %.1f ms", fps, fps > 0 ? 1000.0f / fps : 0.0f);
 		ImGui::EndMainMenuBar();
@@ -1299,6 +1322,11 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	drawGameViewport(frame, frameResult);
 	if (manager.hasCurrentScene()) {
 		DrawArenaPrompt(manager.getCurrentScene());
+#if USE_PHYSICS_3D
+		if (mData->mMelee) {
+			DrawMeleeSettings(*mData->mMelee);
+		}
+#endif
 		if (mData->mWorkspaceVisible || cloth2D) {
 			DrawPhysicsDebug(manager.getCurrentScene(), cloth2D);
 		}

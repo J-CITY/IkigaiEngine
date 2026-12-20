@@ -14,6 +14,7 @@
 #include "coreModule/ecs/componentReference.inl"
 #include "coreModule/ecs/components/arenaCombatComponent.h"
 #include "coreModule/ecs/components/cameraComponent.h"
+#include "coreModule/ecs/components/characterCameraComponent.h"
 #include "coreModule/ecs/components/characterMotorComponent.h"
 #include "coreModule/ecs/components/climbingComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
@@ -21,7 +22,6 @@
 #include "coreModule/ecs/components/skeletalComponent.h"
 #include "coreModule/ecs/components/skeletalDynamicsComponent.h"
 #include "coreModule/ecs/components/skeletalStateGraphComponent.h"
-#include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/traversalComponent.h"
 #include "physicsModule/physicWorld.h"
 #include "skeletalModule/characterAnimation.h"
@@ -643,7 +643,7 @@ void DrawArenaPrompt([[maybe_unused]] SCENE_SYSTEM::Scene& scene) {
 	if (!camera) {
 		return;
 	}
-	auto follow = camera->obj->getComponent<ECS::ThirdPersonCameraComponent>();
+	auto follow = camera->obj->getComponent<ECS::CharacterCameraComponent>();
 	if (!follow) {
 		return;
 	}

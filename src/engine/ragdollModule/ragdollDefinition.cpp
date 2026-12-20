@@ -51,6 +51,7 @@ std::shared_ptr<const RagdollDefinition> RagdollDefinition::compile(const Ragdol
 			"weights must be in [0,1]: " + segment.Name);
 		resolved.driveWeight = segment.DriveWeight;
 		resolved.physicsWeight = segment.PhysicsWeight;
+		resolved.zone = segment.Zone;
 		resolved.bone = static_cast<std::uint32_t>(bone);
 		resolved.offset = segment.Offset;
 		resolved.rotation = segment.Rotation;

@@ -15,6 +15,7 @@ using namespace IKIGAI::MATH;
 void Contact::setBodyData(RigidBody* one, RigidBody* two, float friction, float restitution) {
 	normalImpulse = 0;
 	closingSpeed = 0;
+	normalSpeedA = 0;
 	Contact::body[0] = one;
 	Contact::body[1] = two;
 	Contact::friction = friction;

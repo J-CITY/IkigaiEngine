@@ -10,6 +10,11 @@ namespace {
 		return r;
 	}
 }
+void ComponentReference::normalizeName() {
+	if (const auto* record = ComponentCatalog::instance().findByName(Component); record && record->name != Component) {
+		Component = record->name;
+	}
+}
 UTILS::WeakPtr<ComponentBase> ResolveComponent(SCENE_SYSTEM::Scene& scene, const ComponentReference& r) {
 	if (r.empty()) {
 		return nullptr;

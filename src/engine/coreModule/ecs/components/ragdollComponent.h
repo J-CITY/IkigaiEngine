@@ -26,6 +26,8 @@ public:
 		SKELETON::ActiveRagdollSettings Active {};
 		// Zero keeps tracking continuous, positive values wake it on impulses.
 		float ActiveSecondsAfterImpulse = 0.f;
+		// Positive values suspend tracking-error falls during a jump and for this many seconds after landing.
+		float JumpLandingGrace = 0.f;
 		template <class C> static auto serde(C& c, Descriptor& v) {
 			using namespace serde::attribute;
 			serde::serde_struct(c, v)
@@ -41,6 +43,7 @@ public:
 				.field(&Descriptor::MaxTorque, "MaxTorque", default_ { 100.f })
 				.field(&Descriptor::PhysicsBlend, "PhysicsBlend", default_ { 1.f })
 				.field(&Descriptor::ActiveSecondsAfterImpulse, "ActiveSecondsAfterImpulse", default_ { 0.f })
+				.field(&Descriptor::JumpLandingGrace, "JumpLandingGrace", default_ { 0.f })
 				.field(&Descriptor::Active, "Active", default_ { SKELETON::ActiveRagdollSettings {} });
 		}
 	};
@@ -64,7 +67,10 @@ public:
 	float trackingError() const;
 	void applyImpulse(std::size_t segment, MATH::Vector3f impulse, MATH::Vector3f worldPoint);
 	RagdollState state() const;
+	const SKELETON::RagdollInstance* simulation() const;
 	bool ownsBody(PHYSICS::Id body) const;
+	std::optional<std::size_t> segmentForBody(PHYSICS::Id body) const;
+	const SKELETON::RagdollSegment& segment(std::size_t index) const;
 	const std::string& lastError() const;
 	void onDisable() override;
 	void onDestroy() override;
@@ -107,6 +113,7 @@ private:
 	bool mActive = false;
 	float mActiveRemaining = 0.f;
 	float mUnbalancedTime = 0.f;
+	float mJumpGraceRemaining = 0.f;
 	MATH::Vector3f mPush {};
 	std::vector<PendingImpulse> mImpulses {};
 	SKELETON::Pose mPreviousPose {};

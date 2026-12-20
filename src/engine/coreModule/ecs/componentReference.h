@@ -17,7 +17,11 @@ struct ComponentReference {
 	std::string Component;
 	template <class C> static auto serde(C& c, ComponentReference& v) {
 		serde::serde_struct(c, v).field(&ComponentReference::ObjectId, "ObjectId").field(&ComponentReference::Component, "Component");
+		if constexpr (!C::is_serialize) {
+			v.normalizeName();
+		}
 	}
+	void normalizeName();
 	bool empty() const {
 		return ObjectId == 0;
 	}

@@ -9,6 +9,12 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/prefabOverrides.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/physicsDebugWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/physicsDebugWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeSettingsWindow.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeAppearance.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeAppearance.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeCoopWindow.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeCoopWindow.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeSettingsWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/cameraControlWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/cameraControlWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/cameraCutTrack.cpp"
@@ -139,3 +145,7 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/tilePainter.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/tilePainter.h"
 )
+if(MSVC)
+    set_property(SOURCE "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeSettingsWindow.cpp" APPEND PROPERTY COMPILE_OPTIONS /utf-8)
+    set_property(SOURCE "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeAppearance.cpp" "${IKIGAI_SOURCE_ROOT}/engine/editorModule/meleeCoopWindow.cpp" APPEND PROPERTY COMPILE_OPTIONS /utf-8)
+endif()

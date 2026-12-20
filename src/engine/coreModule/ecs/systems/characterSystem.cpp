@@ -3,9 +3,9 @@
 #include "climbingSystem.h"
 #include "coreModule/ecs/components/arenaCombatComponent.h"
 #include "coreModule/ecs/components/capsuleColliderComponent.h"
+#include "coreModule/ecs/components/characterCameraComponent.h"
 #include "coreModule/ecs/components/characterMotorComponent.h"
 #include "coreModule/ecs/components/climbingComponent.h"
-#include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/traversalComponent.h"
 #include "ragdollSystem.h"
 #include "traversalSystem.h"
@@ -46,7 +46,7 @@ namespace {
 		value = target + (offset + impulse * dt) * decay;
 		velocity = (velocity - omega * impulse * dt) * decay;
 	}
-	Vec3 cameraPivot(ThirdPersonCameraComponent& camera, const PHYSICS::World& world, Vec3 target, float dt, bool reset) {
+	Vec3 cameraPivot(CharacterCameraComponent& camera, const PHYSICS::World& world, Vec3 target, float dt, bool reset) {
 		const auto& cfg = camera.settings;
 		// In first person keep the eye centered on the capsule. Smooth only
 		// height changes so that steps and ragdoll recovery don't jerk the view.
@@ -271,7 +271,10 @@ void CharacterSystem::fixedUpdate(SCENE_SYSTEM::Scene& scene, float dt) {
 						if (source) {
 							m.motionStep.result = CharacterMotionResult::Interrupted;
 						}
-						m.motor.move(world, m.wish, m.jump, dt);
+						// Keep recoil separate from input and pass it through the usual capsule sweep.
+						const auto melee = object->getComponent<MeleeComponent>();
+						const auto wish = melee ? m.wish + melee->recoilVelocity : m.wish;
+						m.motor.move(world, wish, m.jump, dt);
 						m.jumpAccepted = wasGrounded && !m.motor.grounded && m.motor.velocity.y > 0;
 					}
 					m.jump = false;
@@ -351,7 +354,7 @@ void CharacterSystem::update(SCENE_SYSTEM::Scene& scene, float dt) {
 	}
 	for (auto& o : scene.getObjects()) {
 		if (o->getIsActive()) {
-			if (auto c = o->getComponent<ThirdPersonCameraComponent>()) {
+			if (auto c = o->getComponent<CharacterCameraComponent>()) {
 				if (c->settings.Target.empty() && c->settings.Camera.empty()) {
 					continue;
 				}
@@ -385,8 +388,14 @@ void CharacterSystem::update(SCENE_SYSTEM::Scene& scene, float dt) {
 					c->arm = safe < c->arm ? safe : c->arm + (safe - c->arm) * (1 - std::exp(-8 * dt));
 					position -= forward * c->arm;
 				}
+				// Keep aiming and the horizon stable. Only the presented camera receives the pulse.
+				float kick = 0.f;
+				if (const auto melee = motor->obj->getComponent<MeleeComponent>(); melee && c->settings.FirstPerson && melee->hitFlash > 0.f) {
+					const float phase = 1.f - std::clamp(melee->hitFlash / .16f, 0.f, 1.f);
+					kick = 1.1f * melee->tuning.Feedback * melee->impactPower * std::sin(phase * 3.14159265f) * (1.f - phase);
+				}
 				setWorldPosition(*camera->obj->tryGetTransform(), position);
-				setWorldRotation(*camera->obj->tryGetTransform(), MATH::QuaternionF(Vec3 { c->pitch, c->yaw, 0 }));
+				setWorldRotation(*camera->obj->tryGetTransform(), MATH::QuaternionF(Vec3 { c->pitch - kick, c->yaw, 0 }));
 			}
 		}
 	}

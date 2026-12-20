@@ -3,11 +3,11 @@
 #if USE_PHYSICS_3D
 #include "coreModule/ecs/componentReference.inl"
 #include "coreModule/ecs/components/capsuleColliderComponent.h"
+#include "coreModule/ecs/components/characterCameraComponent.h"
 #include "coreModule/ecs/components/characterMotorComponent.h"
 #include "coreModule/ecs/components/climbingComponent.h"
 #include "coreModule/ecs/components/meleeComponent.h"
 #include "coreModule/ecs/components/ragdollComponent.h"
-#include "coreModule/ecs/components/thirdPersonCameraComponent.h"
 #include "coreModule/ecs/components/transform.h"
 #include "coreModule/ecs/components/traversalComponent.h"
 #include "coreModule/ecs/systems/characterSystem.h"
@@ -33,7 +33,7 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 	using PHYSICS::Vec3;
 	constexpr float radians = .01745329252f;
 	auto motor = Resolve<CharacterMotorComponent>(scene, settings.Motor);
-	auto camera = Resolve<ThirdPersonCameraComponent>(scene, settings.Camera);
+	auto camera = Resolve<CharacterCameraComponent>(scene, settings.Camera);
 	if (!motor || !camera) {
 		throw std::runtime_error("Missing controller motor/camera reference");
 	}
@@ -62,7 +62,12 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 #endif
 	bool justCaptured = false;
 	float heading = camera->yaw;
-	if (!window.hasFocus() || input.wasKeyPressedThisFrame(K::KEY_ESCAPE)) {
+	const auto melee = motor->obj->getComponent<MeleeComponent>();
+	const bool wasCaptured = camera->captured;
+	if (melee && melee->settingsOpen) {
+		heading = motor->desiredHeading;
+	}
+	if ((melee && melee->settingsOpen) || !window.hasFocus() || input.wasKeyPressedThisFrame(K::KEY_ESCAPE)) {
 		camera->onDisable();
 	}
 	else if (input.wasMouseButtonPressedThisFrame(INPUT_SYSTEM::EMouseButton::MOUSE_BUTTON_LEFT) && !input.getUiCapture().mouse) {
@@ -82,19 +87,38 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 		const float pitch = camera->pitch + mouse.y * camera->settings.Sensitivity;
 		camera->pitch = camera->settings.FirstPerson ? std::clamp(pitch, -80.f, 82.f) : std::clamp(pitch, -35.f, 70.f);
 	}
-	if (auto melee = motor->obj->getComponent<MeleeComponent>()) {
+	if (melee) {
 		using Button = INPUT_SYSTEM::EMouseButton;
+		const float pitch = melee->settingsOpen ? melee->input.pitch : camera->pitch;
 		if (!camera->captured) {
 			melee->input = {};
+			if (wasCaptured || melee->settingsOpen) {
+				for (auto* hand : { &melee->right, &melee->left }) {
+					hand->charging = false;
+					hand->charge = hand->queued = 0.f;
+				}
+			}
 		}
 		else if (!justCaptured) {
-			melee->input.pick |= input.wasKeyPressedThisFrame(K::KEY_E);
-			melee->input.toss |= input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_RIGHT);
+			const bool secondary = input.isMouseButtonPressed(Button::MOUSE_BUTTON_RIGHT);
+			const bool left = melee->settings.LeftHand && !melee->coop.isClient() && secondary;
+			const bool pick = input.wasKeyPressedThisFrame(K::KEY_E);
+			const bool toss = input.wasKeyPressedThisFrame(K::KEY_Q);
+			melee->input.pick |= pick && !left;
+			melee->input.leftPick |= pick && left;
+			melee->input.toss |= toss && !(left && melee->left.held >= 0);
+			melee->input.leftToss |= toss && left && melee->left.held >= 0;
+			melee->input.leftStrike |= melee->left.held >= 0 && !pick && !toss && input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_RIGHT);
+			melee->input.leftRunning = left && melee->left.held >= 0;
+			melee->input.block = (secondary && melee->left.held < 0 && !pick) || input.isKeyPressed(K::KEY_V);
+			melee->input.grab = input.isKeyPressed(K::KEY_X);
+			melee->input.thrust = input.isKeyPressed(K::KEY_W);
+			melee->input.wheel += input.getMouseWheelDelta().y;
 			melee->input.shove |= input.wasKeyPressedThisFrame(K::KEY_F);
 			melee->input.strike |= input.wasMouseButtonPressedThisFrame(Button::MOUSE_BUTTON_LEFT);
 			melee->input.running = input.isMouseButtonPressed(Button::MOUSE_BUTTON_LEFT);
 		}
-		melee->input.pitch = camera->pitch;
+		melee->input.pitch = pitch;
 	}
 	if (camera->captured) {
 		const float x = float(input.isKeyPressed(K::KEY_D)) - float(input.isKeyPressed(K::KEY_A));
@@ -130,7 +154,7 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 		const bool walking = settings.WalkSpeed > 0.f && input.isKeyPressed(K::KEY_LEFT_CONTROL);
 		motor->sprint = !walking && input.isKeyPressed(K::KEY_LEFT_SHIFT);
 		const float speed = walking ? settings.WalkSpeed : motor->sprint ? settings.SprintSpeed : settings.RunSpeed;
-		motor->wish = (right * local.x + facing * local.z) * speed;
+		motor->wish = (right * local.x + facing * local.z) * (melee ? speed * melee->tuning.Speed : speed);
 		motor->jump |= input.wasKeyPressedThisFrame(K::KEY_SPACE);
 #if USE_AI
 		if (arena) {
@@ -312,6 +336,8 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 	}
 	else {
 		motor->wish = {};
+		motor->jump = false;
+		motor->sprint = false;
 	}
 	if (auto climbing = motor->obj->getComponent<ClimbingComponent>()) {
 		climbing->leftRequested = camera->captured && input.isKeyPressed(K::KEY_Q);

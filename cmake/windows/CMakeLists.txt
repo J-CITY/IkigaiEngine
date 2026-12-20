@@ -321,6 +321,9 @@ if(USE_SDL)
 endif()
 
 target_link_libraries(${APP_NAME} PRIVATE ${LIBS_TO_LINK})
+if(USE_PHYSICS_3D)
+    target_link_libraries(${APP_NAME} PRIVATE ws2_32)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../Upscalers.cmake")
 
 # Some bundled dependencies cache their output directory. Keep alternate backend
