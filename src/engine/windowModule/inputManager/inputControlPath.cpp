@@ -267,9 +267,9 @@ ControlSample SampleResolvedPath(const InputManager& input, const ResolvedContro
 			|| (id == 0
 				&& (path.gamepadButton == Button::btn_a || path.gamepadButton == Button::btn_b || path.gamepadButton == Button::btn_rb
 					|| path.gamepadButton == Button::btn_rightStick));
-		sample.source = WINDOW::HapticTarget { right ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand };
+		sample.source = HAPTICS::HapticTarget { right ? HAPTICS::HapticDevice::RightHand : HAPTICS::HapticDevice::LeftHand };
 #else
-		sample.source = WINDOW::HapticTarget { WINDOW::HapticDevice::Gamepad, id };
+		sample.source = HAPTICS::HapticTarget { HAPTICS::HapticDevice::Gamepad, id };
 #endif
 		setButton(input.isButtonPressed(id, path.gamepadButton), input.wasButtonPressedThisFrame(id, path.gamepadButton),
 			input.wasButtonReleasedThisFrame(id, path.gamepadButton));
@@ -291,9 +291,9 @@ ControlSample SampleResolvedPath(const InputManager& input, const ResolvedContro
 		if (stick ? pointer.consumesStick : pointer.consumesTrigger) {
 			break;
 		}
-		sample.source = WINDOW::HapticTarget { right ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand };
+		sample.source = HAPTICS::HapticTarget { right ? HAPTICS::HapticDevice::RightHand : HAPTICS::HapticDevice::LeftHand };
 #else
-		sample.source = WINDOW::HapticTarget { WINDOW::HapticDevice::Gamepad, gp->getId() };
+		sample.source = HAPTICS::HapticTarget { HAPTICS::HapticDevice::Gamepad, gp->getId() };
 #endif
 		if (path.type == ControlSourceType::GamepadLeftStick) {
 			sample.value2 = { gp->getData().mLeftSticX, gp->getData().mLeftSticY };

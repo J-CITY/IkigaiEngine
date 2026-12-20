@@ -2,17 +2,22 @@
 
 ## Вибрация из C++
 
+[HapticSystem](haptics/hapticSystem.h) работает рядом с `InputManager`. `Core` создаёт один сервис для главного окна и регистрирует его в `ServiceManager`. Смена сцены сохраняет настройку силы. Окно владеет устройствами и посылает `inputSuspendedEvent` при потере фокуса или паузе. Сервис сразу останавливает эффекты, даже если ECS больше не получает кадры.
+
+`InputActions` публикует `hapticRequested` для импульсов и `hapticPatternRequested` для паттернов. `Core` связывает оба события с `HapticSystem::play`. Игровой код и GUI могут вызывать сервис напрямую. При переходе со старого API подключите `windowModule/haptics/hapticSystem.h` и `resourceModule/serviceManager.h`. Типы вибрации теперь находятся в `IKIGAI::HAPTICS`.
+
 Вызовы выполняются в игровом потоке. `gamepadId` — ID текущего подключения из `Gamepad::getId()`. После переподключения выберите устройство заново.
 
 ```cpp
-using namespace IKIGAI::WINDOW;
+using namespace IKIGAI::HAPTICS;
+auto& haptics = IKIGAI::RESOURCES::ServiceManager::Get<HapticSystem>();
 HapticTarget pad { HapticDevice::Gamepad, gamepadId };
-auto caps = window.hapticCapabilities(pad);
+auto caps = haptics.capabilities(pad);
 if (caps.rumble) {
-    window.playHaptic(pad, { .low = .65f, .high = .25f, .durationMs = 90 });
+    haptics.play(pad, { .low = .65f, .high = .25f, .durationMs = 90 });
 }
 if (caps.triggers) {
-    window.playHaptic(pad, { .low = .1f, .high = .4f, .durationMs = 40, .triggers = true });
+    haptics.play(pad, { .low = .1f, .high = .4f, .durationMs = 40, .triggers = true });
 }
 ```
 
@@ -20,30 +25,74 @@ if (caps.triggers) {
 
 На Quest передайте `{ HapticDevice::LeftHand }`, `{ HapticDevice::RightHand }` или `{ HapticDevice::BothHands }`. Для каждой руки OpenXR получает одну амплитуду, равную максимуму двух каналов. Отдельная вибрация курков здесь недоступна.
 
-- `window.stopHaptic(pad)` останавливает обе группы. `window.stopAllHaptics()` останавливает все устройства.
-- `window.setHapticStrength(.5f)` уменьшает силу последующих эффектов вдвое. Значение 0 отключает вибрацию и прерывает активные эффекты. Настройка действует до закрытия окна.
+- `haptics.stop(pad)` останавливает обе группы. `haptics.stopAll()` останавливает все устройства.
+- `haptics.setStrength(.5f)` уменьшает силу последующих эффектов вдвое. Значение 0 отключает вибрацию и прерывает активные эффекты. Прочитать текущий множитель можно через `haptics.strength()`.
 - `input.selectGamepad(gamepadId)` выбирает контроллер для привязок `<Gamepad>` этого экземпляра `InputManager`. Передайте `std::nullopt` для возврата к первому устройству.
-- В [input.input](../../../assets/engine/Configs/input.input) у `Player/Jump` указан импульс 0,35 на 45 мс. Его запускает фаза `Performed` от контроллера. Пробел вибрацию не вызывает. Для обратной связи только после подтверждения действия игровой логикой задайте `hapticStrength` равным 0 и вызовите `playHaptic` из обработчика. Источник доступен через `actions.hapticSource(actionId)` в кадре действия.
+
+## Паттерны и файлы .haptic
+
+В [input.input](../../../assets/engine/Configs/input.input) действие `Player/Jump` ссылается на [jump.haptic](../../../assets/engine/Configs/haptics/jump.haptic) через поле `"hapticPattern": "/Configs/haptics/jump.haptic"`. При нажатии кнопки контроллера фаза `Performed` запускает импульс силой 0,35 на 45 мс. Нажатие пробела вибрации не вызывает. Каждый уникальный путь загружается один раз при чтении конфигурации. Неверный файл отклоняет загрузку конфигурации.
+
+Для одиночного импульса по-прежнему можно задать `hapticStrength` и `hapticDurationMs` без пути к паттерну. Одновременное указание паттерна и ненулевого `hapticStrength` считается ошибкой. Для ручного запуска уберите `hapticPattern` и задайте `hapticStrength` равным 0. Источник доступен через `actions.hapticSource(actionId)` в кадре действия.
+
+Пример двойного удара с паузой 80 мс в формате JSON для файла `.haptic`
+
+```json
+{
+  "loop": false,
+  "triggers": false,
+  "steps": [
+    { "strength": 0.8, "durationMs": 50 },
+    { "strength": 0.0, "durationMs": 80 },
+    { "strength": 0.5, "durationMs": 30 }
+  ]
+}
+```
+
+Сила шага задаётся в диапазоне 0–1 и применяется к обоим моторам. Ноль задаёт тишину. Длительность каждого шага задаётся целым положительным числом миллисекунд. В цикле нужен хотя бы один ненулевой импульс. Необязательные поля `loop` и `triggers` по умолчанию равны `false`. Поле `triggers` выбирает курки геймпада для всей последовательности.
+
+Тот же паттерн можно создать в C++ или загрузить через виртуальную файловую систему. Для загрузки подключите `coreModule/core/hapticPatternStorage.h` и сохраните результат до начала игры.
+
+```cpp
+using namespace IKIGAI::HAPTICS;
+HapticPattern doubleHit {
+    { .strength = .8f, .durationMs = 50 },
+    { .strength = 0.f, .durationMs = 80 },
+    { .strength = .5f, .durationMs = 30 },
+};
+haptics.play(pad, doubleHit);
+
+auto loaded = IKIGAI::CORE::LoadHapticPattern("/Configs/haptics/jump.haptic");
+if (loaded.isOk()) {
+    const auto jump = loaded.unwrap();
+    haptics.play({ HapticDevice::Phone }, jump);
+}
+```
+
+При `loop = true` воспроизведение продолжается и после отпускания кнопки. Вызовите `haptics.stop(target)` при завершении действия. Новый импульс или паттерн заменяет предыдущий на той же группе моторов. Потеря фокуса, отключение устройства и нулевая общая сила отменяют последовательность.
+
+Android и iOS получают весь паттерн сразу. Для геймпадов и Quest движок вызывает `HapticSystem::update` раз за кадр по времени без игрового масштабирования. После задержки он пропускает завершившиеся шаги и отправляет оставшуюся часть текущего. Очень короткий шаг между двумя кадрами может быть пропущен.
 
 ## Вибрация телефона на Android и iOS
 
 Для игрового события задайте силу и длительность импульса. Для интерфейса выберите готовый эффект по смыслу действия.
 
 ```cpp
-using namespace IKIGAI::WINDOW;
+using namespace IKIGAI::HAPTICS;
+auto& haptics = IKIGAI::RESOURCES::ServiceManager::Get<HapticSystem>();
 const HapticTarget phone { HapticDevice::Phone };
-if (window.hapticCapabilities(phone).rumble) {
-    window.playHaptic(phone, { .low = .7f, .high = .3f, .durationMs = 50 });
+if (haptics.capabilities(phone).rumble) {
+    haptics.play(phone, { .low = .7f, .high = .3f, .durationMs = 50 });
 }
 
 // В обработчике подтверждения выбора
-window.playPhoneHaptic(HapticEffect::Success);
+haptics.playPhone(HapticEffect::Success);
 ```
 
-- Телефон получает максимум из `low` и `high` с учётом `setHapticStrength`. Новая команда заменяет активный импульс. Вибрация курков недоступна. На платформах без поддержки телефона запрос возвращает `Unsupported`.
+- Телефон получает максимум из `low` и `high` с учётом `setStrength`. Новая команда заменяет активный импульс. Вибрация курков недоступна. На платформах без поддержки телефона запрос возвращает `Unsupported`.
 - Доступны `LightImpact`, `HeavyImpact`, `Selection`, `Success` и `Error`. GUI автоматически вызывает `LightImpact` один раз при событии `Activate` от касания экрана, в том числе после удержания. Отмена нажатия, прокрутка, мышь и луч контроллера этот эффект не запускают.
-- `window.stopHaptic(phone)`, потеря фокуса, сворачивание и нулевая общая сила останавливают импульс. При возвращении в игру он не повторяется. Системные эффекты UIKit после отправки отменить нельзя. Нулевая сила блокирует и их запуск.
-- На Android обновите сгенерированный проект из шаблонов движка, чтобы в `MainActivity` появился метод `phoneHaptic`. Для устройств без управления амплитудой используется штатная сила. Системные настройки могут подавить отклик даже при результате `Accepted`.
+- `haptics.stop(phone)`, потеря фокуса, сворачивание и нулевая общая сила останавливают импульс. При возвращении в игру он не повторяется. Системные эффекты UIKit после отправки отменить нельзя. Нулевая сила блокирует и их запуск.
+- На Android обновите сгенерированный проект из шаблонов движка, чтобы в `MainActivity` появились методы `phoneHaptic` и `phoneHapticPattern`. Для устройств без управления амплитудой используется штатная сила. Системные настройки могут подавить отклик даже при результате `Accepted`.
 - На iOS вызывайте API в главном потоке. Core Haptics принимает непрерывные импульсы [до 30 секунд](https://developer.apple.com/documentation/corehaptics/chhapticevent/eventtype/hapticcontinuous). При превышении лимита вернётся `Invalid`. Для `Selection`, `Success` и `Error` силу задаёт UIKit.
 
 ## Меню в VR и смешанной реальности

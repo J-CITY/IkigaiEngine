@@ -2,6 +2,7 @@
 
 #include "inputControlPath.h"
 #include "inputManager.h"
+#include "windowModule/haptics/hapticPattern.h"
 #include <chrono>
 #include <cstdint>
 #include <functional>
@@ -112,6 +113,7 @@ struct InputActionDesc {
 	std::vector<InputBindingDesc> bindings;
 	float hapticStrength = 0.f;
 	unsigned hapticDurationMs = 40;
+	std::string hapticPattern;
 
 	template <class Context> constexpr static auto serde(Context& context, InputActionDesc& value) {
 		using namespace serde::attribute;
@@ -121,6 +123,7 @@ struct InputActionDesc {
 			.field(&InputActionDesc::valueType, "valueType", default_ { std::string {} })
 			.field(&InputActionDesc::hapticStrength, "hapticStrength", default_ { 0.f })
 			.field(&InputActionDesc::hapticDurationMs, "hapticDurationMs", default_ { 40u })
+			.field(&InputActionDesc::hapticPattern, "hapticPattern", default_ { std::string {} })
 			.field(&InputActionDesc::bindings, "bindings", default_ { std::vector<InputBindingDesc> {} });
 	}
 
@@ -132,6 +135,7 @@ struct InputActionDesc {
 			UTILS::MakeMemberInfo("bindings", &InputActionDesc::bindings),
 			UTILS::MakeMemberInfo("hapticStrength", &InputActionDesc::hapticStrength),
 			UTILS::MakeMemberInfo("hapticDurationMs", &InputActionDesc::hapticDurationMs),
+			UTILS::MakeMemberInfo("hapticPattern", &InputActionDesc::hapticPattern),
 		};
 	}
 };
@@ -204,15 +208,18 @@ public:
 	using Callback = std::function<void(ActionId actionId, const std::string& actionName, InputPhase phase)>;
 
 	explicit InputActions(InputManager& inputManager);
+	EVENT::Event<HAPTICS::HapticTarget, HAPTICS::HapticPulse> hapticRequested;
+	EVENT::Event<HAPTICS::HapticTarget, const HAPTICS::HapticPattern&> hapticPatternRequested;
 
-	void setConfig(InputConfig config);
+	using HapticPatterns = std::unordered_map<std::string, HAPTICS::HapticPattern>;
+	void setConfig(InputConfig config, HapticPatterns patterns = {});
 	void setBindingOverrides(InputBindingOverrides overrides);
 	[[nodiscard]] InputBindingOverrides getBindingOverrides() const;
 	void enableMap(const std::string& name, bool enabled);
 	void prepareMaps(std::span<const std::reference_wrapper<const std::string>> activeMapNames);
 	void resolve(std::chrono::duration<double> dt);
 	void subscribe(Callback callback);
-	std::optional<WINDOW::HapticTarget> hapticSource(ActionId id) const;
+	std::optional<HAPTICS::HapticTarget> hapticSource(ActionId id) const;
 
 	[[nodiscard]] ActionId findActionId(const std::string& action) const;
 	[[nodiscard]] const std::string& getActionName(ActionId id) const;
@@ -249,8 +256,8 @@ private:
 		MATH::Vector2f value2;
 		std::vector<InputPhase> phases;
 		std::vector<float> holdTimes;
-		std::vector<std::optional<WINDOW::HapticTarget>> holdSources;
-		std::optional<WINDOW::HapticTarget> source;
+		std::vector<std::optional<HAPTICS::HapticTarget>> holdSources;
+		std::optional<HAPTICS::HapticTarget> source;
 	};
 
 	struct ActionRecord {
@@ -258,6 +265,7 @@ private:
 		std::string name;
 		std::string mapName;
 		const InputActionDesc* desc = nullptr;
+		const HAPTICS::HapticPattern* pattern = nullptr;
 		ActionValueType valueType = ActionValueType::Button;
 		std::vector<ResolvedBinding> bindings;
 		std::vector<std::vector<InputProcessorDesc>> bindingProcessors;
@@ -286,6 +294,7 @@ private:
 	};
 
 	InputManager& mInput;
+	HapticPatterns mPatterns;
 	std::unordered_map<std::string, MapState> mMaps;
 	std::vector<ActionRecord> mActionRecords;
 	std::vector<ActionState> mActionStates;

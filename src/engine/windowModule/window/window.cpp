@@ -1,53 +1,8 @@
 #include "window.h"
-#ifdef IKIGAI_PHONE_HAPTICS
-#include "phoneHaptics.h"
-#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <stdexcept>
-namespace IKIGAI::WINDOW {
-void Window::setHapticStrength(float strength) {
-	if (!std::isfinite(strength)) {
-		return;
-	}
-	mHapticStrength = std::clamp(strength, 0.f, 1.f);
-	if (mHapticStrength == 0.f) {
-		stopAllHaptics();
-	}
-}
-HapticResult Window::playHaptic(HapticTarget target, HapticPulse pulse) {
-	if (!pulse.durationMs || !(pulse.low >= 0 && pulse.low <= 1 && pulse.high >= 0 && pulse.high <= 1)) {
-		return HapticResult::Invalid;
-	}
-	if (!hasFocus()) {
-		return HapticResult::Unfocused;
-	}
-	if (mHapticStrength == 0.f) {
-		return HapticResult::Disabled;
-	}
-	pulse.low *= mHapticStrength;
-	pulse.high *= mHapticStrength;
-	return sendHaptic(target, pulse);
-}
-HapticResult Window::playPhoneHaptic(HapticEffect effect) {
-#ifdef IKIGAI_PHONE_HAPTICS
-	if (effect < HapticEffect::LightImpact || effect > HapticEffect::Error) {
-		return HapticResult::Invalid;
-	}
-	if (!hasFocus()) {
-		return HapticResult::Unfocused;
-	}
-	if (mHapticStrength == 0.f) {
-		return HapticResult::Disabled;
-	}
-	return PhoneHaptics::playEffect(effect, mHapticStrength);
-#else
-	(void)effect;
-	return HapticResult::Unsupported;
-#endif
-}
-}
 #ifdef USE_SDL
 #include <SDL3/SDL.h>
 #include <map>
@@ -94,77 +49,6 @@ struct Window::Internal {
 	bool background = false;
 };
 
-static SDL_Gamepad* FindGamepad(const std::map<int, SDL_Gamepad*>& pads, HapticTarget target) {
-	if (target.device != HapticDevice::Gamepad) {
-		return nullptr;
-	}
-	auto found = pads.find(target.gamepadId);
-	return found == pads.end() ? nullptr : found->second;
-}
-
-HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
-#ifdef IKIGAI_PHONE_HAPTICS
-	if (target.device == HapticDevice::Phone) {
-		return { PhoneHaptics::available(), false };
-	}
-#endif
-	auto* pad = FindGamepad(mContext->mGamepads, target);
-	if (!pad) {
-		return {};
-	}
-	auto props = SDL_GetGamepadProperties(pad);
-	return { SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false),
-		SDL_GetBooleanProperty(props, SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN, false) };
-}
-
-HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
-#ifdef IKIGAI_PHONE_HAPTICS
-	if (target.device == HapticDevice::Phone) {
-		if (pulse.triggers) {
-			return HapticResult::Unsupported;
-		}
-		const float amplitude = std::max(pulse.low, pulse.high);
-		return amplitude > 0.f ? PhoneHaptics::playPulse(amplitude, pulse.durationMs) : PhoneHaptics::stop();
-	}
-#endif
-	if (target.device != HapticDevice::Gamepad) {
-		return HapticResult::Unsupported;
-	}
-	auto* pad = FindGamepad(mContext->mGamepads, target);
-	if (!pad || !SDL_GamepadConnected(pad)) {
-		return HapticResult::Disconnected;
-	}
-	const auto caps = hapticCapabilities(target);
-	if (pulse.triggers ? !caps.triggers : !caps.rumble) {
-		return HapticResult::Unsupported;
-	}
-	const auto low = static_cast<Uint16>(std::lround(pulse.low * 65535.f));
-	const auto high = static_cast<Uint16>(std::lround(pulse.high * 65535.f));
-	const bool ok
-		= pulse.triggers ? SDL_RumbleGamepadTriggers(pad, low, high, pulse.durationMs) : SDL_RumbleGamepad(pad, low, high, pulse.durationMs);
-	return ok ? HapticResult::Accepted : HapticResult::Failed;
-}
-
-HapticResult Window::stopHaptic(HapticTarget target) {
-	auto result = sendHaptic(target, {});
-	if (target.device == HapticDevice::Gamepad && hapticCapabilities(target).triggers) {
-		auto triggers = sendHaptic(target, { .triggers = true });
-		if (result == HapticResult::Unsupported || triggers != HapticResult::Accepted) {
-			return triggers;
-		}
-	}
-	return result;
-}
-
-void Window::stopAllHaptics() {
-#ifdef IKIGAI_PHONE_HAPTICS
-	PhoneHaptics::stop();
-#endif
-	for (auto [id, pad] : mContext->mGamepads) {
-		stopHaptic({ HapticDevice::Gamepad, id });
-	}
-}
-
 Window::Window(const WindowSettings& p_windowSettings, bool isMain, Window* sharedWindow)
 	: mWindowSettings(p_windowSettings)
 	, mContext(std::make_unique<Internal>())
@@ -177,7 +61,6 @@ Window::Window(const WindowSettings& p_windowSettings, bool isMain, Window* shar
 }
 
 Window::~Window() {
-	stopAllHaptics();
 	for (auto [id, pad] : mContext->mGamepads) {
 		SDL_CloseGamepad(pad);
 	}
@@ -622,11 +505,11 @@ void Window::pollEvent() {
 				break;
 			}
 			mContext->mIsFocus = false;
-			stopAllHaptics();
+			inputSuspendedEvent.run();
 			break;
 		case SDL_EVENT_DID_ENTER_BACKGROUND:
 			mContext->background = true;
-			stopAllHaptics();
+			inputSuspendedEvent.run();
 			appPauseEvent.run();
 			break;
 		case SDL_EVENT_WILL_ENTER_FOREGROUND:
@@ -709,6 +592,10 @@ std::pair<int, int> Window::getDrawableSize() {
 	int viewportHeight = 0;
 	SDL_GetWindowSizeInPixels(mContext->mWindow, &viewportWidth, &viewportHeight);
 	return { viewportWidth, viewportHeight };
+}
+
+const std::map<int, SDL_Gamepad*>& Window::getSDLGamepads() const {
+	return mContext->mGamepads;
 }
 
 ::SDL_Window* Window::getSDLWindow() const {
@@ -873,7 +760,7 @@ static void ProcessAndroidCmd(struct android_app* app, int32_t cmd) {
 
 	case APP_CMD_PAUSE:
 		LOGI("APP_CMD_PAUSE");
-		appState->window->stopAllHaptics();
+		appState->window->inputSuspendedEvent.run();
 		appState->Resumed = false;
 		break;
 
@@ -998,7 +885,7 @@ void Window::shutdownXr() {
 	if (!m_instance) {
 		return;
 	}
-	stopAllHaptics();
+	inputSuspendedEvent.run();
 	mOxrInput.reset();
 	mFeatures.shutdown();
 	oxr_destroy_viewsurfaces(m_viewSurface);
@@ -1104,24 +991,6 @@ void Window::setSize(unsigned int width, unsigned int height) {
 	mSize.y = height;
 }
 
-HapticCapabilities Window::hapticCapabilities(HapticTarget target) const {
-	if (!mOxrInput || target.device == HapticDevice::Gamepad || target.device == HapticDevice::Phone) {
-		return {};
-	}
-	return { (target.device != HapticDevice::RightHand && mOxrInput->supportsHaptics(false))
-			|| (target.device != HapticDevice::LeftHand && mOxrInput->supportsHaptics(true)),
-		false };
-}
-HapticResult Window::sendHaptic(HapticTarget target, HapticPulse pulse) {
-	return mOxrInput ? mOxrInput->vibrate(target.device, pulse) : HapticResult::Disconnected;
-}
-HapticResult Window::stopHaptic(HapticTarget target) {
-	return sendHaptic(target, {});
-}
-void Window::stopAllHaptics() {
-	stopHaptic({ HapticDevice::BothHands });
-}
-
 void Window::preUpdate() {
 	bool exit_loop, req_restart;
 	oxr_poll_events(m_instance, m_session, &exit_loop, &req_restart);
@@ -1133,7 +1002,7 @@ void Window::preUpdate() {
 		return;
 	}
 	if (mFocused && !hasFocus()) {
-		stopAllHaptics();
+		inputSuspendedEvent.run();
 	}
 	mFocused = hasFocus();
 	if (!mFeatures.setActive(mWantPassthrough && appState.Resumed && oxr_is_session_running())) {

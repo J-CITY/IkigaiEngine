@@ -117,8 +117,8 @@ namespace {
 				&& value.get_ref<const std::string&>().starts_with("/")) {
 				Add(targets, serde::deserialize<std::string>(value));
 			}
-			else if (fields.contains(key) || (key == "Path" && hasFilePath) || (key == "path" && parent == "controller")
-				|| (key == "Texture" && node.contains("Sprite2DComponentType"))) {
+			else if (fields.contains(key) || (key == "hapticPattern" && extension == ".input") || (key == "Path" && hasFilePath)
+				|| (key == "path" && parent == "controller") || (key == "Texture" && node.contains("Sprite2DComponentType"))) {
 				if (value.is_string()) {
 					Add(targets, serde::deserialize<std::string>(value));
 				}
@@ -211,7 +211,7 @@ namespace {
 			return;
 		}
 		static const Paths descriptors { ".json", ".pack", ".mat", ".model", ".texture", ".sound", ".shader", ".stategraph", ".animation",
-			".blendspace1d", ".spinegraph", ".gltf" };
+			".blendspace1d", ".spinegraph", ".gltf", ".input", ".haptic" };
 		if (!descriptors.contains(extension)) {
 			return;
 		}

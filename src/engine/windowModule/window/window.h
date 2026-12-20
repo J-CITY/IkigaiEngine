@@ -1,8 +1,8 @@
 #pragma once
-#include "haptics.h"
 #include "windowModule/inputManager/gamepad/gamepad.h"
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <mathModule/math.h>
 #include <memory>
 #include <serdepp/attribute/default.hpp>
@@ -20,6 +20,7 @@
 
 union SDL_Event;
 struct SDL_Window;
+struct SDL_Gamepad;
 
 namespace IKIGAI::WINDOW {
 
@@ -92,6 +93,7 @@ public:
 
 	EVENT::Event<INPUT::Gamepad> gamepadAddEvent;
 	EVENT::Event<int> gamepadRemoveEvent;
+	EVENT::Event<> inputSuspendedEvent;
 
 	EVENT::Event<> appPauseEvent;
 	EVENT::Event<> appResumeEvent;
@@ -133,15 +135,6 @@ public:
 	void show() const;
 	void focus() const;
 	[[nodiscard]] bool hasFocus() const;
-	HapticCapabilities hapticCapabilities(HapticTarget target) const;
-	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
-	HapticResult playPhoneHaptic(HapticEffect effect);
-	HapticResult stopHaptic(HapticTarget target);
-	void stopAllHaptics();
-	void setHapticStrength(float strength);
-	float hapticStrength() const {
-		return mHapticStrength;
-	}
 	bool setTextInputEnabled(bool enabled) const;
 	void clearTextComposition() const;
 
@@ -153,11 +146,10 @@ public:
 
 	std::pair<int, int> getDrawableSize();
 	::SDL_Window* getSDLWindow() const;
+	[[nodiscard]] const std::map<int, ::SDL_Gamepad*>& getSDLGamepads() const;
 	void* getGLContext() const;
 
 private:
-	float mHapticStrength = 1.f;
-	HapticResult sendHaptic(HapticTarget target, HapticPulse pulse);
 	[[nodiscard]] WindowSettings& getSetting();
 
 	void create(Window* sharedWindow = nullptr);
@@ -216,6 +208,7 @@ public:
 
 	EVENT::Event<INPUT::Gamepad> gamepadAddEvent;
 	EVENT::Event<int> gamepadRemoveEvent;
+	EVENT::Event<> inputSuspendedEvent;
 
 	explicit Window(const WindowSettings& p_windowSettings, android_app* app);
 	void init();
@@ -261,16 +254,10 @@ public:
 	void draw() const;
 	[[nodiscard]] bool isClosed() const;
 	[[nodiscard]] bool hasFocus() const;
-	HapticCapabilities hapticCapabilities(HapticTarget target) const;
-	HapticResult playHaptic(HapticTarget target, HapticPulse pulse);
-	HapticResult playPhoneHaptic(HapticEffect effect);
-	HapticResult stopHaptic(HapticTarget target);
-	void stopAllHaptics();
-	void setHapticStrength(float strength);
-	float hapticStrength() const {
-		return mHapticStrength;
-	}
 	void setCursorVisible(bool isVisible, bool isLock) const;
+	[[nodiscard]] OxrInput* getXrInput() const {
+		return mOxrInput.get();
+	}
 	XrSession getXrSession() const {
 		return m_session;
 	}
@@ -309,8 +296,6 @@ public:
 	}
 
 private:
-	float mHapticStrength = 1.f;
-	HapticResult sendHaptic(HapticTarget target, HapticPulse pulse);
 	MATH::Vector2u mSize;
 
 	struct android_app* m_app = nullptr;

@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace IKIGAI::WINDOW {
+namespace IKIGAI::HAPTICS {
 enum class HapticDevice { Gamepad, LeftHand, RightHand, BothHands, Phone };
 // Stable IDs shared with the Android activity. Zero is reserved for a custom pulse.
 enum class HapticEffect { LightImpact = 1, HeavyImpact = 2, Selection = 3, Success = 4, Error = 5 };

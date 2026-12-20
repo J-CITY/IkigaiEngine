@@ -6,8 +6,7 @@
       "actions": [
         {
           "name": "Jump",
-          "hapticStrength": 0.35,
-          "hapticDurationMs": 45,
+          "hapticPattern": "/Configs/haptics/jump.haptic",
           "type": "Button",
           "bindings": [
             { "path": "<Keyboard>/space", "interaction": "Press" },

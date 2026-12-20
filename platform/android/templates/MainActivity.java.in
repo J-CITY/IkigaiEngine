@@ -7,6 +7,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import java.util.Arrays;
 
 import org.libsdl.app.SDLActivity;
 
@@ -26,6 +27,44 @@ public class MainActivity extends SDLActivity {
             return manager == null ? null : manager.getDefaultVibrator();
         }
         return (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+    }
+
+    @SuppressWarnings("deprecation")
+    public boolean phoneHapticPattern(long[] timings, int[] amplitudes, boolean loop) {
+        Vibrator vibrator = phoneVibrator();
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return false;
+        }
+        int repeat = loop ? 0 : -1;
+        AudioAttributes audio = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build();
+        if (Build.VERSION.SDK_INT < 26) {
+            // The legacy API alternates off/on, starting with a delay.
+            long[] alternating = new long[timings.length + 1];
+            int index = 0;
+            for (int i = 0; i < timings.length; ++i) {
+                if ((amplitudes[i] > 0) != (index % 2 == 1)) {
+                    ++index;
+                }
+                alternating[index] += timings[i];
+            }
+            vibrator.vibrate(Arrays.copyOf(alternating, index + 1), repeat, audio);
+            return true;
+        }
+        if (!vibrator.hasAmplitudeControl()) {
+            for (int i = 0; i < amplitudes.length; ++i) {
+                if (amplitudes[i] != 0) {
+                    amplitudes[i] = VibrationEffect.DEFAULT_AMPLITUDE;
+                }
+            }
+        }
+        VibrationEffect waveform = VibrationEffect.createWaveform(timings, amplitudes, repeat);
+        if (Build.VERSION.SDK_INT >= 33) {
+            vibrator.vibrate(waveform, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH));
+        } else {
+            vibrator.vibrate(waveform, audio);
+        }
+        return true;
     }
 
     @SuppressWarnings("deprecation")

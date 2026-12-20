@@ -26,6 +26,7 @@
 #include "sceneModule/sceneManager.h"
 #include "traceModule/trace.h"
 #include "utilsModule/time/time.h"
+#include "windowModule/haptics/hapticSystem.h"
 #include "windowModule/inputManager/inputActions.h"
 #include "windowModule/inputManager/inputManager.h"
 #include "windowModule/window/window.h"
@@ -140,6 +141,7 @@ bool App::runMainLoop() {
 	}
 
 	core.window->pollEvent();
+	core.haptics->update(timer.getDeltaTimeUnscaled());
 #ifdef USE_EDITOR
 	if (core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F10)) {
 		mToggleEditorViewportMode = true;

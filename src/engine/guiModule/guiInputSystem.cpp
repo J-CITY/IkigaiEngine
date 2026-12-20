@@ -14,6 +14,7 @@
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/sceneManager.h"
 #include "sceneModule/sceneSystem.h"
+#include "windowModule/haptics/hapticSystem.h"
 #include <algorithm>
 #include <cmath>
 
@@ -474,14 +475,14 @@ void GuiInputSystem::emit(Target target, EventType type, MATH::Vector2f position
 #ifdef IKIGAI_PHONE_HAPTICS
 	// Queued controller rays also use PointerSource::Touch. Only screen taps get phone feedback.
 	if (type == EventType::Activate && mTouchHover && !mActiveRay && id != keyboardPointer) {
-		RESOURCES::ServiceManager::Get<InputManager>().window().playPhoneHaptic(WINDOW::HapticEffect::LightImpact);
+		RESOURCES::ServiceManager::Get<HAPTICS::HapticSystem>().playPhone(HAPTICS::HapticEffect::LightImpact);
 	}
 #endif
 	target->emitGuiEvent({ type, position, local.value_or(MATH::Vector2f {}), id });
 #ifdef OCULUS
 	if (type == EventType::Activate && isController(id)) {
-		auto& window = RESOURCES::ServiceManager::Get<WINDOW::Window>();
-		window.playHaptic({ id == rightTouchPointer ? WINDOW::HapticDevice::RightHand : WINDOW::HapticDevice::LeftHand }, { .22f, .22f, 24 });
+		auto& haptics = RESOURCES::ServiceManager::Get<HAPTICS::HapticSystem>();
+		haptics.play({ id == rightTouchPointer ? HAPTICS::HapticDevice::RightHand : HAPTICS::HapticDevice::LeftHand }, { .22f, .22f, 24 });
 	}
 #endif
 }

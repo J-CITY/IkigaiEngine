@@ -2,7 +2,7 @@
 #import <CoreHaptics/CoreHaptics.h>
 #import <UIKit/UIKit.h>
 
-namespace IKIGAI::WINDOW::PhoneHaptics {
+namespace IKIGAI::HAPTICS::PhoneHaptics {
 namespace {
 	// One built-in actuator, owned by the SDL main thread. Never replay an interrupted pulse.
 	CHHapticEngine* engine = nil;
@@ -20,16 +20,38 @@ bool available() {
 }
 
 HapticResult playPulse(float amplitude, std::uint32_t durationMs) {
+	return playPattern({ { amplitude, durationMs } }, 1.f);
+}
+
+HapticResult playPattern(const HapticPattern& sequence, float strength) {
 	if (!available()) {
 		return HapticResult::Unsupported;
-	}
-	if (durationMs > 30000) {
-		return HapticResult::Invalid;
 	}
 	if (![NSThread isMainThread]) {
 		return HapticResult::Failed;
 	}
 	@autoreleasepool {
+		NSMutableArray<CHHapticEvent*>* events = [NSMutableArray arrayWithCapacity:sequence.steps.size()];
+		double offset = 0.0;
+		for (const auto& step : sequence.steps) {
+			if (step.durationMs > 30000) {
+				return HapticResult::Invalid;
+			}
+			const double duration = step.durationMs / 1000.0;
+			// Include silent events so a trailing pause also counts toward the loop period.
+			auto* intensity = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity
+																			value:step.strength * strength];
+			auto* event = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
+														parameters:@[ intensity ]
+													  relativeTime:offset
+														  duration:duration];
+			[events addObject:event];
+			offset += duration;
+		}
+		auto* pattern = [[CHHapticPattern alloc] initWithEvents:events parameters:@[] error:nullptr];
+		if (!pattern) {
+			return HapticResult::Failed;
+		}
 		if (!engine) {
 			engine = [[CHHapticEngine alloc] initAndReturnError:nullptr];
 			engine.playsHapticsOnly = YES;
@@ -41,18 +63,13 @@ HapticResult playPulse(float amplitude, std::uint32_t durationMs) {
 			player = nil;
 			return HapticResult::Failed;
 		}
-		auto* intensity = [[CHHapticEventParameter alloc] initWithParameterID:CHHapticEventParameterIDHapticIntensity value:amplitude];
-		auto* event = [[CHHapticEvent alloc] initWithEventType:CHHapticEventTypeHapticContinuous
-													parameters:@[ intensity ]
-												  relativeTime:0
-													  duration:durationMs / 1000.0];
-		auto* pattern = [[CHHapticPattern alloc] initWithEvents:@[ event ] parameters:@[] error:nullptr];
-		if (!pattern) {
-			return HapticResult::Failed;
-		}
-		auto next = [engine createPlayerWithPattern:pattern error:nullptr];
+		auto next = [engine createAdvancedPlayerWithPattern:pattern error:nullptr];
 		if (!next) {
 			return HapticResult::Failed;
+		}
+		if (sequence.loop) {
+			next.loopEnd = offset;
+			next.loopEnabled = YES;
 		}
 		stopPlayer();
 		if (![next startAtTime:CHHapticTimeImmediate error:nullptr]) {

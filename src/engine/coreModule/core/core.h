@@ -99,6 +99,9 @@ namespace RENDER {
 }
 
 namespace IKIGAI {
+namespace HAPTICS {
+	class HapticSystem;
+}
 namespace INPUT_SYSTEM {
 	class InputManager;
 	class InputActions;
@@ -142,6 +145,7 @@ namespace CORE {
 		std::shared_ptr<WINDOW::Window> window;
 		std::unique_ptr<UTILS::LOGG::Logger> mLogger;
 		std::unique_ptr<INPUT_SYSTEM::InputManager> inputManager;
+		std::unique_ptr<HAPTICS::HapticSystem> haptics;
 		std::unique_ptr<INPUT_SYSTEM::InputActions> inputActions;
 		std::unique_ptr<RENDER::DriverInterface> driver;
 #if USE_LUA

@@ -9,6 +9,7 @@
 #include "resourceModule/serviceManager.h"
 #include "spriteComponent.h"
 #include "vectorComponents.h"
+#include "windowModule/haptics/hapticSystem.h"
 #include "windowModule/window/window.h"
 #include <stdexcept>
 namespace IKIGAI::ECS {
@@ -129,9 +130,9 @@ void GuiBindingComponent::resolve(SCENE_SYSTEM::Scene& scene) {
 		if (interactive) {
 			const auto slider = obj->getComponent<SliderComponent>()->getDescriptor();
 			require(slider.Min >= 0 && slider.Max <= 1, "haptic strength range must be within [0,1]");
-			mWrite = [](const DATA::Value& value) { RESOURCES::ServiceManager::Get<WINDOW::Window>().setHapticStrength(std::get<float>(value)); };
+			mWrite = [](const DATA::Value& value) { RESOURCES::ServiceManager::Get<HAPTICS::HapticSystem>().setStrength(std::get<float>(value)); };
 		}
-		mRead = []() { return DATA::Value { RESOURCES::ServiceManager::Get<WINDOW::Window>().hapticStrength() }; };
+		mRead = []() { return DATA::Value { RESOURCES::ServiceManager::Get<HAPTICS::HapticSystem>().strength() }; };
 		break;
 	case GuiSource::PassthroughSupported:
 		require(target() == GuiTarget::Visible, "passthrough support controls visibility");

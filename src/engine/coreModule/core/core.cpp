@@ -66,6 +66,7 @@
 #include "resourceModule/shaderManager.h"
 #include "resourceModule/textureManager.h"
 #include "sceneResourcePreparation.h"
+#include "windowModule/haptics/hapticSystem.h"
 #include "windowModule/inputManager/inputActions.h"
 #include "windowModule/inputManager/inputManager.h"
 #include <audioModule/audioEvents.h>
@@ -383,7 +384,12 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	sceneManager = std::make_unique<SCENE_SYSTEM::SceneManager>(
 		Config::ENGINE_ASSETS_PATH, SCENE_SYSTEM::PhysicsFactories {}, Config::PROFILE_LOADING, ECS::CreateSceneSimulation);
 	inputManager = std::make_unique<INPUT_SYSTEM::InputManager>(*window);
+	haptics = std::make_unique<HAPTICS::HapticSystem>(*window);
 	inputActions = std::make_unique<INPUT_SYSTEM::InputActions>(*inputManager);
+	inputActions->hapticRequested.add(
+		[system = haptics.get()](HAPTICS::HapticTarget target, HAPTICS::HapticPulse pulse) { system->play(target, pulse); });
+	inputActions->hapticPatternRequested.add(
+		[system = haptics.get()](HAPTICS::HapticTarget target, const HAPTICS::HapticPattern& pattern) { system->play(target, pattern); });
 	LoadInputActions(*inputActions);
 	LoadInputBindingOverrides(*inputActions);
 	RESOURCES::ServiceManager::Set<WINDOW::Window>(window.get());
@@ -471,6 +477,7 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	RESOURCES::ServiceManager::Set<RESOURCES::ShaderLoader>(shaderManager.get());
 	RESOURCES::ServiceManager::Set<RESOURCES::MaterialLoader>(materialManager.get());
 	RESOURCES::ServiceManager::Set<INPUT_SYSTEM::InputManager>(inputManager.get());
+	RESOURCES::ServiceManager::Set<HAPTICS::HapticSystem>(haptics.get());
 	RESOURCES::ServiceManager::Set<INPUT_SYSTEM::InputActions>(inputActions.get());
 	RESOURCES::ServiceManager::Set<SCENE_SYSTEM::SceneManager>(sceneManager.get());
 	RESOURCES::ServiceManager::Set<AUDIO::AudioManager>(audioManager.get());
@@ -638,6 +645,7 @@ Core::~Core() {
 		sceneManager->unloadCurrentScene();
 	}
 	world.reset();
+	RESOURCES::ServiceManager::Remove<HAPTICS::HapticSystem>();
 	RESOURCES::ServiceManager::Remove<RENDER::PrimitiveRender>();
 	renderer.reset();
 	// Font subscriptions consult the VFS during removal; release the loader

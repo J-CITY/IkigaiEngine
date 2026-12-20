@@ -2,6 +2,7 @@
 
 #ifdef OCULUS
 #include "window.h"
+#include "windowModule/haptics/haptics.h"
 #include <cstdint>
 
 namespace IKIGAI::WINDOW {
@@ -11,7 +12,7 @@ public:
 	OxrInput(Window& window, XrInstance instance, XrSession session);
 	~OxrInput();
 	bool supportsHaptics(bool right) const;
-	HapticResult vibrate(HapticDevice device, HapticPulse pulse);
+	HAPTICS::HapticResult vibrate(HAPTICS::HapticDevice device, HAPTICS::HapticPulse pulse);
 	void sync(XrSpace base, XrTime time);
 	ControllerAim aim(bool right) const;
 	int32_t handleAndroidInput(AInputEvent* event);

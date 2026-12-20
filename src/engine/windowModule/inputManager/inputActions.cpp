@@ -94,14 +94,21 @@ namespace {
 InputActions::InputActions(InputManager& inputManager)
 	: mInput(inputManager) { }
 
-void InputActions::setConfig(InputConfig config) {
+void InputActions::setConfig(InputConfig config, HapticPatterns patterns) {
 	for (const auto& map : config.maps) {
 		for (const auto& action : map.actions) {
+			if (!action.hapticPattern.empty()) {
+				const auto found = patterns.find(action.hapticPattern);
+				if (found == patterns.end() || !found->second.durationMs() || action.hapticStrength != 0.f) {
+					throw std::invalid_argument("Invalid or conflicting haptic pattern for " + map.name + "/" + action.name);
+				}
+			}
 			if (!(action.hapticStrength >= 0 && action.hapticStrength <= 1) || !action.hapticDurationMs || action.hapticDurationMs > 60000) {
 				throw std::invalid_argument("Invalid haptic settings for " + map.name + "/" + action.name);
 			}
 		}
 	}
+	mPatterns = std::move(patterns);
 	mMaps.clear();
 	for (auto& map : config.maps) {
 		MapState state;
@@ -259,9 +266,12 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 		}
 		if (action.wasPressedThisFrame) {
 			action.phases.push_back(InputPhase::Performed);
-			if (action.source && record.desc->hapticStrength > 0) {
+			if (action.source && record.pattern) {
+				hapticPatternRequested.run(*action.source, *record.pattern);
+			}
+			else if (action.source && record.desc->hapticStrength > 0) {
 				const auto strength = record.desc->hapticStrength;
-				mInput.window().playHaptic(*action.source, { strength, strength, record.desc->hapticDurationMs });
+				hapticRequested.run(*action.source, { strength, strength, record.desc->hapticDurationMs });
 			}
 		}
 		if (action.wasReleasedThisFrame) {
@@ -276,7 +286,7 @@ void InputActions::resolve(std::chrono::duration<double> dt) {
 	}
 }
 
-std::optional<WINDOW::HapticTarget> InputActions::hapticSource(ActionId id) const {
+std::optional<HAPTICS::HapticTarget> InputActions::hapticSource(ActionId id) const {
 	const auto* state = findActionState(id);
 	return state ? state->source : std::nullopt;
 }
@@ -420,6 +430,9 @@ void InputActions::rebuildActions() {
 			record.name = action.name;
 			record.mapName = mapName;
 			record.desc = &action;
+			if (!action.hapticPattern.empty()) {
+				record.pattern = &mPatterns.at(action.hapticPattern);
+			}
 
 			const auto type = ToLower(action.type);
 			const auto valueType = ToLower(action.valueType);

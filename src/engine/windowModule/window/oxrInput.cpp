@@ -9,6 +9,9 @@
 #include <cmath>
 
 namespace IKIGAI::WINDOW {
+using HAPTICS::HapticDevice;
+using HAPTICS::HapticPulse;
+using HAPTICS::HapticResult;
 namespace {
 	constexpr float kAxisEpsilon = 0.01f;
 	constexpr float kGripThreshold = 0.7f;

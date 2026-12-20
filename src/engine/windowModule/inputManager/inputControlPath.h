@@ -1,6 +1,7 @@
 #pragma once
 
 #include "inputManager.h"
+#include "windowModule/haptics/haptics.h"
 #include <mathModule/math.h>
 #include <optional>
 #include <string>
@@ -17,7 +18,7 @@ struct ControlSample {
 	float value = 0.0f;
 	MATH::Vector2f value2;
 	bool hasVec2 = false;
-	std::optional<WINDOW::HapticTarget> source;
+	std::optional<HAPTICS::HapticTarget> source;
 };
 
 enum class ControlSourceType {

@@ -1,4 +1,5 @@
 #include "inputActionStorage.h"
+#include "hapticPatternStorage.h"
 
 #include "resourceModule/jsonLoader.h"
 #include "resourceModule/playerProfile.h"
@@ -18,7 +19,28 @@ bool LoadInputActions(INPUT_SYSTEM::InputActions& actions, const std::string& pa
 		LOG_ERROR << "Failed to load input resource '" << path << "': " << result.unwrapErr().text;
 		return false;
 	}
-	actions.setConfig(result.unwrap());
+	auto config = result.unwrap();
+	INPUT_SYSTEM::InputActions::HapticPatterns patterns;
+	for (const auto& map : config.maps) {
+		for (const auto& action : map.actions) {
+			const auto& source = action.hapticPattern;
+			if (source.empty() || patterns.contains(source)) {
+				continue;
+			}
+			auto pattern = LoadHapticPattern(source);
+			if (pattern.isErr()) {
+				LOG_ERROR << "Failed to load haptic pattern '" << source << "': " << pattern.unwrapErr().text;
+				return false;
+			}
+			patterns.emplace(source, pattern.unwrap());
+		}
+	}
+	try {
+		actions.setConfig(std::move(config), std::move(patterns));
+	} catch (const std::invalid_argument& error) {
+		LOG_ERROR << "Invalid input resource '" << path << "': " << error.what();
+		return false;
+	}
 	return true;
 }
 
