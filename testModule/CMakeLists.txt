@@ -151,8 +151,12 @@ ikigai_add_module_test(render_graph_compiler unit/renderGraph/main.cpp ikigai_re
 ikigai_register_test(render_graph_validation render_graph_compiler validation)
 
 ikigai_add_module_test(vfs_mounts unit/vfs/main.cpp ikigai_coroutines)
+if(WIN32)
+	target_compile_definitions(vfs_mounts PRIVATE NOMINMAX)
+endif()
 target_sources(vfs_mounts PRIVATE
 	"${IKIGAI_SOURCE_ROOT}/engine/resourceModule/fileSystem/fileSystem.cpp"
+	"${IKIGAI_SOURCE_ROOT}/engine/resourceModule/fileSystem/virtualPath.cpp"
 	"${IKIGAI_SOURCE_ROOT}/engine/resourceModule/fileSystem/storage.cpp"
 	"${IKIGAI_SOURCE_ROOT}/engine/resourceModule/fileSystem/userStorage.cpp")
 target_include_directories(vfs_mounts SYSTEM PRIVATE
