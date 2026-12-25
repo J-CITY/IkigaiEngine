@@ -1,12 +1,22 @@
-<p align="center">
-  <img src="screenshots/logo.png" width="300" alt="Ikigai Engine logo">
-</p>
+<img align="right" src="screenshots/logo.png" width="104" alt="Ikigai Engine">
 
 # Ikigai Engine
 
-Ikigai Engine is a cross-platform C++20 game engine and a learning project for real-time rendering, simulation, and engine architecture. Explore the implementation, open a demo scene in the built-in editor, or swap its rendering pipeline to see how the frame changes.
+Ikigai is a cross-platform C++20 game engine.
 
-[Quick start](#quick-start) · [Features](#features) · [Platforms](#platforms) · [Source guide](#source-guide) · [Русский](README.ru.md)
+[Quick start](#quick-start) · [Demo scenes](#open-a-showcase-scene) · [Features](#features) · [Platforms](#platforms) · [Source guide](#source-guide) · [Русский](README.ru.md)
+
+![Summer Meadow in the Ikigai editor with the scene hierarchy, environment controls and asset browser](screenshots/readme/editor-meadow.jpg)
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="screenshots/readme/lantern-terrace.gif" alt="Lanterns glowing over a tiled path at sunset" width="100%"><br><strong>Lantern Terrace</strong></td>
+    <td width="33%" align="center"><img src="screenshots/readme/drifting-boat.gif" alt="A rowboat rising and falling on ocean waves" width="100%"><br><strong>Drifting Boat</strong></td>
+    <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Fire, smoke, an explosion and branching lightning" width="100%"><br><strong>Particle effects</strong></td>
+  </tr>
+</table>
+
+**F10** toggles the docked viewport. **F5** plays a temporary copy of the scene.
 
 ## CI
 
@@ -37,6 +47,19 @@ On Linux, use `sh ./run.sh run_vs.py -p linux -g opengl --build -t Release`. On 
 
 Open **Menu → Scenes** in the editor to switch between demos. Run the executable with `--help` for runtime options, or pass `run_vs.py --help` to the launcher for build options.
 
+### Open a showcase scene
+
+With the required packs installed, pass a scene path to the executable. For example, add `--scene=scenes/lantern-terrace.json` to the launch command above. The editor screenshot was captured on Windows with OpenGL and the three animations with Vulkan.
+
+| Scene | Desktop pack | What to try |
+| --- | --- | --- |
+| `summer-meadow.json` · `alpine-river.json` | `demo_meadow` | Move the sun in **Environment** and watch the shadows cross the path. |
+| `lantern-terrace.json` | `demo_render2d` | Fill the gap in the walkway with **Window → Tile painter**. |
+| `drifting-boat.json` | `demo_boat` | Compare the boat’s pitch with the passing waves. Requires 3D physics. |
+| `vfx-demo.json` | `demo_vfx` | Open **Window → Render Graph Editor → Active** to see the particle pass. |
+
+Run `run.cmd utils/assets/sync_packs.py status` to check availability. Packs marked `local` need a separately supplied ZIP. The gallery uses local desktop assets. Alpine River requires the newer `demo_meadow` scene files and archive v7. See the [scene catalogue](assets/game/scenes/README.md) and [pack setup](utils/README.md#контент).
+
 <details>
 <summary><strong>Build options and CMake presets</strong></summary>
 
@@ -61,7 +84,9 @@ In the game's entry point, pass a `CORE::PlatformContext` to `RunApplication`. I
 
 ## Features
 
-Expand any feature for a short description, a source or demo link, and a preview where available. Availability depends on the build options, graphics backend, and device capabilities.
+[Rendering](#rendering) · [Simulation and gameplay](#simulation-and-gameplay) · [Engine and tools](#engine-and-tools)
+
+Expand a topic for demos and source links. Availability depends on the build options, graphics backend and hardware.
 
 ### Rendering
 
@@ -72,7 +97,9 @@ Choose a JSON pipeline per scene or override it with `--pipeline`. The render gr
 
 [Example pipeline](assets/engine/renderPipeline/migrated.json) · [Graph compiler](src/engine/renderModule/renderGraph/renderGraphCompiler.h)
 
-![Render pipeline demo with three shaded cubes and the in-engine overlay](screenshots/1.png)
+In **Window → Render Graph Editor**, choose **Active → Arrange → Fit**. In the [particle pipeline](assets/game/renderPipeline/particles-demo.json), follow `VectorColor` from `WorldParticles` through the UI pass to `Present`. The execution plan below the graph shows the order of all four passes.
+
+![Render Graph Editor showing particle passes, texture connections and the execution plan](screenshots/readme/render-graph.png)
 
 </details>
 
@@ -81,9 +108,13 @@ Choose a JSON pipeline per scene or override it with `--pipeline`. The render gr
 
 Use forward or deferred rendering with physically based materials, image-based lighting, and shadow maps. Material and shader assets let a scene use custom shading.
 
-Select [clustered lighting](assets_packs/clustered_lighting/renderPipeline/clustered.json) in the scene or use `--pipeline /renderPipeline/clustered.json`. The preset extends `migrated.json`. A compute shader builds light masks for deferred shading and transparency on desktop OpenGL, Vulkan, DirectX 12 and Metal. The shader pack ships on Windows, Linux, macOS and iOS. With a perspective camera, finite point and spot lights fade to zero over the last 10% of their range. This mode is off by default.
+Select [clustered lighting](src/engine/renderModule/renderGraph/clusteredLighting.cpp) in the scene or use `--pipeline /renderPipeline/clustered.json`. The preset extends `migrated.json`. A compute shader builds light masks for deferred shading and transparency on desktop OpenGL, Vulkan, DirectX 12 and Metal. The shader pack ships on Windows, Linux, macOS and iOS. With a perspective camera, finite point and spot lights fade to zero over the last 10% of their range. This mode is off by default.
 
-[PBR material descriptor](src/engine/renderModule/materials/pbrMaterialDescriptor.h) · [Lighting pipeline](assets/engine/renderPipeline/lighting-demo.json)
+[PBR material descriptor](src/engine/renderModule/materials/pbrMaterialDescriptor.h)
+
+The [lighting pipeline](assets/engine/renderPipeline/lighting-demo.json) includes cascaded shadows, PCSS soft shadows and GTAO. **Layered Materials - Weathered Car** combines turquoise paint and rust on the same bodywork. Compare the highlights on the hood with the worn edges of the doors.
+
+![Layered paint and rust on a turquoise sports car](screenshots/readme/weathered-car.jpg)
 
 </details>
 
@@ -105,6 +136,10 @@ Estimate diffuse indirect light with screen-space probes and temporal filtering.
 
 [Screen-probe settings](src/engine/renderModule/renderGraph/screenProbeSettings.h)
 
+Open `scenes/screen-probe-room.json` with Vulkan. Toggle **Indirect lighting** and compare the floor near the two colored walls.
+
+![Vulkan screen-probe test room with red and green walls](screenshots/readme/probe-room.jpg)
+
 </details>
 
 <details>
@@ -123,6 +158,12 @@ Cook meshes into clustered `.vmesh` assets and explore screen-space LOD selectio
 
 [Virtual geometry module](src/engine/virtualGeometryModule)
 
+Open `scenes/virtual-geometry-gallery.json` with Vulkan or DirectX 12. Select **Near**, set **Color by → LOD level** and adjust **LOD error**. Watch the boundaries move across the center ring as the triangle count changes. Other backends display fallback meshes.
+
+![The center ring mixes green and blue clusters, while the distant left ring mixes blue and yellow](screenshots/readme/virtual-geometry.jpg)
+
+**Green** marks LOD 0 (finest), **blue** LOD 1 and **yellow** LOD 2. This Vulkan capture uses a 7.6 px error threshold. Each ring can display several levels at once.
+
 </details>
 
 <details>
@@ -130,7 +171,7 @@ Cook meshes into clustered `.vmesh` assets and explore screen-space LOD selectio
 
 Pipeline passes include HDR tone mapping, bloom, SSAO, motion blur, light shafts, and anti-aliasing. In `/renderPipeline/post-volumes.json`, the camera blends exposure settings, color LUTs, and vignette parameters as it moves between volumes.
 
-On desktop, launch `--scene=scenes/material-studio.json` to compare [materials, projected decals and grading profiles](docs/post-process-volumes.md). Use [render scale, dynamic resolution and TAAU](docs/render-scale.md) to adjust the GPU workload.
+See [post-process volumes and color grading](src/engine/coreModule/ecs/systems/postProcessVolumeSystem.cpp), [projected decals](src/engine/renderModule/renderGraph/projectedDecals.cpp) and [render scale, dynamic resolution and TAAU](src/engine/renderModule/renderGraph/renderScale.h).
 
 [Post-processing pipeline](assets/engine/renderPipeline/migrated-all-post.json)
 
@@ -148,11 +189,37 @@ Windows Vulkan and DirectX 12 builds can opt into NVIDIA DLSS and AMD FSR with t
 <details>
 <summary><strong>Terrain, atmosphere, and weather</strong></summary>
 
+In **Alpine River**, a winding river cuts through a spruce valley below snow-covered peaks. Terrain brushes shape the channel and banks. The mountain material uses elevation and slope to keep snow on ledges and expose steep rock faces.
+
+![Alpine River in Ikigai Engine, looking across a bend in the river toward forested foothills and snow-covered peaks](screenshots/alpine-river.png)
+
+Open **Menu → Scenes → Alpine River** on desktop with the [`demo_meadow` pack](#open-a-showcase-scene) installed.
+
 Generate tiled terrain with level of detail and instanced grass. The environment demo combines a pond, sky, clouds, and rain with live controls for time of day, wind, and weather.
 
 [Environment demo scene](assets/game/scenes/environment-demo.json) · [Surface module](src/engine/surfaceModule)
 
 ![Terrain, atmosphere, and weather](screenshots/8.png)
+
+For larger worlds, **Scene Hierarchy → Streaming grid** loads prefabs by cell and can [generate terrain tiles](src/engine/sceneModule/sceneStreaming.cpp) as the camera moves.
+
+</details>
+
+<details>
+<summary><strong>2D lighting, parallax and tilemaps</strong></summary>
+
+In **Lantern Terrace**, the sky, mountains and pines move on separate parallax layers. Lanterns light the path and a pillar blocks the light. Open **Window → Tile painter**, select **Stone terrace** and use brush **1** to repair the walkway. The [2D renderer](src/engine/render2dModule/README.md) supports animated sprites, autotiling and optional tile collisions.
+
+![Lanterns, a flowering cherry tree and a gap in the stone terrace](screenshots/readme/lantern-terrace.png)
+
+</details>
+
+<details>
+<summary><strong>Shell fur and hair simulation</strong></summary>
+
+In **Fur - Rabbit**, change **Fur length**, **Density** and **Shells** to see how successive layers build up the silhouette around the ears. For longer strands, open `scenes/hair-cards.json` from the `hair` pack. The [hair solver](src/engine/coreModule/ecs/systems/hairSolver.cpp) responds to wind and contact with the mannequin’s head and shoulders.
+
+![Layered fur along the rabbit’s ears and back](screenshots/readme/shell-fur.jpg)
 
 </details>
 
@@ -171,20 +238,31 @@ In **Menu → Scenes → GUI - World and Masks**, toggle the checkbox on the ang
 
 ![Vector UI demo showing Latin and Cyrillic SDF text, curves, gradients, and clipping](screenshots/3.png)
 
+![Inventory grid with a selected map and a language switch](screenshots/readme/inventory.png)
+
 </details>
 
 ### Simulation and gameplay
 
 <details>
-<summary><strong>Skeletal animation and character traversal</strong></summary>
+<summary><strong>Skeletal animation, motion matching and character traversal</strong></summary>
 
-[Hair simulation](docs/hair.md) drives hair cards and spring bones. The [mannequin scene](assets_packs/hair/scenes/hair-cards.json) shows wind gusts and contact with the head and shoulders.
+In **Third Person - UE Motion Matching**, Ikigai selects clips from the Unreal Engine Game Animation Sample by matching the character’s current pose and intended trajectory. Watch the footwork as the player turns and slows down.
 
-Blend skeletal clips with blend spaces and state graphs. The third-person desktop demo uses the character motor and animation system for locomotion, vaulting, and mantling.
+![The UE mannequin accelerates, changes direction and comes to a stop](screenshots/readme/motion-matching.gif)
 
-[Skeletal animation module](src/engine/skeletalModule) · [Third-person demo scene](assets/game/third-person-traversal-demo.json)
+The [animation module](src/engine/skeletalModule) also supports blend spaces and state graphs. [Motion warping](src/engine/skeletalModule/motionWarping.cpp) adjusts root motion to reach a target, such as a seat. **Facial Expressions** uses morph targets for expressions and speech.
 
-![Third-person character grabbing and climbing a ledge](screenshots/4.gif)
+[Motion matching setup](src/engine/skeletalModule/MOTION_PROFILE.md) · [Traversal demo](assets/game/third-person-traversal-demo.json) · [Ledge climb (GIF)](screenshots/4.gif)
+
+</details>
+
+<details>
+<summary><strong>Spine animation and directional sprites</strong></summary>
+
+Compare the same walk cycle from three angles in [Directional Spine](screenshots/readme/directional-spine.jpg). Mix clips or switch them with a state graph. **Layered Spine** lets you isolate the robot’s parts across eight views. In **Directional Rig**, rotate individual bones and compare poses.
+
+![Three synchronized views of the walking robot in Directional Spine](screenshots/readme/directional-spine.gif)
 
 </details>
 
@@ -211,13 +289,30 @@ The 3D physics module solves rigid-body contacts and constraints and includes so
 </details>
 
 <details>
-<summary><strong>Ragdolls</strong></summary>
+<summary><strong>Vehicles, waves and buoyancy</strong></summary>
 
-Drive a skinned character from constrained 3D rigid bodies. Ragdoll components can switch a character from animation to simulation.
+[Riviera Rush](src/riviera/README.md) is a standalone coastal time trial that uses Ikigai’s [vehicle physics](src/engine/physicsModule/vehicle.h).
 
-[Ragdoll demo scene](assets/game/scenes/ragdoll-demo.json) · [Ragdoll system](src/engine/coreModule/ecs/systems/ragdollSystem.cpp)
+![A yellow car drifts around a coastal bend in Riviera Rush](screenshots/readme/riviera-rush.gif)
 
-![Two articulated ragdolls tumbling beside a stepped platform](screenshots/7.gif)
+To try the downhill setup in the editor, open [Vehicle proving ground](screenshots/readme/proving-ground.jpg) and select **Window → Vehicle workshop → Handling preset → Riviera Rush / downhill**. Tune the drivetrain, suspension and tire grip, then take the same bend again.
+
+In **Drifting Boat**, a rigid body with `FloatOnWater` follows the [water surface](src/engine/coreModule/ecs/systems/waterSystem.cpp). Watch the bow pitch as a wave passes under the hull.
+
+![A wooden boat pitching in the swell](screenshots/readme/drifting-boat.gif)
+
+</details>
+
+<details>
+<summary><strong>Active ragdolls</strong></summary>
+
+In **Knockdown - First Person**, walk up to a Sprout and press **F** to shove it. The active ragdoll tries to hold its pose. A strong enough push knocks it off balance and sends it into a simulated fall.
+
+![A purple Sprout falls, rolls over and gets back on its feet after a shove](screenshots/readme/active-ragdoll.gif)
+
+Try **Third Person - Active Ragdoll** to explore balance and recovery with the UE mannequin.
+
+[Knockdown controls](src/engine/skeletalModule/BODY_DYNAMICS.md) · [Ragdoll system](src/engine/coreModule/ecs/systems/ragdollSystem.cpp) · [Basic demo](assets/game/scenes/ragdoll-demo.json) · [Passive ragdolls (GIF)](screenshots/7.gif)
 
 </details>
 
@@ -228,6 +323,10 @@ Slice supported meshes at runtime and turn detached pieces into physics bodies. 
 
 [Destruction module](src/engine/destructionModule)
 
+Start with **Destruction Playground** for individual cuts. In [Destruction City](screenshots/readme/destruction-city.jpg), a rocket hit knocks out part of a brick facade. Watch the unsupported sections above the storefronts collapse into the street.
+
+![A brick facade breaks apart and sections of the upper floors tumble into the street](screenshots/readme/destruction-city.gif)
+
 </details>
 
 <details>
@@ -237,14 +336,22 @@ Emit billboards or mesh particles in world space and use screen-space emitters f
 
 [Particle demo scene](assets/game/scenes/particles-demo.json) · [Particle module](src/engine/particleModule)
 
+In `vfx-demo.json`, compare continuous emission with the timed bursts that form the flash, shockwave, fireball and fragments. Use the [Particle Editor](src/engine/editorModule/particleEditor.cpp) to change emitter curves, collisions and event routes.
+
+![Fire and smoke beside a repeating explosion and a lightning strike](screenshots/readme/particles.gif)
+
 </details>
 
 <details>
-<summary><strong>Behavior trees and input actions</strong></summary>
+<summary><strong>Navigation, perception, behavior trees and input actions</strong></summary>
 
 Build AI behaviors with tasks, decorators, services, and a blackboard. Map player controls to named actions through an input asset.
 
 [AI module](src/engine/aiModule) · [Default input bindings](assets/engine/Configs/input.input)
+
+In **AI - Dynamic NavMesh**, the blue agent hears a beacon, waits for the door and navigates around the blocks. **AI - 3D Flight** searches a voxel volume so the agent can fly over the wall. Inspect the running tree in **Behavior Tree Editor → Live instance**. [Navigation and perception](src/engine/aiModule/README.md)
+
+![Blue agent passing through a sliding gate towards an amber beacon](screenshots/readme/navigation-gate.gif)
 
 </details>
 
@@ -265,6 +372,11 @@ Organize runtime behavior in entities, components, and systems. Serialize scene 
 The ImGui editor provides a scene hierarchy, component inspector, transform gizmos, material tools, and prefab workflows with undo and redo.
 
 [Editor module](src/engine/editorModule)
+
+- **Animation Editor** puts keyframes, skeletal clips, audio and camera cuts on one timeline.
+- **Shader Graph Editor** builds materials visually. **Procedural Content Graph** edits generation rules.
+- **[Visual Scripting Editor](src/engine/editorModule/VISUAL_SCRIPTING.md)** checks connections and types, then generates IkigaiScript.
+- **Render Pass Inspector** and **Frame Debugger** let you inspect individual passes and their outputs.
 
 </details>
 

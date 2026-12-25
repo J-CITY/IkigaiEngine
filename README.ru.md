@@ -1,12 +1,22 @@
-<p align="center">
-  <img src="screenshots/logo.png" width="300" alt="Логотип Ikigai Engine">
-</p>
+<img align="right" src="screenshots/logo.png" width="104" alt="Ikigai Engine">
 
 # Ikigai Engine
 
-Ikigai Engine — кроссплатформенный игровой движок на C++20 и учебный проект по графике реального времени, симуляции и архитектуре движков. Можно изучить реализацию, открыть демонстрационную сцену во встроенном редакторе или сменить конвейер рендеринга и посмотреть, как изменится кадр.
+Ikigai — кроссплатформенный игровой движок на C++20. Откройте сцену, запустите симуляцию и проследите путь кадра от графа рендеринга до экрана.
 
-[Быстрый старт](#быстрый-старт) · [Возможности](#возможности) · [Платформы](#платформы) · [Структура репозитория](#структура-репозитория) · [English](README.md)
+[Быстрый старт](#быстрый-старт) · [Демосцены](#как-открыть-сцены-из-галереи) · [Возможности](#возможности) · [Платформы](#платформы) · [Структура репозитория](#структура-репозитория) · [English](README.md)
+
+![Summer Meadow в редакторе Ikigai с иерархией сцены, настройками окружения и браузером ресурсов](screenshots/readme/editor-meadow.jpg)
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="screenshots/readme/lantern-terrace.gif" alt="Фонари над каменной террасой на закате" width="100%"><br><strong>Lantern Terrace</strong></td>
+    <td width="33%" align="center"><img src="screenshots/readme/drifting-boat.gif" alt="Лодка покачивается на волнах" width="100%"><br><strong>Drifting Boat</strong></td>
+    <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Огонь, дым, взрыв и ветвящаяся молния" width="100%"><br><strong>Система частиц</strong></td>
+  </tr>
+</table>
+
+**F10** переключает режим отображения сцены, а **F5** запускает её временную копию.
 
 ## CI
 
@@ -37,6 +47,19 @@ cd IkigaiEngine
 
 Для переключения между демо откройте **Menu → Scenes** в редакторе. Запустите движок с `--help`, чтобы увидеть параметры запуска, или передайте скрипту запуска `run_vs.py --help`, чтобы увидеть параметры сборки.
 
+### Как открыть сцены из галереи
+
+После установки нужных паков передайте путь к сцене при запуске. Например, добавьте `--scene=scenes/lantern-terrace.json` к команде запуска выше. Галерея снята в Windows. Для главного кадра редактора использован OpenGL, для трёх анимаций под ним — Vulkan.
+
+| Сцена | Пак для настольных платформ | Что попробовать |
+| --- | --- | --- |
+| `summer-meadow.json` · `alpine-river.json` | `demo_meadow` | Переместите солнце в **Environment** и проследите за тенями на тропе. |
+| `lantern-terrace.json` | `demo_render2d` | Заполните разрыв в мостовой через **Window → Tile painter**. |
+| `drifting-boat.json` | `demo_boat` | Посмотрите, как меняется наклон лодки на гребне волны. Нужна 3D-физика. |
+| `vfx-demo.json` | `demo_vfx` | Откройте **Window → Render Graph Editor → Active** и найдите проход частиц. |
+
+Проверьте доступность паков командой `run.cmd utils/assets/sync_packs.py status`. Для паков со статусом `local` нужен отдельный ZIP-архив. Галерея снята с локальными ресурсами для ПК. Для Alpine River нужны обновлённые файлы сцен `demo_meadow` и архив версии 7. См. [каталог сцен](assets/game/scenes/README.md) и [подготовку контента](utils/README.md#контент).
+
 <details>
 <summary><strong>Параметры сборки и пресеты CMake</strong></summary>
 
@@ -53,9 +76,17 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 </details>
 
+## Внешние игры для настольных платформ
+
+Укажите `-DIKIGAI_GAME_PROJECT=/абсолютный/путь/к/игре` при настройке отдельного каталога сборки. CMake передаст проекту игры цель `IKIGAI_GAME_TARGET`. Игра добавляет свою точку входа, библиотеки и ресурсы. Без этого параметра собирается обычный редактор.
+
+Передайте `CORE::PlatformContext` в `RunApplication`. Поле `game.initialScene` задаёт стартовую сцену, `game.mountContent` подключает ресурсы до выбора конвейера, а `game.update` получает текущую сцену и время кадра в секундах в главном потоке.
+
 ## Возможности
 
-Раскройте нужный раздел, чтобы прочитать описание, перейти к исходникам или демо и посмотреть кадры, если они есть. Доступность функций зависит от параметров сборки, графического бэкенда и возможностей устройства.
+[Рендеринг](#рендеринг) · [Симуляция и игровой процесс](#симуляция-и-игровой-процесс) · [Движок и инструменты](#движок-и-инструменты)
+
+Раскройте раздел, чтобы увидеть демо и ссылки на код. Доступность функций зависит от параметров сборки, графического API и оборудования.
 
 ### Рендеринг
 
@@ -66,7 +97,9 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Пример конвейера](assets/engine/renderPipeline/migrated.json) · [Компилятор графа](src/engine/renderModule/renderGraph/renderGraphCompiler.h)
 
-![Демо конвейера рендеринга с тремя затенёнными кубами и панелью движка](screenshots/1.png)
+В **Window → Render Graph Editor** выберите **Active → Arrange → Fit**. В [конвейере частиц](assets/game/renderPipeline/particles-demo.json) проследите путь `VectorColor` от `WorldParticles` через проход интерфейса до `Present`. Под графом виден порядок выполнения всех четырёх проходов.
+
+![Граф проходов частиц, связи текстур и план выполнения в Render Graph Editor](screenshots/readme/render-graph.png)
 
 </details>
 
@@ -75,9 +108,13 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 Прямой и отложенный рендеринг поддерживают физически обоснованные материалы, освещение от окружения и карты теней. Материалы и шейдеры задаются ресурсами, поэтому для сцены можно настроить собственное затенение.
 
-Выберите [кластерное освещение](assets_packs/clustered_lighting/renderPipeline/clustered.json) в сцене или передайте `--pipeline /renderPipeline/clustered.json`. Пресет расширяет `migrated.json`. В настольном OpenGL, Vulkan, DirectX 12 и Metal compute-шейдер строит маски света для отложенного прохода и прозрачных поверхностей. Пакет шейдеров доступен на Windows, Linux, macOS и iOS. Для перспективной камеры вклад точечных источников и прожекторов плавно уменьшается до нуля на последних 10% конечного радиуса. По умолчанию режим выключен.
+Выберите [кластерное освещение](src/engine/renderModule/renderGraph/clusteredLighting.cpp) в сцене или передайте `--pipeline /renderPipeline/clustered.json`. Пресет расширяет `migrated.json`. В настольном OpenGL, Vulkan, DirectX 12 и Metal compute-шейдер строит маски света для отложенного прохода и прозрачных поверхностей. Пакет шейдеров доступен на Windows, Linux, macOS и iOS. Для перспективной камеры вклад точечных источников и прожекторов плавно уменьшается до нуля на последних 10% конечного радиуса. По умолчанию режим выключен.
 
-[Дескриптор PBR-материала](src/engine/renderModule/materials/pbrMaterialDescriptor.h) · [Конвейер освещения](assets/engine/renderPipeline/lighting-demo.json)
+[Дескриптор PBR-материала](src/engine/renderModule/materials/pbrMaterialDescriptor.h)
+
+[Инструменты освещения](assets/engine/renderPipeline/lighting-demo.json) поддерживают каскадные тени, мягкие тени PCSS и фоновое затенение GTAO. В **Layered Materials - Weathered Car** поверх бирюзовой краски проступает ржавчина. Сравните блики на капоте и потёртых кромках дверей.
+
+![Слои краски и ржавчины на кузове бирюзового спорткара](screenshots/readme/weathered-car.jpg)
 
 </details>
 
@@ -99,6 +136,10 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Настройки экранных зондов](src/engine/renderModule/renderGraph/screenProbeSettings.h)
 
+Откройте `scenes/screen-probe-room.json` с Vulkan, переключите **Indirect lighting** и сравните цвет пола у красной и зелёной стен.
+
+![Сцена для проверки экранных зондов с красной и зелёной стенами, Vulkan](screenshots/readme/probe-room.jpg)
+
 </details>
 
 <details>
@@ -117,6 +158,12 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Модуль виртуальной геометрии](src/engine/virtualGeometryModule)
 
+Откройте `scenes/virtual-geometry-gallery.json` в Vulkan или DirectX 12. Выберите ракурс **Near** и режим **Color by → LOD level**. Подвигайте ползунок **LOD error** и проследите, как смещаются границы цветных участков на центральном кольце и меняется число треугольников. Остальные бэкенды выводят упрощённые меши.
+
+![На центральном кольце видны зелёные и синие кластеры, на дальнем левом — синие и жёлтые](screenshots/readme/virtual-geometry.jpg)
+
+**Зелёный** — LOD 0 (максимальная детализация), **синий** — LOD 1, **жёлтый** — LOD 2. Кадр снят в Vulkan при пороге ошибки 7,6 пикселя. На одном кольце одновременно видны несколько уровней детализации.
+
 </details>
 
 <details>
@@ -124,7 +171,7 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 Среди проходов постобработки есть тональная компрессия HDR, bloom, SSAO, размытие в движении, световые лучи и сглаживание. В конвейере `/renderPipeline/post-volumes.json` камера смешивает экспозицию, цветовые LUT и виньетку при переходе между объёмами.
 
-На настольных платформах запустите `--scene=scenes/material-studio.json`, чтобы сравнить [материалы, декали и профили постобработки](docs/post-process-volumes.md). Для регулировки нагрузки на GPU доступны [внутренний масштаб, динамическое разрешение и TAAU](docs/render-scale.md).
+Подробнее о [зонах постобработки и цветокоррекции](src/engine/coreModule/ecs/systems/postProcessVolumeSystem.cpp), [проецируемых декалях](src/engine/renderModule/renderGraph/projectedDecals.cpp), [масштабе рендеринга, динамическом разрешении и TAAU](src/engine/renderModule/renderGraph/renderScale.h).
 
 [Конвейер постобработки](assets/engine/renderPipeline/migrated-all-post.json)
 
@@ -142,11 +189,35 @@ cmake --build --preset windows-release --target IkigaiEngine
 <details>
 <summary><strong>Ландшафт, атмосфера и погода</strong></summary>
 
+В **Menu → Scenes → Alpine River** из пака `demo_meadow` русло и берега заданы слоями правок рельефа. Высота и крутизна склонов определяют, где лежит снег и где видны скалы.
+
+![Излучина реки среди елей у подножия заснеженного хребта](screenshots/alpine-river.png)
+
 Ландшафт делится на участки с разными уровнями детализации, а трава рисуется инстансами. В демо окружения есть водоём, небо, облака и дождь. Время суток, ветер и погоду можно менять прямо во время работы сцены.
 
 [Демо окружения](assets/game/scenes/environment-demo.json) · [Модуль поверхностей](src/engine/surfaceModule)
 
-![Terrain, atmosphere, and weather](screenshots/8.png)
+![Рельеф, атмосфера и погода](screenshots/8.png)
+
+Для больших миров **Scene Hierarchy → Streaming grid** загружает префабы по ячейкам и может [генерировать участки рельефа](src/engine/sceneModule/sceneStreaming.cpp) при перемещении камеры.
+
+</details>
+
+<details>
+<summary><strong>2D-освещение, параллакс и тайловые карты</strong></summary>
+
+В **Lantern Terrace** небо, горы и лес движутся на отдельных слоях параллакса. Фонари освещают дорожку, а столб отбрасывает тень. Откройте **Window → Tile painter**, выберите слой **Stone terrace** и кистью **1** закройте разрыв в мостовой. [2D-рендерер](src/engine/render2dModule/README.md) поддерживает анимированные спрайты, автотайлинг и коллизии тайлов при подключённой 2D-физике.
+
+![Фонари, цветущая вишня и разрыв в каменной террасе](screenshots/readme/lantern-terrace.png)
+
+</details>
+
+<details>
+<summary><strong>Послойный мех и симуляция волос</strong></summary>
+
+В **Fur - Rabbit** измените **Fur length**, **Density** и **Shells**. На контурах ушей хорошо видно, как слои создают объём меха. Для длинных прядей откройте `scenes/hair-cards.json` из пака `hair`. [Система волос](src/engine/coreModule/ecs/systems/hairSolver.cpp) моделирует порывы ветра и контакт прядей с головой и плечами манекена.
+
+![Послойный мех на ушах и спине кролика](screenshots/readme/shell-fur.jpg)
 
 </details>
 
@@ -165,20 +236,31 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 ![Демо интерфейса с латиницей и кириллицей, SDF-текстом, кривыми, градиентами и отсечением](screenshots/3.png)
 
+![Сетка инвентаря с выбранной картой и переключателем языка](screenshots/readme/inventory.png)
+
 </details>
 
 ### Симуляция и игровой процесс
 
 <details>
-<summary><strong>Скелетная анимация и перемещение персонажа</strong></summary>
+<summary><strong>Скелетная анимация, motion matching и перемещение персонажа</strong></summary>
 
-[Симуляция волос](docs/hair.md) управляет карточками волос и цепочками костей. В [сцене с манекеном](assets_packs/hair/scenes/hair-cards.json) пряди реагируют на порывы ветра и огибают голову и плечи.
+В **Third Person - UE Motion Matching** движок подбирает анимации из набора Unreal Engine Game Animation Sample по текущей позе и намеченной траектории персонажа. Обратите внимание, как бегун ставит ноги при развороте и торможении.
 
-Клипы скелетной анимации смешиваются в blend spaces и переключаются графами состояний. Настольное демо от третьего лица использует контроллер персонажа и систему анимации для передвижения, перепрыгивания препятствий и подтягивания на уступы.
+![Манекен UE разгоняется, меняет направление и останавливается](screenshots/readme/motion-matching.gif)
 
-[Модуль скелетной анимации](src/engine/skeletalModule) · [Демо-сцена от третьего лица](assets/game/third-person-traversal-demo.json)
+[Модуль скелетной анимации](src/engine/skeletalModule) также поддерживает смешивание клипов в blend spaces и графы состояний. [Motion warping](src/engine/skeletalModule/motionWarping.cpp) корректирует движение корня, чтобы персонаж мог, например, сесть точно на стул. В **Facial Expressions** морфинг отвечает за мимику и артикуляцию.
 
-![Персонаж от третьего лица хватается за уступ и забирается наверх](screenshots/4.gif)
+[Настройка motion matching](src/engine/skeletalModule/MOTION_PROFILE.md) · [Демо перемещения](assets/game/third-person-traversal-demo.json) · [Подъём на уступ (GIF)](screenshots/4.gif)
+
+</details>
+
+<details>
+<summary><strong>Анимация Spine и спрайты для разных направлений</strong></summary>
+
+В [Directional Spine](screenshots/readme/directional-spine.jpg) сравните один и тот же цикл ходьбы с трёх сторон. Клипы можно смешивать и переключать через граф состояний. В **Layered Spine** можно поочерёдно скрывать части робота в восьми ракурсах. В **Directional Rig** вращайте отдельные кости и сравнивайте позы.
+
+![Шагающий робот из Directional Spine синхронно показан с трёх сторон](screenshots/readme/directional-spine.gif)
 
 </details>
 
@@ -205,13 +287,30 @@ cmake --build --preset windows-release --target IkigaiEngine
 </details>
 
 <details>
-<summary><strong>Ragdoll-физика</strong></summary>
+<summary><strong>Автомобили, волны и плавучесть</strong></summary>
 
-Движение скелета персонажа рассчитывается набором связанных трёхмерных тел. Компонент ragdoll позволяет переключить персонажа с анимации на физическую симуляцию.
+[Riviera Rush](src/riviera/README.md) — отдельная гонка на время вдоль побережья. За [физику автомобиля](src/engine/physicsModule/vehicle.h) отвечает Ikigai.
 
-[Демо ragdoll](assets/game/scenes/ragdoll-demo.json) · [Система ragdoll](src/engine/coreModule/ecs/systems/ragdollSystem.cpp)
+![Жёлтый автомобиль в заносе на прибрежной трассе Riviera Rush](screenshots/readme/riviera-rush.gif)
 
-![Два шарнирных манекена падают рядом со ступенчатой платформой](screenshots/7.gif)
+Чтобы опробовать настройки для спуска в редакторе, откройте [Vehicle proving ground](screenshots/readme/proving-ground.jpg) и выберите **Window → Vehicle workshop → Handling preset → Riviera Rush / downhill**. Измените настройки трансмиссии, подвески и сцепления шин, затем пройдите тот же поворот ещё раз.
+
+В **Drifting Boat** лодка — твёрдое тело с включённым `FloatOnWater`. Проследите за наклоном носа, когда под корпусом проходит [волна](src/engine/coreModule/ecs/systems/waterSystem.cpp).
+
+![Деревянная лодка на волнах](screenshots/readme/drifting-boat.gif)
+
+</details>
+
+<details>
+<summary><strong>Активный ragdoll</strong></summary>
+
+В **Knockdown - First Person** подойдите к «Ростку» и нажмите **F**, чтобы толкнуть его. Активный ragdoll старается удержать позу. При сильном толчке персонаж теряет равновесие, и физический движок рассчитывает падение.
+
+![После толчка сиреневый «Росток» падает, перекатывается и встаёт](screenshots/readme/active-ragdoll.gif)
+
+В **Third Person - Active Ragdoll** можно проверить удержание равновесия и подъём после падения на манекене UE.
+
+[Управление в Knockdown](src/engine/skeletalModule/BODY_DYNAMICS.md) · [Система ragdoll](src/engine/coreModule/ecs/systems/ragdollSystem.cpp) · [Базовое демо](assets/game/scenes/ragdoll-demo.json) · [Пассивный ragdoll (GIF)](screenshots/7.gif)
 
 </details>
 
@@ -222,6 +321,10 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Модуль разрушения](src/engine/destructionModule)
 
+Для первых разрезов откройте **Destruction Playground**. В [Destruction City](screenshots/readme/destruction-city.jpg) ракета выбивает часть кирпичного фасада. Проследите, как секции над витринами теряют опору и обрушиваются на улицу.
+
+![Кирпичный фасад разрушается, секции верхних этажей падают на улицу](screenshots/readme/destruction-city.gif)
+
 </details>
 
 <details>
@@ -231,14 +334,22 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Демо частиц](assets/game/scenes/particles-demo.json) · [Модуль частиц](src/engine/particleModule)
 
+В `vfx-demo.json` сравните непрерывный поток частиц с короткими выбросами, из которых складываются вспышка, ударная волна, огненный шар и осколки. В [редакторе частиц](src/engine/editorModule/particleEditor.cpp) настраиваются кривые, коллизии и обработка событий.
+
+![Огонь, дым, повторяющийся взрыв и разряды молнии](screenshots/readme/particles.gif)
+
 </details>
 
 <details>
-<summary><strong>Деревья поведения и действия ввода</strong></summary>
+<summary><strong>Навигация, восприятие, деревья поведения и действия ввода</strong></summary>
 
 Поведение ИИ задаётся через задачи, декораторы, сервисы и общую доску данных (blackboard). Клавиши и другие элементы управления привязываются к именованным действиям через ресурс настроек ввода.
 
 [Модуль ИИ](src/engine/aiModule) · [Привязки ввода по умолчанию](assets/engine/Configs/input.input)
+
+В **AI - Dynamic NavMesh** синий агент слышит маяк, ждёт открытия двери и огибает препятствия. В **AI - 3D Flight** поиск идёт по воксельной сетке, и агент может перелететь через стену. Во время игры откройте **Behavior Tree Editor → Live instance**, чтобы проследить за выполнением дерева. [Навигация и восприятие](src/engine/aiModule/README.md)
+
+![Синий агент проходит через открывшуюся дверь к оранжевому маяку](screenshots/readme/navigation-gate.gif)
 
 </details>
 
@@ -260,6 +371,11 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 [Модуль редактора](src/engine/editorModule)
 
+- **Animation Editor** объединяет ключевые кадры, скелетные клипы, звук и переключения камер на одной временной шкале.
+- **Shader Graph Editor** позволяет собирать материалы из узлов, а **Procedural Content Graph** — задавать правила генерации.
+- **[Visual Scripting Editor](src/engine/editorModule/VISUAL_SCRIPTING.md)** проверяет связи и типы, затем генерирует код на IkigaiScript.
+- **Render Pass Inspector** и **Frame Debugger** позволяют изучать отдельные проходы и их результаты.
+
 </details>
 
 <details>
@@ -268,6 +384,12 @@ cmake --build --preset windows-release --target IkigaiEngine
 К сценам можно подключать компоненты на Lua и IkigaiScript. Окна редактора и отладки описываются в JSON, а их контроллеры пишутся на C++, Lua или IkigaiScript. В сборках с поддержкой JSON-окон клавиша **F8** открывает менеджер окон.
 
 [Модуль скриптов](src/engine/scriptModule) · [Модуль JSON-окон](src/engine/imguiViewsModule)
+
+Откройте **Window → Script Editor** или дважды щёлкните по файлу `.lua` или `.ik` в Asset Browser. **Ctrl+S** сохраняет изменения, **Ctrl+Shift+S** создаёт копию в `/scripts/`. Файлы `.generated.ik` доступны только для чтения.
+
+При `USE_IKIGAI_SCRIPT=ON` клавиша **F9** ставит точку останова в открытом файле `.ik`. **Debug** запускает буфер отдельно от сцены. **F11** выполняет шаг с заходом в вызов, **F10** — с обходом, **Shift+F11** — с выходом. Выберите кадр стека, чтобы проверить переменные и выражения.
+
+В **Play** отладчик работает с экземплярами скриптов в сцене. Сохраните исходник и оставьте его открытым. Отладчик запомнит значения перед выполнением строки, а сцена остановится в конце кадра. На панели сцены можно продолжить выполнение или сделать один шаг по кадрам.
 
 **Предварительная компиляция IkigaiScript (AOT)** создаёт байткод для виртуальной машины. При `USE_IKIGAI_SCRIPT=ON` компилятор доступен как отдельная цель в нативной сборке. Пример для Windows из корня проекта
 
@@ -278,7 +400,7 @@ cmake --build build/windows --config Release --target IkigaiScriptCompiler
 
 Включите полученный файл в ресурсы игры или соответствующий пак по виртуальному пути `/scripts/Controller.ikbc`. Каталог `stage` автоматически не монтируется. Укажите `"Path": "Controller.ikbc"` в `IkigaiScriptComponent`. Для предиката укажите полный виртуальный путь в `Path`, для JSON-окна с `backend: "ikigai"` — в `controller.path`.
 
-Формат выбирается явно. Для компонента имена `Controller` и `Controller.ik` по-прежнему загружают исходник. При выборе `.ikbc` исходник не нужен, а при ошибке загрузки движок сообщит о ней без переключения на `.ik`. Для горячей перезагрузки пересоберите сам `.ikbc`. Используйте доверенные файлы, собранные компилятором той же версии движка. При обновлении виртуальной машины пересоберите байткод. Компилятор записывает IKBC v5. Загрузчик принимает версии с 1 по 5. Компилятору нужны имена нативных модулей, чтобы отличать их функции от методов объектов. При добавлении модуля в движок зарегистрируйте его имя также в `utils/tools/ikigaiScriptCompiler.cpp`. Импортируемые модули поставляются отдельно.
+Формат выбирается явно. Для компонента имена `Controller` и `Controller.ik` по-прежнему загружают исходник. При выборе `.ikbc` исходник не нужен, а при ошибке загрузки движок сообщит о ней без переключения на `.ik`. Для горячей перезагрузки пересоберите сам `.ikbc`. Используйте доверенные файлы, собранные компилятором той же версии движка. При обновлении виртуальной машины пересоберите байткод. Компилятор записывает IKBC v6 для блоков с картой исходного кода и v5 для остальных. Загрузчик принимает версии с 1 по 6. Компилятору нужны имена нативных модулей, чтобы отличать их функции от методов объектов. При добавлении модуля в движок зарегистрируйте его имя также в `utils/tools/ikigaiScriptCompiler.cpp`. Импортируемые модули поставляются отдельно.
 
 </details>
 
