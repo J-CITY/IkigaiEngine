@@ -1,6 +1,6 @@
-<img align="right" src="screenshots/logo.png" width="104" alt="Ikigai Engine">
-
 # Ikigai Engine
+
+<img align="center" src="screenshots/logo.png" width="512" alt="Ikigai Engine">
 
 Ikigai is a cross-platform C++20 game engine.
 
