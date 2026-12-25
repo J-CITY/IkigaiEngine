@@ -1,6 +1,8 @@
 # Ikigai Engine
 
-<img align="centre" src="screenshots/logo.png" width="512" alt="Ikigai Engine">
+<p align="center">
+  <img src="screenshots/logo.png" width="512" alt="Ikigai Engine">
+</p>
 
 Ikigai — кроссплатформенный игровой движок на C++20. Откройте сцену, запустите симуляцию и проследите путь кадра от графа рендеринга до экрана.
 
