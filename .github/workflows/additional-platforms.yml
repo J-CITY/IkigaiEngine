@@ -7,6 +7,33 @@ permissions:
   contents: read
 
 jobs:
+  asset-checks:
+    name: Validate and cook assets (${{ matrix.platform }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, web]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Initialize feature packs and validator headers
+        run: git submodule update --init --depth 1 -- assets_packs 3rd/serdepp 3rd/json 3rd/nameof 3rd/magic_enum
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check target dependencies and cook registered textures
+        run: |
+          python -m pip install uv
+          python -m uv sync --locked --extra content
+          .venv/bin/python utils/assets/asset_pipeline.py cook --platform ${{ matrix.platform }} --config Release --backends opengl --json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asset-report-${{ matrix.platform }}
+          path: |
+            build/asset-pipeline/reports/*.json
+            build/asset-pipeline/manifests/
+
   platform-build:
     name: ${{ matrix.name }}
     strategy:
