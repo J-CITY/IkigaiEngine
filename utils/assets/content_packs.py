@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import sys
 import tempfile
 
 
@@ -111,7 +112,7 @@ def copy_tree(source: Path, destination: Path):
         shutil.copy2(file, target)
 
 
-def stage(root: Path, destination: Path, platform: str, layout: str):
+def stage(root: Path, destination: Path, platform: str, layout: str, *, delivery=None):
     root = root.resolve()
     if is_link(destination):
         raise ValueError(f"Stage destination must not be a link: {destination}")
@@ -144,7 +145,15 @@ def stage(root: Path, destination: Path, platform: str, layout: str):
         for pack_id in pack_ids:
             copy_tree(root / "assets_packs" / pack_id, pack_output / pack_id)
         if layout == "apk":
-            (staged / "content_packs.json").write_text(json.dumps(pack_ids) + "\n", encoding="utf-8")
+            # The first virtual root mounted on Android and Quest is assets/engine.
+            (staged / "engine" / "content_packs.json").write_text(json.dumps(pack_ids) + "\n", encoding="utf-8")
+        if delivery is not None:
+            if __package__:
+                from .asset_delivery import apply_cooked_overlay
+            else:
+                from asset_delivery import apply_cooked_overlay
+
+            apply_cooked_overlay(staged, layout, pack_ids, delivery)
         (staged / STAGE_MARKER).touch()
 
         if destination.exists():
@@ -160,7 +169,11 @@ def stage(root: Path, destination: Path, platform: str, layout: str):
         # A failed rollback must leave the saved stage recoverable.
         if published or not previous.exists():
             shutil.rmtree(scratch)
-    print(f"Staged {platform} content in {destination} ({len(pack_ids)} packs)")
+    status = f"Staged {platform} content in {destination} ({len(pack_ids)} packs)"
+    if delivery is None:
+        print(status)
+    else:
+        print(status, file=sys.stderr, flush=True)
 
 
 def iter_drive_archive(root_dir):
@@ -265,7 +278,9 @@ def main(argv=None):
     stage_parser.add_argument("--dest", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        stage(Path(__file__).resolve().parents[2], args.dest, args.platform, args.layout)
+        delivery_file = os.environ.get("IKIGAI_DELIVERY_OVERLAY")
+        delivery = json.loads(Path(delivery_file).read_text(encoding="utf-8")) if delivery_file else None
+        stage(Path(__file__).resolve().parents[2], args.dest, args.platform, args.layout, delivery=delivery)
     except (ValueError, OSError) as error:
         parser.exit(1, f"Cannot stage content: {error}\n")
 

@@ -77,6 +77,17 @@ def class_registration(cls):
         yield f'm.registerStaticField<{owner}, std::string>("{key}", [](){{ return std::string({value}); }}, nullptr);'
     for group in cls.groups:
         yield f'm.addTypeToGroup<{owner}>("{group}");'
+    if "Component" in cls.groups and any(
+        member.metadata.keys() & {"ScriptName", "ScriptGetter", "ScriptSetter"}
+        for member in (*cls.properties, *cls.methods)
+    ):
+        yield "using ScriptReceiver = void* (*)(IKIGAI::ECS::Object&);"
+        yield f'm.registerStaticField<{owner}, ScriptReceiver>("__ScriptReceiver", []() -> ScriptReceiver {{'
+        yield "    return [](IKIGAI::ECS::Object& object) -> void* {"
+        yield f"        auto component = object.getComponent<{owner}>();"
+        yield "        return component ? component.get() : nullptr;"
+        yield "    };"
+        yield "}, nullptr);"
     if "Component" in cls.groups:
         for name, method in (("AddComponent", "addComponent"), ("RemoveComponent", "removeComponent")):
             yield f'm.registerStaticMethod<{owner}>("{name}", static_cast<void(*)(std::shared_ptr<IKIGAI::ECS::Object>)>('
