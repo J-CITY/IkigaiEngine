@@ -1,5 +1,8 @@
 #include "resourceModule/parser/assimpAnimation.h"
 #include "skeletalModule/animationCodec.h"
+#include "skeletalModule/animationInstance.h"
+#include "skeletalModule/characterAnimation.h"
+#include "skeletalModule/motionMatching.h"
 #include "skeletalModule/skeleton.h"
 
 #include <algorithm>
@@ -7,9 +10,11 @@
 #include <assimp/Importer.hpp>
 #include <assimp/config.h>
 #include <assimp/postprocess.h>
+#include <assimp/scene.h>
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -27,10 +32,13 @@ struct Options {
 	std::string clip;
 	std::string output;
 	std::string target;
+	std::string sourceRoot;
 	std::string sourcePrefix;
 	std::string targetPrefix;
 	std::map<std::string, std::string> mapping;
 	std::set<std::string> translated;
+	std::set<std::string> alignChildren;
+	std::string motionRoot;
 	float rootScale = 0;
 	float positionError = .0001f;
 	float angleError = .05f;
@@ -53,8 +61,10 @@ float tolerance(const std::string& text) {
 
 Options parse(int argc, char** argv) {
 	require(argc >= 4,
-		"Usage: IkigaiAnimationCooker skeleton clip output.ikanim [--target skeleton] [--source-prefix prefix] [--target-prefix prefix] [--map "
-		"source=target] [--root-scale ratio] [--translate joint] [--position-error units] [--angle-error degrees] [--scale-error amount]");
+		"Usage: IkigaiAnimationCooker skeleton clip output.ikanim [--source-root node] [--target skeleton] [--source-prefix prefix] [--target-prefix "
+		"prefix] [--map "
+		"source=target] [--root-scale ratio] [--translate joint] [--in-place-root joint] [--align-child joint] "
+		"[--position-error units] [--angle-error degrees] [--scale-error amount]");
 	Options options {};
 	options.source = argv[1];
 	options.clip = argv[2];
@@ -66,6 +76,10 @@ Options parse(int argc, char** argv) {
 		const std::string value = argv[index + 1];
 		if (flag == "--target") {
 			options.target = value;
+		}
+		else if (flag == "--source-root") {
+			require(!value.empty(), "Missing source root node");
+			options.sourceRoot = value;
 		}
 		else if (flag == "--source-prefix") {
 			options.sourcePrefix = value;
@@ -80,6 +94,13 @@ Options parse(int argc, char** argv) {
 		}
 		else if (flag == "--translate") {
 			options.translated.insert(value);
+		}
+		else if (flag == "--in-place-root") {
+			require(!value.empty(), "Missing motion root");
+			options.motionRoot = value;
+		}
+		else if (flag == "--align-child") {
+			options.alignChildren.insert(value);
 		}
 		else if (flag == "--root-scale") {
 			options.rootScale = tolerance(value);
@@ -99,6 +120,8 @@ Options parse(int argc, char** argv) {
 			throw std::runtime_error("Unknown option " + flag);
 		}
 	}
+	require(options.alignChildren.empty() || (!options.motionRoot.empty() && !options.target.empty()),
+		"--align-child requires --in-place-root and --target");
 	require(!options.target.empty()
 			|| (options.mapping.empty() && options.translated.empty() && options.rootScale == 0 && options.sourcePrefix.empty()
 				&& options.targetPrefix.empty()),
@@ -113,10 +136,41 @@ const aiScene* read(Assimp::Importer& importer, const std::string& path) {
 	return scene;
 }
 
-Skeleton loadSkeleton(const std::string& path) {
+// Animation-only glTFs have a node hierarchy but no skin weights. Preserve
+// unweighted motion roots and IK targets in the explicitly selected subtree.
+void appendJoint(Skeleton& skeleton, const aiNode& node, int parent) {
+	auto& joints = skeleton.joints();
+	require(joints.size() < MAXBONES, "Source hierarchy exceeds the joint limit");
+	const int index = static_cast<int>(joints.size());
+	Joint joint {};
+	joint.name = trimmedName(node.mName.C_Str());
+	joint.parentIndex = parent;
+	aiVector3D scale {};
+	aiVector3D position {};
+	aiQuaternion rotation {};
+	node.mTransformation.Decompose(scale, rotation, position);
+	joint.bindPose.translation = { position.x, position.y, position.z };
+	joint.bindPose.rotation = { rotation.x, rotation.y, rotation.z, rotation.w };
+	joint.bindPose.scale = { scale.x, scale.y, scale.z };
+	joints.push_back(std::move(joint));
+	for (unsigned int i = 0; i < node.mNumChildren; ++i) {
+		appendJoint(skeleton, *node.mChildren[i], index);
+	}
+}
+
+Skeleton loadSkeleton(const std::string& path, const std::string& sourceRoot = {}) {
 	Assimp::Importer importer;
 	Skeleton result;
-	require(IKIGAI::RESOURCES::importAssimpSkeleton(read(importer, path), result), "Cannot read skeleton " + path);
+	const auto* scene = read(importer, path);
+	if (sourceRoot.empty()) {
+		require(IKIGAI::RESOURCES::importAssimpSkeleton(scene, result), "Cannot read skeleton " + path);
+	}
+	else {
+		const auto* node = scene->mRootNode ? scene->mRootNode->FindNode(sourceRoot.c_str()) : nullptr;
+		require(node, "Missing source root node " + sourceRoot);
+		appendJoint(result, *node, -1);
+		result.setNumJoints(static_cast<uint32_t>(result.joints().size()));
+	}
 	require(result.getNumJolts() > 0 && result.getNumJolts() <= MAXBONES && result.getNumJolts() == result.joints().size(),
 		"Invalid or oversized skin on " + path);
 	std::set<std::string> names;
@@ -140,6 +194,103 @@ std::vector<QuaternionF> bindRotations(const Skeleton& skeleton) {
 		world.push_back(QuaternionF::Normalize(parent * joint.bindPose.rotation));
 	}
 	return world;
+}
+
+// Retarget a locomotion clip in model space, keeping the animated motion root
+// separate from the pelvis. Intermediate unmapped spine and neck joints still
+// contribute their rotations to the next mapped descendant.
+Animation inPlace(
+	Animation clip, const Skeleton& source, const Skeleton& target, const Options& options, const std::vector<int>& mapping, float scale) {
+	const auto& from = source.joints();
+	const auto& to = target.joints();
+	const int root = source.findJointIndex(options.motionRoot);
+	require(root == 0 && mapping[root] < 0 && from[root].parentIndex == -1, "Expected an unmapped top-level motion root");
+	const auto sourceBind = bindRotations(source);
+	auto targetBind = bindRotations(target);
+	std::vector<int> inverse(to.size(), -1);
+	for (size_t i = 0; i < from.size(); ++i) {
+		if (mapping[i] >= 0) {
+			inverse[mapping[i]] = static_cast<int>(i);
+		}
+	}
+	// Rotate the destination reference axes from a T-pose into the source
+	// A-pose. Keep the destination bone lengths and the original skin bind.
+	std::set<int> aligned;
+	for (const auto& name : options.alignChildren) {
+		const int child = source.findJointIndex(name);
+		require(child > 0 && mapping[child] >= 0, "Missing mapped child " + name);
+		int parent = from[child].parentIndex;
+		auto direction = from[child].bindPose.translation;
+		// Some hands have metacarpals between the wrist and the first
+		// mapped phalanx. Accumulate their rest transforms as well.
+		while (parent >= 0 && mapping[parent] < 0) {
+			const auto& bind = from[parent].bindPose;
+			direction = bind.translation + bind.rotation * (bind.scale * direction);
+			parent = from[parent].parentIndex;
+		}
+		const int dest = to[mapping[child]].parentIndex;
+		require(parent >= 0 && dest >= 0 && mapping[parent] == dest && aligned.insert(dest).second, "Invalid alignment chain for " + name);
+		const auto a = targetBind[dest] * to[mapping[child]].bindPose.translation;
+		const auto b = sourceBind[parent] * direction;
+		const auto axis = Vector3f::Cross(a, b);
+		const float scalar = a.magnitude() * b.magnitude() + Vector3f::Dot(a, b);
+		require(scalar > 1.e-8f, "Degenerate alignment for " + name);
+		const auto correction = QuaternionF::Normalize({ axis.x, axis.y, axis.z, scalar });
+		targetBind[dest] = QuaternionF::Normalize(correction * targetBind[dest]);
+	}
+	// Inherit the corrected reference orientation down to the fingertips.
+	// An independently aligned descendant starts its own reference frame.
+	for (size_t j = 0; j < to.size(); ++j) {
+		const int parent = to[j].parentIndex;
+		if (parent >= 0 && !aligned.contains(static_cast<int>(j))) {
+			targetBind[j] = QuaternionF::Normalize(targetBind[parent] * to[j].bindPose.rotation);
+		}
+	}
+	constexpr int sampleRate = 30;
+	const double intervals = clip.duration * sampleRate;
+	require(intervals >= 1 && intervals <= 1000000 && std::abs(intervals - std::round(intervals)) < .001,
+		"Expected a locomotion clip on the 30 Hz sample grid");
+	Animation result {};
+	result.name = clip.name;
+	result.duration = clip.duration;
+	result.ticksPerSecond = sampleRate;
+	result.durationInTicks = std::round(intervals);
+	result.keyframeCount = static_cast<uint32_t>(result.durationInTicks) + 1;
+	result.channels.resize(to.size());
+	AnimSample sampler(std::make_shared<Skeleton>(source), std::make_shared<Animation>(std::move(clip)));
+	sampler.setLooping(false);
+	std::vector<QuaternionF> sourceWorld(from.size());
+	std::vector<QuaternionF> targetWorld(to.size());
+	for (uint32_t frame = 0; frame < result.keyframeCount; ++frame) {
+		sampler.seek(static_cast<float>(frame) / sampleRate);
+		const auto& pose = *sampler.getPose();
+		sourceWorld[root] = sourceBind[root];
+		for (size_t i = 1; i < from.size(); ++i) {
+			const int parent = from[i].parentIndex;
+			require(parent >= 0, "Expected a single motion root");
+			sourceWorld[i] = QuaternionF::Normalize(sourceWorld[parent] * pose.keyframes[i].rotation);
+		}
+		for (size_t j = 0; j < to.size(); ++j) {
+			const int i = inverse[j];
+			const int parent = to[j].parentIndex;
+			const auto parentRotation = parent < 0 ? QuaternionF {} : targetWorld[parent];
+			if (i < 0) {
+				targetWorld[j] = parentRotation * to[j].bindPose.rotation;
+				continue;
+			}
+			auto& channel = result.channels[j];
+			channel.jointName = to[j].name;
+			targetWorld[j] = QuaternionF::Normalize(sourceWorld[i] * QuaternionF::Conjugate(sourceBind[i]) * targetBind[j]);
+			const double tick = frame;
+			channel.rotationKeyframes.push_back({ tick, QuaternionF::Conjugate(parentRotation) * targetWorld[j] });
+			if (options.translated.contains(from[i].name)) {
+				const auto delta = pose.keyframes[i].translation - from[i].bindPose.translation;
+				const auto rotation = QuaternionF::Conjugate(parentRotation) * sourceWorld[from[i].parentIndex];
+				channel.translationKeyframes.push_back({ tick, to[j].bindPose.translation + (rotation * delta) * scale });
+			}
+		}
+	}
+	return result;
 }
 
 Animation retarget(Animation animation, const Skeleton& source, const Skeleton& target, const Options& options) {
@@ -194,6 +345,9 @@ Animation retarget(Animation animation, const Skeleton& source, const Skeleton& 
 	std::sort(ratios.begin(), ratios.end());
 	const float ratio = options.rootScale > 0 ? options.rootScale : ratios.empty() ? 1.f : ratios[ratios.size() / 2];
 	std::cout << "Retargeting " << destinations.size() << "/" << from.size() << " joints, root scale " << ratio << "\n";
+	if (!options.motionRoot.empty()) {
+		return inPlace(std::move(animation), source, target, options, mapping, ratio);
+	}
 	const auto sourceWorld = bindRotations(source);
 	const auto targetWorld = bindRotations(target);
 	auto channels = std::move(animation.channels);
@@ -417,6 +571,125 @@ std::vector<uint8_t> encode(const Animation& clip, const Skeleton& rig) {
 	return std::move(writer.bytes);
 }
 
+// Emit model-space positions and local orientations from the compressed target
+// clips. The profile builder joins these samples with authored root trajectories.
+void sampleMotion(int argc, char** argv) {
+	require(argc >= 5, "Usage: --motion-samples rig output.samples joint ...");
+	auto rig = std::make_shared<Skeleton>(loadSkeleton(argv[2]));
+	std::vector<int> joints;
+	for (int i = 4; i < argc; ++i) {
+		int joint = rig->findJointIndex(argv[i]);
+		require(joint >= 0, "Unknown feature joint " + std::string(argv[i]));
+		joints.push_back(joint);
+	}
+	std::ofstream output(argv[3], std::ios::binary);
+	std::string path;
+	while (std::getline(std::cin, path)) {
+		if (path.empty()) {
+			continue;
+		}
+		std::ifstream input(path, std::ios::binary);
+		require(input.good(), "Missing IKAN " + path);
+		std::vector<uint8_t> bytes(std::istreambuf_iterator<char>(input), {});
+		const auto hash = IKIGAI::SKELETON::MOTION::fingerprint(bytes);
+		auto clip = std::make_shared<Animation>(decodeAnimation(bytes, *rig));
+		AnimSample sample(rig, clip);
+		sample.setLooping(false);
+		auto count = uint32_t(std::round(clip->duration * IKIGAI::SKELETON::MOTION::sampleRate)) + 1;
+		require(count > 1 && count < 1000000, "Invalid duration " + path);
+		output.write(reinterpret_cast<const char*>(&hash), sizeof(hash));
+		output.write(reinterpret_cast<const char*>(&count), sizeof(count));
+		for (uint32_t frame = 0; frame < count; ++frame) {
+			sample.seek(float(frame) / IKIGAI::SKELETON::MOTION::sampleRate);
+			const auto& pose = *sample.getPose();
+			const auto points = CHARACTER::positions(*rig, pose);
+			for (int joint : joints) {
+				const auto& p = points[joint];
+				const auto& q = pose.keyframes[joint].rotation;
+				const float values[] = { p.x, p.y, p.z, q.x, q.y, q.z, q.w };
+				output.write(reinterpret_cast<const char*>(values), sizeof(values));
+			}
+		}
+	}
+	output.close();
+	require(output.good(), "Cannot write motion samples");
+}
+void cookMotionIndex(int argc, char** argv) {
+	namespace MM = IKIGAI::SKELETON::MOTION;
+	require(argc == 8, "Usage: IkigaiAnimationCooker --motion-index skeleton output.ikmm pelvis leftFoot rightFoot unitsToMeters");
+	const auto rig = std::make_shared<Skeleton>(loadSkeleton(argv[2]));
+	const std::filesystem::path destination = argv[3];
+	require(destination.extension() == ".ikmm", "Expected an .ikmm output");
+	const int pelvis = rig->findJointIndex(argv[4]);
+	const int left = rig->findJointIndex(argv[5]);
+	const int right = rig->findJointIndex(argv[6]);
+	const float units = tolerance(argv[7]);
+	require(pelvis >= 0 && left >= 0 && right >= 0 && left != right && left != pelvis && right != pelvis && units > 0, "Invalid motion rig");
+	// The batch tool streams sampled UE trajectories and contact masks. Only
+	// the target pose comes from the decoded, compressed, in-place animation.
+	std::vector<MM::Clip> clips;
+	std::string name;
+	while (std::cin >> name) {
+		require(std::filesystem::path(name).filename() == name && name.ends_with(".ikanim"), "Expected a local IKAN clip name");
+		std::ifstream input(destination.parent_path() / name, std::ios::binary);
+		require(input.good(), "Missing motion clip " + name);
+		std::vector<uint8_t> bytes(std::istreambuf_iterator<char>(input), {});
+		auto animation = std::make_shared<Animation>(decodeAnimation(bytes, *rig));
+		MM::Clip clip {};
+		clip.name = name;
+		clip.fingerprint = MM::fingerprint(bytes);
+		std::string gait;
+		std::string ending;
+		size_t count = 0;
+		require(bool(std::cin >> gait >> ending >> count) && count > 1 && count <= 1000000
+				&& std::abs(animation->duration * MM::sampleRate - double(count - 1)) < .001,
+			"Invalid sample count for " + name);
+		if (gait == "walk") {
+			clip.gait = MM::Gait::Walk;
+		}
+		else if (gait == "run") {
+			clip.gait = MM::Gait::Run;
+		}
+		else {
+			require(gait == "stand", "Unknown gait " + gait);
+		}
+		if (ending == "loop") {
+			clip.ending = MM::Ending::Loop;
+		}
+		else if (ending == "hold") {
+			clip.ending = MM::Ending::Hold;
+		}
+		else {
+			require(ending == "exclude", "Unknown ending " + ending);
+		}
+		AnimSample sampler(rig, animation);
+		sampler.setLooping(false);
+		clip.frames.resize(count);
+		for (size_t i = 0; i < count; ++i) {
+			auto& frame = clip.frames[i];
+			unsigned contacts = 0;
+			require(bool(std::cin >> frame.root.position.x >> frame.root.position.z >> frame.root.yawRadians >> contacts) && contacts <= 3,
+				"Invalid trajectory for " + name);
+			frame.contacts = static_cast<uint8_t>(contacts);
+			sampler.seek(static_cast<float>(i) / MM::sampleRate);
+			const auto points = CHARACTER::positions(*rig, *sampler.getPose());
+			frame.pelvis = points[pelvis] * units;
+			frame.leftFoot = points[left] * units;
+			frame.rightFoot = points[right] * units;
+		}
+		clips.push_back(std::move(clip));
+	}
+	const auto database = MM::Database::build(clips);
+	const auto data = database.encode();
+	const auto restored = MM::Database::decode(data, database.dependencies());
+	require(restored.encode() == data, "Motion database round-trip failed");
+	std::ofstream output(destination, std::ios::binary);
+	output.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+	output.close();
+	require(output.good(), "Cannot write motion database");
+	std::cout << clips.size() << " clips, " << restored.candidates().size() << " candidates, " << data.size() << " bytes\n";
+}
+
 size_t keyCount(const Animation& animation) {
 	size_t total = 0;
 	for (const auto& channel : animation.channels) {
@@ -428,13 +701,28 @@ size_t keyCount(const Animation& animation) {
 
 int main(int argc, char** argv) {
 	try {
+		if (argc > 1 && std::string_view(argv[1]) == "--motion-samples") {
+			sampleMotion(argc, argv);
+			return 0;
+		}
+		if (argc > 1 && std::string_view(argv[1]) == "--motion-index") {
+			cookMotionIndex(argc, argv);
+			return 0;
+		}
 		const auto options = parse(argc, argv);
-		auto rig = loadSkeleton(options.source);
+		auto rig = loadSkeleton(options.source, options.sourceRoot);
 		auto clip = loadAnimation(options.clip, rig);
 		if (!options.target.empty()) {
 			auto target = loadSkeleton(options.target);
 			clip = retarget(std::move(clip), rig, target, options);
 			rig = std::move(target);
+		}
+		else if (!options.motionRoot.empty()) {
+			// With a native rig, only remove the dedicated trajectory channel.
+			// The sampler falls back to its bind transform and keeps pelvis sway.
+			const int root = rig.findJointIndex(options.motionRoot);
+			require(root >= 0 && rig.joints()[root].parentIndex < 0, "Expected a top-level motion root");
+			clip.channels.at(root) = AnimationChannel {};
 		}
 		const auto before = keyCount(clip);
 		compress(clip, options);
