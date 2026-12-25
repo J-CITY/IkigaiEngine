@@ -73,7 +73,7 @@ namespace {
 			auto project = [&](const auto& pos) {
 				return ImVec2(start.x + 52 + 42 * (pos.x * std::cos(angle) + pos.z * std::sin(angle)), start.y + 91 - 42 * pos.y);
 			};
-			draw->AddRectFilled(start, { start.x + 100, start.y + 99 }, IM_COL32(20, 26, 34, 255), 5);
+			draw->AddRectFilled(start, { start.x + 100, start.y + 99 }, ImGui::GetColorU32(ImGuiCol_ChildBg), ImGui::GetStyle().FrameRounding);
 			draw->PushClipRect(start, { start.x + 100, start.y + 99 }, true);
 			for (size_t i = 0; i + 1 < bones.size(); i += 2) {
 				draw->AddLine(project(bones[i]), project(bones[i + 1]), rank == 1 ? colors[0] : IM_COL32(190, 201, 217, 255), 1.65f);
@@ -82,7 +82,7 @@ namespace {
 			char text[160];
 			std::snprintf(text, sizeof(text), "Frame %u   Cost %.3f\nContacts %s %s\n%.2f  /  %.2f  /  %.2f", row.frame, entry.match.cost,
 				row.contacts & 1 ? "L" : "-", row.contacts & 2 ? "R" : "-", p.feet, p.velocity, p.trajectory);
-			draw->AddText({ start.x + 108, start.y + 6 }, IM_COL32_WHITE, text);
+			draw->AddText({ start.x + 108, start.y + 6 }, ImGui::GetColorU32(ImGuiCol_Text), text);
 			float x = start.x + 108;
 			const float weights[] = { p.feet, p.velocity, p.trajectory };
 			for (int k = 0; k < 3; ++k) {
@@ -614,17 +614,18 @@ namespace {
 		}
 		auto* draw = ImGui::GetWindowDrawList();
 		draw->PushClipRect(origin, ImVec2(origin.x + size.x, origin.y + size.y), true);
-		draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(22, 27, 36, 255));
+		draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), ImGui::GetColorU32(ImGuiCol_ChildBg));
 		auto screen = [&](Vec2 p) { return ImVec2(origin.x + size.x / 2 + (p.x - pan.x) * zoom, origin.y + size.y / 2 - (p.y - pan.y) * zoom); };
 		if (showGrid) {
+			const auto gridColor = ImGui::GetColorU32(ImGuiCol_Border);
 			float cell = world.settings.cellSize;
 			float left = pan.x - size.x / (2 * zoom), right = pan.x + size.x / (2 * zoom), bottom = pan.y - size.y / (2 * zoom),
 				  top = pan.y + size.y / (2 * zoom);
 			for (float x = std::floor(left / cell) * cell; x <= right; x += cell) {
-				draw->AddLine(screen({ x, bottom }), screen({ x, top }), IM_COL32(42, 49, 62, 255));
+				draw->AddLine(screen({ x, bottom }), screen({ x, top }), gridColor);
 			}
 			for (float y = std::floor(bottom / cell) * cell; y <= top; y += cell) {
-				draw->AddLine(screen({ left, y }), screen({ right, y }), IM_COL32(42, 49, 62, 255));
+				draw->AddLine(screen({ left, y }), screen({ right, y }), gridColor);
 			}
 		}
 		auto colour = [](std::uint32_t c) { return IM_COL32(c >> 24, (c >> 16) & 255, (c >> 8) & 255, c & 255); };

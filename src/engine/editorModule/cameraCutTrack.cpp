@@ -88,6 +88,7 @@ namespace {
 
 		auto* draw = ImGui::GetWindowDrawList();
 		const int selected = shotAt(cuts, frame);
+		const auto textColor = ImGui::GetColorU32(ImGuiCol_Text);
 		constexpr ImU32 colors[] = { IM_COL32(85, 182, 248, 255), IM_COL32(93, 207, 175, 255), IM_COL32(182, 148, 248, 255),
 			IM_COL32(244, 171, 100, 255), IM_COL32(245, 132, 174, 255) };
 		draw->PushClipRect(pos, { pos.x + width, bottom }, true);
@@ -98,25 +99,25 @@ namespace {
 				continue;
 			}
 			const auto camera = i < 0 ? cameras.end() : std::ranges::find(cameras, cuts[i].objectId, &CameraChoice::objectId);
-			const ImU32 accent = i < 0	  ? IM_COL32(130, 141, 159, 255)
+			const ImU32 accent = i < 0	  ? ImGui::ColorConvertFloat4ToU32(ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled))
 				: camera == cameras.end() ? IM_COL32(246, 106, 101, 255)
 										  : colors[(camera - cameras.begin()) % std::size(colors)];
-			draw->AddRectFilled({ left, top }, { right, bottom }, IM_COL32(20, 25, 34, 255));
-			draw->AddRectFilled({ left, top }, { right, bottom }, ImGui::GetColorU32(accent, i == selected ? 0.46f : 0.21f));
-			draw->AddRectFilled({ left, bottom - 2.f }, { right, bottom }, accent);
+			draw->AddRectFilled({ left, top }, { right, bottom }, ImGui::GetColorU32(ImGuiCol_ChildBg));
+			draw->AddRectFilled({ left, top }, { right, bottom }, ImGui::GetColorU32(accent, i == selected ? .32f : .18f));
+			draw->AddRectFilled({ left, bottom - 2.f }, { right, bottom }, ImGui::GetColorU32(accent));
 			if (i >= 0) {
-				draw->AddLine({ left, top }, { left, bottom }, i == handle ? IM_COL32_WHITE : accent, i == handle ? 3.f : 1.5f);
+				draw->AddLine({ left, top }, { left, bottom }, i == handle ? textColor : ImGui::GetColorU32(accent), i == handle ? 3.f : 1.5f);
 			}
 			if (right - left > 5.f * grip) {
 				const auto label = i < 0 ? std::string("Scene camera") : shotLabel(cameras, cuts[i].objectId);
 				draw->PushClipRect({ left, top }, { right - grip, bottom }, true);
-				draw->AddText({ left + 1.5f * grip, (top + bottom - ImGui::GetFontSize()) * 0.5f }, IM_COL32_WHITE, label.c_str());
+				draw->AddText({ left + 1.5f * grip, (top + bottom - ImGui::GetFontSize()) * 0.5f }, textColor, label.c_str());
 				draw->PopClipRect();
 			}
 		}
 		const float x = xAt(frame);
-		draw->AddLine({ x, pos.y }, { x, bottom }, IM_COL32_WHITE, 2.f);
-		draw->AddTriangleFilled({ x - grip, pos.y }, { x + grip, pos.y }, { x, top + grip }, IM_COL32_WHITE);
+		draw->AddLine({ x, pos.y }, { x, bottom }, textColor, 2.f);
+		draw->AddTriangleFilled({ x - grip, pos.y }, { x + grip, pos.y }, { x, top + grip }, textColor);
 		draw->PopClipRect();
 		if (hovered || active) {
 			const int key = active ? frame : handle >= 0 ? cuts[handle].frame : hoveredFrame;

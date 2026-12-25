@@ -8,6 +8,7 @@
 #include "coreModule/ecs/systems/structuralDamageSystem.h"
 #include "coreModule/ecs/systems/surfaceDamageSystem.h"
 #include "destructionModule/destructionRuntime.h"
+#include "editorTheme.h"
 #include "imgui.h"
 #include "sceneModule/scene.h"
 #include "scenePicking.h"
@@ -226,15 +227,8 @@ struct DestructionCity::State {
 		if (ImGui::Begin("Destruction City", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize)) {
 			const float width = ImGui::GetFontSize() * 5.3f;
 			const auto choice = [&](const char* title, Mode value) {
-				const bool selected = mode == value;
-				if (selected) {
-					ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
-				}
-				if (ImGui::Button(title, { width, 0 })) {
+				if (ModeButton(title, mode == value, { width, 0 })) {
 					mode = value;
-				}
-				if (selected) {
-					ImGui::PopStyleColor();
 				}
 			};
 			choice("Bullet", Mode::Bullet);

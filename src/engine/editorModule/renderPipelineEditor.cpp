@@ -547,8 +547,9 @@ void RenderPipelineEditor::drawPlan() {
 			const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
 			const float unit = width / static_cast<float>(mPlan.Schedule.size());
 			auto* draw = ImGui::GetWindowDrawList();
-			draw->AddRectFilled(p, { p.x + width, p.y + 14 }, IM_COL32(55, 63, 72, 255), 3);
-			draw->AddRectFilled({ p.x + unit * life.First, p.y }, { p.x + unit * (life.Last + 1), p.y + 14 }, IM_COL32(68, 177, 157, 255), 3);
+			draw->AddRectFilled(p, { p.x + width, p.y + 14 }, ImGui::GetColorU32(ImGuiCol_FrameBg), ImGui::GetStyle().GrabRounding);
+			draw->AddRectFilled({ p.x + unit * life.First, p.y }, { p.x + unit * (life.Last + 1), p.y + 14 }, IM_COL32(68, 177, 157, 255),
+				ImGui::GetStyle().GrabRounding);
 			ImGui::Dummy({ width, 14 });
 		}
 	}

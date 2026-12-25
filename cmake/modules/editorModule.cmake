@@ -1,6 +1,22 @@
 # Explicit source manifest for editorModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
+set(IKIGAI_EDITOR_API_SOURCES
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorApi.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorApi.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorDispatcher.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorDispatcher.cpp"
+)
+set(IKIGAI_EDITOR_MCP_SOURCES
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/editorMcpHost.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/editorMcpHost.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/mcpProtocol.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/mcpProtocol.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/toolCatalog.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/mcp/toolCatalog.h"
+)
 set(IKIGAI_MANIFEST_editorModule
+    ${IKIGAI_EDITOR_API_SOURCES}
+    ${IKIGAI_EDITOR_MCP_SOURCES}
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/assetDependencyWindow.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/assetDependencyWindow.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/audioClipTrack.cpp"

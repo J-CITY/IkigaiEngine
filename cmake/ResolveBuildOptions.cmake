@@ -6,7 +6,7 @@ ikigai_configure_engine_options("${IKIGAI_PLATFORM}")
 set(_ikigai_options "{}")
 foreach(_ikigai_option USE_LUA USE_IKIGAI_SCRIPT USE_AI USE_CAPTURE USE_PROFILER USE_EDITOR USE_FILE_WATCHER USE_OPENGL USE_VULKAN USE_DX12 USE_METAL
         USE_DLSS USE_FSR USE_DLSS_FRAME_GENERATION USE_FSR_FRAME_GENERATION USE_STREAMLINE
-        USE_NETWORK IKIGAI_NETWORK_TLS)
+        USE_NETWORK USE_EDITOR_MCP IKIGAI_NETWORK_TLS)
     if(${_ikigai_option})
         set(_ikigai_value true)
     else()

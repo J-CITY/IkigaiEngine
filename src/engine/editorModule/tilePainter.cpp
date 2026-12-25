@@ -125,12 +125,15 @@ void TilePainter::draw(SCENE_SYSTEM::Scene& scene) {
 		auto* draw = ImGui::GetWindowDrawList();
 		auto low = draw->GetClipRectMin();
 		auto high = draw->GetClipRectMax();
+		const auto emptyTileColor = ImGui::GetColorU32(ImGuiCol_FrameBg);
 		for (int y = std::max(0, int((low.y - origin.y) / d)); y < std::min(s.Height, int((high.y - origin.y) / d) + 1); ++y) {
 			for (int x = std::max(0, int((low.x - origin.x) / d)); x < std::min(s.Width, int((high.x - origin.x) / d) + 1); ++x) {
 				int id = map->grid().get({ x, y });
 				ImVec2 a { origin.x + x * d, origin.y + y * d };
 				ImVec2 b { a.x + d - 1, a.y + d - 1 };
-				auto color = id ? ImColor::HSV(std::fmod(.53f + .618034f * id, 1.f), .53f, s.Tiles[id - 1].solid ? .66f : .95f) : ImColor(41, 44, 51);
+				const auto color = id
+					? static_cast<ImU32>(ImColor::HSV(std::fmod(.53f + .618034f * id, 1.f), .53f, s.Tiles[id - 1].solid ? .66f : .95f))
+					: emptyTileColor;
 				draw->AddRectFilled(a, b, color);
 				if (id && mScale >= 18) {
 					draw->AddText(a, IM_COL32(255, 255, 255, 255), std::to_string(id).c_str());

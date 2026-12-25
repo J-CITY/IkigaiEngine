@@ -131,6 +131,9 @@ namespace DETAIL {
 	}
 }
 struct NativeAccess {
+	static std::shared_ptr<DETAIL::AsioState> state(NetworkRuntime& runtime) {
+		return runtime.mState;
+	}
 	static std::shared_ptr<DETAIL::AsioState> state(const std::shared_ptr<NetworkRuntime>& runtime) {
 		return runtime->mState;
 	}

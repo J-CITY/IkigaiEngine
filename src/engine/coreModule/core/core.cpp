@@ -610,6 +610,9 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 }
 
 Core::~Core() {
+	if (editorFrontend) {
+		editorFrontend->beginShutdown();
+	}
 	AUDIO::AudioEvents::instance().clear();
 #ifdef USE_FILE_WATCHER
 	RESOURCES::FileWatcher::getInstance()->stop();

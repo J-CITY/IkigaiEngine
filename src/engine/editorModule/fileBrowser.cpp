@@ -533,7 +533,7 @@ void FileBrowserWindow::drawItem(File& file) {
 	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 0.0f, 0.0f });
 	bool inSearch = mSearchedFileTreeIds.contains(file.uid);
 	if (inSearch) {
-		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 0, 0, 255));
+		ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextLink));
 	}
 	bool nodeIsOpen = ImGui::TreeNodeBehavior(file.uid, nodeFlags, name.c_str());
 	if (inSearch) {

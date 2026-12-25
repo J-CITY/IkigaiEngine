@@ -52,7 +52,7 @@ namespace {
 		const bool clicked = ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
 		auto* draw = ImGui::GetWindowDrawList();
 		draw->PushClipRect(origin, { origin.x + size.x, origin.y + size.y }, true);
-		draw->AddRectFilled(origin, { origin.x + size.x, origin.y + size.y }, IM_COL32(18, 22, 28, 255));
+		draw->AddRectFilled(origin, { origin.x + size.x, origin.y + size.y }, ImGui::GetColorU32(ImGuiCol_ChildBg));
 		const auto center = component.obj->tryGetTransform()->getWorldPosition();
 		float radius = 1;
 		for (const auto& piece : component.pieces()) {

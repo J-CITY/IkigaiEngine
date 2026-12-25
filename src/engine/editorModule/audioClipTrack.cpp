@@ -48,7 +48,7 @@ AudioClipEdit AudioClipTrack::draw(std::vector<Clip>& clips, int frameCount, int
 			currentFrame = static_cast<int>(std::clamp(frame, 0., double(frameCount - 1)));
 			edit.seek = true;
 		}
-		draw->AddRectFilled(origin, { origin.x + width, bottom }, IM_COL32(20, 25, 34, 255));
+		draw->AddRectFilled(origin, { origin.x + width, bottom }, ImGui::GetColorU32(ImGuiCol_ChildBg));
 	}
 
 	// The descriptor preserves source order, so find both neighbours while drawing.
@@ -67,12 +67,14 @@ AudioClipEdit AudioClipTrack::draw(std::vector<Clip>& clips, int frameCount, int
 		}
 		const ImVec2 start { xAt(it->startFrame), origin.y };
 		const ImVec2 end { xAt(it->endFrame), bottom };
-		draw->AddRectFilled(start, end, selected == it ? IM_COL32(152, 96, 40, 255) : IM_COL32(99, 72, 55, 255));
-		draw->AddLine(start, { start.x, bottom }, IM_COL32(255, 201, 126, 255), 2.f);
+		constexpr ImU32 accent = IM_COL32(255, 201, 126, 255);
+		draw->AddRectFilled(start, end, ImGui::GetColorU32(accent, selected == it ? .32f : .18f));
+		draw->AddLine(start, { start.x, bottom }, ImGui::GetColorU32(accent), 2.f);
 		if (end.x - start.x > 10.f) {
 			const auto label = filename(it->soundPath);
 			draw->PushClipRect(start, end, true);
-			draw->AddText({ start.x + 5.f, origin.y + ImGui::GetStyle().FramePadding.y }, IM_COL32_WHITE, label.data(), label.data() + label.size());
+			draw->AddText({ start.x + 5.f, origin.y + ImGui::GetStyle().FramePadding.y }, ImGui::GetColorU32(ImGuiCol_Text), label.data(),
+				label.data() + label.size());
 			draw->PopClipRect();
 		}
 		if (ImGui::IsItemHovered() && ImGui::GetMousePos().x >= start.x && ImGui::GetMousePos().x < end.x) {
@@ -80,7 +82,7 @@ AudioClipEdit AudioClipTrack::draw(std::vector<Clip>& clips, int frameCount, int
 		}
 	}
 	if (!clips.empty()) {
-		draw->AddLine({ xAt(currentFrame), origin.y }, { xAt(currentFrame), bottom }, IM_COL32_WHITE, 2.f);
+		draw->AddLine({ xAt(currentFrame), origin.y }, { xAt(currentFrame), bottom }, ImGui::GetColorU32(ImGuiCol_Text), 2.f);
 	}
 
 	const bool hasClip = selected != clips.end();

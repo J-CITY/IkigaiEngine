@@ -16,6 +16,12 @@ endif()
 
 # Select explicit implementation alternatives in the application source lists.
 foreach(ikigai_source_list PROJECT_ABSOLUTE_SOURCES PROJECT_SOURCES)
+    if(NOT USE_EDITOR)
+        ikigai_exclude_sources(${ikigai_source_list} ${IKIGAI_EDITOR_API_SOURCES})
+    endif()
+    if(NOT USE_EDITOR_MCP)
+        ikigai_exclude_sources(${ikigai_source_list} ${IKIGAI_EDITOR_MCP_SOURCES} ${IKIGAI_LOCAL_HTTP_SOURCES})
+    endif()
     ikigai_exclude_sources(${ikigai_source_list}
         "EcsDemo.cpp")
     # These modules stay out of the link. Call sites compile against header stubs
@@ -58,6 +64,7 @@ endforeach()
 
 function(ikigai_apply_feature_definitions target)
     target_compile_definitions(${target} PRIVATE
+        USE_EDITOR_MCP=$<BOOL:${USE_EDITOR_MCP}>
         USE_CHEATS=$<IF:$<CONFIG:Debug>,1,0>
         USE_RAY_TRACING=$<BOOL:${USE_RAY_TRACING}>
         USE_AI=$<BOOL:${USE_AI}>

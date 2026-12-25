@@ -9,6 +9,8 @@ set(IKIGAI_MANIFEST_renderModule
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/fsrUpscalerCommon.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/imgui/imguiBackend.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/imgui/imguiBackend.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/imgui/imguiTheme.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/imgui/imguiTheme.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/interface/atlasInterface.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/interface/atlasSerde.h"
     "${IKIGAI_SOURCE_ROOT}/engine/renderModule/backends/interface/textureAssetSource.cpp"

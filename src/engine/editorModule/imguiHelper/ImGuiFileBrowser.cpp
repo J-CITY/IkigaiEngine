@@ -232,11 +232,11 @@ namespace imgui_addons
         ImVec2 sw_content_size = sw_size - style.WindowPadding * 2.0;
         ImVec2 nw_size = ImVec2(pw_content_size.x - style.ItemSpacing.x - sw_size.x, sw_size.y);
 
+		constexpr auto panelFlags = ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding;
+		ImGui::BeginChild("##NavigationWindow", nw_size, panelFlags, ImGuiWindowFlags_NoScrollbar);
 
-        ImGui::BeginChild("##NavigationWindow", nw_size, true, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar);
-
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.882f, 0.745f, 0.078f,1.0f));
-        for(std::vector<std::string>::size_type i = 0; i < current_dirlist.size(); i++)
+		ImGui::PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextLink]);
+		for(std::vector<std::string>::size_type i = 0; i < current_dirlist.size(); i++)
         {
             if( ImGui::Button(current_dirlist[i].c_str()) )
             {
@@ -256,18 +256,13 @@ namespace imgui_addons
 
                 if(ImGui::GetCursorPosX() + next_label_width >= (nw_size.x - style.WindowPadding.x * 3.0))
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 1.0f, 0.01f));
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f,1.0f));
-
                     //Render a drop down of navigation items on button press
                     if(ImGui::Button(">>"))
                         ImGui::OpenPopup("##NavBarDropboxPopup");
                     if(ImGui::BeginPopup("##NavBarDropboxPopup"))
                     {
-                        ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.125f, 0.125f, 0.125f, 1.0f));
                         if(ImGui::BeginListBox("##NavBarDropBox", ImVec2(0, list_item_height* 5)))
                         {
-                            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.882f, 0.745f, 0.078f,1.0f));
                             for(std::vector<std::string>::size_type j = i+1; j < current_dirlist.size(); j++)
                             {
                                 if(ImGui::Selectable(current_dirlist[j].c_str(), false) && j != current_dirlist.size() - 1)
@@ -276,20 +271,17 @@ namespace imgui_addons
                                     ImGui::CloseCurrentPopup();
                                 }
                             }
-                            ImGui::PopStyleColor();
                             ImGui::EndListBox();
                         }
-                        ImGui::PopStyleColor();
                         ImGui::EndPopup();
                     }
-                    ImGui::PopStyleColor(2);
                     break;
                 }
                 else
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1.0f, 1.0f, 1.0f, 0.01f));
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f,1.0f));
-                    ImGui::ArrowButtonEx("##Right", ImGuiDir_Right, ImVec2(frame_height, frame_height), ImGuiItemFlags_Disabled);
+					ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32_BLACK_TRANS);
+					ImGui::PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextDisabled]);
+					ImGui::ArrowButtonEx("##Right", ImGuiDir_Right, ImVec2(frame_height, frame_height), ImGuiItemFlags_Disabled);
                     ImGui::SameLine(0,0);
                     ImGui::PopStyleColor(2);
                 }
@@ -299,9 +291,9 @@ namespace imgui_addons
         ImGui::EndChild();
 
         ImGui::SameLine();
-        ImGui::BeginChild("##SearchWindow", sw_size, true, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar);
+		ImGui::BeginChild("##SearchWindow", sw_size, panelFlags, ImGuiWindowFlags_NoScrollbar);
 
-        //Render Search/Filter bar
+		//Render Search/Filter bar
         float marker_width = ImGui::CalcTextSize("(?)").x + style.ItemSpacing.x;
         if(filter.Draw("##SearchBar", sw_content_size.x - marker_width) || filter_dirty )
             filterFiles(filter_mode);
@@ -348,12 +340,12 @@ namespace imgui_addons
             content_width = 0;
 
         ImGui::SetNextWindowContentSize(ImVec2(content_width, 0));
-        ImGui::BeginChild("##ScrollingRegion", ImVec2(0, window_height), true, ImGuiWindowFlags_HorizontalScrollbar);
-        ImGui::Columns(num_cols);
+		ImGui::BeginChild(
+			"##ScrollingRegion", ImVec2(0, window_height), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_HorizontalScrollbar);
+		ImGui::Columns(num_cols);
 
-        //Output directories in yellow
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.882f, 0.745f, 0.078f,1.0f));
-        int items = 0;
+		ImGui::PushStyleColor(ImGuiCol_Text, style.Colors[ImGuiCol_TextLink]);
+		int items = 0;
         for (std::vector<const Info*>::size_type i = 0; i < filtered_dirs.size(); i++)
         {
             if(!filtered_dirs[i]->is_hidden || show_hidden)
@@ -434,7 +426,8 @@ namespace imgui_addons
         ImGui::SetCursorPosY(pw_content_sz.y - frame_height_spacing * 2.0f);
 
         //Render Input Text Bar label
-        ImGui::Text("%s", label.c_str());
+		ImGui::AlignTextToFramePadding();
+		ImGui::Text("%s", label.c_str());
         ImGui::SameLine();
 
         //Render Input Text Bar
@@ -619,10 +612,8 @@ namespace imgui_addons
                                           ImGuiWindowFlags_NoScrollbar          |
                                           ImGuiWindowFlags_NoSavedSettings;
 
-
-            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.1f, 0.1f, 0.1f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.125f, 0.125f, 0.125f, 1.0f));
-            ImGui::SetNextWindowBgAlpha(1.0);
+			ImGui::PushStyleColor(ImGuiCol_ChildBg, style.Colors[ImGuiCol_PopupBg]);
+			ImGui::SetNextWindowBgAlpha(1.0);
             ImGui::SetNextWindowPos(input_combobox_pos + ImVec2(0, ImGui::GetFrameHeightWithSpacing()));
             ImGui::PushClipRect(ImVec2(0,0), ImGui::GetIO().DisplaySize, false);
 
@@ -631,7 +622,6 @@ namespace imgui_addons
             ImVec2 listbox_size = input_combobox_sz - ImGui::GetStyle().WindowPadding * 2.0f;
             if(ImGui::BeginListBox("##InputBarComboBoxList", listbox_size))
             {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 1.0f, 1.0f,1.0f));
                 ImGui::PushFocusScope(focus_scope_id);
                 for(auto& element : inputcb_filter_files)
                 {
@@ -651,12 +641,11 @@ namespace imgui_addons
                     }
                 }
                 ImGui::PopFocusScope();
-                ImGui::PopStyleColor(1);
                 ImGui::EndListBox();
             }
             ImGui::EndChild();
-            ImGui::PopStyleColor(2);
-            ImGui::PopClipRect();
+			ImGui::PopStyleColor();
+			ImGui::PopClipRect();
         }
         return show_error;
     }

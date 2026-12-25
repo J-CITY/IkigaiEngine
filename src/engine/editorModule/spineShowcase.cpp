@@ -4,6 +4,7 @@
 #include "coreModule/ecs/components/spineDirectionalComponent.h"
 #include "coreModule/ecs/components/transform.h"
 #include "coreModule/gui/components/spriteComponent.h"
+#include "editorTheme.h"
 #include "imgui.h"
 #include "sceneModule/scene.h"
 #include "spineInspector.h"
@@ -60,14 +61,7 @@ bool SpineShowcase::draw(SCENE_SYSTEM::Scene& scene, bool inspectorOpen) {
 		ImGui::SetNextWindowSize({ std::max(300.f, vp->Size.x - 24), 74 });
 		ImGui::Begin("Spine examples", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings);
 		auto button = [&](Mode mode, const char* name) {
-			if (mMode == mode) {
-				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(.08f, .42f, .45f, 1.f));
-			}
-			const bool pressed = ImGui::Button(name);
-			if (mMode == mode) {
-				ImGui::PopStyleColor();
-			}
-			if (pressed && mMode != mode) {
+			if (ModeButton(name, mMode == mode) && mMode != mode) {
 				mMode = mode;
 				mSpin = mode == Mode::Turntable || mode == Mode::Ensemble;
 				mOrbit = 0.f;

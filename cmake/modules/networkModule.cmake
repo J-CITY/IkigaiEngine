@@ -1,6 +1,11 @@
 # Explicit source manifest for networkModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
+set(IKIGAI_LOCAL_HTTP_SOURCES
+    "${IKIGAI_SOURCE_ROOT}/engine/networkModule/localHttpServer.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/networkModule/localHttpServer.cpp"
+)
 set(IKIGAI_MANIFEST_networkModule
+    ${IKIGAI_LOCAL_HTTP_SOURCES}
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/downloadManager.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/downloadManager.h"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/httpClient.cpp"

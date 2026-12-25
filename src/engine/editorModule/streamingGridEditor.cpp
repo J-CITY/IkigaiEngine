@@ -214,6 +214,7 @@ namespace {
 			ImGui::InvisibleButton("##grid", { extent, extent });
 			const auto mouse = ImGui::GetIO().MousePos;
 			const bool hovered = ImGui::IsItemHovered();
+			const auto emptyCellColor = ImGui::GetColorU32(ImGuiCol_FrameBg);
 			for (int row = 0; row <= radius * 2; ++row) {
 				for (int col = 0; col <= radius * 2; ++col) {
 					const auto x = std::int64_t(centerX) + col - radius;
@@ -224,7 +225,7 @@ namespace {
 					Key key { static_cast<int>(x), static_cast<int>(z) };
 					const auto cell = cells.find(key);
 					const auto status = streaming ? streaming->status(key.first, key.second) : CellStatus::Unloaded;
-					auto color = cell == cells.end() ? IM_COL32(44, 48, 55, 255) : IM_COL32(73, 117, 172, 255);
+					auto color = cell == cells.end() ? emptyCellColor : IM_COL32(73, 117, 172, 255);
 					if (status == CellStatus::Loaded) {
 						color = IM_COL32(48, 147, 112, 255);
 					}

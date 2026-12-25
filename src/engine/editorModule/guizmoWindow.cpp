@@ -358,13 +358,11 @@ void GuizmoWindow::drawGuizmo(int w, int h) {
 	const float rounding = 4.0f;
 	const float itemSpacingX = ImGui::GetStyle().ItemSpacing.x;
 	const float itemSpacingY = ImGui::GetStyle().ItemSpacing.y;
-	const float childRounding = 6.0f;
 	const ImVec2 buttonSize = ImVec2(28, 28);
 	const ImVec2 currentWindowPos = ImGui::GetWindowPos();
 	const ImVec2 contentOffset = ImVec2(0.5f, -2.0f);
 	static ImVec2 childSize = ImVec2(buttonSize.x * 6 + itemSpacingX * 7, buttonSize.y + itemSpacingY * 3);
 	ImGui::SetNextWindowBgAlpha(0.5f);
-	ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, childRounding);
 	const ImVec2 defaultPos = ImVec2((confineRect.Max.x - confineRect.Min.x) - childSize.x - 12 - 10, 12);
 
 	BeginMovableChild(childID.c_str(), childSize, defaultPos, confineRect, true, ImVec2(5, 10));
@@ -375,7 +373,7 @@ void GuizmoWindow::drawGuizmo(int w, int h) {
 	const bool isInPlayMode = false;
 	const bool isPaused = false;
 
-	ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.2f, 0.9f, 0.2f, 1.0f));
+	ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_CheckMark));
 	ImGui::Button(ICON_FA_PLAY, buttonSize);
 	ImGui::PopStyleColor();
 
@@ -400,7 +398,6 @@ void GuizmoWindow::drawGuizmo(int w, int h) {
 	ImGui::Button(ICON_FA_VECTOR_SQUARE, buttonSize);
 
 	ImGui::EndChild();
-	ImGui::PopStyleVar();
 
 	////////////////////
 

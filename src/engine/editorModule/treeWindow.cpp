@@ -63,7 +63,7 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(
 			+ (PREFABS::Streamed(*node)							 ? " [Streamed]"
 					: activeScene.isPrefabRoot(node->getIDInt()) ? " [Prefab]"
 																 : "");
-		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 0.0f, 0.0f });
+		ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { ImGui::GetStyle().ItemInnerSpacing.x, 0.0f });
 
 		ImGui::BeginDisabled(PREFABS::Locked(*node));
 		bool isActive = node->getIsSelfActive();
@@ -81,7 +81,7 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(
 
 		bool inSearch = searchedObjectsIds.contains(node->getID().getUniqueId());
 		if (inSearch) {
-			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 0, 0, 255));
+			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextLink));
 		}
 
 		bool isEditing = !PREFABS::Locked(*node) && editNodeId && *editNodeId == node->getID().getUniqueId();
@@ -118,7 +118,6 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(
 
 		ImGui::PopStyleVar();
 
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2 { 5.0f, 5.0f });
 		if (ImGui::BeginPopupContextItem("__SCENE_TREE_CONTEXTMENU__")) {
 			ImGui::BeginDisabled(PREFABS::Member(*node));
 			if (ImGui::MenuItem("Create new child")) {
@@ -167,16 +166,13 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(
 
 			ImGui::EndPopup();
 		}
-		ImGui::PopStyleVar();
 
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2 { 10.0f, 10.0f });
 		if (!PREFABS::Locked(*node) && ImGui::BeginDragDropSource()) {
 			const int id = node->getIDInt();
 			ImGui::SetDragDropPayload("__SCENE_NODE_DRAG_TREE_WIN__", &id, sizeof(id));
 			ImGui::TextUnformatted(name.c_str());
 			ImGui::EndDragDropSource();
 		}
-		ImGui::PopStyleVar();
 
 		if (ImGui::BeginDragDropTarget()) {
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("__SCENE_NODE_DRAG_TREE_WIN__")) {

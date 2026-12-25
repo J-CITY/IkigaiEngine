@@ -409,6 +409,7 @@ void Scene::removeLastObject() {
 	objects.back()->detachFromParent();
 	disposeObject(*objects.back());
 	objects.pop_back();
+	++mHierarchyRevision;
 }
 
 const DOCUMENT::Instance* Scene::prefabFor(int objectId) const {
@@ -610,6 +611,7 @@ std::shared_ptr<ECS::Object> Scene::insertObject(std::shared_ptr<ECS::Object> ob
 }
 
 void Scene::refreshObjectIndices(std::size_t first) noexcept {
+	++mHierarchyRevision;
 	for (auto index = first; index < objects.size(); ++index) {
 		objects[index]->mSceneObjectIndex = index;
 	}

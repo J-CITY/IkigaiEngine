@@ -193,7 +193,7 @@ int CurveEditorExt(const char* label, std::vector<IKIGAI::ANIMATION::Curve>& val
 		for (int i = -1; i < cell_cols + 2; ++i) {
 			ImVec2 a = transform({ x + i * step_x, from_y });
 			ImVec2 b = transform({ x + i * step_x, from_y + height });
-			window->DrawList->AddLine(a, b, 0x55000000);
+			window->DrawList->AddLine(a, b, GetColorU32(ImGuiCol_Border));
 			char buf[64];
 			if (exp > 0) {
 				ImFormatString(buf, sizeof(buf), " %d", int(x + i * step_x));
@@ -201,7 +201,7 @@ int CurveEditorExt(const char* label, std::vector<IKIGAI::ANIMATION::Curve>& val
 			else {
 				ImFormatString(buf, sizeof(buf), " %.2f", x + i * step_x);
 			}
-			window->DrawList->AddText(b, 0x55000000, buf);
+			window->DrawList->AddText(b, GetColorU32(ImGuiCol_Text, .75f), buf);
 		}
 
 		frexp(height / 5, &exp);
@@ -212,7 +212,7 @@ int CurveEditorExt(const char* label, std::vector<IKIGAI::ANIMATION::Curve>& val
 		for (int i = -1; i < cell_rows + 2; ++i) {
 			ImVec2 a = transform({ from_x, y + i * step_y });
 			ImVec2 b = transform({ from_x + width, y + i * step_y });
-			window->DrawList->AddLine(a, b, 0x55000000);
+			window->DrawList->AddLine(a, b, GetColorU32(ImGuiCol_Border));
 			char buf[64];
 			if (exp > 0) {
 				ImFormatString(buf, sizeof(buf), " %d", int(y + i * step_y));
@@ -220,7 +220,7 @@ int CurveEditorExt(const char* label, std::vector<IKIGAI::ANIMATION::Curve>& val
 			else {
 				ImFormatString(buf, sizeof(buf), " %.2f", y + i * step_y);
 			}
-			window->DrawList->AddText(a, 0x55000000, buf);
+			window->DrawList->AddText(a, GetColorU32(ImGuiCol_Text, .75f), buf);
 		}
 	}
 
@@ -328,7 +328,7 @@ int CurveEditorExt(const char* label, std::vector<IKIGAI::ANIMATION::Curve>& val
 			if (IsItemHovered() || (IsItemActive() && IsMouseDragging(0))) {
 				char tmp[64];
 				ImFormatString(tmp, sizeof(tmp), "%0.2f, %0.2f", p.x, p.y);
-				window->DrawList->AddText({ pos.x, pos.y - GetTextLineHeight() }, 0xff000000, tmp);
+				window->DrawList->AddText({ pos.x, pos.y - GetTextLineHeight() }, GetColorU32(ImGuiCol_Text), tmp);
 			}
 
 			if (IsItemActive() && IsMouseDragging(0)) {
@@ -727,7 +727,7 @@ int SplineEditorExt(const char* label, tinyspline::BSpline& spline, std::vector<
 		for (int i = -1; i < cell_cols + 2; ++i) {
 			ImVec2 a = transform({ x + i * step_x, from_y });
 			ImVec2 b = transform({ x + i * step_x, from_y + height });
-			window->DrawList->AddLine(a, b, 0x55000000);
+			window->DrawList->AddLine(a, b, GetColorU32(ImGuiCol_Border));
 			char buf[64];
 			if (exp > 0) {
 				ImFormatString(buf, sizeof(buf), " %d", int(x + i * step_x));
@@ -735,7 +735,7 @@ int SplineEditorExt(const char* label, tinyspline::BSpline& spline, std::vector<
 			else {
 				ImFormatString(buf, sizeof(buf), " %.2f", x + i * step_x);
 			}
-			window->DrawList->AddText(b, 0x55000000, buf);
+			window->DrawList->AddText(b, GetColorU32(ImGuiCol_Text, .75f), buf);
 		}
 
 		frexp(height / 5, &exp);
@@ -746,7 +746,7 @@ int SplineEditorExt(const char* label, tinyspline::BSpline& spline, std::vector<
 		for (int i = -1; i < cell_rows + 2; ++i) {
 			ImVec2 a = transform({ from_x, y + i * step_y });
 			ImVec2 b = transform({ from_x + width, y + i * step_y });
-			window->DrawList->AddLine(a, b, 0x55000000);
+			window->DrawList->AddLine(a, b, GetColorU32(ImGuiCol_Border));
 			char buf[64];
 			if (exp > 0) {
 				ImFormatString(buf, sizeof(buf), " %d", int(y + i * step_y));
@@ -754,7 +754,7 @@ int SplineEditorExt(const char* label, tinyspline::BSpline& spline, std::vector<
 			else {
 				ImFormatString(buf, sizeof(buf), " %.2f", y + i * step_y);
 			}
-			window->DrawList->AddText(a, 0x55000000, buf);
+			window->DrawList->AddText(a, GetColorU32(ImGuiCol_Text, .75f), buf);
 		}
 	}
 
@@ -832,7 +832,7 @@ int SplineEditorExt(const char* label, tinyspline::BSpline& spline, std::vector<
 			if (IsItemHovered() || (IsItemActive() && IsMouseDragging(0))) {
 				char tmp[64];
 				ImFormatString(tmp, sizeof(tmp), "%0.2f, %0.2f", p.x, p.y);
-				window->DrawList->AddText({ pos.x, pos.y - GetTextLineHeight() }, 0xff000000, tmp);
+				window->DrawList->AddText({ pos.x, pos.y - GetTextLineHeight() }, GetColorU32(ImGuiCol_Text), tmp);
 			}
 
 			if (IsItemActive() && IsMouseDragging(0)) {

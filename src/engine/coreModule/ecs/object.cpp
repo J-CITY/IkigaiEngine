@@ -127,6 +127,9 @@ const std::string& Object::getTag() const {
 }
 
 void Object::setName(const std::string& val) {
+	if (mScene && mName != val) {
+		++mScene->mHierarchyRevision;
+	}
 	mName = val;
 }
 
@@ -219,6 +222,9 @@ void Object::setParent(std::shared_ptr<Object> _mParent) {
 	getComponent<TransformComponent>()->setParent(*_mParent->getComponent<TransformComponent>().get());
 
 	_mParent->mChildren.push_back(shared_from_this());
+	if (mScene) {
+		++mScene->mHierarchyRevision;
+	}
 	attachEvent.run(*this, *_mParent);
 }
 
@@ -233,6 +239,9 @@ void Object::setParentInPos(std::shared_ptr<Object> _mParent, int pos) {
 	getComponent<TransformComponent>()->setParent(*_mParent->getComponent<TransformComponent>().get());
 
 	_mParent->mChildren.insert(_mParent->mChildren.begin() + pos, shared_from_this());
+	if (mScene) {
+		++mScene->mHierarchyRevision;
+	}
 	attachEvent.run(*this, *_mParent);
 }
 
@@ -240,6 +249,9 @@ void Object::detachFromParent() {
 	dettachEvent.run(*this);
 
 	if (auto p = mParent.lock()) {
+		if (mScene) {
+			++mScene->mHierarchyRevision;
+		}
 		std::erase_if(p->mChildren, [this](const std::shared_ptr<Object>& child) { return child.get() == this; });
 	}
 	mParent.reset();
@@ -268,6 +280,9 @@ std::span<std::shared_ptr<Object>> Object::getChildren() {
 }
 
 void Object::markAsDestroy() {
+	if (mScene && !mIsDestroyed) {
+		++mScene->mHierarchyRevision;
+	}
 	mIsDestroyed = true;
 	for (auto child : mChildren) {
 		child->markAsDestroy();

@@ -18,6 +18,7 @@ namespace {
 	using Track = ANIMATION::TimelineAnimationTrackDescriptor;
 	using Frame = TimelineKeys::Frame;
 	using Value = ANIMATION::PropType;
+	constexpr ImU32 selectedKeyColor = IM_COL32(255, 190, 75, 255);
 
 	auto findKey(std::vector<Frame>& keys, int frame) {
 		auto found = std::ranges::lower_bound(keys, frame, {}, &Frame::frame);
@@ -382,10 +383,12 @@ void TimelineKeys::drawRuler(
 		draw->AddLine({ left, origin.y }, { left, bottom }, edge, 2.0f);
 		draw->AddLine({ right, origin.y }, { right, bottom }, edge, 2.0f);
 	}
+	const auto majorGrid = ImGui::GetColorU32(ImGuiCol_Text, .22f);
+	const auto minorGrid = ImGui::GetColorU32(ImGuiCol_Border, .55f);
 	for (int f = first; f < end; ++f) {
-		draw->AddLine({ x(f), origin.y }, { x(f), origin.y + height }, IM_COL32(150, 170, 190, f % step == 0 ? 65 : 18));
+		draw->AddLine({ x(f), origin.y }, { x(f), origin.y + height }, f % step == 0 ? majorGrid : minorGrid);
 		if (f % step == 0) {
-			draw->AddText({ x(f) + 2, origin.y + 2 }, IM_COL32(170, 185, 200, 255), std::to_string(f).c_str());
+			draw->AddText({ x(f) + 2, origin.y + 2 }, ImGui::GetColorU32(ImGuiCol_Text, .75f), std::to_string(f).c_str());
 		}
 	}
 	if (click && row == 0 && io.MousePos.x >= start - mFrameWidth / 2) {
@@ -440,7 +443,7 @@ void TimelineKeys::drawRuler(
 			}
 		}
 		if (name == mTrack) {
-			draw->AddRectFilled({ origin.x, y }, { x(count), y + rowHeight }, IM_COL32(78, 132, 190, 45));
+			draw->AddRectFilled({ origin.x, y }, { x(count), y + rowHeight }, ImGui::GetColorU32(ImGuiCol_HeaderActive, .35f));
 		}
 		draw->PushClipRect({ origin.x, y }, { start - 8, y + rowHeight }, true);
 		auto value = propertyValue(track, name);
@@ -461,7 +464,7 @@ void TimelineKeys::drawRuler(
 				px += mDragDelta * mFrameWidth;
 			}
 			draw->AddQuadFilled({ px, py - 6 }, { px + 5, py }, { px, py + 6 }, { px - 5, py },
-				selected ? IM_COL32(255, 190, 75, 255) : IM_COL32(109, 194, 242, 255));
+				selected ? ImGui::GetColorU32(selectedKeyColor) : ImGui::GetColorU32(ImGuiCol_PlotHistogram));
 		}
 	}
 	draw->AddLine({ x(frame), origin.y }, { x(frame), origin.y + height }, IM_COL32(255, 104, 95, 255), 2.f);
@@ -579,14 +582,14 @@ bool TimelineKeys::drawCurve(Descriptor& animation) {
 	constexpr float height = 140;
 	ImGui::InvisibleButton("##channels", { width, height });
 	auto* draw = ImGui::GetWindowDrawList();
-	draw->AddRectFilled(origin, { origin.x + width, origin.y + height }, ImGui::GetColorU32(ImGuiCol_FrameBg));
+	draw->AddRectFilled(origin, { origin.x + width, origin.y + height }, ImGui::GetColorU32(ImGuiCol_FrameBg), ImGui::GetStyle().FrameRounding);
 	draw->PushClipRect(origin, { origin.x + width, origin.y + height }, true);
 	float scale = std::max(hi - lo, .1f) / (height - 38);
 	auto point = [&](float frame, float v) {
 		return ImVec2 { origin.x + 8 + (width - 16) * frame / std::max(1.f, animation.framesCount - 1),
 			origin.y + height / 2 - (v - (lo + hi) / 2) / scale };
 	};
-	constexpr ImU32 color = IM_COL32(108, 198, 252, 255);
+	const auto color = ImGui::GetColorU32(ImGuiCol_PlotLines);
 	for (size_t i = 1; i < keys.size(); ++i) {
 		const auto& a = keys[i - 1];
 		const auto& b = keys[i];
@@ -604,7 +607,7 @@ bool TimelineKeys::drawCurve(Descriptor& animation) {
 	for (auto& k : keys) {
 		const auto p = point(k.frame, value(k));
 		const Key key { mTrack, k.frame };
-		draw->AddCircleFilled(p, 5, mSelection.contains(key) ? IM_COL32(255, 190, 75, 255) : color);
+		draw->AddCircleFilled(p, 5, mSelection.contains(key) ? ImGui::GetColorU32(selectedKeyColor) : color);
 		auto mouse = ImGui::GetIO().MousePos;
 		if (ImGui::IsItemHovered() && std::abs(mouse.x - p.x) < 7 && std::abs(mouse.y - p.y) < 7) {
 			ImGui::SetTooltip("%d   %.4f", k.frame, value(k));

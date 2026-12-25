@@ -21,6 +21,8 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
         "engine/renderModule/backends/gl/imguiBackendGl.cpp"
         "engine/renderModule/backends/imgui/imguiBackend.cpp"
         "engine/renderModule/backends/imgui/imguiBackend.h"
+        "engine/renderModule/backends/imgui/imguiTheme.cpp"
+        "engine/renderModule/backends/imgui/imguiTheme.h"
         "engine/imguiViewsModule/viewRenderer.cpp"
         "main.cpp")
 

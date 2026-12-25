@@ -11,10 +11,9 @@
 
 namespace IKIGAI::EDITOR {
 namespace {
-	constexpr ImVec4 accent { .42f, .9f, .71f, 1.f };
 	void heading(const char* name) {
 		ImGui::Spacing();
-		ImGui::TextColored(accent, "%s", name);
+		ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "%s", name);
 		ImGui::Separator();
 	}
 	bool slider(const char* label, float& value, float minimum, float maximum, const char* hint, const char* format = "%.2f x") {
@@ -106,7 +105,7 @@ namespace {
 		auto values = game.tuning;
 		bool changed = false;
 		const auto held = game.right.held >= 0 ? game.bodies[game.right.held] : nullptr;
-		ImGui::TextColored(accent, "HP  %.0f / %.0f", game.health, values.MaxHealth);
+		ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "HP  %.0f / %.0f", game.health, values.MaxHealth);
 		ImGui::SameLine(184.f);
 		if (game.respawn > 0.f) {
 			ImGui::Text("Возрождение через %.1f с", game.respawn);
@@ -198,12 +197,6 @@ void DrawMeleeSettings(ECS::MeleeComponent& game) {
 	const auto* screen = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos({ screen->WorkPos.x + 16.f, screen->WorkPos.y + 16.f }, ImGuiCond_Appearing);
 	ImGui::SetNextWindowSizeConstraints({ 446.f, 0.f }, { 446.f, std::max(140.f, screen->WorkSize.y - 32.f) });
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 16.f, 12.f });
-	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.f);
-	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { 8.f, 5.f });
-	ImGui::PushStyleColor(ImGuiCol_SliderGrab, accent);
-	ImGui::PushStyleColor(ImGuiCol_CheckMark, accent);
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, { .07f, .10f, .14f, .98f });
 	constexpr auto flags
 		= ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
 	if (ImGui::Begin("Knockdown   /   Настройки боя###MeleeSettings", &game.settingsOpen, flags)) {
@@ -213,8 +206,6 @@ void DrawMeleeSettings(ECS::MeleeComponent& game) {
 	if (!game.settingsOpen) {
 		EndMeleeAppearance(game);
 	}
-	ImGui::PopStyleColor(3);
-	ImGui::PopStyleVar(3);
 }
 }
 #endif

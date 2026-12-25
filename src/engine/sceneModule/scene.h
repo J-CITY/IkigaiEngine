@@ -88,6 +88,10 @@ public:
 	std::vector<std::shared_ptr<ECS::Object>> findObjectsByTag(const std::string& p_tag);
 
 	[[nodiscard]] std::span<const std::shared_ptr<ECS::Object>> getObjects() const;
+	// Invalidates paged hierarchy queries, including name filters and streamed insertions.
+	[[nodiscard]] std::uint64_t hierarchyRevision() const noexcept {
+		return mHierarchyRevision;
+	}
 	// Current position in this scene, including when multiple scenes share a world.
 	[[nodiscard]] std::optional<std::size_t> getObjectIndex(const ECS::Object& object) const noexcept;
 
@@ -160,6 +164,8 @@ public:
 	void restoreObjectPosition(int rootId, std::size_t objectIndex, int siblingIndex);
 
 private:
+	friend class ECS::Object;
+	std::uint64_t mHierarchyRevision = 0;
 	friend class SceneManager;
 	friend class SceneStreaming;
 	std::unique_ptr<SceneStreaming> mStreaming;

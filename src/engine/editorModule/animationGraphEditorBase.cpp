@@ -555,7 +555,7 @@ void AnimationGraphEditorBase::drawPose(const std::vector<ImVec2>& points, const
 	constexpr float height = 142;
 	ImGui::Dummy({ width, height });
 	auto* draw = ImGui::GetWindowDrawList();
-	draw->AddRectFilled(pos, { pos.x + width, pos.y + height }, IM_COL32(21, 26, 35, 255), 5);
+	draw->AddRectFilled(pos, { pos.x + width, pos.y + height }, ImGui::GetColorU32(ImGuiCol_ChildBg), ImGui::GetStyle().FrameRounding);
 	float scale = std::min((width - 18) / std::max(.001f, max.x - min.x), (height - 18) / std::max(.001f, max.y - min.y));
 	auto project = [&](ImVec2 p) {
 		return ImVec2 { pos.x + width / 2 + (p.x - (min.x + max.x) / 2) * scale, pos.y + height / 2 - (p.y - (min.y + max.y) / 2) * scale };

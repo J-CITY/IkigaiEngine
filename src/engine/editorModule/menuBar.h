@@ -21,6 +21,9 @@ public:
 	void requestSave(bool saveAs = false);
 	void requestClose();
 	bool finishFrame(bool sceneShortcuts = true);
+	[[nodiscard]] bool hasPendingAction() const {
+		return mSaveRequested || mAction != Action::None || mDialog != Dialog::None;
+	}
 
 private:
 	enum class Action { None, New, Open, Close };

@@ -121,7 +121,7 @@ void FoliageComponent::bind(SCENE_SYSTEM::Scene& scene) {
 		}
 		if (mUpdateError != message) {
 			mUpdateError = message;
-			LOG_WARNING << mUpdateError << " (object " << obj->getID().getUniqueId() << ")";
+			LOG_WARNING << mUpdateError << " (object " << obj->getID().getUniqueId().value() << ")";
 		}
 		return;
 	}
@@ -146,7 +146,7 @@ void FoliageComponent::bind(SCENE_SYSTEM::Scene& scene) {
 			mPreparedPlacements.reset();
 			mRequestedSurfaceRevision = revision;
 			mUpdateError = error.what();
-			LOG_WARNING << "Foliage: " << mUpdateError << " (object " << obj->getID().getUniqueId() << ")";
+			LOG_WARNING << "Foliage: " << mUpdateError << " (object " << obj->getID().getUniqueId().value() << ")";
 			return;
 		}
 		mPreparedPlacements.reset();

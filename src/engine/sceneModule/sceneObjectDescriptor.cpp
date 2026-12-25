@@ -1,6 +1,7 @@
 #include "sceneObjectDescriptor.h"
 
 #include "coreModule/ecs/componentCatalog.h"
+#include "coreModule/ecs/components/transform.h"
 #include "resourceModule/jsonLoader.h"
 #include "sceneDocument.h"
 #include "utilsModule/serialization/jsonSerde.h"
@@ -64,6 +65,14 @@ SceneObjectDescriptor ParseSceneObject(const SceneObjectDocument& document) {
 				+ ". Check that the component is registered and its feature is enabled in this build.");
 		}
 		descriptor.Components.push_back({ record->type, record->read(component) });
+	}
+	// Play reconstructs objects from alphabetically serialized components. Sprite and
+	// other constructors already use their owner's transform during construction.
+	auto& components = descriptor.Components;
+	const auto transform
+		= std::find_if(components.begin(), components.end(), [](const auto& component) { return component.type == typeid(ECS::TransformComponent); });
+	if (transform != components.end() && transform != components.begin()) {
+		std::rotate(components.begin(), transform, std::next(transform));
 	}
 	return descriptor;
 }

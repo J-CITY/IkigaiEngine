@@ -1,6 +1,7 @@
 #include "imguiBackend.h"
 
 #include "imgui.h"
+#include "imguiTheme.h"
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 #endif
@@ -34,12 +35,10 @@ void ConfigureImGuiContext() {
 	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 #endif
 
-	ImGui::StyleColorsDark();
-	ImGuiStyle& style = ImGui::GetStyle();
-	if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-		style.WindowRounding = 0.0f;
-		style.Colors[ImGuiCol_WindowBg].w = 1.0f;
-	}
+	ApplyTheme();
+	ImFontConfig config;
+	config.SizePixels = BaseFontSize;
+	io.Fonts->AddFontDefault(&config);
 }
 
 std::unique_ptr<IImGuiBackend> CreateImGuiBackend(RENDER::RenderSettings::Backend backend) {

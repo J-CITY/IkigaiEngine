@@ -205,7 +205,7 @@ namespace {
 		ImGui::Image(id, { width, height }, { 0, 1 }, { 1, 0 });
 		bool hovered = ImGui::IsItemHovered();
 		auto* draw = ImGui::GetWindowDrawList();
-		draw->AddRectFilled(origin, { origin.x + width, origin.y + height }, IM_COL32(8, 13, 21, 162));
+		draw->AddRectFilled(origin, { origin.x + width, origin.y + height }, ImGui::GetColorU32(ImGuiCol_ChildBg, .64f));
 		std::unordered_set<spine::Slot*> slots;
 		std::unordered_set<spine::AtlasRegion*> regions;
 		const Active* hit = nullptr;

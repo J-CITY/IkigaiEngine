@@ -717,8 +717,8 @@ void MaterialEditor::drawPreview() {
 			flip ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
 	}
 	else {
-		draw->AddRectFilled(origin, end, IM_COL32(29, 34, 42, 255));
-		draw->AddText({ origin.x + 12, origin.y + 12 }, IM_COL32(186, 196, 211, 255),
+		draw->AddRectFilled(origin, end, ImGui::GetColorU32(ImGuiCol_ChildBg));
+		draw->AddText({ origin.x + 12, origin.y + 12 }, ImGui::GetColorU32(ImGuiCol_Text),
 			mPreview && !mPreview->error.empty() ? "Preview unavailable" : "Preparing GPU preview...");
 	}
 	if (ImGui::SmallButton("Reset view")) {
@@ -922,8 +922,8 @@ void ShaderGraphPreview::draw() {
 			flip ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
 	}
 	else {
-		draw->AddRectFilled(origin, end, IM_COL32(29, 34, 42, 255));
-		draw->AddText({ origin.x + 12, origin.y + 12 }, IM_COL32(186, 196, 211, 255), "GPU preview unavailable");
+		draw->AddRectFilled(origin, end, ImGui::GetColorU32(ImGuiCol_ChildBg));
+		draw->AddText({ origin.x + 12, origin.y + 12 }, ImGui::GetColorU32(ImGuiCol_Text), "GPU preview unavailable");
 	}
 	if (ImGui::SmallButton("Refresh")) {
 		invalidate();

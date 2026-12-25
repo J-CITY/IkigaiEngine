@@ -25,6 +25,7 @@ struct EditorFrameResult {
 class EditorFrontend {
 public:
 	virtual ~EditorFrontend() = default;
+	virtual void beginShutdown() noexcept { }
 	virtual EditorFrameResult draw(const EditorFrame& frame) = 0;
 	virtual bool deferClose() {
 		return false;

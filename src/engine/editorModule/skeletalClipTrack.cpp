@@ -47,7 +47,7 @@ namespace {
 		}
 
 		auto* draw = ImGui::GetWindowDrawList();
-		draw->AddRectFilled(origin, { right, bottom }, IM_COL32(20, 25, 34, 255));
+		draw->AddRectFilled(origin, { right, bottom }, ImGui::GetColorU32(ImGuiCol_ChildBg));
 		const float y = origin.y + ImGui::GetStyle().FramePadding.y;
 		const Clip* hovered = nullptr;
 		int hoveredBlend = 0;
@@ -57,22 +57,22 @@ namespace {
 			const float start = xAt(clip.startFrame);
 			const float end = xAt(clip.endFrame);
 			const bool playing = (selected || active) && frame >= clip.startFrame && frame < clip.endFrame;
-			const ImU32 color = missing ? IM_COL32(140, 62, 64, 255) : playing ? IM_COL32(34, 121, 122, 255) : IM_COL32(49, 78, 117, 255);
-			draw->AddRectFilled({ start, origin.y }, { end, bottom }, color);
-			draw->AddLine({ start, origin.y }, { start, bottom }, IM_COL32(133, 220, 225, 255), 2.f);
+			const ImU32 accent = missing ? IM_COL32(246, 106, 101, 255) : playing ? IM_COL32(93, 207, 175, 255) : IM_COL32(133, 220, 225, 255);
+			draw->AddRectFilled({ start, origin.y }, { end, bottom }, ImGui::GetColorU32(accent, playing ? .32f : .18f));
+			draw->AddLine({ start, origin.y }, { start, bottom }, ImGui::GetColorU32(accent), 2.f);
 			const int blendFrames = previous ? std::max(0, previous->endFrame - clip.startFrame) : 0;
 			const float labelStart = xAt(clip.startFrame + blendFrames);
 			if (blendFrames > 0) {
 				const ImVec2 topLeft { start, origin.y };
 				const ImVec2 bottomRight { labelStart, bottom };
-				draw->AddRectFilled(topLeft, bottomRight, IM_COL32(103, 74, 36, 255));
-				draw->AddLine(topLeft, bottomRight, IM_COL32(221, 160, 90, 255), 1.5f);
-				draw->AddLine({ start, bottom }, { labelStart, origin.y }, IM_COL32(255, 222, 155, 255), 1.5f);
+				draw->AddRectFilled(topLeft, bottomRight, ImGui::GetColorU32(ImGuiCol_FrameBg));
+				draw->AddLine(topLeft, bottomRight, ImGui::GetColorU32(IM_COL32(221, 160, 90, 255)), 1.5f);
+				draw->AddLine({ start, bottom }, { labelStart, origin.y }, ImGui::GetColorU32(IM_COL32(255, 222, 155, 255)), 1.5f);
 			}
 			if (end - labelStart > 10.f) {
 				const auto title = filename(clip.animationPath);
 				draw->PushClipRect({ start, origin.y }, { end, bottom }, true);
-				draw->AddText({ labelStart + 5.f, y }, IM_COL32_WHITE, title.data(), title.data() + title.size());
+				draw->AddText({ labelStart + 5.f, y }, ImGui::GetColorU32(ImGuiCol_Text), title.data(), title.data() + title.size());
 				draw->PopClipRect();
 			}
 			if (mouse.x >= left && underMouse >= clip.startFrame && underMouse < clip.endFrame) {
@@ -81,7 +81,7 @@ namespace {
 			}
 			previous = &clip;
 		}
-		draw->AddLine({ xAt(frame), origin.y }, { xAt(frame), bottom }, IM_COL32_WHITE, 2.f);
+		draw->AddLine({ xAt(frame), origin.y }, { xAt(frame), bottom }, ImGui::GetColorU32(ImGuiCol_Text), 2.f);
 		if (ImGui::IsItemHovered()) {
 			if (hoveredBlend > 0) {
 				ImGui::SetTooltip("Crossfade into %s\n%d frames", hovered->animationPath.c_str(), hoveredBlend);

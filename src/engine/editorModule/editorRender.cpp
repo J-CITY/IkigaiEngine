@@ -1,5 +1,10 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "editorRender.h"
+#include "api/editorDispatcher.h"
+#if USE_EDITOR_MCP
+#include "mcp/editorMcpHost.h"
+#include "networkModule/networkRuntime.h"
+#endif
 #include "coreModule/ecs/components/environmentComponent.h"
 #include "coreModule/ecs/components/waterComponent.h"
 #include "coreModule/ecs/systems/environmentSystem.h"
@@ -70,6 +75,7 @@
 #include <numbers>
 #endif
 #include "profillerWindow.h"
+#include "renderModule/backends/imgui/imguiTheme.h"
 #include "renderModule/backends/interface/driverInterface.h"
 #include "renderModule/backends/interface/resourceStruct.h"
 #include "renderModule/backends/interface/textureInterface.h"
@@ -848,6 +854,18 @@ void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& con
 }
 
 struct EditorRender::Internal {
+	EditorApi mEditorApi { PREFABS::Manager() };
+	std::shared_ptr<EditorDispatcher> mDispatcher = std::make_shared<EditorDispatcher>();
+#if USE_EDITOR_MCP
+	std::unique_ptr<IKIGAI::NETWORK::LocalHttpServer> mMcpServer {};
+#endif
+	void pumpEditorRequests() {
+		const auto& history = GlobalState.mCommandHistory;
+		const bool transient = mSceneTransform.active() || mSurfaceBrushes.isPainting() || mTimelineAnimation.isPreviewing()
+			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)
+			|| mMenu->hasPendingAction() || static_cast<bool>(PREFABS::pending);
+		mDispatcher->pump(mEditorApi, { GlobalState.mSelection, history.revision(), history.dirty(), transient });
+	}
 	std::unique_ptr<MenuBar> mMenu;
 	ProfillerWindow mProfiler;
 	SurfaceBrushWindow mSurfaceBrushes;
@@ -937,6 +955,9 @@ struct EditorRender::Internal {
 	Internal()
 		: mMenu(std::make_unique<MenuBar>())
 		, mSurfaceBrushes(*mMenu) {
+#if USE_EDITOR_MCP
+		mMcpServer = startEditorMcp(IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), mDispatcher);
+#endif
 		mProfiler.setOpen(false);
 
 		mWindows.push_back(std::make_unique<CameraControlWindow>());
@@ -970,7 +991,15 @@ struct EditorRender::Internal {
 	}
 };
 
+void EditorRender::beginShutdown() noexcept {
+#if USE_EDITOR_MCP
+	mData->mMcpServer.reset();
+#endif
+	mData->mDispatcher->shutdown();
+}
+
 EditorRender::~EditorRender() {
+	beginShutdown();
 	PREFABS::SetTimelinePreviewCallbacks({}, {});
 	if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
 		auto& input = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>();
@@ -1098,19 +1127,10 @@ void EditorRender::openSurfaceBrushes() {
 
 EditorRender::EditorRender() {
 	mData = std::make_unique<Internal>();
-	ApplyEditorTheme();
-
-	// Init imgui style
 
 	ImGuiIO& io = ImGui::GetIO();
-	(void)io;
-
-	const float baseFontSize = 15.0f;
-	ImFontConfig config;
-	config.SizePixels = baseFontSize;
-	io.Fonts->AddFontDefault(&config);
-
-	const float iconFontSize = baseFontSize;
+	constexpr float baseFontSize = IKIGAI::IMGUI::BaseFontSize;
+	constexpr float iconFontSize = baseFontSize;
 
 	// merge in icons from Font Awesome
 	static const ImWchar icons_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
@@ -1244,6 +1264,7 @@ bool EditorRender::deferClose() {
 }
 
 void EditorRender::beginFrame(bool viewportMode) {
+	mData->mEditorApi.beginFrame();
 	mData->mMaterial.beginFrame();
 	mData->mShaderGraph.beginFrame();
 #if USE_JSON_VIEWS && !defined(OCULUS)
@@ -1321,11 +1342,12 @@ void EditorRender::drawPlayControls() {
 
 void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResult& result) {
 	constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking;
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { 12.0f, 5.0f });
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(32, 37, 44, 255));
+	const auto& style = ImGui::GetStyle();
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { style.WindowPadding.x, style.FramePadding.y });
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, style.Colors[ImGuiCol_TitleBg]);
 	if (ImGui::BeginViewportSideBar("##EditorToolbar", ImGui::GetMainViewport(), ImGuiDir_Up, 42.0f, flags)) {
 		ImGui::AlignTextToFramePadding();
-		ImGui::TextColored({ 0.39f, 0.71f, 1.0f, 1.0f }, "IKIGAI");
+		ImGui::TextColored(style.Colors[ImGuiCol_CheckMark], "IKIGAI");
 		ImGui::SameLine(0.0f, 20.0f);
 
 		auto& manager = PREFABS::Manager();
@@ -1354,27 +1376,16 @@ void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResul
 		ImGui::EndDisabled();
 		ImGui::SameLine(0.0f, 20.0f);
 
-		const auto toggleButton = [](const char* label, bool active) {
-			if (active) {
-				ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(36, 104, 161, 255));
-				ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(48, 126, 190, 255));
-			}
-			const bool pressed = ImGui::Button(label);
-			if (active) {
-				ImGui::PopStyleColor(2);
-			}
-			return pressed;
-		};
-		if (toggleButton(ICON_FA_MOUSE_POINTER "  Edit scene", mData->mSceneTransform.enabled)) {
+		if (ModeButton(ICON_FA_MOUSE_POINTER "  Edit scene", mData->mSceneTransform.enabled)) {
 			mData->mSceneTransform.enabled = !mData->mSceneTransform.enabled;
 		}
 		ImGui::SetItemTooltip("Drag empty space to select. W/E/R: move, rotate, scale. F: focus. Hold RMB: look and fly with WASD + Q/E.");
 		ImGui::SameLine();
-		if (toggleButton(ICON_FA_BARS "  Panels", mData->mWorkspaceVisible)) {
+		if (ModeButton(ICON_FA_BARS "  Panels", mData->mWorkspaceVisible)) {
 			mData->mWorkspaceVisible = !mData->mWorkspaceVisible;
 		}
 		ImGui::SameLine();
-		if (toggleButton(ICON_FA_EYE "  Viewport", viewportMode)) {
+		if (ModeButton(ICON_FA_EYE "  Viewport", viewportMode)) {
 			result.toggleMode = true;
 		}
 		ImGui::SetItemTooltip("Toggle editor viewport  F10");
@@ -1439,6 +1450,9 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 	static std::weak_ptr<void> historyScene;
 	auto& manager = PREFABS::Manager();
+	if (manager.isPlaying() || manager.isEditingLocked()) {
+		mData->pumpEditorRequests();
+	}
 #if USE_PHYSICS_3D
 	mData->mDestructionCity.releaseExpired();
 #endif
@@ -1596,6 +1610,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		SyncSelection();
 	}
 	PREFABS::CompletePending();
+	mData->pumpEditorRequests();
 	if (!manager.isAuthoring() && !frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene()
 		&& mData->mSpineShowcase.clean()) {
 		mData->mSpineShowcase.draw(manager.getCurrentScene(), false);

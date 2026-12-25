@@ -710,9 +710,9 @@ namespace {
 						flip ? ImVec2 { 0, 1 } : ImVec2 { 0, 0 }, flip ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
 				}
 				else {
-					draw->AddRectFilled(start, corner, IM_COL32(16, 22, 32, 255));
-					draw->AddText(
-						{ start.x + 8, start.y + 8 }, IM_COL32(180, 190, 200, 255), error.empty() ? "Preparing preview..." : "Preview unavailable");
+					draw->AddRectFilled(start, corner, ImGui::GetColorU32(ImGuiCol_ChildBg));
+					draw->AddText({ start.x + 8, start.y + 8 }, ImGui::GetColorU32(ImGuiCol_Text),
+						error.empty() ? "Preparing preview..." : "Preview unavailable");
 				}
 				if (mode == 1) {
 					return;
@@ -721,7 +721,7 @@ namespace {
 			const ImVec2 end { top.x + size.x, top.y + size.y };
 			const ImVec2 origin { top.x + size.x * .5f + pan.x, top.y + size.y * .5f + pan.y };
 			draw->PushClipRect(top, end, true);
-			draw->AddRectFilled(top, end, IM_COL32(16, 22, 32, 255));
+			draw->AddRectFilled(top, end, ImGui::GetColorU32(ImGuiCol_ChildBg));
 			draw->AddLine({ top.x, origin.y }, { end.x, origin.y }, IM_COL32(105, 74, 76, 255));
 			draw->AddLine({ origin.x, top.y }, { origin.x, end.y }, IM_COL32(72, 112, 106, 255));
 			const auto axis = D == 3 && overhead ? 2 : 1;

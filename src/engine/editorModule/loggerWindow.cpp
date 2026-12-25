@@ -1,7 +1,8 @@
 #include "loggerWindow.h"
 #ifdef USE_EDITOR
-#include "sceneModule/sceneManager.h"
+#include "editorTheme.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include "sceneModule/sceneManager.h"
 
 IKIGAI::EDITOR::ImGuiLogger::ImGuiLogger()
 {
@@ -9,6 +10,7 @@ IKIGAI::EDITOR::ImGuiLogger::ImGuiLogger()
 	auto lang = TextEditor::LanguageDefinition::Logger();
 	editor.SetLanguageDefinition(lang);
 	editor.SetPalette(TextEditor::GetLoggerPalette());
+	ApplyTextEditorTheme(editor);
 }
 
 void IKIGAI::EDITOR::ImGuiLogger::addLog(const TextEditor::Record& record)

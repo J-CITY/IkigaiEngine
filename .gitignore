@@ -35,8 +35,12 @@ CMakeCache.txt
 !/screenshots/2.png
 !/screenshots/3.png
 !/screenshots/8.png
+!/screenshots/alpine-river.png
+!/screenshots/knockdown-combat.png
 *.jpeg
 *.jpg
+!/screenshots/readme/*.png
+!/screenshots/readme/*.jpg
 *.ppm
 *.mtl
 *.hdr

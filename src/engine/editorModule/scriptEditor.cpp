@@ -1,6 +1,7 @@
 #include "scriptEditor.h"
 
 #ifdef USE_EDITOR
+#include "editorTheme.h"
 #include "imguiHelper/TextEditor.h"
 #include "misc/cpp/imgui_stdlib.h"
 #include "resourceModule/fileSystem/fileSystem.h"
@@ -108,14 +109,12 @@ ScriptEditor::ScriptEditor()
 	mState->editor.SetShowWhitespaces(false);
 	auto palette = TextEditor::GetDarkPalette();
 	using Color = TextEditor::PaletteIndex;
-	palette[static_cast<unsigned>(Color::Default)] = IM_COL32(218, 224, 234, 255);
 	palette[static_cast<unsigned>(Color::Identifier)] = IM_COL32(210, 222, 239, 255);
-	palette[static_cast<unsigned>(Color::LineNumber)] = IM_COL32(139, 156, 177, 255);
-	palette[static_cast<unsigned>(Color::Background)] = IM_COL32(23, 27, 34, 255);
 	palette[static_cast<unsigned>(Color::Comment)] = IM_COL32(136, 177, 134, 255);
 	palette[static_cast<unsigned>(Color::MultiLineComment)] = palette[static_cast<unsigned>(Color::Comment)];
 	palette[static_cast<unsigned>(Color::Breakpoint)] = IM_COL32(249, 78, 86, 42);
 	mState->editor.SetPalette(palette);
+	ApplyTextEditorTheme(mState->editor);
 }
 
 ScriptEditor::~ScriptEditor() {

@@ -63,7 +63,7 @@ AsioState::~AsioState() {
 Watch::Watch(std::shared_ptr<AsioState> state, std::shared_ptr<TransferControl> control, Timeout timeout, std::function<void()> cancel)
 	: runtime(std::move(state))
 	, control(std::move(control))
-	, deadline(std::chrono::steady_clock::now() + timeout)
+	, deadline(timeout == Timeout::max() ? std::chrono::steady_clock::time_point::max() : std::chrono::steady_clock::now() + timeout)
 	, timer(runtime->io, deadline)
 	, cancel(std::move(cancel)) { }
 

@@ -65,6 +65,7 @@ constexpr OptionalDemo optionalDemos[] {
 	{ "Spruce Impostor", "/scenes/spruce-impostor.json", "/models/impostors/spruce.glb", USE_IKIGAI_SCRIPT },
 	{ "Spruce Forest LOD", "/scenes/spruce-forest.json", "/models/impostors/spruce.glb" },
 	{ "Summer Meadow", "/scenes/summer-meadow.json", "/models/meadow/beech.glb" },
+	{ "Alpine River", "/scenes/alpine-river.json", "/models/meadow/alpine-range.glb" },
 	{ "Sponza - Light Shafts", SponzaLightShaftsPath, "/models/sponza/sponza.obj", USE_IKIGAI_SCRIPT },
 	{ "Directional Sprite", DirectionalSpritePath, "/textures/locomotion/locomotion.png", USE_IKIGAI_SCRIPT },
 	{ "Layered Spine", LayeredSpinePath, "/spine/layered_robot/layered_robot.png" },

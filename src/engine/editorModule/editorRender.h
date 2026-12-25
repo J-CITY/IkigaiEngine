@@ -65,6 +65,7 @@ public:
 	std::unique_ptr<Internal> mData;
 
 	~EditorRender() override;
+	void beginShutdown() noexcept override;
 	bool deferClose() override;
 	void beginFrame(bool viewportMode) override;
 	void renderPreviews(RENDER::Renderer& renderer) override;
