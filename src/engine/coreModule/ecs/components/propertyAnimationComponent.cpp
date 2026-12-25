@@ -160,14 +160,14 @@ void PropertyAnimationComponent::seek(double seconds) {
 	}
 }
 
-void PropertyAnimationComponent::advance(float seconds) {
+void PropertyAnimationComponent::advance(float seconds, std::vector<std::string>* markers) {
 	if (mAnimation) {
 		const bool advancing = isPlaying() && seconds > 0.f;
-		const bool wrapped = advancing && mAnimation->getLooped() && mAnimation->curTime + seconds >= mAnimation->getDurationSeconds();
+		const bool wrapped = mAnimation->willWrap(seconds);
 		if (wrapped && mSkeletalPlayback) {
 			mSkeletalPlayback->release();
 		}
-		mAnimation->update(seconds);
+		mAnimation->update(seconds, markers);
 		applyTimelineFrame(advancing);
 		syncAudio(wrapped);
 	}

@@ -62,6 +62,9 @@ vec3 morphedNormal=morphNormal(Normal,false);
 vec3 morphedTangent=morphTangent(Tangent);
 vec3 morphedBitangent=morphBitangent(Normal,Tangent,morphedNormal,morphedTangent,Bitangent);
 vec3 shellPosition=deformLocal(morphedPosition,morphedNormal);
+#ifdef IKIGAI_SURFACE_PROFILE
+morphedNormal=surfaceProfileNormal(morphedPosition,morphedNormal);
+#endif
 vec4 local=skin*vec4(shellPosition,1); vec4 world=instanceModel()*local;
 vec3 localRoot=engine_Surface.Parameters.x>2.5 ? Position : vec3(engine_Surface.Pivot.x,engine_Surface.Shape.y,engine_Surface.Pivot.z);
 vec3 root=(instanceModel()*skin*vec4(localRoot,1)).xyz;

@@ -1,5 +1,6 @@
 #if USE_LUA
 #include "scriptSystem.h"
+#include "coreModule/ecs/object.h"
 #include <algorithm>
 #include <resourceModule/serviceManager.h>
 #include <sceneModule/sceneManager.h>
@@ -16,7 +17,7 @@ IKIGAI::ECS::ScriptSystem::ScriptSystem() {
 	mPriority = 0;
 	mExclusiveBatch = true;
 	auto cm = RESOURCES::ServiceManager::Get<ECS::World>().getComponentManager();
-	mReads.insert(cm->getComponentType<ScriptComponent>());
+	mWrites.insert(cm->getComponentType<ScriptComponent>());
 };
 
 void IKIGAI::ECS::ScriptSystem::onAwake(ECS::World& world) {
@@ -27,7 +28,9 @@ void IKIGAI::ECS::ScriptSystem::onAwake(ECS::World& world) {
 
 void IKIGAI::ECS::ScriptSystem::onStart(ECS::World& world) {
 	for (auto& component : world.getComponentManager()->getComponentsArray<ECS::ScriptComponent>()) {
-		luaCall(component, "OnStart");
+		if (component.obj->getIsActive()) {
+			luaCall(component, "OnStart");
+		}
 	}
 }
 
@@ -51,19 +54,25 @@ void IKIGAI::ECS::ScriptSystem::onDestroy(ECS::World& world) {
 
 void IKIGAI::ECS::ScriptSystem::onUpdate(ECS::World& world, ECS::CommandBuffer& cb, std::chrono::duration<double> dt) {
 	for (auto& component : world.getComponentManager()->getComponentsArray<ECS::ScriptComponent>()) {
-		luaCall(component, "OnUpdate", static_cast<float>(dt.count()));
+		if (component.obj->getIsActive()) {
+			luaCall(component, "OnUpdate", static_cast<float>(dt.count()));
+		}
 	}
 }
 
 void IKIGAI::ECS::ScriptSystem::onFixedUpdate(ECS::World& world, ECS::CommandBuffer& cb, std::chrono::duration<double> dt) {
 	for (auto& component : world.getComponentManager()->getComponentsArray<ECS::ScriptComponent>()) {
-		luaCall(component, "OnFixedUpdate", static_cast<float>(dt.count()));
+		if (component.obj->getIsActive()) {
+			luaCall(component, "OnFixedUpdate", static_cast<float>(dt.count()));
+		}
 	}
 }
 
 void IKIGAI::ECS::ScriptSystem::onLateUpdate(ECS::World& world, ECS::CommandBuffer& cb, std::chrono::duration<double> dt) {
 	for (auto& component : world.getComponentManager()->getComponentsArray<ECS::ScriptComponent>()) {
-		luaCall(component, "OnLateUpdate", static_cast<float>(dt.count()));
+		if (component.obj->getIsActive()) {
+			luaCall(component, "OnLateUpdate", static_cast<float>(dt.count()));
+		}
 	}
 }
 
@@ -72,6 +81,9 @@ bool IKIGAI::ECS::ScriptSystem::registerToLuaContext(ScriptComponent& component,
 
 	auto& object = component.getTable();
 	const auto& scriptName = component.getScriptName();
+	if (const auto* scene = component.obj->getScene(); scene && scene->isAuthoring()) {
+		return true;
+	}
 	const auto vfsPath = LuaScriptVfsPath(scriptName);
 #ifdef __EMSCRIPTEN__
 	std::cout << "[web] lua load '" << scriptName << "' vfs=" << vfsPath << std::endl;
@@ -101,6 +113,18 @@ bool IKIGAI::ECS::ScriptSystem::registerToLuaContext(ScriptComponent& component,
 	if (result.return_count() == 1 && result[0].is<sol::table>()) {
 		object = result[0];
 		object["owner"] = component.obj.getPtr();
+		auto parameters = sol::state_view(object.lua_state()).create_table();
+		const auto& values = component.getParameters();
+		for (const auto& [name, value] : values.Numbers) {
+			parameters[name] = value;
+		}
+		for (const auto& [name, value] : values.Booleans) {
+			parameters[name] = value;
+		}
+		for (const auto& [name, value] : values.Strings) {
+			parameters[name] = value;
+		}
+		object["parameters"] = std::move(parameters);
 		component.loadedVfsPath = vfsPath;
 #ifdef __EMSCRIPTEN__
 		std::cout << "[web] lua load ok " << scriptName << std::endl;
@@ -123,6 +147,7 @@ void IKIGAI::ECS::ScriptSystem::unregisterFromLuaContext(ScriptComponent& compon
 }
 
 void IKIGAI::ECS::ScriptSystem::invokeOnReload(ScriptComponent& component) {
+	component.initializeTable();
 	auto& object = component.getTable();
 	if (!object.valid()) {
 		return;

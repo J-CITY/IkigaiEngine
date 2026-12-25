@@ -275,6 +275,13 @@ Attach Lua or IkigaiScript components to scenes. Define editor and debug windows
 
 [Scripting module](src/engine/scriptModule) · [JSON view runtime](src/engine/imguiViewsModule)
 
+Open **Window → Script Editor**, double-click a `.lua` or `.ik` source in the Asset Browser, or choose **Edit source** on a script component. Use **Ctrl+S** to save and **Ctrl+Shift+S** to save a copy under `/scripts/`. Generated `.generated.ik` files are read-only.
+
+With `USE_IKIGAI_SCRIPT=ON`, click a line number or press **F9** to toggle a breakpoint in the open `.ik` file. Choose the execution mode that fits the script.
+
+- **Run** executes the editor buffer in a separate interpreter. **Debug** also pauses on entry. Select **VM** for bytecode execution. Use **F11** to step into a call, **F10** to step over it, and **Shift+F11** to step out. Select a stack frame to inspect variables and evaluate a watch expression. Standalone execution runs top-level code without scene bindings.
+- **Play** uses the scene's own script instances, including `owner` and lifecycle callbacks. Save the source and leave its editor open. The first matching instance captures the stack and values just before the statement. The scene finishes the frame before pausing, so the viewport can show later changes. Use the scene toolbar to resume or advance one frame. Closing the editor disarms these breakpoints.
+
 **IkigaiScript ahead-of-time compilation (AOT)** produces bytecode for the VM. With `USE_IKIGAI_SCRIPT=ON`, native builds expose a separate compiler target. On Windows, run these commands from the repository root.
 
 ```powershell
@@ -284,7 +291,7 @@ cmake --build build/windows --config Release --target IkigaiScriptCompiler
 
 Include the output in game content or the appropriate pack at the virtual path `/scripts/Controller.ikbc`. The staging directory is not mounted automatically. Set `"Path": "Controller.ikbc"` on `IkigaiScriptComponent`. Use the full virtual path in a predicate's `Path` or an IkigaiScript JSON view's `controller.path`.
 
-The extension selects the format. Component names `Controller` and `Controller.ik` still load source. Explicit `.ikbc` paths work without source and report errors without falling back to `.ik`. Recompile the watched `.ikbc` for hot reload. Use trusted files built with the matching engine compiler and rebuild them after VM updates. The compiler writes IKBC v5. The loader accepts versions 1 through 5. The compiler needs to know native module names to distinguish module functions from object methods. Register new engine modules in `utils/tools/ikigaiScriptCompiler.cpp` as well as in the runtime. Imported modules are packaged separately.
+The extension selects the format. Component names `Controller` and `Controller.ik` still load source. Explicit `.ikbc` paths work without source and report errors without falling back to `.ik`. Recompile the watched `.ikbc` for hot reload. Use trusted files built with the matching engine compiler and rebuild them after VM updates. The compiler writes IKBC v6 for chunks with a source map and v5 otherwise. The loader accepts versions 1 through 6. The compiler needs to know native module names to distinguish module functions from object methods. Register new engine modules in `utils/tools/ikigaiScriptCompiler.cpp` as well as in the runtime. Imported modules are packaged separately.
 
 </details>
 

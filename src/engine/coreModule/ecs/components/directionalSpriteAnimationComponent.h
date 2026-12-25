@@ -32,6 +32,7 @@ public:
 		return {};
 	}
 	[[nodiscard]] Descriptor getDescriptor() const;
+	IKI_FUNCTION(ScriptName = DirectionalSpritePlay, ScriptArgs = [clip])
 	bool play(const std::string& clip);
 	void advance(double seconds);
 	size_t clipIndex() const {

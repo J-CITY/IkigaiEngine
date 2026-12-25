@@ -10,11 +10,10 @@
 #include "resourceModule/textureManager.h"
 #include <algorithm>
 #include <array>
-#include <cfloat>
 #include <cstdio>
 #include <exception>
 #include <functional>
-#include <limits>
+#include <sstream>
 
 namespace IKIGAI::EDITOR {
 namespace {
@@ -61,14 +60,29 @@ namespace {
 		}
 	}
 
-struct FlameData { const std::vector<PROFILER::ProfilerReport::Node>* nodes; };
-void ProfilerValueGetter(float* start, float* end, ImU8* level, const char** caption, const void* data, int index) {
-    const auto& node = (*static_cast<const FlameData*>(data)->nodes)[index];
-    if (caption) *caption = node.mName.c_str();
-    if (level) *level = static_cast<ImU8>(node.level);
-    if (start) *start = static_cast<float>(node.mStart);
-    if (end) *end = static_cast<float>(node.mStart + node.mDuration);
-}
+	struct FlameData {
+		const std::vector<PROFILER::ProfilerReport::Node>* nodes;
+	};
+	void ProfilerValueGetter(float* start, float* end, ImU8* level, const char** caption, const void* data, int index) {
+		const auto& node = (*static_cast<const FlameData*>(data)->nodes)[index];
+		if (caption) {
+			*caption = node.mName.c_str();
+		}
+		if (level) {
+			*level = static_cast<ImU8>(std::clamp(node.level, 0, 255));
+		}
+		if (start) {
+			*start = static_cast<float>(node.mStart * 1000.0);
+		}
+		if (end) {
+			*end = static_cast<float>((node.mStart + node.mDuration) * 1000.0);
+		}
+	}
+	void ProfilerTooltip(const void* data, int index) {
+		const auto& node = (*static_cast<const FlameData*>(data)->nodes)[index];
+		ImGui::SetTooltip("%s\n%s%s\nTotal %.3f ms   Self %.3f ms", node.mName.c_str(), node.mKind == PROFILER::ZoneKind::Wait ? "Wait" : "Work",
+			node.mIncomplete ? " (incomplete)" : "", node.mDuration * 1000.0, node.mSelf * 1000.0);
+	}
 #if IKIGAI_ENABLE_MEMORY_TRACKING
 constexpr std::array Categories{"General", "Nodes", "Components", "Textures", "Meshes", "Models",
     "Shaders", "Materials", "Audio", "Skeletons", "Fonts"};
@@ -142,29 +156,57 @@ void ProfillerWindow::draw() {
 }
 
 void ProfillerWindow::drawFrameTime() {
-    bool enabled = PROFILER::Profiler::IsEnabled();
-    if (ImGui::Checkbox("Record frame time", &enabled)) {
-        if (enabled) PROFILER::Profiler::Enable(); else PROFILER::Profiler::Disable();
-    }
-    const auto& reports = PROFILER::Profiler::getReportHistory();
-    const auto& durations = PROFILER::Profiler::getReportHistoryDurations();
-    if (reports.empty()) { ImGui::TextUnformatted("No frame samples. Enable recording to collect them."); return; }
-    mFrameId = std::min(mFrameId, reports.size() - 1);
-    const auto count = static_cast<int>(std::min(durations.size(), static_cast<std::size_t>(std::numeric_limits<int>::max())));
-    if (count) {
-        const auto selected = ImGuiWidgetFlameGraph::PlotHistogramPressed("Frame history", durations.data(),
-            count, 0, nullptr, 0.001f, 1.0f, ImVec2(-1, 80));
-        if (selected >= 0 && static_cast<std::size_t>(selected) < reports.size()) mFrameId = selected;
-    }
-    ImGui::Text("Frame %llu", static_cast<unsigned long long>(mFrameId));
-    for (const auto& [thread, nodes] : reports[mFrameId].mCallsTree) {
-        if (nodes.empty()) continue;
-        const FlameData data{&nodes};
-        ImGuiWidgetFlameGraph::PlotFlame("CPU", &ProfilerValueGetter, &data,
-            static_cast<int>(nodes.size()), 0, "CPU thread", FLT_MAX, FLT_MAX,
-            ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x - 40.0f), 0));
-        break;
-    }
+	bool enabled = PROFILER::Profiler::IsEnabled();
+	if (ImGui::Checkbox("Record frame time", &enabled)) {
+		if (enabled) {
+			PROFILER::Profiler::Enable();
+		}
+		else {
+			PROFILER::Profiler::Disable();
+		}
+		mFrameIndex.reset();
+	}
+	auto durations = PROFILER::Profiler::getReportHistoryDurations();
+	if (durations.empty()) {
+		ImGui::TextUnformatted("No frame samples. Enable recording to collect them.");
+		return;
+	}
+	for (auto& duration : durations) {
+		duration *= 1000.0f;
+	}
+	const float scale = std::max(1.0f, *std::max_element(durations.begin(), durations.end()));
+	const int selected = ImGuiWidgetFlameGraph::PlotHistogramPressed(
+		"Frame history (ms)", durations.data(), static_cast<int>(durations.size()), 0, nullptr, 0.0f, scale, ImVec2(-1, 80));
+	if (selected >= 0 && static_cast<std::size_t>(selected) < durations.size()) {
+		mFrameIndex = static_cast<std::size_t>(selected);
+	}
+	const auto latest = durations.size() - 1;
+	const auto report = PROFILER::Profiler::getReportAt(std::min(mFrameIndex.value_or(latest), latest));
+	if (!report.mFrameId) {
+		return;
+	}
+	ImGui::Text("Frame %llu   %.3f ms", static_cast<unsigned long long>(report.mFrameId), report.mTime * 1000.0);
+	const auto drawThread = [&](std::thread::id thread) {
+		const auto& summary = report.mThreads.at(thread);
+		const auto& nodes = report.mCallsTree.at(thread);
+		std::ostringstream label;
+		label << (thread == report.mMainThread ? "Main thread" : "Thread") << " " << thread;
+		const bool incomplete = std::any_of(nodes.begin(), nodes.end(), [](const auto& node) { return node.mIncomplete; });
+		ImGui::Text("%s   Wait %.3f ms   Uninstrumented %.3f ms%s", label.str().c_str(), summary.mWaitTime * 1000.0,
+			summary.mUninstrumentedTime * 1000.0, incomplete ? "   Incomplete zones" : "");
+		if (nodes.empty() || report.mTime <= 0.0) {
+			return;
+		}
+		const FlameData data { &nodes };
+		ImGuiWidgetFlameGraph::PlotFlame("CPU", &ProfilerValueGetter, &data, static_cast<int>(nodes.size()), 0, nullptr, 0.0f,
+			static_cast<float>(report.mTime * 1000.0), ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x - 40.0f), 0), &ProfilerTooltip);
+	};
+	drawThread(report.mMainThread);
+	for (const auto& [thread, summary] : report.mThreads) {
+		if (thread != report.mMainThread) {
+			drawThread(thread);
+		}
+	}
 }
 
 void ProfillerWindow::drawVirtualGeometry() {

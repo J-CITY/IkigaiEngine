@@ -98,7 +98,7 @@ void Settings::validate() const {
 			}
 		}
 	}
-	require(strokeCount <= 4096, "Surface brush stroke budget exceeded");
+	require(strokeCount <= MaxStrokes, "Surface brush stroke budget exceeded");
 	validateLodDistances(LodDistances);
 	require(LodDistances.size() <= 7 && (1u << LodDistances.size()) <= Resolution, "Surface has too many LODs for its resolution");
 	require(positive(ViewDistance) && std::isfinite(SkirtDepth) && SkirtDepth >= 0 && SkirtDepth <= 100000 && BuildBudget >= 1 && BuildBudget <= 64

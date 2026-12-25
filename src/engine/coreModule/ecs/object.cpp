@@ -82,7 +82,7 @@ void Object::disposeImmediate(Entity entity) {
 	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	mDisposing = true;
 	// Callbacks still need to read this object's components during disposal.
-	if (mIsActive) {
+	if (mIsActive && !mDeferred) {
 		onDisable();
 	}
 	if (mIsReady) {
@@ -135,6 +135,9 @@ void Object::setTag(const std::string& val) {
 }
 
 void Object::activateLoaded() {
+	if (mScene && mScene->isAuthoring()) {
+		return;
+	}
 	mDeferred = false;
 #if USE_LUA
 	if (auto script = getComponent<ScriptComponent>()) {

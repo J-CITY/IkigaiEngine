@@ -2,6 +2,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <future>
@@ -19,6 +20,15 @@
 namespace IKIGAI {
 namespace TASK {
 	class ITask;
+
+	// The host owns the hooks for the lifetime of the executors. The callback
+	// runs synchronously, exactly once, and must propagate the work's exception.
+	struct TaskTraceHooks {
+		enum class Kind { Work, Wait };
+		std::uint64_t (*capture)();
+		void (*run)(std::uint64_t frameId, const char* name, Kind kind, void* data, void (*invoke)(void*));
+	};
+	void setTaskTraceHooks(const TaskTraceHooks* hooks);
 
 	// Logs an exception captured from a task or future to std::cerr (no engine services needed).
 	void logTaskException(const char* context, const std::exception_ptr& exception);
@@ -125,7 +135,8 @@ namespace TASK {
 		friend class Thread;
 		friend struct PoolState;
 		virtual void cancel();
-		void captureSubmissionScope() noexcept;
+		void captureSubmissionScope(bool firstSubmission) noexcept;
+		std::atomic<std::uint64_t> mSubmissionFrame { 0 };
 		UTILS::TaskBorrowState mBorrowState = UTILS::TaskBorrowScope::forChild();
 
 		std::mutex mMutex;

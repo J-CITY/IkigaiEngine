@@ -18,6 +18,7 @@
 #include "captureModule/screenshot.h"
 #include "coreModule/ecs/componentCatalog.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
+#include "coreModule/scripting/scriptEvents.h"
 #include "coroutineModule/scheduler.h"
 #include "imguiViewsModule/viewHost.h"
 #include "resourceModule/particleManager.h"
@@ -456,6 +457,8 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		ECS::CharacterSystem::registerProperties();
 #endif
 		ECS::RegisterSceneComponentReflection();
+	}
+	const auto registerWorldSystems = [](ECS::SystemManager* sysMgr) {
 #if USE_LUA
 		sysMgr->registerSystem<ECS::ScriptSystem>();
 #endif
@@ -469,6 +472,16 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		sysMgr->registerSystem<ECS::PropertyAnimationSystem>();
 		sysMgr->registerSystem<ECS::InputSystem>();
 		ECS::registerAudioSystems(*sysMgr);
+	};
+	registerWorldSystems(sysMgr);
+	if (platform.createEditor) {
+		sceneManager->enableEditing([registerWorldSystems, gameSystems = platform.game.registerSystems](ECS::World& playWorld) {
+			ECS::ComponentCatalog::instance().applyStorage(playWorld);
+			registerWorldSystems(playWorld.getSystemManager());
+			if (gameSystems) {
+				gameSystems(*playWorld.getSystemManager());
+			}
+		});
 	}
 
 	RESOURCES::ServiceManager::Set<RESOURCES::ModelLoader>(modelManager.get());
@@ -578,6 +591,9 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 		},
 		std::move(scanViews));
 	RegisterCameraUiBindings(viewHost->store, *sceneManager, platform.cameraEditing);
+#if USE_LUA || USE_IKIGAI_SCRIPT
+	SCRIPTING::RegisterScriptUiBindings(viewHost->store, *sceneManager);
+#endif
 	if (editorFrontend) {
 		editorFrontend->registerViews(*viewHost);
 	}
@@ -605,6 +621,7 @@ Core::~Core() {
 	// Coroutine locals may reference scenes, ECS, loaders and GPU resources.
 	if (sceneManager) {
 		sceneManager->shutdownLoading();
+		sceneManager->stopPlay();
 	}
 	if (coroutineScheduler) {
 		coroutineScheduler->shutdown();

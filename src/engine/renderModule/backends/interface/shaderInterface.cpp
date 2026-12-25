@@ -128,6 +128,17 @@ void IKIGAI::RENDER::ShaderInterface::GetReflection(ShaderReflection& reflection
 	}
 	const std::unique_ptr<SpvReflectShaderModule, decltype(&spvReflectDestroyShaderModule)> moduleLifetime(&module, spvReflectDestroyShaderModule);
 
+	if (type == ShaderType::FRAGMENT) {
+		// Attachment indices are shader locations. Built-ins such as gl_FragDepth have no color slot.
+		reflection.mOutputParam.clear();
+		for (uint32_t i = 0; i < module.output_variable_count; ++i) {
+			const auto& output = *module.output_variables[i];
+			if (!(output.decoration_flags & SPV_REFLECT_DECORATION_BUILT_IN) && output.location < 8) {
+				reflection.mOutputParam.resize(std::max(reflection.mOutputParam.size(), size_t(output.location) + 1));
+			}
+		}
+	}
+
 	if (type == ShaderType::COMPUTE && module.entry_point_count) {
 		const auto local = module.entry_points[0].local_size;
 		reflection.mLocalSize[0] = local.x;
@@ -545,8 +556,8 @@ std::vector<uint32_t> IKIGAI::RENDER::CompileGlslToSpirv(
 	return CompileGlslToSpirv(stage, code, defines, false);
 }
 
-std::vector<uint32_t> IKIGAI::RENDER::CompileGlslToSpirv(
-	IKIGAI::RENDER::ShaderType stage, const std::string& code, const std::vector<std::string>& defines, [[maybe_unused]] bool preserveRuntimeLengths) {
+std::vector<uint32_t> IKIGAI::RENDER::CompileGlslToSpirv(IKIGAI::RENDER::ShaderType stage, const std::string& code,
+	const std::vector<std::string>& defines, [[maybe_unused]] bool preserveRuntimeLengths) {
 	static const std::unordered_map<IKIGAI::RENDER::ShaderType, EShLanguage> StageMap
 		= { { IKIGAI::RENDER::ShaderType::VERTEX, EShLangVertex }, { IKIGAI::RENDER::ShaderType::FRAGMENT, EShLangFragment },
 			  { IKIGAI::RENDER::ShaderType::GEOMETRY, EShLangGeometry }, { IKIGAI::RENDER::ShaderType::TESSELLATION_CONTROL, EShLangTessControl },

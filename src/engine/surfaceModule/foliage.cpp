@@ -13,15 +13,21 @@ void FoliageSpecies::validate() const {
 		|| FadeDistance < 0 || FadeDistance > ViewDistance) {
 		throw std::invalid_argument("Invalid foliage tint/fade settings");
 	}
-	std::unordered_set<std::string> slots;
-	if (MaterialBindings.size() > 32) {
-		throw std::invalid_argument("Too many named foliage material bindings");
+	if (!std::isfinite(ShadowDistance) || ShadowDistance < 0) {
+		throw std::invalid_argument("Invalid foliage shadow distance: " + Name);
 	}
-	for (const auto& binding : MaterialBindings) {
-		if (binding.Slot.empty() || binding.Material.empty() || !slots.insert(binding.Slot).second) {
-			throw std::invalid_argument("Foliage material bindings require unique slot names and material assets");
+	auto validateBindings = [](const std::vector<FoliageMaterialBinding>& bindings) {
+		std::unordered_set<std::string> slots;
+		if (bindings.size() > 32) {
+			throw std::invalid_argument("Too many named foliage material bindings");
 		}
-	}
+		for (const auto& binding : bindings) {
+			if (binding.Slot.empty() || binding.Material.empty() || !slots.insert(binding.Slot).second) {
+				throw std::invalid_argument("Foliage material bindings require unique slot names and material assets");
+			}
+		}
+	};
+	validateBindings(MaterialBindings);
 	if (Name.empty() || Lods.empty() || Lods.size() > 8 || Materials.size() > 32 || MaxInstances > 20000 || !std::isfinite(Density) || Density < 0
 		|| Density > 100 || !std::isfinite(ViewDistance) || ViewDistance <= 0 || !std::isfinite(MinHeight) || !std::isfinite(MaxHeight)
 		|| MinHeight > MaxHeight || !std::isfinite(MaxSlope) || MaxSlope < 0 || MaxSlope > 90 || !std::isfinite(MinScale) || !std::isfinite(MaxScale)
@@ -30,6 +36,10 @@ void FoliageSpecies::validate() const {
 	}
 	std::vector<float> distances;
 	for (const auto& lod : Lods) {
+		validateBindings(lod.MaterialBindings);
+		if (!lod.MaterialBindings.empty() && !lod.Material.empty()) {
+			throw std::invalid_argument("Choose a foliage LOD material or named material bindings: " + Name);
+		}
 		if (lod.Billboard && !lod.ImpostorAtlas.empty()) {
 			throw std::invalid_argument("Choose a billboard or a multi-view impostor: " + Name);
 		}
@@ -59,18 +69,22 @@ void validateScatter(const Settings& surface, const FoliageSpecies& species) {
 }
 std::vector<Placement> scatter(const Settings& surface, const FoliageSpecies& species, const std::atomic_bool* cancellation) {
 	species.validate();
-	std::vector<unsigned> layers;
-	for (const auto& name : species.Layers) {
-		const unsigned index = surface.layerId(name);
-		if (std::find(layers.begin(), layers.end(), index) == layers.end()) {
-			layers.push_back(index);
+	PlacementRules rules;
+	rules.MinHeight = species.MinHeight;
+	rules.MaxHeight = species.MaxHeight;
+	rules.MaxSlope = species.MaxSlope;
+	rules.AllowUnderwater = species.AllowUnderwater;
+	rules.UseFoliageDensity = true;
+	auto addLayer = [&](unsigned index) {
+		if (std::find(rules.LayerIndices.begin(), rules.LayerIndices.end(), index) == rules.LayerIndices.end()) {
+			rules.LayerIndices.push_back(index);
 		}
+	};
+	for (const auto& name : species.Layers) {
+		addLayer(surface.layerId(name));
 	}
 	for (const unsigned id : species.LayerIds) {
-		const unsigned index = surface.layerIndex(id);
-		if (std::find(layers.begin(), layers.end(), index) == layers.end()) {
-			layers.push_back(index);
-		}
+		addLayer(surface.layerIndex(id));
 	}
 	if (species.Density == 0 || species.MaxInstances == 0) {
 		return {};
@@ -95,19 +109,8 @@ std::vector<Placement> scatter(const Settings& surface, const FoliageSpecies& sp
 				continue;
 			}
 			const auto ground = sample(surface, localX, localZ);
-			if ((ground.Submerged && !species.AllowUnderwater) || ground.Position.y < species.MinHeight || ground.Position.y > species.MaxHeight
-				|| ground.Slope > species.MaxSlope
-				|| (!surface.Blend.Enabled && !layers.empty() && std::find(layers.begin(), layers.end(), ground.LayerId) == layers.end())) {
-				continue;
-			}
-			float probability = 1.0f;
-			if (surface.Blend.Enabled && !layers.empty()) {
-				probability = 0;
-				for (const auto layer : layers) {
-					probability += ground.Cover.Weights[layer];
-				}
-			}
-			if (random01(seed ^ 0x77bbu) >= std::min(1.0f, probability) * ground.Cover.FoliageDensity) {
+			const auto eligibility = evaluatePlacement(surface, ground, rules);
+			if (!eligibility.Allowed || random01(seed ^ 0x77bbu) >= eligibility.Weight) {
 				continue;
 			}
 			Placement placement;

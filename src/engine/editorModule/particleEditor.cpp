@@ -1,6 +1,18 @@
 #include "particleEditor.h"
 #ifdef USE_EDITOR
+#include "coreModule/ecs/components/particleSystemComponent.h"
+#include "coreModule/ecs/object.h"
+#include "editorRender.h"
 #include "imgui.h"
+#include "imgui_internal.h"
+#include "renderModule/backends/interface/driverInterface.h"
+#include "renderModule/backends/interface/materialInterface.h"
+#include "renderModule/particles/particleRenderer.h"
+#include "renderModule/render.h"
+#include "resourceModule/particleManager.h"
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#include "imguiViewsModule/viewHost.h"
+#endif
 #include "misc/cpp/imgui_stdlib.h"
 #include "particleModule/particles.h"
 #include "resourceModule/fileSystem/fileSystem.h"
@@ -8,17 +20,17 @@
 #include "resourceModule/serviceManager.h"
 #include <algorithm>
 #include <array>
-#include <chrono>
+
 #include <cmath>
-#include <future>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace IKIGAI::EDITOR {
 namespace {
-	using Json = nlohmann::ordered_json;
+	using Json = ResourceDocument::Json;
 	using Files = RESOURCES::FileSystem;
 
 	// Edit the source document so untouched modules, named parameters and optional
@@ -192,8 +204,18 @@ namespace {
 				choice(renderer, "Alignment", { "camera", "velocity", "axisLocked" });
 			}
 			toggle(renderer, "DepthTest", spatial || renderer.value("RenderSpace", "screen") == "world");
-			text(renderer, "Texture");
+			if (renderer.value("Atlas", std::string {}).empty()) {
+				text(renderer, "Texture");
+			}
+			if (renderer.value("Texture", std::string {}).empty()) {
+				text(renderer, "Atlas");
+			}
+			text(renderer, "Piece");
 			text(renderer, "Material");
+			if (renderer.at("Type") == "mesh3D") {
+				text(renderer, "Mesh");
+				integer(renderer, "MeshIndex", 0);
+			}
 			if (!spatial) {
 				return;
 			}
@@ -409,6 +431,80 @@ namespace {
 		}
 	}
 
+	constexpr auto viewPath = "/ui/windows/particle-editor.json";
+	constexpr auto windowTitle = "Particle Editor###json-view/particle_editor";
+
+	std::string effectPath(const std::string& path) {
+		auto normalized = Files::normalizePath(path);
+		if (!normalized.ends_with(".particle.json")) {
+			throw std::invalid_argument("Expected a .particle.json asset path");
+		}
+		return normalized;
+	}
+
+	auto prepare(std::shared_ptr<const PARTICLES::Definition> definition) {
+		auto asset = RESOURCES::ServiceManager::Get<RESOURCES::ParticleLoader>().createInline(std::move(definition));
+		for (const auto& resources : asset->renderers) {
+			if (!resources.texture || !resources.material || !resources.material->hasShader()) {
+				throw std::runtime_error("Particle texture or material unavailable");
+			}
+		}
+		return asset;
+	}
+
+	struct RenderTarget {
+		static constexpr int resolution = 512;
+		std::shared_ptr<RENDER::TextureInterface> output {};
+		std::shared_ptr<RENDER::FrameBufferInterface> target {};
+		RENDER::ParticleRenderer particles {};
+
+		explicit RenderTarget(RENDER::Renderer& renderer) {
+			using namespace RENDER;
+			TextureResource color {};
+			color.width = resolution;
+			color.height = resolution;
+			color.channels = 4;
+			color.useMipmap = false;
+			output = renderer.createTexture(color);
+			auto depth = color;
+			depth.channels = 1;
+			depth.texType = TextureType::DEPTH;
+			depth.pixelType = PixelFormat::DEPTH32_FLOAT;
+			depth.isFloat = true;
+			depth.minFilter = MinMagFilter::NEAREST;
+			depth.magFilter = MinMagFilter::NEAREST;
+			target = renderer.createFrameBuffer({ output }, renderer.createTexture(depth));
+		}
+
+		template <int D>
+		void render(RENDER::Renderer& renderer, const PARTICLES::Runtime<D>& runtime, const RESOURCES::ParticleAsset& asset, float translation,
+			const MATH::Matrix4f& view, const MATH::Matrix4f& projection) {
+			using namespace RENDER;
+			const auto finish = [&] {
+				renderer.setFrameBuffer(nullptr);
+				renderer.resetViewport();
+				renderer.resetScissor();
+				renderer.resetDepth();
+				renderer.resetBlending();
+				renderer.setCull(CullFace::BACK);
+			};
+			try {
+				renderer.setFrameBuffer(target);
+				renderer.setViewport({ { 0, 0 }, { resolution, resolution } });
+				renderer.resetScissor();
+				renderer.resetStencil();
+				renderer.resetBlending();
+				renderer.setDepth({ DepthFunction::LESS, true });
+				renderer.setClearColor(.063f, .086f, .125f, 1);
+				renderer.clear(true, true, false);
+				particles.drawPreview(runtime, asset, renderer, MATH::Matrix4f::Translation({ translation, 0, 0 }), view, projection);
+			} catch (...) {
+				finish();
+				throw;
+			}
+			finish();
+		}
+	};
 	struct Preview {
 		std::unique_ptr<PARTICLES::Runtime<2>> flat {};
 		std::unique_ptr<PARTICLES::Runtime<3>> volume {};
@@ -422,10 +518,70 @@ namespace {
 		float zoom = 55;
 		ImVec2 pan {};
 
-		void reset(std::shared_ptr<const PARTICLES::Definition> definition) {
-			elapsed = 0;
+		int mode = 0;
+		bool requested = false;
+		bool ready = false;
+		std::string error {};
+		ImVec2 viewport {};
+		float translation = 0;
+		std::unique_ptr<RenderTarget> target {};
+		std::shared_ptr<RESOURCES::ParticleAsset> asset {};
+		std::shared_ptr<const PARTICLES::Definition> definition {};
+
+		void invalidate() {
+			requested = false;
+			ready = false;
+			error.clear();
+			asset.reset();
+			definition.reset();
 			flat.reset();
 			volume.reset();
+		}
+		void render(RENDER::Renderer& renderer) {
+			if (!std::exchange(requested, false) || !definition || !error.empty()) {
+				return;
+			}
+			ready = false;
+			try {
+				if (!asset) {
+					asset = prepare(definition);
+				}
+				if (!target) {
+					target = std::make_unique<RenderTarget>(renderer);
+				}
+				// Orthographic view in the same pixel coordinates as the diagnostic overlay.
+				using Matrix = MATH::Matrix4f;
+				auto camera = Matrix::Identity;
+				if (volume && overhead) {
+					camera(1, 1) = 0;
+					camera(2, 2) = 0;
+					camera(1, 2) = 1;
+					camera(2, 1) = -1;
+				}
+				auto projection = Matrix::Identity;
+				projection(0, 0) = 2 * zoom / viewport.x;
+				projection(1, 1) = 2 * zoom / viewport.y;
+				projection(0, 3) = 2 * pan.x / viewport.x;
+				projection(1, 3) = -2 * pan.y / viewport.y;
+				projection(2, 2) = -.0001f;
+				projection(2, 3) = .5f;
+				const auto view = Matrix::Transpose(camera);
+				const auto vp = view * Matrix::Transpose(projection);
+				if (flat) {
+					target->render(renderer, *flat, *asset, translation, view, vp);
+				}
+				if (volume) {
+					target->render(renderer, *volume, *asset, translation, view, vp);
+				}
+				ready = true;
+			} catch (const std::exception& exception) {
+				error = exception.what();
+			}
+		}
+		void reset(std::shared_ptr<const PARTICLES::Definition> next) {
+			invalidate();
+			definition = std::move(next);
+			elapsed = 0;
 			if (definition->dimension == 2) {
 				flat = std::make_unique<PARTICLES::Runtime<2>>(definition);
 			}
@@ -505,7 +661,7 @@ namespace {
 			if (advance) {
 				elapsed += dt;
 			}
-			const float translation = D == 3 && moving ? 2 * std::sin(elapsed) : 0;
+			translation = D == 3 && moving ? 2 * std::sin(elapsed) : 0;
 			if constexpr (D == 3) {
 				environment.camera = MATH::Vector3f { translation, 0, cameraDistance };
 			}
@@ -514,16 +670,29 @@ namespace {
 			}
 			const auto& state = runtime.emitters()[selected];
 			ImGui::Text("%.2f s  /  %zu live  /  %llu dropped", elapsed, state.particles.size(), static_cast<unsigned long long>(state.dropped));
+
+			ImGui::SetNextItemWidth(-1);
+			ImGui::Combo("##renderMode", &mode, "CPU / seed 1\0Engine / seed 1\0Compare / CPU left, engine right\0");
+			if (mode && !error.empty()) {
+				ImGui::TextWrapped("%s", error.c_str());
+				if (ImGui::Button("Retry render")) {
+					asset.reset();
+					error.clear();
+				}
+			}
 			ImGui::TextDisabled("Drag to pan, scroll to zoom, double click to reset");
 			const auto top = ImGui::GetCursorScreenPos();
 			const auto room = ImGui::GetContentRegionAvail();
-			const ImVec2 size { std::max(room.x, 1.f), std::max(room.y, 1.f) };
-			ImGui::InvisibleButton("Preview", size);
+			const float width = std::max(room.x, 1.f);
+			const ImVec2 size { mode == 2 ? std::max(1.f, (width - 4) * .5f) : width, std::max(room.y, 1.f) };
+			viewport = size;
+			ImGui::InvisibleButton("Preview", { width, size.y });
 			if (ImGui::IsItemActive()) {
 				pan.x += ImGui::GetIO().MouseDelta.x;
 				pan.y += ImGui::GetIO().MouseDelta.y;
 			}
 			if (ImGui::IsItemHovered()) {
+				ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
 				zoom = std::clamp(zoom * std::pow(1.12f, ImGui::GetIO().MouseWheel), .01f, 5000.f);
 				if (ImGui::IsMouseDoubleClicked(0)) {
 					pan = {};
@@ -531,6 +700,24 @@ namespace {
 				}
 			}
 			auto* draw = ImGui::GetWindowDrawList();
+			if (mode != 0) {
+				requested = ImGui::IsItemVisible();
+				const ImVec2 start { top.x + (mode == 2 ? size.x + 4 : 0), top.y };
+				const ImVec2 corner { start.x + size.x, start.y + size.y };
+				if (ready && target) {
+					const bool flip = RENDER::DriverInterface::settings.backend == RENDER::RenderSettings::Backend::OPENGL;
+					draw->AddImage(reinterpret_cast<ImTextureID>(target->output->getImguiId()), start, corner,
+						flip ? ImVec2 { 0, 1 } : ImVec2 { 0, 0 }, flip ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
+				}
+				else {
+					draw->AddRectFilled(start, corner, IM_COL32(16, 22, 32, 255));
+					draw->AddText(
+						{ start.x + 8, start.y + 8 }, IM_COL32(180, 190, 200, 255), error.empty() ? "Preparing preview..." : "Preview unavailable");
+				}
+				if (mode == 1) {
+					return;
+				}
+			}
 			const ImVec2 end { top.x + size.x, top.y + size.y };
 			const ImVec2 origin { top.x + size.x * .5f + pan.x, top.y + size.y * .5f + pan.y };
 			draw->PushClipRect(top, end, true);
@@ -573,401 +760,561 @@ namespace {
 		}
 	};
 
-	struct Editor {
-		Json document {};
-		size_t selected = 0;
-		bool dirty = false;
-		std::string path = "/particles/fountain3d.particle.json";
-		std::string loadedPath {};
-		std::string original {};
-		std::string status {};
-		std::string validation {};
-		std::string raw {};
-		std::string rawError {};
-		std::string pendingText {};
-		std::string pendingPath {};
-		std::string folder = "/particles";
-		std::vector<Files::DirectoryEntry> entries {};
-		std::shared_future<void> save {};
-		Preview preview {};
+}
+struct ParticleEditor::State {
+	UI::ViewHost* host = nullptr;
+	bool visible = false;
+	Json document {};
+	size_t selected = 0;
+	std::string path = "/particles/fountain3d.particle.json";
+	std::string validation {};
+	std::string raw {};
+	std::string rawError {};
+	std::string rename {};
+	std::string folder = "/particles";
+	std::vector<Files::DirectoryEntry> entries {};
+	Preview preview {};
 
-		void validate() {
-			try {
-				preview.reset(RESOURCES::ReadParticleDefinition(document.dump(), path));
-				validation.clear();
-			} catch (const std::exception& error) {
-				validation = error.what();
-			}
-		}
-
-		void replace(Json candidate, std::string sourcePath, std::string contents) {
-			auto definition = RESOURCES::ReadParticleDefinition(candidate.dump(), sourcePath);
-			preview.reset(definition);
-			preview.cameraDistance = 0;
-			preview.pan = {};
-			preview.zoom = definition->dimension == 3 ? 55.f : 1.f;
-			selected = 0;
-			document = std::move(candidate);
-			loadedPath = std::move(sourcePath);
-			original = std::move(contents);
-			dirty = loadedPath.empty();
-			status.clear();
+	void validate(const std::string& source) {
+		try {
+			preview.reset(RESOURCES::ReadParticleDefinition(document.dump(), source));
 			validation.clear();
+		} catch (const std::exception& error) {
+			preview.invalidate();
+			validation = error.what();
 		}
+	}
+	void replace(Json candidate, const std::string& source) {
+		auto definition = RESOURCES::ReadParticleDefinition(candidate.dump(), source);
+		preview.reset(definition);
+		preview.cameraDistance = 0;
+		preview.pan = {};
+		preview.zoom = definition->dimension == 3 ? 55.f : 1.f;
+		selected = 0;
+		document = std::move(candidate);
+		validation.clear();
+	}
 
-		void open(Files& files, const std::string& target) {
-			auto source = files.getLiveFile(target);
-			if (!source || !source->isValid()) {
-				throw std::runtime_error("Cannot read " + target);
-			}
-			auto text = source->readStr();
-			replace(Json::parse(text), target, text);
-			path = target;
-		}
-
-		std::string targetPath() const {
-			auto target = Files::normalizePath(path);
-			if (!target.ends_with(".particle.json")) {
-				throw std::invalid_argument("Expected a .particle.json asset path");
-			}
-			return target;
-		}
-
-		void write(Files& files) {
-			pendingPath = targetPath();
-			pendingText = document.dump(2);
-			RESOURCES::ReadParticleDefinition(pendingText, pendingPath);
-			if (pendingPath == loadedPath) {
-				auto current = files.getLiveFile(pendingPath);
-				if (!current || !current->isValid() || current->readStr() != original) {
-					throw std::runtime_error("Asset changed on disk. Open again or save to a new path.");
-				}
-			}
-			else if (files.isFileExist(pendingPath)) {
-				throw std::runtime_error("Open the existing asset first or choose a new path.");
-			}
-			save = files.writeTextAtomic(pendingPath, pendingText);
-			status = "Saving...";
-		}
-
-		void checkSave() {
-			if (!save.valid() || save.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-				return;
-			}
-			try {
-				save.get();
-				loadedPath = pendingPath;
-				original = pendingText + "\n";
-				dirty = false;
-				status = "Saved " + loadedPath + ". Reload the scene to refresh its particle assets.";
-			} catch (const std::exception& error) {
-				status = error.what();
-			}
-			save = {};
-		}
-
-		enum class Action { Open, Create2D, Create3D };
-		Action action = Action::Open;
-
-		void perform(Files& files) {
-			try {
-				if (action == Action::Open) {
-					open(files, targetPath());
-				}
-				else {
-					const auto spatial = action == Action::Create3D;
-					replace(Json { { "Version", 1 }, { "Dimension", spatial ? "3D" : "2D" },
-							{ "Emitters", Json::array({ newEmitter("main", spatial) }) } },
-						{}, {});
-					path = "/particles/new.particle.json";
-				}
-			} catch (const std::exception& error) {
-				status = error.what();
-			}
-		}
-
-		void browse(Files& files) {
-			if (ImGui::Button("Browse")) {
-				folder = "/particles";
-				entries.clear();
-				ImGui::OpenPopup("Particle assets");
-			}
-			if (!ImGui::BeginPopup("Particle assets")) {
-				return;
-			}
-			if (entries.empty()) {
-				try {
-					entries = files.listLiveDirectory(folder);
-				} catch (const std::exception& error) {
-					status = error.what();
-					ImGui::CloseCurrentPopup();
-				}
-			}
-			ImGui::TextUnformatted(folder.c_str());
-			std::string next {};
-			if (folder != "/particles" && ImGui::Selectable("..", false, ImGuiSelectableFlags_NoAutoClosePopups)) {
-				next = folder.substr(0, folder.find_last_of('/'));
-			}
-			for (const auto& entry : entries) {
-				if (entry.isDirectory) {
-					if (ImGui::Selectable((entry.name + "/").c_str(), false, ImGuiSelectableFlags_NoAutoClosePopups)) {
-						next = entry.path;
+	void load(ResourceDocument& history, const std::string& target) {
+		auto bytes = ResourceDocument::read(target);
+		replace(Json::parse(bytes), target);
+		history.reset(target, document, std::move(bytes));
+		path = target;
+	}
+	bool referenced(const Json& id) const {
+		for (const auto& emitter : document.at("Emitters")) {
+			if (emitter.contains("Events")) {
+				for (const auto& route : emitter.at("Events")) {
+					if (route.at("Emitter") == id) {
+						return true;
 					}
 				}
-				else if (entry.name.ends_with(".particle.json") && ImGui::Selectable(entry.name.c_str(), path == entry.path)) {
-					path = entry.path;
-					status = "Click Open to load the selected asset.";
+			}
+		}
+		return false;
+	}
+	bool renameEmitter(const std::string& next) {
+		auto& emitters = document.at("Emitters");
+		if (next.empty() || std::any_of(emitters.begin(), emitters.end(), [&](const auto& e) { return e.at("Id") == next; })) {
+			return false;
+		}
+		auto& id = emitters.at(selected).at("Id");
+		for (auto& emitter : emitters) {
+			if (!emitter.contains("Events")) {
+				continue;
+			}
+			for (auto& route : emitter.at("Events")) {
+				if (route.at("Emitter") == id) {
+					route["Emitter"] = next;
 				}
 			}
-			if (!next.empty()) {
-				folder = std::move(next);
-				entries.clear();
+		}
+		id = next;
+		return true;
+	}
+
+	std::string title(const ResourceDocument& history) const {
+		if (history.empty()) {
+			return "Open a .particle.json asset or create an effect.";
+		}
+		return (history.path().empty() ? std::string("Untitled effect") : history.path()) + (history.dirty() ? " *" : "");
+	}
+	void browse(std::string& status) {
+		if (ImGui::Button("Browse")) {
+			folder = "/particles";
+			entries.clear();
+			ImGui::OpenPopup("Particle assets");
+		}
+		if (!ImGui::BeginPopup("Particle assets")) {
+			return;
+		}
+		if (entries.empty()) {
+			try {
+				entries = RESOURCES::ServiceManager::Get<Files>().listLiveDirectory(folder);
+			} catch (const std::exception& error) {
+				status = error.what();
+				ImGui::CloseCurrentPopup();
+			}
+		}
+		ImGui::TextUnformatted(folder.c_str());
+		std::string next {};
+		if (folder != "/particles" && ImGui::Selectable("..", false, ImGuiSelectableFlags_NoAutoClosePopups)) {
+			next = folder.substr(0, folder.find_last_of('/'));
+		}
+		for (const auto& entry : entries) {
+			if (entry.isDirectory) {
+				if (ImGui::Selectable((entry.name + "/").c_str(), false, ImGuiSelectableFlags_NoAutoClosePopups)) {
+					next = entry.path;
+				}
+			}
+			else if (entry.name.ends_with(".particle.json") && ImGui::Selectable(entry.name.c_str(), path == entry.path)) {
+				path = entry.path;
+				status = "Click Open to load the selected asset.";
+			}
+		}
+		if (!next.empty()) {
+			folder = std::move(next);
+			entries.clear();
+		}
+		ImGui::EndPopup();
+	}
+
+	bool editSource(const std::string& source) {
+		bool changed = false;
+		if (ImGui::Button("Edit JSON")) {
+			raw = document.dump(2);
+			rawError.clear();
+			ImGui::OpenPopup("Effect source");
+		}
+		if (ImGui::BeginPopupModal("Effect source", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			const auto display = ImGui::GetMainViewport()->WorkSize;
+			ImGui::InputTextMultiline("##source", &raw, ImVec2(display.x * .6f, display.y * .6f), ImGuiInputTextFlags_AllowTabInput);
+			if (!rawError.empty()) {
+				ImGui::TextWrapped("%s", rawError.c_str());
+			}
+			if (ImGui::Button("Validate and apply")) {
+				try {
+					auto next = Json::parse(raw);
+					RESOURCES::ReadParticleDefinition(raw, source);
+					document = std::move(next);
+					selected = 0;
+					changed = true;
+					ImGui::CloseCurrentPopup();
+				} catch (const std::exception& error) {
+					rawError = error.what();
+				}
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("Cancel")) {
+				ImGui::CloseCurrentPopup();
 			}
 			ImGui::EndPopup();
 		}
-
-		void controls() {
-			auto& files = RESOURCES::ServiceManager::Get<Files>();
-			ImGui::SetNextItemWidth(-1);
-			ImGui::InputText("##asset", &path);
-			const auto request = [&](Action next) {
-				action = next;
-				if (dirty) {
-					ImGui::OpenPopup("Discard unsaved edits?");
+		return changed;
+	}
+	bool inspect(std::string& status) {
+		auto& emitters = document.at("Emitters");
+		const bool spatial = document.at("Dimension") == "3D";
+		if (ImGui::BeginCombo("Emitter", emitters[selected].at("Id").get_ref<const std::string&>().c_str())) {
+			for (size_t i = 0; i < emitters.size(); ++i) {
+				ImGui::PushID(int(i));
+				if (ImGui::Selectable(emitters[i].at("Id").get_ref<const std::string&>().c_str(), selected == i)) {
+					selected = i;
 				}
-				else {
-					perform(files);
-				}
-			};
-			browse(files);
-			ImGui::SameLine();
-			if (ImGui::Button("Open")) {
-				request(Action::Open);
+				ImGui::PopID();
 			}
-			ImGui::SameLine();
-			if (ImGui::Button("New 2D")) {
-				request(Action::Create2D);
-			}
-			ImGui::SameLine();
-			if (ImGui::Button("New 3D")) {
-				request(Action::Create3D);
-			}
-			if (ImGui::BeginPopupModal("Discard unsaved edits?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-				ImGui::TextUnformatted("Replacing this effect discards all edits since the last save.");
-				if (ImGui::Button("Discard")) {
-					ImGui::CloseCurrentPopup();
-					perform(files);
+			ImGui::EndCombo();
+		}
+		const bool add = ImGui::Button("Add emitter");
+		ImGui::SameLine();
+		const bool eventsOnly = ImGui::Button("Add event emitter");
+		if (add || eventsOnly) {
+			auto next = newEmitter(uniqueId(emitters, "emitter"), spatial);
+			if (eventsOnly) {
+				next["Emission"] = Json { { "Mode", "eventsOnly" } };
+				if (!spatial) {
+					next["Renderer"]["RenderSpace"] = emitters[selected]["Renderer"].value("RenderSpace", "screen");
 				}
-				ImGui::SameLine();
-				if (ImGui::Button("Cancel")) {
-					ImGui::CloseCurrentPopup();
-				}
+			}
+			emitters.push_back(std::move(next));
+			selected = emitters.size() - 1;
+			return true;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Duplicate")) {
+			auto next = emitters[selected];
+			next["Id"] = uniqueId(emitters, "emitter");
+			emitters.push_back(std::move(next));
+			selected = emitters.size() - 1;
+			return true;
+		}
+		ImGui::SameLine();
+		const bool linked = referenced(emitters.at(selected).at("Id"));
+		ImGui::BeginDisabled(emitters.size() == 1 || linked);
+		const bool remove = ImGui::Button("Remove emitter");
+		ImGui::EndDisabled();
+		if (linked && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+			ImGui::SetTooltip("Redirect incoming event routes first.");
+		}
+		if (remove) {
+			ImGui::OpenPopup("Delete emitter?");
+		}
+		if (ImGui::BeginPopup("Delete emitter?")) {
+			if (ImGui::Selectable("Delete selected emitter")) {
 				ImGui::EndPopup();
+				emitters.erase(selected);
+				selected = 0;
+				return true;
 			}
-			if (!document.is_object()) {
-				return;
-			}
-			ImGui::SameLine();
-			ImGui::BeginDisabled(!validation.empty());
-			if (ImGui::Button(path == loadedPath ? "Save" : "Save as")) {
-				try {
-					write(files);
-				} catch (const std::exception& error) {
-					status = error.what();
-				}
-			}
-			ImGui::EndDisabled();
-			ImGui::SameLine();
-			if (ImGui::Button("Edit JSON")) {
-				raw = document.dump(2);
-				rawError.clear();
-				ImGui::OpenPopup("Effect source");
-			}
-			if (ImGui::BeginPopupModal("Effect source", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-				const auto display = ImGui::GetMainViewport()->WorkSize;
-				ImGui::InputTextMultiline("##source", &raw, ImVec2(display.x * .6f, display.y * .6f), ImGuiInputTextFlags_AllowTabInput);
-				if (!rawError.empty()) {
-					ImGui::TextWrapped("%s", rawError.c_str());
-				}
-				if (ImGui::Button("Validate and apply")) {
-					try {
-						auto next = Json::parse(raw);
-						preview.reset(RESOURCES::ReadParticleDefinition(raw, path));
-						document = std::move(next);
-						selected = 0;
-						dirty = true;
-						status.clear();
-						validation.clear();
-						ImGui::CloseCurrentPopup();
-					} catch (const std::exception& error) {
-						rawError = error.what();
-					}
-				}
-				ImGui::SameLine();
-				if (ImGui::Button("Cancel")) {
-					ImGui::CloseCurrentPopup();
-				}
-				ImGui::EndPopup();
-			}
+			ImGui::Selectable("Cancel");
+			ImGui::EndPopup();
 		}
 
-		bool inspect() {
-			auto& emitters = document.at("Emitters");
-			const bool spatial = document.at("Dimension") == "3D";
-			if (ImGui::BeginCombo("Emitter", emitters[selected].at("Id").get_ref<const std::string&>().c_str())) {
-				for (size_t i = 0; i < emitters.size(); ++i) {
-					ImGui::PushID(int(i));
-					if (ImGui::Selectable(emitters[i].at("Id").get_ref<const std::string&>().c_str(), selected == i)) {
-						selected = i;
-					}
-					ImGui::PopID();
+		auto& emitter = emitters[selected];
+		Form form;
+		ImGui::PushID(int(selected));
+		if (ImGui::BeginTabBar("Settings")) {
+			if (ImGui::BeginTabItem("General")) {
+				ImGui::Text("Id: %s", emitter.at("Id").get_ref<const std::string&>().c_str());
+				ImGui::SameLine();
+				if (ImGui::Button("Rename")) {
+					rename = emitter.at("Id").get<std::string>();
+					ImGui::OpenPopup("Rename emitter");
 				}
-				ImGui::EndCombo();
-			}
-			const bool add = ImGui::Button("Add emitter");
-			ImGui::SameLine();
-			const bool eventsOnly = ImGui::Button("Add event emitter");
-			if (add || eventsOnly) {
-				auto next = newEmitter(uniqueId(emitters, "emitter"), spatial);
-				if (eventsOnly) {
-					next["Emission"] = Json { { "Mode", "eventsOnly" } };
-					if (!spatial) {
-						next["Renderer"]["RenderSpace"] = emitters[selected]["Renderer"].value("RenderSpace", "screen");
+				if (ImGui::BeginPopup("Rename emitter")) {
+					const bool enter = ImGui::InputText("Id", &rename, ImGuiInputTextFlags_EnterReturnsTrue);
+					if (ImGui::Button("Rename and update routes") || enter) {
+						if (renameEmitter(rename)) {
+							form.changed = true;
+							ImGui::CloseCurrentPopup();
+						}
+						else {
+							status = "Choose a non-empty, unique emitter Id.";
+						}
 					}
-				}
-				emitters.push_back(std::move(next));
-				selected = emitters.size() - 1;
-				return true;
-			}
-			ImGui::SameLine();
-			if (ImGui::Button("Duplicate")) {
-				auto next = emitters[selected];
-				next["Id"] = uniqueId(emitters, "emitter");
-				emitters.push_back(std::move(next));
-				selected = emitters.size() - 1;
-				return true;
-			}
-			ImGui::SameLine();
-			ImGui::BeginDisabled(emitters.size() == 1);
-			const bool remove = ImGui::Button("Remove emitter");
-			ImGui::EndDisabled();
-			if (remove) {
-				ImGui::OpenPopup("Delete emitter?");
-			}
-			if (ImGui::BeginPopup("Delete emitter?")) {
-				if (ImGui::Selectable("Delete selected emitter")) {
 					ImGui::EndPopup();
-					emitters.erase(selected);
-					selected = 0;
-					return true;
 				}
-				ImGui::Selectable("Cancel");
-				ImGui::EndPopup();
+				form.integer(emitter, "Capacity", 1024);
+				form.choice(emitter, "SimulationSpace", { "world", "local" });
+				form.number(emitter, "InheritVelocity");
+				auto timing = emitter.value("Timing", Json::object());
+				form.number(timing, "Duration", 1);
+				form.number(timing, "Delay");
+				form.integer(timing, "Loops", 1);
+				if (form.changed && !timing.empty()) {
+					emitter["Timing"] = timing;
+				}
+				if (emitter.contains("Emission")) {
+					form.property(emitter["Emission"], "Emission");
+				}
+				if (document.contains("Parameters")) {
+					form.property(document["Parameters"], "Parameters");
+				}
+				ImGui::EndTabItem();
 			}
-
-			auto& emitter = emitters[selected];
-			Form form;
-			ImGui::PushID(int(selected));
-			if (ImGui::BeginTabBar("Settings")) {
-				if (ImGui::BeginTabItem("General")) {
-					form.text(emitter, "Id");
-					form.integer(emitter, "Capacity", 1024);
-					form.choice(emitter, "SimulationSpace", { "world", "local" });
-					form.number(emitter, "InheritVelocity");
-					auto timing = emitter.value("Timing", Json::object());
-					form.number(timing, "Duration", 1);
-					form.number(timing, "Delay");
-					form.integer(timing, "Loops", 1);
-					if (form.changed && !timing.empty()) {
-						emitter["Timing"] = timing;
-					}
-					if (emitter.contains("Emission")) {
-						form.property(emitter["Emission"], "Emission");
-					}
-					if (document.contains("Parameters")) {
-						form.property(document["Parameters"], "Parameters");
-					}
-					ImGui::EndTabItem();
-				}
-				if (ImGui::BeginTabItem("Effects")) {
-					form.simulation(emitter, spatial);
-					ImGui::EndTabItem();
-				}
-				for (bool spawn : { true, false }) {
-					if (ImGui::BeginTabItem(spawn ? "Spawn" : "Update")) {
-						modules(form, emitter, spawn, spatial);
-						ImGui::EndTabItem();
-					}
-				}
-				if (ImGui::BeginTabItem("Renderer")) {
-					form.appearance(emitter.at("Renderer"), spatial);
-					ImGui::EndTabItem();
-				}
-				if (ImGui::BeginTabItem("Events")) {
-					routes(form, emitter, emitters);
-					ImGui::EndTabItem();
-				}
-				ImGui::EndTabBar();
+			if (ImGui::BeginTabItem("Effects")) {
+				form.simulation(emitter, spatial);
+				ImGui::EndTabItem();
 			}
-			ImGui::PopID();
-			return form.changed;
+			for (bool spawn : { true, false }) {
+				if (ImGui::BeginTabItem(spawn ? "Spawn" : "Update")) {
+					modules(form, emitter, spawn, spatial);
+					ImGui::EndTabItem();
+				}
+			}
+			if (ImGui::BeginTabItem("Renderer")) {
+				form.appearance(emitter.at("Renderer"), spatial);
+				ImGui::EndTabItem();
+			}
+			if (ImGui::BeginTabItem("Events")) {
+				routes(form, emitter, emitters);
+				ImGui::EndTabItem();
+			}
+			ImGui::EndTabBar();
 		}
+		ImGui::PopID();
+		return form.changed;
+	}
+};
 
-		void draw() {
-			checkSave();
-			ImGui::BeginDisabled(save.valid());
-			controls();
-			ImGui::EndDisabled();
-			if (!status.empty()) {
-				ImGui::TextWrapped("%s", status.c_str());
+ParticleEditor::ParticleEditor()
+	: mState(std::make_unique<State>()) { }
+ParticleEditor::~ParticleEditor() = default;
+bool ParticleEditor::focused() const {
+	return resourceWindowFocused(windowTitle);
+}
+void ParticleEditor::show() {
+	if (mState->visible) {
+		return;
+	}
+	mState->visible = true;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mState->host) {
+		mState->host->open(viewPath);
+	}
+#endif
+}
+void ParticleEditor::open(std::string path) {
+	show();
+	run([&] {
+		const auto target = effectPath(path);
+		if (target == mDocument.path()) {
+			return;
+		}
+		requestReplace([this, target] {
+			mState->load(mDocument, target);
+			mStatus.clear();
+		});
+	});
+}
+void ParticleEditor::newEffect(bool spatial) {
+	show();
+	requestReplace([this, spatial] {
+		mState->replace(
+			Json { { "Version", 1 }, { "Dimension", spatial ? "3D" : "2D" }, { "Emitters", Json::array({ newEmitter("main", spatial) }) } },
+			"/particles/new.particle.json");
+		mDocument.reset({}, mState->document, std::nullopt);
+		mState->path = suggestedPath();
+		mStatus.clear();
+	});
+}
+void ParticleEditor::reload() {
+	if (mDocument.path().empty()) {
+		mStatus = "Save or open an effect before reloading.";
+		return;
+	}
+	requestReplace([this] {
+		const auto target = mDocument.path();
+		mState->load(mDocument, target);
+		mStatus = "Reloaded " + target;
+	});
+}
+void ParticleEditor::save(const std::string& path, SaveMode mode) {
+	const auto target = effectPath(path);
+	if (mode == SaveMode::Copy && target == mDocument.path()) {
+		throw std::invalid_argument("Choose a new path for Save As.");
+	}
+	const auto bytes = mState->document.dump(2);
+	RESOURCES::ReadParticleDefinition(bytes, target);
+	mDocument.write(target, bytes, mDocument.current());
+	mStatus = "Saving...";
+}
+std::string ParticleEditor::suggestedPath() const {
+	if (mDocument.path().empty()) {
+		return "/particles/new.particle.json";
+	}
+	return mDocument.path().substr(0, mDocument.path().size() - std::string_view(".particle.json").size()) + "-copy.particle.json";
+}
+void ParticleEditor::saved() {
+	mState->path = mDocument.path();
+	mStatus += ". Use Apply to restart the selected instance.";
+}
+void ParticleEditor::restored() {
+	auto& state = *mState;
+	state.document = mDocument.current();
+	state.selected = std::min(state.selected, state.document.at("Emitters").size() - 1);
+	state.validate(mDocument.path());
+	mStatus.clear();
+}
+void ParticleEditor::apply() {
+	if (busy()) {
+		return;
+	}
+	run([&] {
+		const auto& selected = EditorRender::GlobalState.mSelectObject;
+		if (!selected || EditorRender::GlobalState.mSelection.size() > 1) {
+			throw std::runtime_error("Select one object with this particle effect.");
+		}
+		if (mDocument.path().empty()) {
+			throw std::runtime_error("Save or open an effect first.");
+		}
+		auto definition = RESOURCES::ReadParticleDefinition(mState->document.dump(), mDocument.path());
+		const auto replace = [&](const auto& component) {
+			if (!component || Files::normalizePath(component->getDescriptor().EffectPath) != mDocument.path()) {
+				throw std::runtime_error("Select a ParticleSystem2D or ParticleSystem3D component with this effect.");
 			}
-			if (!document.is_object()) {
-				ImGui::TextWrapped("Enter a virtual path ending in .particle.json and click Open, or create a new effect.");
-				return;
+			component->replaceEffect(prepare(definition));
+		};
+		if (definition->dimension == 2) {
+			replace(selected->getComponent<ECS::ParticleSystem2DComponent>());
+		}
+		else {
+			replace(selected->getComponent<ECS::ParticleSystem3DComponent>());
+		}
+		mStatus = "Applied to selected instance only. Timeline effects restart on their next sample.";
+	});
+}
+void ParticleEditor::close() {
+	requestReplace([this] {
+		auto& state = *mState;
+		state.visible = false;
+		state.preview.invalidate();
+		state.document = {};
+		state.validation.clear();
+		mDocument = {};
+		mStatus.clear();
+#if USE_JSON_VIEWS && !defined(OCULUS)
+		if (state.host) {
+			auto it = state.host->store.windows.find(viewPath);
+			if (it != state.host->store.windows.end() && it->second.instance)
+				it->second.instance->open = false;
+		}
+#endif
+	});
+}
+void ParticleEditor::beginFrame() {
+	mState->preview.requested = false;
+	if (!mState->visible) {
+		mState->preview.target.reset();
+	}
+}
+void ParticleEditor::renderPreview(RENDER::Renderer& renderer) {
+	if (mState->visible) {
+		mState->preview.render(renderer);
+	}
+}
+void ParticleEditor::drawProperties() {
+	if (mDocument.empty()) {
+		return;
+	}
+	ImGui::BeginDisabled(busy());
+	auto& state = *mState;
+	const bool edited = state.editSource(mDocument.path());
+	if (state.inspect(mStatus) || edited) {
+		mDocument.record(state.document, ImGui::GetActiveID());
+		state.validate(mDocument.path());
+		mStatus.clear();
+	}
+	ImGui::EndDisabled();
+}
+void ParticleEditor::drawPreview() {
+	if (mDocument.empty()) {
+		return;
+	}
+	auto& state = *mState;
+	if (!state.validation.empty()) {
+		ImGui::TextWrapped("%s", state.validation.c_str());
+		return;
+	}
+	auto& preview = state.preview;
+	if (preview.flat) {
+		preview.draw(*preview.flat, state.selected);
+	}
+	if (preview.volume) {
+		preview.draw(*preview.volume, state.selected);
+	}
+}
+
+void ParticleEditor::registerView([[maybe_unused]] UI::ViewHost& host) {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mState->host = &host;
+	host.manageWindow(viewPath);
+	auto controller = std::make_shared<UI::Controller>();
+	host.store.factories["particle_editor"] = [controller] { return controller; };
+	controller->properties["particle.path"]
+		= { UI::ValueType::String, [this] { return mState->path; }, [this](const Json& value) { mState->path = value.get<std::string>(); }, {} };
+	controller->properties["particle.title"] = { UI::ValueType::String, [this] { return mState->title(mDocument); }, {}, {} };
+	controller->properties["particle.status"] = { UI::ValueType::String, [this] { return mStatus; }, {}, {} };
+	controller->commands["particle.open"] = { {}, [this](const Json&) { open(mState->path); } };
+	controller->commands["particle.new2D"] = { {}, [this](const Json&) { newEffect(false); } };
+	controller->commands["particle.new3D"] = { {}, [this](const Json&) { newEffect(true); } };
+	controller->commands["particle.reload"] = { {}, [this](const Json&) { reload(); } };
+	controller->commands["particle.save"] = { {}, [this](const Json&) { dispatch(ResourceAction::Save); } };
+	controller->commands["particle.saveAs"] = { {}, [this](const Json&) { dispatch(ResourceAction::SaveAs); } };
+	controller->commands["particle.apply"] = { {}, [this](const Json&) { apply(); } };
+	controller->commands["particle.undo"] = { {}, [this](const Json&) { dispatch(ResourceAction::Undo); } };
+	controller->commands["particle.redo"] = { {}, [this](const Json&) { dispatch(ResourceAction::Redo); } };
+	host.registerWidget("particle.browse", [this](const UI::Node&, UI::Controller&) { mState->browse(mStatus); });
+	host.registerWidget("particle.properties", [this](const UI::Node&, UI::Controller&) { drawProperties(); });
+	host.registerWidget("particle.preview", [this](const UI::Node&, UI::Controller&) { drawPreview(); });
+#endif
+}
+void ParticleEditor::drawToolbar() {
+	ImGui::TextUnformatted(mState->title(mDocument).c_str());
+	ImGui::InputText("Asset", &mState->path);
+	mState->browse(mStatus);
+	ImGui::SameLine();
+	if (ImGui::Button("Open")) {
+		open(mState->path);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("New 2D")) {
+		newEffect(false);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("New 3D")) {
+		newEffect(true);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Reload")) {
+		reload();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Save")) {
+		dispatch(ResourceAction::Save);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Save As")) {
+		dispatch(ResourceAction::SaveAs);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Apply to selected")) {
+		apply();
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Undo")) {
+		dispatch(ResourceAction::Undo);
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("Redo")) {
+		dispatch(ResourceAction::Redo);
+	}
+	ImGui::TextWrapped("%s", mStatus.c_str());
+}
+void ParticleEditor::draw() {
+	auto& state = *mState;
+	bool handled = false;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (state.host) {
+		auto it = state.host->store.windows.find(viewPath);
+		if (it != state.host->store.windows.end() && it->second.instance) {
+			auto& visible = it->second.instance->open;
+			if (visible) {
+				state.visible = true;
+				state.host->drawWindow(viewPath);
 			}
-			if (!validation.empty()) {
-				ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.f, .55f, .33f, 1.f));
-				ImGui::TextWrapped("%s", validation.c_str());
-				ImGui::PopStyleColor();
+			if (state.visible && !visible) {
+				close();
 			}
-			ImGui::Separator();
-			const float width = ImGui::GetContentRegionAvail().x;
-			if (ImGui::BeginChild("Properties", { width * .53f, 0 })) {
-				ImGui::BeginDisabled(save.valid());
-				if (inspect()) {
-					dirty = true;
-					status.clear();
-					validate();
-				}
-				ImGui::EndDisabled();
+			visible = state.visible;
+			handled = true;
+		}
+	}
+#endif
+	if (!handled && state.visible) {
+		bool visible = true;
+		ImGui::SetNextWindowSize({ 1100, 690 }, ImGuiCond_FirstUseEver);
+		if (ImGui::Begin(windowTitle, &visible)) {
+			drawToolbar();
+			if (ImGui::BeginChild("Properties", { ImGui::GetContentRegionAvail().x * .52f, 0 })) {
+				drawProperties();
 			}
 			ImGui::EndChild();
 			ImGui::SameLine();
 			if (ImGui::BeginChild("Simulation")) {
-				ImGui::TextDisabled("Motion preview / CPU / seed 1");
-				if (validation.empty()) {
-					if (preview.flat) {
-						preview.draw(*preview.flat, selected);
-					}
-					if (preview.volume) {
-						preview.draw(*preview.volume, selected);
-					}
-				}
-				else {
-					ImGui::TextWrapped("Resolve validation errors to resume preview.");
-				}
+				drawPreview();
 			}
 			ImGui::EndChild();
 		}
-	};
-}
-void DrawParticleEditor(bool& open) {
-	static Editor editor;
-	ImGui::SetNextWindowSize({ 920, 580 }, ImGuiCond_FirstUseEver);
-	if (ImGui::Begin("Particle Editor", &open, editor.dirty ? ImGuiWindowFlags_UnsavedDocument : ImGuiWindowFlags_None)) {
-		editor.draw();
+		ImGui::End();
+		if (!visible) {
+			close();
+		}
 	}
-	ImGui::End();
+	if (!ImGui::GetActiveID() && !ImGui::IsMouseDown(0)) {
+		mDocument.endGesture();
+	}
+	drawDialogs();
 }
 }
 #endif

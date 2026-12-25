@@ -127,6 +127,7 @@ struct DriftTuning {
 	static constexpr float maxRecovery = 1.5f;
 	void validate() const;
 };
+inline constexpr DriftTuning downhillDrift { true, 1.f, .72f, 24.f, .23f };
 struct SteeringSpeedRange {
 	static constexpr float maxKmh = 500.f;
 	float startKmh = 36.f;
@@ -168,6 +169,15 @@ struct Vehicle {
 	float steering = 0;
 	VehicleState state {};
 };
+// Shared by the proving ground and the downhill time trial. Feed the current
+// wheel loads and measured drift angle before advancing the slide.
+struct SteeringResponse {
+	float fraction = 0;
+	float scale = 1;
+};
+SteeringResponse advanceSteering(Vehicle& vehicle, float speed, float assist, float dt);
+void updateDriftEngagement(Vehicle& vehicle, float longitudinalSpeed, float steerFraction, bool forwardGear, float assist, float dt);
+float driftYawCorrection(const Vehicle& vehicle, float steerFraction);
 void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle, float dt, MATH::Vector3f& force, MATH::Vector3f& torque);
 void stepTrackPads(Body& chassis, Vehicle& vehicle, float gravity, float dt);
 }

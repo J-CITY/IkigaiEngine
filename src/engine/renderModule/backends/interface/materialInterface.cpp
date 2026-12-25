@@ -12,15 +12,15 @@ IKIGAI::RENDER::BindlessResourceHandle IKIGAI::RENDER::MaterialInterface::setBin
     set(indexUniform,static_cast<int>(handle.index));return handle;
 }
 
-IKIGAI::RENDER::MaterialInterface::MaterialInterface(const MaterialResource& res) :
-	mPath(res.path),
-	mBlendable(res.Blendable),
-	mBackfaceCulling(res.BackfaceCulling),
-	mFrontfaceCulling(res.FrontfaceCulling),
-	mDepthTest(res.DepthTest),
-	mDepthWriting(res.DepthWriting),
-	mColorWriting(res.ColorWriting),
-	mGpuInstances(res.GpuInstances),
-	mIsDeferred(res.IsDeferred),
-	mDepthFunc(res.DepthFunc) {
-}
+IKIGAI::RENDER::MaterialInterface::MaterialInterface(const MaterialResource& res)
+	: mPath(res.path)
+	, mBlendable(res.Blendable)
+	, mBackfaceCulling(res.BackfaceCulling)
+	, mFrontfaceCulling(res.FrontfaceCulling)
+	, mDepthTest(res.DepthTest)
+	, mDepthWriting(res.DepthWriting)
+	, mColorWriting(res.ColorWriting)
+	, mGpuInstances(res.GpuInstances)
+	, mUseSurfaceGeometryShader(res.UseSurfaceGeometryShader)
+	, mIsDeferred(res.IsDeferred)
+	, mDepthFunc(res.DepthFunc) { }

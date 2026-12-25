@@ -131,6 +131,22 @@ void SurfaceComponent::failUpdate(std::string error) {
 	mUpdateError = std::move(error);
 	mUpdate.reset();
 }
+void SurfaceComponent::restorePublished() {
+	mSettings = mTerrain->settings();
+	mUpdate.reset();
+	mUpdateError.clear();
+	// A fresh revision also invalidates foliage jobs prepared for the rejected request.
+	mRevision = ++mRequestedRevision;
+}
+void SurfaceComponent::setPainting(bool painting) {
+	mPainting = painting;
+}
+bool SurfaceComponent::isPainting() const {
+	return mPainting;
+}
+bool SurfaceComponent::isReady() const {
+	return !isPainting() && requestedRevision() == revision() && updateError().empty();
+}
 bool SurfaceComponent::updatePending() const {
 	return bool(mUpdate);
 }

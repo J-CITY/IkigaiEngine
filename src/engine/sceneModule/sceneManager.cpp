@@ -5,6 +5,7 @@
 #include "sceneObjectDescriptor.h"
 #include "sceneStreaming.h"
 
+#include "coreModule/ecs/components/surfaceComponent.h"
 #include <coreModule/ecs/object.h>
 #if USE_PHYSICS_3D
 #include "destructionModule/destructionRuntimeSettings.h"
@@ -34,6 +35,7 @@ SceneManager::SceneManager(
 
 SceneManager::~SceneManager() {
 	shutdownLoading();
+	stopPlay();
 	unloadCurrentScene();
 }
 
@@ -46,6 +48,105 @@ std::unique_ptr<SceneSimulation> SceneManager::makeSimulation([[maybe_unused]] c
 	}
 #endif
 	return simulation;
+}
+
+void SceneManager::enableEditing(std::function<void(ECS::World&)> configureWorld) {
+	if (!configureWorld || isPlaying() || (m_currentScene && !m_currentScene->getObjects().empty())) {
+		throw std::logic_error("Enable editing before loading the first scene");
+	}
+	mConfigurePlayWorld = std::move(configureWorld);
+	if (m_currentScene) {
+		m_currentScene->mAuthoring = true;
+	}
+}
+
+void SceneManager::startPlay() {
+	if (!isAuthoring() || !m_currentScene || isEditingLocked() || mQueuedLoad
+		|| (m_currentScene->mStreaming && m_currentScene->mStreaming->loading())) {
+		throw std::logic_error("Wait for scene and streaming operations before playing");
+	}
+	// Prepare descriptors before publishing the play world. No scene file is written or re-read.
+	const auto document = serializeScene();
+	DOCUMENT::Expanded expanded;
+	expanded.objects = m_currentScene->serializeObjects(false);
+	expanded.instances = m_currentScene->prefabInstances;
+	const auto descriptors = ReadSceneObjectDescriptors(expanded.objects);
+	auto streaming = SceneStreaming::read(document, expanded.objects);
+	auto world = std::make_unique<ECS::World>(ECS::ArchetypeLayout::PerColumn, mLoadingSceneBatchExecutor);
+	auto scene = std::make_unique<Scene>(world.get(), makeSimulation(&document));
+	scene->mStreaming = std::move(streaming);
+	scene->renderPipelineAsset = m_currentScene->renderPipelineAsset;
+	mAuthoringPath = m_currentSceneSourcePath;
+	m_currentScene->mWorld = &m_currentScene->getWorld();
+	mAuthoringScene = std::move(m_currentScene);
+	mPlayPaused = false;
+	mPlayStepRequested = false;
+	mPlayWorld = std::move(world);
+	m_currentScene = std::move(scene);
+	try {
+		RESOURCES::ServiceManager::Set(mPlayWorld.get());
+		mConfigurePlayWorld(*mPlayWorld);
+		m_currentScene->appendDocument(expanded, descriptors);
+		// appendDocument has already activated each object. Run the scene phase only once.
+		m_currentScene->isExecute = true;
+		m_currentScene->isSceneReady = true;
+		if (m_currentScene->simulation()) {
+			m_currentScene->runScheduledPhase(ECS::SystemPhase::SceneStart);
+		}
+		sceneLoadEvent.run();
+	} catch (...) {
+		stopPlay();
+		throw;
+	}
+}
+
+void SceneManager::stopPlay() {
+	if (!isPlaying()) {
+		return;
+	}
+	if (isEditingLocked() && mTransitionState != SceneTransitionState::Failed) {
+		throw std::logic_error("Wait for scene operations before stopping");
+	}
+	// A queued load belongs to the disposable play world, including the frame
+	// between completion of a cancelled transition and startQueuedLoad().
+	if (mQueuedLoad) {
+		mQueuedLoad->cancel();
+		mQueuedLoad->status = SceneLoadStatus::Cancelled;
+		mQueuedLoad->phase = "Cancelled";
+		mQueuedLoad.reset();
+	}
+	mTransitionState = SceneTransitionState::Idle;
+	mPlayPaused = false;
+	mPlayStepRequested = false;
+	m_currentScene.reset();
+	m_currentScene = std::move(mAuthoringScene);
+	m_currentSceneSourcePath = std::move(mAuthoringPath);
+	RESOURCES::ServiceManager::Set(&m_currentScene->getWorld());
+	mPlayWorld.reset();
+	sceneUnloadEvent.run();
+	sceneLoadEvent.run();
+	surrentSceneSourcePathChangedEvent.run(m_currentSceneSourcePath);
+}
+
+void SceneManager::setPlayPaused(bool paused) {
+	if (isPlaying() && !isEditingLocked() && mPlayPaused != paused) {
+		mPlayPaused = paused;
+		mPlayStepRequested = false;
+	}
+}
+
+bool SceneManager::isPlayPaused() const {
+	return isPlaying() && mPlayPaused;
+}
+
+void SceneManager::requestPlayStep() {
+	if (isPlayPaused() && !isEditingLocked()) {
+		mPlayStepRequested = true;
+	}
+}
+
+bool SceneManager::consumePlayStep() {
+	return std::exchange(mPlayStepRequested, false) && isPlayPaused() && !isEditingLocked();
 }
 
 void SceneManager::update() {
@@ -69,8 +170,10 @@ void SceneManager::update() {
 
 void SceneManager::loadEmptyScene() {
 	unloadCurrentScene();
+	m_currentSceneSourcePath.clear();
 
 	m_currentScene = std::make_unique<Scene>(nullptr, makeSimulation());
+	m_currentScene->mAuthoring = isAuthoring();
 
 	sceneLoadEvent.run();
 
@@ -81,6 +184,7 @@ void SceneManager::loadDefaultScene() {
 	unloadCurrentScene();
 
 	m_currentScene = std::make_unique<Scene>(nullptr, makeSimulation());
+	m_currentScene->mAuthoring = isAuthoring();
 
 	sceneLoadEvent.run();
 
@@ -112,6 +216,7 @@ void SceneManager::loadFromFile(const std::string& sceneFilePath) {
 	mTransitionState = SceneTransitionState::Idle;
 	unloadCurrentScene();
 	m_currentScene = std::make_unique<Scene>(nullptr, std::move(simulation));
+	m_currentScene->mAuthoring = isAuthoring();
 	m_currentScene->renderPipelineAsset = pipeline;
 	m_currentScene->mStreaming = std::move(streaming);
 	m_currentScene->appendDocument(expanded, descriptors);
@@ -127,6 +232,20 @@ void SceneManager::saveToFile() {
 nlohmann::json SceneManager::serializeScene() const {
 	if (!m_currentScene) {
 		throw std::runtime_error("No current scene");
+	}
+	for (const auto& object : m_currentScene->getObjects()) {
+		const auto surface = object->getComponent<ECS::SurfaceComponent>();
+		if (!surface || surface->isReady()) {
+			continue;
+		}
+		const auto name = "Surface '" + object->getName() + "': ";
+		if (surface->isPainting()) {
+			throw std::runtime_error(name + "finish or cancel the brush stroke first.");
+		}
+		if (!surface->updateError().empty()) {
+			throw std::runtime_error(name + surface->updateError() + ". Open Surface Brushes to retry or restore the published terrain.");
+		}
+		throw std::runtime_error(name + "wait for the terrain update to finish.");
 	}
 	auto objects = m_currentScene->serializeObjects(false);
 	const auto& instances = m_currentScene->prefabInstances;
@@ -157,8 +276,8 @@ nlohmann::json SceneManager::serializeScene() const {
 }
 
 void SceneManager::saveToFile(const std::string& sceneFilePath) {
-	if (isEditingLocked()) {
-		throw std::logic_error("Cannot save during a scene operation");
+	if (isPlaying() || isEditingLocked()) {
+		throw std::logic_error("Stop playback and wait for scene operations before saving");
 	}
 	RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().writeTextAtomic(sceneFilePath, serializeScene().dump(2));
 }
@@ -268,5 +387,6 @@ std::string SceneManager::getCurrentSceneSourcePath() const {
 }
 
 void SceneManager::setCurrentSceneSourcePath(const std::string& name) {
-	m_currentSceneSourcePath = "Scenes/" + name + ".xml";
+	m_currentSceneSourcePath = RESOURCES::FileSystem::normalizePath(name.ends_with(".json") ? name : "/scenes/" + name + ".json");
+	surrentSceneSourcePathChangedEvent.run(m_currentSceneSourcePath);
 }

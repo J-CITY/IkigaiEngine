@@ -30,9 +30,10 @@
 #include "imgui.h"
 #include "imgui_internal.h"
 
-void ImGuiWidgetFlameGraph::PlotFlame(const char* label, void (*values_getter)(float* start, float* end, ImU8* level, const char** caption, const void* data, int idx), const void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size)
-{
-    ImGuiWindow* window = ImGui::GetCurrentWindow();
+void ImGuiWidgetFlameGraph::PlotFlame(const char* label,
+	void (*values_getter)(float* start, float* end, ImU8* level, const char** caption, const void* data, int idx), const void* data, int values_count,
+	int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, void (*tooltip)(const void*, int)) {
+	ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems)
         return;
 
@@ -121,8 +122,13 @@ void ImGuiWidgetFlameGraph::PlotFlame(const char* label, void (*values_getter)(f
             bool v_hovered = false;
             if (ImGui::IsMouseHoveringRect(pos0, pos1))
             {
-                ImGui::SetTooltip("%s: %8.4g", caption, stageEnd - stageStart);
-                v_hovered = true;
+				if (tooltip) {
+					tooltip(data, i);
+				}
+				else {
+					ImGui::SetTooltip("%s: %8.4g", caption, stageEnd - stageStart);
+				}
+				v_hovered = true;
                 any_hovered = v_hovered;
             }
 
@@ -151,7 +157,6 @@ void ImGuiWidgetFlameGraph::PlotFlame(const char* label, void (*values_getter)(f
         ImGui::SetTooltip("Total: %8.4g", scale_max - scale_min);
     }
 }
-
 
 int _PlotEx(int& pressedId, ImGuiPlotType plot_type, const char* label, float (*values_getter)(void* data, int idx), void* data, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, const ImVec2& size_arg)
 {
@@ -282,8 +287,8 @@ struct _ImGuiPlotArrayGetterData {
 static float _Plot_ArrayGetter(void* data, int idx)
 {
     _ImGuiPlotArrayGetterData* plot_data = (_ImGuiPlotArrayGetterData*)data;
-    const float v = *(const float*)(const void*)((const unsigned char*)plot_data->Values + (size_t)idx * plot_data->Stride) * 13.0f;
-    return v;
+	const float v = *(const float*)(const void*)((const unsigned char*)plot_data->Values + (size_t)idx * plot_data->Stride);
+	return v;
 }
 
 int ImGuiWidgetFlameGraph::PlotHistogramPressed(const char* label, const float* values, int values_count, int values_offset, const char* overlay_text, float scale_min, float scale_max, ImVec2 graph_size, int stride)

@@ -6,6 +6,7 @@
 #include <functional>
 #include <future>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,9 @@ private:
 	bool reloadRequested = true;
 	bool showManager = false;
 	ViewRenderer renderer;
+	std::set<std::string> mManagedWindows;
+	std::set<std::string> mInlineViews;
+	std::set<std::string> mExcludedViews;
 	struct Sources {
 		std::vector<std::string> paths {};
 		std::map<std::string, std::string> files {};
@@ -36,6 +40,14 @@ public:
 	// Optional worker for periodic IO. The host owns the lifetime of the readers.
 	ViewHost(ListViews listViews, ViewStore::Reader read, ScanExecutor submit = {});
 	void draw();
+	// Managed windows participate in scanning, reload and F8, but their owner
+	// chooses when to draw them (after scene selection and docking are ready).
+	void manageWindow(const std::string& path);
+	void manageInlineView(const std::string& path);
+	void excludeView(const std::string& path);
+	bool drawWindow(const std::string& path);
+	// Render managed content inside an existing native toolbar or panel.
+	bool drawContents(const std::string& path);
 	void reload() {
 		reloadRequested = true;
 	}

@@ -3,16 +3,31 @@
 #include "surfaceSettings.h"
 #include <atomic>
 #include <functional>
+#include <limits>
 
 namespace IKIGAI::SURFACE {
 struct Sample {
 	MATH::Vector3f Position = {};
 	MATH::Vector3f Normal = { 0, 1, 0 };
 	float Slope = 0.0f;
-	unsigned LayerId = 0;
+	unsigned LayerId = 0; // Index in Settings::Layers.
 	bool Submerged = false;
 	Coverage Cover = {};
 };
+struct PlacementRules {
+	float MinHeight = std::numeric_limits<float>::lowest();
+	float MaxHeight = std::numeric_limits<float>::max();
+	float MaxSlope = 90.0f;
+	bool AllowUnderwater = true;
+	bool UseFoliageDensity = false;
+	std::vector<unsigned> LayerIndices = {}; // Unique indices resolved against the sampled settings.
+};
+struct PlacementWeight {
+	bool Allowed = false;
+	float Weight = 0.0f;
+};
+// Hard constraints determine Allowed. The caller applies the final weight to its own random draw.
+PlacementWeight evaluatePlacement(const Settings& settings, const Sample& ground, const PlacementRules& rules);
 struct SurfaceVertex {
 	MATH::Vector3f position = {};
 	MATH::Vector2f texCoord = {};

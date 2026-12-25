@@ -47,8 +47,8 @@
             "Z": 0
           },
           "LocalRotation": {
-            "X": 45,
-            "Y": -30,
+            "X": 33.75,
+            "Y": 140,
             "Z": 0
           },
           "LocalScale": {
@@ -61,12 +61,51 @@
           "DirectionalLightType": "class IKIGAI::ECS::DirectionalLight",
           "Color": {
             "X": 1.0,
-            "Y": 0.9,
-            "Z": 0.75
+            "Y": 1.0,
+            "Z": 1.0
           },
-          "Intensity": 2.0,
+          "Intensity": 4.8,
           "Distance": 100.0,
-          "CastShadows": true
+          "CastShadows": true,
+          "ShadowFar": 90.0
+        }
+      ]
+    },
+    {
+      "Name": "Sky fill",
+      "Id": 9,
+      "Components": [
+        {
+          "TransformComponentType": "class IKIGAI::ECS::TransformComponent",
+          "LocalPosition": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalRotation": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "LocalScale": {
+            "X": 1,
+            "Y": 1,
+            "Z": 1
+          }
+        },
+        {
+          "AmbientLightType": "class IKIGAI::ECS::AmbientLight",
+          "Color": {
+            "X": 0.82,
+            "Y": 0.9,
+            "Z": 1.0
+          },
+          "Size": {
+            "X": 160,
+            "Y": 60,
+            "Z": 160
+          },
+          "Intensity": 0.65
         }
       ]
     },
@@ -99,13 +138,14 @@
             "Component": "DirectionalLight"
           },
           "Environment": {
-            "TimeOfDay": 13,
+            "TimeOfDay": 15.75,
             "DayDuration": 180.0,
             "AnimateTime": false,
-            "SunAzimuth": 35,
+            "SunAzimuth": -50,
             "Clouds": "Cumulus",
-            "CloudCoverage": 0.15,
+            "CloudCoverage": 0.1,
             "CloudDarkness": 0.08,
+            "CloudShadowStrength": 0.35,
             "Precipitation": "Clear",
             "PrecipitationIntensity": 0.0,
             "MaxParticles": 0,
@@ -115,9 +155,23 @@
               "Y": 0.2
             },
             "WindSpeed": 1.2,
-            "SunIntensity": 4.5,
+            "SunIntensity": 4.8,
             "Turbidity": 1.3,
-            "FogDensity": 0.0012
+            "FogDensity": 0.00032,
+            "AerialPerspective": false,
+            "HeightFog": {
+              "Enabled": true,
+              "StartDistance": 100,
+              "Density": 0.0015,
+              "BaseHeight": 12,
+              "HeightFalloff": 0.015,
+              "MaxOpacity": 0.32,
+              "Color": {
+                "X": 0.32,
+                "Y": 0.45,
+                "Z": 0.56
+              }
+            }
           }
         }
       ]
@@ -165,7 +219,7 @@
                 "Name": "Meadow",
                 "Id": 10,
                 "Material": "/materials/surface/garden/meadow.mat",
-                "TextureScale": 0.35,
+                "TextureScale": 0.7,
                 "HeightTransition": 0.9,
                 "SlopeTransition": 8
               },
@@ -173,36 +227,36 @@
                 "Name": "Soil",
                 "Id": 20,
                 "Material": "/materials/surface/garden/soil.mat",
-                "TextureScale": 0.35,
-                "HeightTransition": 0.9,
-                "SlopeTransition": 8,
-                "MinHeight": 2.2,
-                "MinSlope": 0
+                "TextureScale": 0.85,
+                "HeightTransition": 0.55,
+                "SlopeTransition": 3,
+                "MinHeight": 3.0,
+                "MinSlope": 6
               },
               {
                 "Name": "Sand",
                 "Id": 30,
                 "Material": "/materials/surface/garden/sand.mat",
-                "TextureScale": 0.35,
-                "HeightTransition": 0.9,
+                "TextureScale": 0.95,
+                "HeightTransition": 0.5,
                 "SlopeTransition": 8,
-                "MaxHeight": 0.45
+                "MaxHeight": 0.1
               },
               {
                 "Name": "Rock",
                 "Id": 40,
                 "Material": "/materials/surface/garden/rock.mat",
-                "TextureScale": 0.35,
+                "TextureScale": 0.6,
                 "HeightTransition": 0.9,
-                "SlopeTransition": 8,
-                "MinSlope": 38
+                "SlopeTransition": 7,
+                "MinSlope": 22
               }
             ],
             "Blend": {
               "Enabled": true,
               "MapResolution": 256,
-              "BoundaryNoise": 0.3,
-              "NoiseFrequency": 0.12,
+              "BoundaryNoise": 0.38,
+              "NoiseFrequency": 0.24,
               "HeightInfluence": 0.22,
               "TransitionWidth": 0.95
             },
@@ -1110,12 +1164,15 @@
           "Surface": {
             "TilesX": 4,
             "TilesZ": 4,
-            "TileSize": 128,
-            "Resolution": 8,
+            "TileSize": 384,
+            "Resolution": 64,
             "Noise": {
               "Seed": 47,
-              "BaseHeight": -4,
-              "Amplitude": 0.3
+              "BaseHeight": -10,
+              "Amplitude": 7.5,
+              "Frequency": 0.009,
+              "Octaves": 4,
+              "Warp": 30
             },
             "Layers": [
               {
@@ -1125,10 +1182,99 @@
                 "TextureScale": 0.12
               }
             ],
+            "Edits": [
+              {
+                "Id": 1,
+                "Name": "Distant ridges and foothills",
+                "Strokes": [
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": 36,
+                      "Y": 415
+                    },
+                    "Radius": 220,
+                    "Hardness": 0.12,
+                    "Value": 39
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": 353,
+                      "Y": 378
+                    },
+                    "Radius": 228,
+                    "Hardness": 0.12,
+                    "Value": 41
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": -324,
+                      "Y": 390
+                    },
+                    "Radius": 235,
+                    "Hardness": 0.12,
+                    "Value": 34
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": -218,
+                      "Y": 146
+                    },
+                    "Radius": 135,
+                    "Hardness": 0.1,
+                    "Value": 4
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": 246,
+                      "Y": 148
+                    },
+                    "Radius": 148,
+                    "Hardness": 0.1,
+                    "Value": 12
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": 112,
+                      "Y": 191
+                    },
+                    "Radius": 114,
+                    "Hardness": 0.06,
+                    "Value": 25
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": -164,
+                      "Y": 207
+                    },
+                    "Radius": 115,
+                    "Hardness": 0.05,
+                    "Value": 20
+                  },
+                  {
+                    "Operation": "FlattenHeight",
+                    "Center": {
+                      "X": 0,
+                      "Y": 164
+                    },
+                    "Radius": 100,
+                    "Hardness": 0.08,
+                    "Value": 3
+                  }
+                ]
+              }
+            ],
             "LodDistances": [
               100,
               300
             ],
+            "SkirtDepth": 16,
             "BuildBudget": 16,
             "ViewDistance": 900,
             "CacheMegabytes": 16

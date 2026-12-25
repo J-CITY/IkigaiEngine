@@ -124,6 +124,17 @@ struct AudioClipDescriptor {
 	}
 };
 
+struct TimelineRangeDescriptor {
+	std::string name;
+	int startFrame = 0;
+	int endFrame = 1; // Exclusive.
+
+	template <class Context> constexpr static auto serde(Context& context, TimelineRangeDescriptor& value) {
+		using Self = TimelineRangeDescriptor;
+		serde::serde_struct(context, value).field(&Self::name, "Name").field(&Self::startFrame, "StartFrame").field(&Self::endFrame, "EndFrame");
+	}
+};
+
 struct TimelineAnimationDescriptor {
 	bool isLooped = false;
 	float framesCount = 100;
@@ -138,10 +149,12 @@ struct TimelineAnimationDescriptor {
 	std::vector<CameraCutDescriptor> cameraCuts;
 	std::vector<SkeletalClipDescriptor> skeletalClips;
 	std::vector<AudioClipDescriptor> audioClips;
+	std::vector<TimelineRangeDescriptor> ranges;
 
 	void validateCameraCuts() const;
 	void validateSkeletalClips() const;
 	void validateAudioClips() const;
+	void validateRanges() const;
 
 	template <class Context> constexpr static auto serde(Context& context, TimelineAnimationDescriptor& value) {
 		using Self = TimelineAnimationDescriptor;
@@ -154,7 +167,8 @@ struct TimelineAnimationDescriptor {
 			.field(&Self::trackFrames, "TrackFrames")
 			.field(&Self::cameraCuts, "CameraCuts", default_ { std::vector<CameraCutDescriptor> {} })
 			.field(&Self::skeletalClips, "SkeletalClips", default_ { std::vector<SkeletalClipDescriptor> {} })
-			.field(&Self::audioClips, "AudioClips", default_ { std::vector<AudioClipDescriptor> {} });
+			.field(&Self::audioClips, "AudioClips", default_ { std::vector<AudioClipDescriptor> {} })
+			.field(&Self::ranges, "Ranges", default_ { std::vector<TimelineRangeDescriptor> {} });
 	}
 };
 
@@ -245,6 +259,12 @@ public:
 	bool hasFrameForProperty(int frame, const std::string& name);
 	double getDurationSeconds() const;
 	double frameToTime(int frame) const;
+	// Select a named half-open playback interval and seek to its beginning silently.
+	// An empty name selects the whole timeline. An unknown name leaves playback unchanged.
+	bool selectPlaybackRange(std::string_view name);
+	double playbackStartSeconds() const;
+	double playbackEndSeconds() const;
+	bool willWrap(float dt) const;
 	// Indices follow authored order. Before the first cut, the scene controls the camera.
 	[[nodiscard]] std::optional<std::size_t> cameraCutIndex() const;
 	// Sample properties at the requested time without dispatching events or changing playback status.
@@ -255,12 +275,16 @@ public:
 
 public:
 	void update(float dt) override;
+	// Collect the same ordered markers as the broadcaster, including wrapped intervals.
+	void update(float dt, std::vector<std::string>* markers);
 	void play() override;
 	void stop() override;
 	void pause() override;
 
 private:
-	void sampleProperties();
+	std::vector<TimelineRangeDescriptor> mRanges;
+	std::optional<std::size_t> mPlaybackRange;
+	void sampleProperties(bool holdLastKey = false);
 };
 
 class StateMachine {

@@ -1901,22 +1901,21 @@ namespace IMGUIZMO_NAMESPACE
          vec_t dirPlaneX, dirPlaneY, dirAxis;
          bool belowAxisLimit, belowPlaneLimit;
          ComputeTripodAxisAndVisibility(i, dirAxis, dirPlaneX, dirPlaneY, belowAxisLimit, belowPlaneLimit, true);
+         // Match the visible handle directly. Projecting a ray/axis-plane
+         // intersection is undefined when that plane contains the camera.
+         if (!belowAxisLimit)
+         {
+            continue;
+         }
          dirAxis.TransformVector(gContext.mModelLocal);
-         dirPlaneX.TransformVector(gContext.mModelLocal);
-         dirPlaneY.TransformVector(gContext.mModelLocal);
-
-         const float len = IntersectRayPlane(gContext.mRayOrigin, gContext.mRayVector, BuildPlan(gContext.mModelLocal.v.position, dirAxis));
-         vec_t posOnPlan = gContext.mRayOrigin + gContext.mRayVector * len;
-
          const float startOffset = Contains(op, static_cast<OPERATION>(TRANSLATE_X << i)) ? 1.0f : 0.1f;
          const float endOffset = Contains(op, static_cast<OPERATION>(TRANSLATE_X << i)) ? 1.4f : 1.0f;
-         const ImVec2 posOnPlanScreen = worldToPos(posOnPlan, gContext.mViewProjection);
          const ImVec2 axisStartOnScreen = worldToPos(gContext.mModelLocal.v.position + dirAxis * gContext.mScreenFactor * startOffset, gContext.mViewProjection);
          const ImVec2 axisEndOnScreen = worldToPos(gContext.mModelLocal.v.position + dirAxis * gContext.mScreenFactor * endOffset, gContext.mViewProjection);
 
-         vec_t closestPointOnAxis = PointOnSegment(makeVect(posOnPlanScreen), makeVect(axisStartOnScreen), makeVect(axisEndOnScreen));
+         vec_t closestPointOnAxis = PointOnSegment(makeVect(io.MousePos), makeVect(axisStartOnScreen), makeVect(axisEndOnScreen));
 
-         if ((closestPointOnAxis - makeVect(posOnPlanScreen)).Length() < 12.f) // pixel size
+         if ((closestPointOnAxis - makeVect(io.MousePos)).Length() < 12.f) // pixel size
          {
             type = MT_SCALE_X + i;
          }
@@ -2223,10 +2222,16 @@ namespace IMGUIZMO_NAMESPACE
             gContext.mbUsing = true;
             gContext.mEditingID = gContext.mActualID;
             gContext.mCurrentOperation = type;
-            const vec_t movePlanNormal[] = { gContext.mModel.v.up, gContext.mModel.v.dir, gContext.mModel.v.right, gContext.mModel.v.dir, gContext.mModel.v.up, gContext.mModel.v.right, -gContext.mCameraDir };
-            // pickup plan
-
-            gContext.mTranslationPlan = BuildPlan(gContext.mModel.v.position, movePlanNormal[type - MT_SCALE_X]);
+            // Pick a drag plane containing the scale axis and facing the
+            // initial ray. A fixed local normal can be edge-on to the camera.
+            vec_t normal = -gContext.mCameraDir;
+            if (type >= MT_SCALE_X && type <= MT_SCALE_Z)
+            {
+               const vec_t axes[] = { gContext.mModelLocal.v.right, gContext.mModelLocal.v.up, gContext.mModelLocal.v.dir };
+               const vec_t& axis = axes[type - MT_SCALE_X];
+               normal = Normalized(Cross(axis, Cross(gContext.mRayVector, axis)));
+            }
+            gContext.mTranslationPlan = BuildPlan(gContext.mModel.v.position, normal);
             const float len = IntersectRayPlane(gContext.mRayOrigin, gContext.mRayVector, gContext.mTranslationPlan);
             gContext.mTranslationPlanOrigin = gContext.mRayOrigin + gContext.mRayVector * len;
             gContext.mMatrixOrigin = gContext.mModel.v.position;

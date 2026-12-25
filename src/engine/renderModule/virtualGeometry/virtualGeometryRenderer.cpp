@@ -543,7 +543,7 @@ void VirtualGeometryRenderer::appendFallback(
 void VirtualGeometryRenderer::prepareFrame(RENDER::Renderer& renderer, std::span<const VirtualGeometryInstance> instances,
 	const VirtualGeometryFrameInput& input, std::vector<RENDER::RenderChunk>& viewChunks, std::vector<RENDER::RenderChunk>& shadowChunks) {
 	const auto start = std::chrono::steady_clock::now();
-	auto cpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("VirtualGeometry::prepareFrame") : nullptr;
+	PROFILER::ProfilerSpy cpuProfile("VirtualGeometry::prepareFrame");
 	endFrame();
 	mStatistics = {};
 	if (!mSettings.FreezeLod) {

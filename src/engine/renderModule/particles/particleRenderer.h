@@ -8,6 +8,12 @@ class Object;
 class EnvironmentComponent;
 class GpuParticleSystem3DComponent;
 }
+namespace IKIGAI::PARTICLES {
+template <int D> class Runtime;
+}
+namespace IKIGAI::RESOURCES {
+struct ParticleAsset;
+}
 namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
 }
@@ -24,6 +30,9 @@ class MaterialInterface;
 class MeshInterface;
 class ParticleRenderer {
 public:
+	template <int D>
+	void drawPreview(const PARTICLES::Runtime<D>& runtime, const RESOURCES::ParticleAsset& asset, Renderer& renderer, const MATH::Matrix4f& transform,
+		const MATH::Matrix4f& view, const MATH::Matrix4f& projection);
 	struct Statistics {
 		size_t particles = 0, draws = 0, uploadBytes = 0;
 	};

@@ -6,6 +6,7 @@
 #include "backends/interface/resourceStruct.h"
 #include "backends/interface/upscalerInterface.h"
 #include "diagnostics/gpuStageProfiler.h"
+#include "diagnostics/renderPassInspectionSnapshot.h"
 #include "drawable.h"
 #include "environmentModule/atmosphereCache.h"
 #include "environmentModule/environment.h"
@@ -748,6 +749,11 @@ class GameRenderer : public RENDER::GameRendererInterface {
 
 	unsigned long long mFrameCount = 0ull;
 	PROFILER::GpuStageProfiler mGpuProfiler = {};
+	uint64_t mPipelineRevision = 0;
+	bool mInspectionRequested = false;
+	bool mFrameCaptureRequested = false;
+	std::shared_ptr<const RenderPassInspectionSnapshot> mLatestInspection;
+	std::shared_ptr<const RenderPassInspectionSnapshot> mCapturedFrame;
 
 	void renderScene(SCENE_SYSTEM::Scene& scene, ECS::CameraComponent&, const std::string& sceneSourcePath, uint32_t eyeIndex = 0);
 	void updateLights(SCENE_SYSTEM::Scene& scene);
@@ -785,6 +791,8 @@ public:
 		mRenderPipeline->mAccelerationStructures[name] = std::move(structure);
 	}
 	void reloadPipelineSettings(const std::string& asset = {});
+	// Owner thread, between frames. Retain the active scene asset and replace its resources only after preparation succeeds.
+	void applyPipelineGraph(const RenderGraphPipeline::Descriptor& source);
 	void resetTemporalHistory(HistoryReason reason = HistoryReason::UserReset) {
 		mRenderPipeline->mHistory.invalidate(reason, HistoryAllEffects);
 	}
@@ -796,6 +804,25 @@ public:
 	void resetGpuProfile();
 	PROFILER::GpuProfileSnapshot gpuProfile() const;
 	void printGpuProfile() const;
+	// Owner-thread requests are consumed by the next scene view with a camera.
+	void requestPassInspection() {
+		mInspectionRequested = true;
+	}
+	void requestFrameCapture() {
+		mFrameCaptureRequested = true;
+	}
+	bool frameCapturePending() const {
+		return mFrameCaptureRequested;
+	}
+	uint64_t pipelineRevision() const {
+		return mPipelineRevision;
+	}
+	std::shared_ptr<const RenderPassInspectionSnapshot> latestPassInspection() const {
+		return mLatestInspection;
+	}
+	std::shared_ptr<const RenderPassInspectionSnapshot> capturedFrame() const {
+		return mCapturedFrame;
+	}
 
 #ifdef OCULUS
 	void renderSceneOculus(XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID);

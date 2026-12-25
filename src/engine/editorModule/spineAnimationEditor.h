@@ -1,33 +1,33 @@
 #pragma once
-
 #if defined(USE_EDITOR) && USE_JSON_VIEWS && !defined(OCULUS)
 #include "animationGraphEditorBase.h"
-#include <optional>
+#include <memory>
 
 namespace IKIGAI::ECS {
 class SpineComponent;
+class SpineStateGraph;
 }
-
+namespace IKIGAI::RENDER::SPINE {
+class SpineController;
+}
 namespace IKIGAI::EDITOR {
 class SpineAnimationEditor final : public AnimationGraphEditorBase {
 public:
 	SpineAnimationEditor();
-	bool openResource(const std::string& path);
-	void reload();
-	void save();
+	~SpineAnimationEditor() override;
 	void drawAssets();
-	void drawGraph();
 	void drawDetails();
 	void drawPreview();
 
 private:
-	void onDocumentChanged() override;
-	void selectState(const std::string& name);
+	Json newGraph() const override;
+	void compile(const Json& graph) override;
+	void invalidate() override;
+	void startPreview() override;
+	void onSaved() override;
 	ECS::SpineComponent* selectedComponent() const;
-	std::string mSelectedState;
-	std::string mNewStateName;
-	std::string mNewParameterName;
-	std::optional<size_t> mSelectedTransition;
+	std::unique_ptr<RENDER::SPINE::SpineController> mController {};
+	std::unique_ptr<ECS::SpineStateGraph> mRuntime {};
 };
 }
 #endif

@@ -2,7 +2,6 @@
 #include "animationGraphCanvas.h"
 
 #if defined(USE_EDITOR) && USE_JSON_VIEWS && !defined(OCULUS)
-#include "coreModule/ecs/components/skeletalStateGraphComponent.h"
 #include "coreModule/ecs/object.h"
 #include "editorRender.h"
 #include "imgui.h"
@@ -10,12 +9,14 @@
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
 #include "resourceModule/skeletonStateGraphManager.h"
+#include "skeletalModule/animationTransform.h"
 #include "skeletalModule/skeleton.h"
 #include "skeletalModule/stateGraphDescriptor.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <functional>
+#include <magic_enum.hpp>
 #include <map>
 #include <serdepp/serde.hpp>
 #include <stdexcept>
@@ -42,100 +43,59 @@ namespace {
 	}
 }
 
-SkeletalAnimationEditor::SkeletalAnimationEditor() {
-	mStatus = "Open a .stategraph resource from File Browser";
-	properties.emplace(
-		"animation.resource", Property { UI::ValueType::String, [this] { return Json(mPath.empty() ? "No state graph selected" : mPath); }, {}, {} });
-	properties.emplace("animation.status", Property { UI::ValueType::String, [this] { return Json(mStatus); }, {}, {} });
-	commands.emplace("animation.save", Command { {}, [this](const Json&) { save(); } });
-	commands.emplace("animation.reload", Command { {}, [this](const Json&) { reload(); } });
-	commands.emplace("animation.undo", Command { {}, [this](const Json&) { undo(); } });
-	commands.emplace("animation.redo", Command { {}, [this](const Json&) { redo(); } });
+SkeletalAnimationEditor::SkeletalAnimationEditor()
+	: AnimationGraphEditorBase("animation.", ".stategraph") { }
+SkeletalAnimationEditor::Json SkeletalAnimationEditor::newGraph() const {
+	return { { "Version", 2 }, { "SkeletonPath", "" }, { "InitialState", "Idle" }, { "Parameters", Json::object() },
+		{ "Clips", { { "Idle", { { "Path", "" } } } } }, { "States", { { "Idle", { { "Node", "Idle" }, { "Clock", "Idle" } } } } } };
 }
-
-bool SkeletalAnimationEditor::openResource(const std::string& path) {
-	try {
-		auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getLiveFile(path);
-		if (!file || !file->isValid()) {
-			throw std::runtime_error("Cannot read " + path);
+void SkeletalAnimationEditor::compile(const Json& graph) {
+	for (auto& [name, clip] : graph.at("Clips").items()) {
+		if (clip.at("Path").get<std::string>().empty()) {
+			throw std::invalid_argument("Choose a path for clip " + name);
 		}
-		auto document = Json::parse(file->readStr());
-		(void)serde::deserialize<SKELETON::StateGraphDescriptor>(document);
-		auto compiled = RESOURCES::SkeletonStateGraphLoader::CompileDocument(document);
-		beginDocument(path, std::move(document));
-		mCompiled = std::move(compiled);
-		selectState(mSavedDocument.at("InitialState").get<std::string>());
-		return true;
-	} catch (const std::exception& error) {
-		mStatus = path + ": " + error.what();
-		return false;
 	}
+	mCompiled = RESOURCES::SkeletonStateGraphLoader::CompileDocument(graph);
 }
-
-void SkeletalAnimationEditor::reload() {
-	if (!mPath.empty()) {
-		openResource(mPath);
-	}
+void SkeletalAnimationEditor::invalidate() {
+	mRuntime.reset();
+	mLastEvent.clear();
 }
-
-void SkeletalAnimationEditor::save() {
-	if (!hasDocument() || mPath.empty()) {
-		return;
-	}
-	try {
-		const auto& document = mHistory.at(mHistoryIndex);
-		// The typed descriptor checks the persisted contract. Keep the original JSON
-		// document so metadata and expression shapes outside that contract survive.
-		auto typedDocument = document;
-		(void)serde::deserialize<SKELETON::StateGraphDescriptor>(typedDocument);
-		auto compiled = RESOURCES::SkeletonStateGraphLoader::CompileDocument(document);
-		RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().writeTextAtomic(mPath, document.dump(2)).get();
-		mSavedDocument = document;
-		mCompiled = std::move(compiled);
-		mStatus = "Saved";
-	} catch (const std::exception& error) {
-		mStatus = std::string("Save rejected: ") + error.what();
-	}
+void SkeletalAnimationEditor::startPreview() {
+	mRuntime = std::make_unique<SKELETON::StateGraphRuntime>(mCompiled, std::make_shared<UTILS::Environment>());
+	mRuntime->update(0);
+	mActiveState = mRuntime->state();
 }
-
-void SkeletalAnimationEditor::onDocumentChanged() {
-	mSelectedTransition.reset();
-	if (!mSelectedState.empty()) {
-		selectState(mSelectedState);
-	}
-}
-
-void SkeletalAnimationEditor::selectState(const std::string& name) {
-	mSelectedState = name;
+void SkeletalAnimationEditor::selectionChanged() {
 	mSelectedClip.clear();
-	mSelectedTransition.reset();
-	mWhenText.clear();
-	mNodeText.clear();
-	if (hasDocument() && name == "@AnyState") {
-		mNodeText = mHistory.at(mHistoryIndex).value("AnyState", Json::array()).dump(2);
+	if (mCompiled && hasDocument()
+		&& std::ranges::find(mCompiled->dependencies, mDocument.current().at("SkeletonPath").get<std::string>()) == mCompiled->dependencies.end()) {
+		mCompiled.reset();
 	}
-	else if (hasDocument() && mHistory.at(mHistoryIndex).at("States").contains(name)) {
-		mNodeText = mHistory.at(mHistoryIndex).at("States").at(name).at("Node").dump(2);
+	mNodeText.clear();
+	if (hasDocument() && mDocument.current().at("States").contains(mSelectedState)) {
+		mNodeText = mDocument.current().at("States").at(mSelectedState).at("Node").dump(2);
 	}
 }
-
 void SkeletalAnimationEditor::selectClip(const std::string& name) {
 	mSelectedClip = name;
 	mSelectedState.clear();
 	mSelectedTransition.reset();
 }
-
-void SkeletalAnimationEditor::selectTransition(size_t index) {
-	mSelectedTransition = index;
-	mWhenText = mHistory.at(mHistoryIndex).at("States").at(mSelectedState).at("Transitions").at(index).value("When", Json(true)).dump();
-}
-
 void SkeletalAnimationEditor::drawAssets() {
 	ImGui::TextUnformatted("States");
 	if (!hasDocument()) {
 		return;
 	}
-	const auto document = mHistory.at(mHistoryIndex);
+	const auto document = mDocument.current();
+
+	auto path = document.at("SkeletonPath").get<std::string>();
+	if (ImGui::InputText("Skeleton", &path)) {
+		auto next = document;
+		next["SkeletonPath"] = path;
+		mCompiled.reset();
+		record(std::move(next));
+	}
 	if (ImGui::Selectable("Any State", mSelectedState == "@AnyState")) {
 		selectState("@AnyState");
 	}
@@ -144,17 +104,17 @@ void SkeletalAnimationEditor::drawAssets() {
 			selectState(name);
 		}
 	}
-	ImGui::InputText("##new_state", &mNewStateName);
-	ImGui::SameLine();
+	ImGui::SetNextItemWidth(-1);
+	ImGui::InputTextWithHint("##new_state", "State name", &mNewStateName);
 	if (ImGui::Button("Add state")) {
 		const auto& states = document.at("States");
 		const auto& clips = document.at("Clips");
-		if (mNewStateName.empty() || states.contains(mNewStateName) || clips.empty()) {
+		if (mNewStateName.empty() || mNewStateName == "@AnyState" || states.contains(mNewStateName) || clips.empty()) {
 			mStatus = "Enter a unique state name and provide a clip";
 		}
 		else {
 			const auto clip = clips.begin().key();
-			auto next = mHistory.at(mHistoryIndex);
+			auto next = mDocument.current();
 			next["States"][mNewStateName] = { { "Node", clip }, { "Clock", clip }, { "Transitions", Json::array() } };
 			record(std::move(next));
 			selectState(mNewStateName);
@@ -168,6 +128,21 @@ void SkeletalAnimationEditor::drawAssets() {
 			selectClip(name);
 		}
 	}
+	ImGui::SetNextItemWidth(-1);
+	ImGui::InputTextWithHint("##clip", "Clip name", &mNewClip);
+	if (ImGui::Button("Add clip")) {
+		if (mNewClip.empty() || document.at("Clips").contains(mNewClip)) {
+			mStatus = "Enter a unique clip name";
+		}
+		else {
+			auto next = document;
+			next["Clips"][mNewClip] = { { "Path", "" } };
+			record(std::move(next));
+			selectClip(mNewClip);
+			mNewClip.clear();
+		}
+	}
+	drawParameters();
 	if (mCompiled && mCompiled->skeleton && ImGui::TreeNode("Skeleton")) {
 		const auto& joints = mCompiled->skeleton->joints();
 		std::function<void(int)> drawChildren = [&](int parentIndex) {
@@ -190,35 +165,39 @@ void SkeletalAnimationEditor::drawAssets() {
 	}
 }
 
-void SkeletalAnimationEditor::drawGraph() {
-	ImGui::TextUnformatted("State graph");
-	if (!hasDocument()) {
-		return;
-	}
-	DrawAnimationGraphCanvas(
-		mHistory.at(mHistoryIndex), mSelectedState, [](const Json& state) { return nodeLabel(state.value("Node", Json())); },
-		[this](const std::string& name) { selectState(name); });
-}
-
 void SkeletalAnimationEditor::drawDetails() {
 	ImGui::TextUnformatted("Details");
 	if (!hasDocument()) {
 		return;
 	}
-	const auto document = mHistory.at(mHistoryIndex);
+	drawLayers();
+	const auto document = mDocument.current();
 	if (!mSelectedClip.empty() && document.at("Clips").contains(mSelectedClip)) {
 		const auto clip = document.at("Clips").at(mSelectedClip);
 		ImGui::TextUnformatted(mSelectedClip.c_str());
-		ImGui::TextWrapped("%s", clip.value("Path", std::string()).c_str());
+		auto path = clip.at("Path").get<std::string>();
+		if (ImGui::InputText("Clip path", &path)) {
+			auto next = document;
+			next["Clips"][mSelectedClip]["Path"] = path;
+			record(std::move(next));
+		}
+		if (document.at("Clips").size() > 1 && ImGui::Button("Remove clip")) {
+			auto next = document;
+			next["Clips"].erase(mSelectedClip);
+			record(std::move(next));
+			selectState(document.at("InitialState").get<std::string>());
+			return;
+		}
+
 		bool loop = clip.value("Loop", true);
 		if (ImGui::Checkbox("Loop", &loop)) {
-			auto next = mHistory.at(mHistoryIndex);
+			auto next = mDocument.current();
 			next["Clips"][mSelectedClip]["Loop"] = loop;
 			record(std::move(next));
 		}
 		float phase = clip.value("PhaseOffset", 0.f);
 		if (ImGui::InputFloat("Phase offset", &phase) && std::isfinite(phase)) {
-			auto next = mHistory.at(mHistoryIndex);
+			auto next = mDocument.current();
 			next["Clips"][mSelectedClip]["PhaseOffset"] = phase;
 			record(std::move(next));
 		}
@@ -230,7 +209,7 @@ void SkeletalAnimationEditor::drawDetails() {
 											  : std::vector<std::string> { "in-pose", "extract" };
 				for (const auto& choice : choices) {
 					if (ImGui::Selectable(choice.c_str(), value == choice)) {
-						auto next = mHistory.at(mHistoryIndex);
+						auto next = mDocument.current();
 						next["Clips"][mSelectedClip][field] = choice;
 						record(std::move(next));
 					}
@@ -258,7 +237,7 @@ void SkeletalAnimationEditor::drawDetails() {
 			edited |= ImGui::InputFloat("Value", &eventValue);
 			edited |= ImGui::InputText("Text", &eventText);
 			if (edited && std::isfinite(eventTime) && std::isfinite(eventValue) && std::isfinite(endTime)) {
-				auto next = mHistory.at(mHistoryIndex);
+				auto next = mDocument.current();
 				auto& event = next["Clips"][mSelectedClip]["Events"][i];
 				event["Name"] = eventName;
 				event["Time"] = eventTime;
@@ -273,7 +252,7 @@ void SkeletalAnimationEditor::drawDetails() {
 				record(std::move(next));
 			}
 			if (ImGui::Button("Remove event")) {
-				auto next = mHistory.at(mHistoryIndex);
+				auto next = mDocument.current();
 				auto& editedEvents = next["Clips"][mSelectedClip]["Events"];
 				editedEvents.erase(editedEvents.begin() + static_cast<std::ptrdiff_t>(i));
 				record(std::move(next));
@@ -283,96 +262,54 @@ void SkeletalAnimationEditor::drawDetails() {
 			ImGui::PopID();
 		}
 		if (ImGui::Button("Add event")) {
-			auto next = mHistory.at(mHistoryIndex);
+			auto next = mDocument.current();
 			next["Clips"][mSelectedClip]["Events"].push_back({ { "Name", "Event" }, { "Time", 0.f } });
 			record(std::move(next));
 		}
 		return;
 	}
 	if (mSelectedState == "@AnyState") {
-		ImGui::TextUnformatted("Any State transitions");
-		ImGui::InputTextMultiline("Transitions JSON", &mNodeText, ImVec2(-1.f, 180.f));
-		if (ImGui::Button("Apply transitions")) {
+		drawTransitions();
+		return;
+	}
+	if (!document.at("States").contains(mSelectedState)) {
+		return;
+	}
+	auto previous = mSelectedState;
+	drawStateActions();
+	if (previous != mSelectedState) {
+		return;
+	}
+	const auto state = document.at("States").at(mSelectedState);
+	auto node = state.at("Node");
+	bool changed = false;
+	drawBlend(node, document, changed);
+	if (changed) {
+		auto next = mDocument.current();
+		next["States"][mSelectedState]["Node"] = node;
+		if (node.is_string()) {
+			next["States"][mSelectedState]["Clock"] = node;
+		}
+		record(std::move(next));
+		mNodeText = node.dump(2);
+	}
+	if (ImGui::TreeNode("Advanced expression")) {
+		ImGui::Text("Node: %s", nodeLabel(state.value("Node", Json())).c_str());
+		ImGui::InputTextMultiline("Node JSON", &mNodeText, ImVec2(-1.f, 115.f));
+		if (ImGui::Button("Apply node")) {
 			try {
-				auto transitions = Json::parse(mNodeText);
-				if (!transitions.is_array()) {
-					throw std::runtime_error("AnyState transitions must be an array");
-				}
-				auto next = mHistory.at(mHistoryIndex);
-				next["AnyState"] = std::move(transitions);
+				auto next = mDocument.current();
+				next["States"][mSelectedState]["Node"] = Json::parse(mNodeText);
 				record(std::move(next));
 			} catch (const std::exception& error) {
 				mStatus = error.what();
 			}
 		}
-		for (const auto& transition : document.value("AnyState", Json::array())) {
-			ImGui::TextWrapped("%s  when %s  blend %.2f s", transition.value("Target", std::string()).c_str(),
-				transition.value("When", Json(true)).dump().c_str(), transition.value("BlendTime", 0.15f));
-		}
-		return;
-	}
-	if (mSelectedState.empty() || !document.at("States").contains(mSelectedState)) {
-		return;
-	}
-	const auto state = document.at("States").at(mSelectedState);
-	ImGui::TextUnformatted(mSelectedState.c_str());
-	if (ImGui::Button("Set initial")) {
-		auto next = mHistory.at(mHistoryIndex);
-		next["InitialState"] = mSelectedState;
-		record(std::move(next));
-	}
-	ImGui::SameLine();
-	if (ImGui::Button("Delete state")) {
-		if (document.at("States").size() <= 1) {
-			mStatus = "A graph needs at least one state";
-		}
-		else {
-			auto next = mHistory.at(mHistoryIndex);
-			next["States"].erase(mSelectedState);
-			for (auto& [name, remaining] : next["States"].items()) {
-				if (remaining.contains("Transitions")) {
-					auto& transitions = remaining["Transitions"];
-					Json kept = Json::array();
-					for (const auto& transition : transitions) {
-						if (transition.value("Target", std::string()) != mSelectedState) {
-							kept.push_back(transition);
-						}
-					}
-					transitions = std::move(kept);
-				}
-			}
-			if (next.contains("AnyState")) {
-				Json kept = Json::array();
-				for (const auto& transition : next["AnyState"]) {
-					if (transition.value("Target", std::string()) != mSelectedState) {
-						kept.push_back(transition);
-					}
-				}
-				next["AnyState"] = std::move(kept);
-			}
-			if (next.value("InitialState", std::string()) == mSelectedState) {
-				next["InitialState"] = next["States"].begin().key();
-			}
-			record(std::move(next));
-			selectState(mHistory.at(mHistoryIndex).at("InitialState").get<std::string>());
-		}
-		return;
-	}
-	ImGui::Separator();
-	ImGui::Text("Node: %s", nodeLabel(state.value("Node", Json())).c_str());
-	ImGui::InputTextMultiline("Node JSON", &mNodeText, ImVec2(-1.f, 115.f));
-	if (ImGui::Button("Apply node")) {
-		try {
-			auto next = mHistory.at(mHistoryIndex);
-			next["States"][mSelectedState]["Node"] = Json::parse(mNodeText);
-			record(std::move(next));
-		} catch (const std::exception& error) {
-			mStatus = error.what();
-		}
+		ImGui::TreePop();
 	}
 	bool inertialize = state.value("Inertialize", false);
 	if (ImGui::Checkbox("Inertialize incoming transitions", &inertialize)) {
-		auto next = mHistory.at(mHistoryIndex);
+		auto next = mDocument.current();
 		next["States"][mSelectedState]["Inertialize"] = inertialize;
 		record(std::move(next));
 	}
@@ -380,107 +317,221 @@ void SkeletalAnimationEditor::drawDetails() {
 	if (ImGui::BeginCombo("Clock clip", clock.c_str())) {
 		for (const auto& [name, clip] : document.at("Clips").items()) {
 			if (ImGui::Selectable(name.c_str(), clock == name)) {
-				auto next = mHistory.at(mHistoryIndex);
+				auto next = mDocument.current();
 				next["States"][mSelectedState]["Clock"] = name;
 				record(std::move(next));
 			}
 		}
 		ImGui::EndCombo();
 	}
-	if (state.at("Node").is_string()) {
-		for (const auto& [name, clip] : document.at("Clips").items()) {
-			if (ImGui::Selectable(name.c_str(), state.at("Node") == name)) {
-				auto next = mHistory.at(mHistoryIndex);
-				next["States"][mSelectedState]["Node"] = name;
-				next["States"][mSelectedState]["Clock"] = name;
-				record(std::move(next));
-				mNodeText = Json(name).dump();
-			}
-		}
-	}
-	ImGui::Separator();
-	ImGui::TextUnformatted("Transitions");
-	const auto transitions = state.value("Transitions", Json::array());
-	for (size_t i = 0; i < transitions.size(); ++i) {
-		const auto target = transitions[i].value("Target", std::string());
-		ImGui::PushID(static_cast<int>(i));
-		if (ImGui::Selectable(target.c_str(), mSelectedTransition == i)) {
-			selectTransition(i);
-		}
-		ImGui::PopID();
-	}
-	if (ImGui::Button("Add transition")) {
-		const auto target = document.at("States").begin().key();
-		auto next = mHistory.at(mHistoryIndex);
-		next["States"][mSelectedState]["Transitions"].push_back({ { "Target", target }, { "When", true }, { "BlendTime", 0.15f } });
-		record(std::move(next));
-		selectTransition(transitions.size());
-	}
-	if (!mSelectedTransition || *mSelectedTransition >= transitions.size()) {
-		return;
-	}
-	const size_t selected = *mSelectedTransition;
-	const auto transition = transitions.at(selected);
-	if (ImGui::BeginCombo("Target", transition.value("Target", std::string()).c_str())) {
-		for (const auto& [name, candidate] : document.at("States").items()) {
-			if (ImGui::Selectable(name.c_str(), transition.value("Target", std::string()) == name)) {
-				auto next = mHistory.at(mHistoryIndex);
-				next["States"][mSelectedState]["Transitions"][selected]["Target"] = name;
-				record(std::move(next));
-			}
-		}
-		ImGui::EndCombo();
-	}
-	float blendTime = transition.value("BlendTime", 0.15f);
-	if (ImGui::InputFloat("Blend time", &blendTime) && std::isfinite(blendTime) && blendTime >= 0.f) {
-		auto next = mHistory.at(mHistoryIndex);
-		next["States"][mSelectedState]["Transitions"][selected]["BlendTime"] = blendTime;
-		record(std::move(next));
-	}
-	ImGui::InputText("When (JSON)", &mWhenText);
-	if (ImGui::IsItemDeactivatedAfterEdit()) {
-		try {
-			auto next = mHistory.at(mHistoryIndex);
-			next["States"][mSelectedState]["Transitions"][selected]["When"] = Json::parse(mWhenText);
-			record(std::move(next));
-		} catch (const std::exception& error) {
-			mStatus = error.what();
-		}
-	}
-	if (ImGui::Button("Delete transition")) {
-		auto next = mHistory.at(mHistoryIndex);
-		auto& editedTransitions = next["States"][mSelectedState]["Transitions"];
-		editedTransitions.erase(editedTransitions.begin() + static_cast<std::ptrdiff_t>(selected));
-		record(std::move(next));
-		mSelectedTransition.reset();
-	}
+	drawTransitions();
 }
 
+void SkeletalAnimationEditor::drawBlend(Json& node, const Json& graph, bool& changed) {
+	const auto& clips = graph.at("Clips");
+	if (clips.empty()) {
+		return;
+	}
+	auto choose = [&](const char* id, Json& value) {
+		auto text = nodeLabel(value);
+		if (ImGui::BeginCombo(id, text.c_str())) {
+			for (const auto& [name, clip] : clips.items()) {
+				if (ImGui::Selectable(name.c_str(), value == name)) {
+					value = name;
+					changed = true;
+				}
+			}
+			ImGui::EndCombo();
+		}
+	};
+	bool blend = node.is_object() && node.contains("Blend") && node.at("Blend").is_array() && node.at("Blend").size() == 2 && node.contains("Weight");
+	if (!blend) {
+		choose("Clip", node);
+		if (ImGui::Button("Blend two poses")) {
+			node = Json { { "Blend", Json::array({ node, clips.begin().key() }) }, { "Weight", .5f } };
+			changed = true;
+		}
+		return;
+	}
+	choose("Pose A", node["Blend"][0]);
+	choose("Pose B", node["Blend"][1]);
+	auto& weight = node["Weight"];
+	if (weight.is_number()) {
+		float value = weight.get<float>();
+		if (ImGui::SliderFloat("Weight", &value, 0, 1)) {
+			weight = value;
+			changed = true;
+		}
+	}
+	if (ImGui::BeginCombo("Weight source", weight.dump().c_str())) {
+		if (ImGui::Selectable("Constant")) {
+			weight = .5f;
+			changed = true;
+		}
+		for (const auto& [name, p] : graph.at("Parameters").items()) {
+			if ((p.at("Type") == "float" || p.at("Type") == "int") && ImGui::Selectable(name.c_str())) {
+				weight = name;
+				changed = true;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	if (ImGui::Button("Use pose A only")) {
+		auto a = node["Blend"][0];
+		node = std::move(a);
+		changed = true;
+	}
+}
+void SkeletalAnimationEditor::drawLayers() {
+	if (!ImGui::CollapsingHeader("Layers and masks")) {
+		return;
+	}
+	auto next = mDocument.current();
+	auto& layers = next["Layers"];
+	if (layers.is_null()) {
+		layers = Json::array();
+	}
+	bool changed = false;
+	for (size_t i = 0; i < layers.size(); ++i) {
+		auto& layer = layers[i];
+		ImGui::PushID(static_cast<int>(i));
+		bool remove = false;
+		if (ImGui::TreeNode("layer", "Layer %zu", i + 1)) {
+			bool additive = layer.value("Mode", std::string("override")) == "additive";
+			if (ImGui::Checkbox("Additive", &additive)) {
+				layer["Mode"] = additive ? "additive" : "override";
+				changed = true;
+			}
+			float weight = layer.value("Weight", 1.f);
+			if (ImGui::SliderFloat("Layer weight", &weight, 0, 1)) {
+				layer["Weight"] = weight;
+				changed = true;
+			}
+			auto expression = layer.contains("WeightExpression") ? layer.at("WeightExpression").dump() : "Constant";
+			if (ImGui::BeginCombo("Layer source", expression.c_str())) {
+				if (ImGui::Selectable("Constant")) {
+					layer.erase("WeightExpression");
+					changed = true;
+				}
+				for (const auto& [name, p] : next.at("Parameters").items()) {
+					if ((p.at("Type") == "float" || p.at("Type") == "int") && ImGui::Selectable(name.c_str())) {
+						layer["WeightExpression"] = name;
+						changed = true;
+					}
+				}
+				ImGui::EndCombo();
+			}
+			drawBlend(layer["Node"], next, changed);
+			if (ImGui::TreeNode("Mask joints")) {
+				auto mask = layer.value("MaskJoints", std::vector<std::string> {});
+				if (ImGui::Button("All joints")) {
+					layer.erase("Mask");
+					layer.erase("MaskJoints");
+					mask.clear();
+					changed = true;
+				}
+				ImGui::TextWrapped("32-bit bone mask. Only indices 0-31 are available.");
+				if (mCompiled && mCompiled->skeleton) {
+					const auto& joints = mCompiled->skeleton->joints();
+					const auto bits = layer.value("Mask", ~0u);
+					for (size_t j = 0; j < std::min<size_t>(32, joints.size()); ++j) {
+						const auto& name = joints[j].name;
+						bool used = mask.empty() ? bool(bits & (1u << j)) : std::ranges::find(mask, name) != mask.end();
+						if (ImGui::Checkbox(name.c_str(), &used)) {
+							if (mask.empty()) {
+								for (size_t k = 0; k < std::min<size_t>(32, joints.size()); ++k) {
+									if (bits & (1u << k)) {
+										mask.push_back(joints[k].name);
+									}
+								}
+							}
+							if (used) {
+								mask.push_back(name);
+							}
+							else {
+								std::erase(mask, name);
+							}
+							layer["MaskJoints"] = mask;
+							layer["Mask"] = mask.empty() ? 0u : ~0u;
+							changed = true;
+						}
+					}
+				}
+				else {
+					ImGui::TextDisabled("Validate the draft to load the skeleton.");
+				}
+				ImGui::TreePop();
+			}
+			remove = ImGui::Button("Remove layer");
+			ImGui::TreePop();
+		}
+		ImGui::PopID();
+		if (remove) {
+			layers.erase(i);
+			changed = true;
+			break;
+		}
+	}
+	if (!next.at("Clips").empty() && ImGui::Button("Add layer")) {
+		layers.push_back({ { "Mode", "override" }, { "Weight", 1.f }, { "Node", next.at("Clips").begin().key() } });
+		changed = true;
+	}
+	if (changed) {
+		record(std::move(next));
+	}
+}
 void SkeletalAnimationEditor::drawPreview() {
-	ImGui::TextUnformatted("Scene preview");
-	if (!hasDocument()) {
+	mPreviewDrawn = true;
+	if (!mRuntime) {
+		ImGui::TextDisabled("Play the draft to inspect its pose, transitions and events. No scene object required.");
 		return;
 	}
-	const auto selected = EditorRender::GlobalState.mSelectObject;
-	if (!selected) {
-		ImGui::TextUnformatted("Select a character with SkeletalStateGraphComponent in the scene.");
+	if (!mPaused) {
+		run([this] { mRuntime->update(std::min(.1f, ImGui::GetIO().DeltaTime)); });
+	}
+	mActiveState = mRuntime->state();
+	for (const auto& event : mRuntime->consumeAnimationEvents()) {
+		mLastEvent = event.clip + " / " + event.name + "  " + std::string(magic_enum::enum_name(event.phase)) + "  " + event.text;
+	}
+	if (!ImGui::BeginTable("skeletal_preview", 3, ImGuiTableFlags_Resizable)) {
 		return;
 	}
-	auto component = selected->getComponent<ECS::SkeletalStateGraphComponent>();
-	if (!component || component->settings.Graph != mPath || !component->instance || !component->instance->runtime()) {
-		ImGui::TextUnformatted("Selected character does not run this state graph.");
-		return;
+	ImGui::TableNextRow();
+	ImGui::TableNextColumn();
+	SKELETON::AnimLocalTransform local(mCompiled->skeleton.get());
+	SKELETON::AnimGlobalTransform global(mCompiled->skeleton.get());
+	auto transforms = global.generateTransforms(local.generateTransforms(mRuntime->getPose()));
+	std::vector<ImVec2> points;
+	std::vector<int> parents;
+	for (const auto& joint : mCompiled->skeleton->joints()) {
+		auto v = transforms->transforms[points.size()] * MATH::Vector4f { 0, 0, 0, 1 };
+		points.emplace_back(v.x * std::cos(mYaw) + v.z * std::sin(mYaw), v.y);
+		parents.push_back(joint.parentIndex);
 	}
-	auto* runtime = component->instance->runtime();
-	ImGui::Text("Current: %s", runtime->state().c_str());
+	drawPose(points, parents);
+	ImGui::SliderAngle("Orbit", &mYaw, -180, 180);
+	ImGui::TableNextColumn();
+	if (ImGui::Button(mPaused ? "Resume" : "Pause")) {
+		mPaused = !mPaused;
+	}
 	ImGui::SameLine();
-	ImGui::Text("Previous: %s", runtime->previousState().c_str());
-	ImGui::Text("Time: %.2f s   Blend: %.2f", runtime->stateTime(), runtime->blendWeight());
-	ImGui::TextWrapped("Last transition: %s", runtime->lastTransitionText().c_str());
-	bool paused = component->paused;
-	if (ImGui::Checkbox("Pause preview", &paused)) {
-		component->paused = paused;
+	if (ImGui::Button("Restart")) {
+		mRuntime->reset();
+		mLastEvent.clear();
+		mRuntime->update(0);
+		mPaused = false;
 	}
+	ImGui::SameLine();
+	if (ImGui::Button("Step")) {
+		mPaused = true;
+		run([this] { mRuntime->update(1.f / 60); });
+	}
+	auto* runtime = mRuntime.get();
+	ImGui::Text("%s -> %s    %.2f s", runtime->previousState().c_str(), runtime->state().c_str(), runtime->stateTime());
+	ImGui::Text("Blend %.1f%%", runtime->blendWeight() * 100.f);
+	ImGui::ProgressBar(runtime->blendWeight(), { -1, 7 }, "");
+	ImGui::TextWrapped("Event: %s", mLastEvent.c_str());
+	ImGui::TextWrapped("Transition: %s", runtime->lastTransitionText().c_str());
 	const auto& activeState = runtime->activeState();
 	if (mCompiled && activeState.clockClipIndex < runtime->ir().clips.size()) {
 		const auto& clipMeta = runtime->ir().clips[activeState.clockClipIndex];
@@ -505,26 +556,36 @@ void SkeletalAnimationEditor::drawPreview() {
 	for (const auto& [name, slot] : runtime->ir().curveSlots) {
 		ImGui::Text("Curve.%s  %.3f", name.c_str(), runtime->curve(slot));
 	}
-	if (ImGui::BeginTable("parameters", 2)) {
-		for (const auto& parameter : runtime->parameters()) {
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(parameter.name.c_str());
-			ImGui::TableNextColumn();
-			const auto value = runtime->environment()->getValue(parameter.name);
-			std::visit(
-				[](auto typed) {
-					if constexpr (std::is_same_v<decltype(typed), bool>) {
-						ImGui::TextUnformatted(typed ? "true" : "false");
-					}
-					else {
-						ImGui::Text("%g", static_cast<double>(typed));
-					}
-				},
-				value);
+
+	ImGui::TableNextColumn();
+	for (const auto& parameter : runtime->parameters()) {
+		auto env = runtime->environment();
+		if (parameter.trigger) {
+			if (ImGui::Button(parameter.name.c_str())) {
+				env->fire(parameter.name);
+			}
+			continue;
 		}
-		ImGui::EndTable();
+		auto value = env->getValue(parameter.name);
+		bool changed = std::visit(
+			[&](auto& v) {
+				using T = std::decay_t<decltype(v)>;
+				if constexpr (std::is_same_v<T, float>) {
+					return ImGui::DragFloat(parameter.name.c_str(), &v, .01f);
+				}
+				else if constexpr (std::is_same_v<T, int>) {
+					return ImGui::DragInt(parameter.name.c_str(), &v);
+				}
+				else {
+					return ImGui::Checkbox(parameter.name.c_str(), &v);
+				}
+			},
+			value);
+		if (changed) {
+			env->setValue(parameter.name, value);
+		}
 	}
+	ImGui::EndTable();
 }
 }
 #endif

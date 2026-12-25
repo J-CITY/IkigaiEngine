@@ -6,6 +6,31 @@ namespace IKIGAI::RESOURCES {
 struct ParticleAsset;
 }
 namespace IKIGAI::ECS {
+// Instance edits are keyed by stable emitter and module IDs, and only replace
+// the shape properties explicitly changed in the scene editor.
+struct ParticleShapeOverride {
+	std::string EmitterId {};
+	uint64_t ModuleId = 0;
+	PARTICLES::ShapeType Type = PARTICLES::ShapeType::Point;
+	std::optional<MATH::Vector3f> Offset {};
+	std::optional<MATH::Vector3f> Size {};
+	std::optional<float> Radius {};
+	std::optional<float> InnerRadius {};
+	std::optional<float> Height {};
+	template <class C> static void serde(C& context, ParticleShapeOverride& value) {
+		using namespace serde::attribute;
+		using Self = ParticleShapeOverride;
+		serde::serde_struct(context, value)
+			.field(&Self::EmitterId, "EmitterId")
+			.field(&Self::ModuleId, "ModuleId")
+			.field(&Self::Type, "ShapeType")
+			.field(&Self::Offset, "Offset", default_ { std::optional<MATH::Vector3f> {} })
+			.field(&Self::Size, "Size", default_ { std::optional<MATH::Vector3f> {} })
+			.field(&Self::Radius, "Radius", default_ { std::optional<float> {} })
+			.field(&Self::InnerRadius, "InnerRadius", default_ { std::optional<float> {} })
+			.field(&Self::Height, "Height", default_ { std::optional<float> {} });
+	}
+};
 template <int D> class ParticleSystemComponent : public ComponentBase {
 public:
 	struct Descriptor : ComponentBase::Descriptor {
@@ -13,6 +38,7 @@ public:
 		bool AutoPlay = true;
 		uint64_t Seed = 1;
 		PARTICLES::Parameters Parameters;
+		std::vector<ParticleShapeOverride> ShapeOverrides {};
 		int TimelinePlayerId = 0;
 		int StartFrame = 0;
 		template <class C> static auto serde(C& context, Descriptor& value) {
@@ -22,7 +48,8 @@ public:
 				.field(&Descriptor::EffectPath, "EffectPath")
 				.field(&Descriptor::AutoPlay, "AutoPlay", default_ { true })
 				.field(&Descriptor::Seed, "Seed", default_ { uint64_t(1) })
-				.field(&Descriptor::Parameters, "Parameters", default_ { PARTICLES::Parameters {} });
+				.field(&Descriptor::Parameters, "Parameters", default_ { PARTICLES::Parameters {} })
+				.field(&Descriptor::ShapeOverrides, "ShapeOverrides", default_ { std::vector<ParticleShapeOverride> {} });
 			if constexpr (D == 3) {
 				fields.field(&Descriptor::TimelinePlayerId, "TimelinePlayerId", default_ { 0 })
 					.field(&Descriptor::StartFrame, "StartFrame", default_ { 0 });
@@ -41,6 +68,10 @@ public:
 		return std::tuple {};
 	}
 	void tick(double dt);
+	void replaceEffect(std::shared_ptr<RESOURCES::ParticleAsset> asset);
+	// An override containing only the key removes that emitter's local edits.
+	bool setShapeOverride(const ParticleShapeOverride& value);
+	std::optional<ParticleShapeOverride> shapeOverride(const std::string& emitterId, uint64_t moduleId) const;
 	void play();
 	void pause();
 	void resume();
@@ -67,6 +98,7 @@ private:
 
 	Descriptor mDescriptor;
 	double mTimelineSeconds = -1.0;
+	std::shared_ptr<RESOURCES::ParticleAsset> mSourceAsset;
 	std::shared_ptr<RESOURCES::ParticleAsset> mAsset;
 	std::unique_ptr<PARTICLES::Runtime<D>> mRuntime;
 };

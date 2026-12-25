@@ -3,6 +3,8 @@
 #include "editorRender.h"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include "prefabOverrides.h"
+#include "sceneEdits.h"
 #include "sceneModule/sceneManager.h"
 #include "sceneModule/sceneStreaming.h"
 #include <algorithm>
@@ -103,10 +105,10 @@ inline SCENE_SYSTEM::DOCUMENT::Expanded Snapshot(int rootId) {
 inline void RecordCreation(int rootId) {
 	auto snapshot = Snapshot(rootId);
 	EditorRender::GlobalState.mCommandHistory.addCommand(std::make_unique<Command>(
-		"Instantiate Prefab", [snapshot](auto& scene) { EditorRender::GlobalState.mSelectObject = scene.appendDocument(snapshot); },
+		"Instantiate Prefab", [snapshot](auto& scene) { SetSelection({ scene.appendDocument(snapshot)->getIDInt() }); },
 		[rootId](auto& scene) {
 			scene.destroySubtree(rootId);
-			EditorRender::GlobalState.mSelectObject.reset();
+			SetSelection({});
 		},
 		true));
 }
@@ -135,12 +137,12 @@ inline void Delete(int rootId) {
 		"Delete Subtree",
 		[rootId](auto& scene) {
 			scene.destroySubtree(rootId);
-			EditorRender::GlobalState.mSelectObject.reset();
+			SetSelection({});
 		},
 		[snapshot, rootId, objectIndex, siblingIndex](auto& scene) {
 			scene.appendDocument(snapshot);
 			scene.restoreObjectPosition(rootId, objectIndex, siblingIndex);
-			EditorRender::GlobalState.mSelectObject = scene.findObjectByID(ECS::Entity(ECS::Entity::ID(rootId)));
+			SetSelection({ rootId });
 		}));
 }
 inline void Move(int id, int parentId, int position = -1) {
@@ -209,7 +211,7 @@ inline void CompletePending() {
 			Try([&] {
 				const int root = pending.resultRootId();
 				RecordCreation(root);
-				EditorRender::GlobalState.mSelectObject = Manager().getCurrentScene().findObjectByID(ECS::Entity(ECS::Entity::ID(root)));
+				SetSelection({ root });
 			});
 		}
 		else {
@@ -244,6 +246,7 @@ inline void Draw() {
 					if (variant && !Manager().getCurrentScene().isPrefabRoot(dialogRoot)) {
 						throw std::runtime_error("Select a prefab root");
 					}
+					StopTimelinePreview();
 					auto previous = Snapshot(dialogRoot).instances;
 					Manager().createPrefab(dialogRoot, dialogPath);
 					auto instance = *Manager().getCurrentScene().prefabFor(dialogRoot);

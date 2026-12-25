@@ -543,7 +543,8 @@ void AppendGpuLod(ECS::ModelLODRenderer& renderer, ChunkContext& ctx, RENDER::Gp
 }
 
 void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3f& cameraPosition, const RENDER::Frustum* frustum,
-	const std::shared_ptr<RENDER::MaterialInterface>& defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene = nullptr, bool shadowCasters = false) {
+	const std::shared_ptr<RENDER::MaterialInterface>& defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene = nullptr, bool shadowCasters = false,
+	RENDER::RenderChunk* rayRemainder = nullptr) {
 	auto cm = scene.getWorld().getComponentManager();
 	for (auto& modelRenderer : cm->getComponentsArray<ECS::ModelLODRenderer>()) {
 		if (modelRenderer.obj->isAlive() && modelRenderer.obj->getIsActive() && modelRenderer.obj->getIsVisible()) {
@@ -641,7 +642,7 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 			HairRenderer::append(component, output, camera, view);
 		}
 		else if constexpr (std::is_same_v<T, ECS::FoliageComponent>) {
-			ECS::SurfaceSystem::append(scene, component, output, camera, view, defaultMaterial, shadowCasters);
+			ECS::SurfaceSystem::append(scene, component, output, camera, view, defaultMaterial, shadowCasters, rayRemainder);
 		}
 		else {
 			ECS::SurfaceSystem::append(component, output, camera, view, defaultMaterial);
@@ -980,6 +981,12 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(Scene& scene, const MATH::Vector3f& cameraPosition,
 	std::shared_ptr<RENDER::MaterialInterface> defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene,
 	std::shared_ptr<MEMORY::IAllocator> allocationDomain, bool shadowCasters) {
+	return findAndSortDrawables(scene, cameraPosition, std::move(defaultMaterial), gpuScene, std::move(allocationDomain), shadowCasters, nullptr);
+}
+
+std::vector<RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(Scene& scene, const MATH::Vector3f& cameraPosition,
+	std::shared_ptr<RENDER::MaterialInterface> defaultMaterial, RENDER::GpuSceneSnapshot* gpuScene,
+	std::shared_ptr<MEMORY::IAllocator> allocationDomain, bool shadowCasters, RENDER::RenderChunk* rayRemainder) {
 	IKIGAI_PROFILE_SCOPE("Extract and Sort Drawables");
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
@@ -1094,7 +1101,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(S
 			}
 		}
 	}
-	AppendSurfaceDrawables(scene, ctx, cameraPosition, nullptr, defaultMaterial, gpuScene, shadowCasters);
+	AppendSurfaceDrawables(scene, ctx, cameraPosition, nullptr, defaultMaterial, gpuScene, shadowCasters, rayRemainder);
 	return std::move(ctx.chunks);
 }
 
@@ -1102,7 +1109,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findDrawables(Scene& s
 	const RENDER::Camera& camera, const RENDER::Frustum* customFrustum, std::shared_ptr<RENDER::MaterialInterface> defaultMaterial,
 	std::shared_ptr<MEMORY::IAllocator> allocationDomain) {
 	IKIGAI_PROFILE_SCOPE("Extract Camera Drawables");
-	auto cullingProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Scene::findDrawables") : nullptr;
+	PROFILER::ProfilerSpy cullingProfile("Scene::findDrawables");
 	if (camera.isFrustumGeometryBVHCulling()) {
 		const auto& frustum = customFrustum ? *customFrustum : camera.getFrustum();
 		return findAndSortFrustumCulledBVHDrawables(scene, cameraPosition, frustum, defaultMaterial, std::move(allocationDomain));

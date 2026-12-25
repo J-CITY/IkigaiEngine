@@ -28,6 +28,7 @@ class IkigaiScriptBinder {
 		std::function<bool()> alive = [] { return true; };
 	};
 	std::vector<Handle> handles;
+	void bindScriptApi();
 
 public:
 	V classValue(const std::shared_ptr<C>& c) {

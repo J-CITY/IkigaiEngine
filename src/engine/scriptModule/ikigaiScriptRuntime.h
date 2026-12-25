@@ -2,8 +2,11 @@
 #if USE_IKIGAI_SCRIPT
 #include "scriptSource.h"
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <variant>
 namespace IkigaiScript {
 class IkigaiScriptInterpreter;
 }
@@ -31,9 +34,13 @@ public:
 	void call(const char* method);
 	void call(const char* method, double dt);
 	void callEntity(const char* method, int entity);
+	void callNamedEvent(const char* method, std::string_view name);
+	void callAnimation(
+		const char* method, const std::string& name, const std::string& clip, double timeSeconds, int phase, double value, const std::string& text);
 
 private:
-	void callArgument(const char* method, double value, bool entity);
+	using Argument = std::variant<int, double, std::string_view>;
+	void callInternal(const char* method, std::initializer_list<Argument> arguments);
 };
 }
 #endif

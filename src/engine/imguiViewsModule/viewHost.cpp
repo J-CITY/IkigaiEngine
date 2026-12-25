@@ -37,6 +37,9 @@ void ViewHost::registerWidget(const std::string& name, std::function<void(const 
 	reload();
 }
 bool ViewHost::open(const std::string& path) {
+	if (mExcludedViews.contains(path)) {
+		return false;
+	}
 	mPending = {};
 	store.reload(path, mRead, false);
 	auto it = store.windows.find(path);
@@ -49,6 +52,9 @@ bool ViewHost::open(const std::string& path) {
 void ViewHost::scan(const std::vector<std::string>& paths, const ViewStore::Reader& read, bool force) {
 	std::set<std::string> discovered;
 	for (const auto& path : paths) {
+		if (mExcludedViews.contains(path)) {
+			continue;
+		}
 		discovered.insert(path);
 		const auto previousError = store.windows[path].error;
 		store.reload(path, read, force);
@@ -144,30 +150,78 @@ void ViewHost::draw() {
 		const bool visible = ImGui::Begin("UI Views", &showManager);
 		WindowScope window;
 		if (visible) {
-			if (ImGui::Button("Reload views"))
+			if (ImGui::Button("Reload views")) {
 				reload();
+			}
 			for (auto& [path, entry] : store.windows) {
 				IdScope id(path.c_str());
-				if (entry.instance)
+				if (entry.instance && mInlineViews.contains(path)) {
+					ImGui::TextUnformatted(entry.instance->definition.title.c_str());
+				}
+				else if (entry.instance) {
 					ImGui::Checkbox(entry.instance->definition.title.c_str(), &entry.instance->open);
-				else
+				}
+				else {
 					ImGui::TextUnformatted(path.c_str());
-				if (!entry.error.empty())
+				}
+				if (!entry.error.empty()) {
 					ImGui::TextWrapped("%s", entry.error.c_str());
+				}
 			}
 		}
 	}
-	for (auto& [path, entry] : store.windows) {
-		if (!entry.instance)
-			continue;
-		auto& instance = *entry.instance;
-		try {
-			renderer.draw(instance, entry.error);
-		} catch (const std::exception& e) {
-			entry.error = path + ": " + e.what();
-			instance.faulted = true;
-			LOG_ERROR << entry.error;
+	for (const auto& [path, entry] : store.windows) {
+		if (!mManagedWindows.contains(path)) {
+			drawWindow(path);
 		}
+	}
+}
+
+void ViewHost::manageWindow(const std::string& path) {
+	mManagedWindows.insert(path);
+}
+
+void ViewHost::manageInlineView(const std::string& path) {
+	manageWindow(path);
+	mInlineViews.insert(path);
+}
+
+void ViewHost::excludeView(const std::string& path) {
+	mExcludedViews.insert(path);
+	reload();
+}
+
+bool ViewHost::drawWindow(const std::string& path) {
+	const auto found = store.windows.find(path);
+	if (found == store.windows.end() || !found->second.instance) {
+		return false;
+	}
+	auto& entry = found->second;
+	try {
+		renderer.draw(*entry.instance, entry.error);
+	} catch (const std::exception& e) {
+		entry.error = path + ": " + e.what();
+		entry.instance->faulted = true;
+		LOG_ERROR << entry.error;
+	}
+	return true;
+}
+
+bool ViewHost::drawContents(const std::string& path) {
+	const auto found = store.windows.find(path);
+	if (found == store.windows.end() || !found->second.instance || found->second.instance->faulted) {
+		return false;
+	}
+	auto& entry = found->second;
+	IdScope id(path.c_str());
+	try {
+		renderer.drawContents(*entry.instance);
+		return true;
+	} catch (const std::exception& e) {
+		entry.error = path + ": " + e.what();
+		entry.instance->faulted = true;
+		LOG_ERROR << entry.error;
+		return false;
 	}
 }
 }

@@ -107,6 +107,10 @@ template <class F> void References(Json& object, F&& visit) {
 		}
 	};
 	for (auto& component : object.at("Components")) {
+		// Script parameters are scalar maps. Keys such as ObjectId and Component are user data.
+		if (Component(component, "ScriptComponentType") || Component(component, "IkigaiScriptComponentType")) {
+			continue;
+		}
 		nested(component);
 		if (Component(component, "RenderTargetComponentType") && component.contains("CameraObjectId")) {
 			visit(component["CameraObjectId"], "CameraObjectId");
@@ -228,6 +232,7 @@ void MergeLegacyRootOverrides(Json& patch, const Json& legacy);
 Json OverridesForLocal(const Json& entry, int localId, int localRoot);
 void ApplyObjectOverrides(Json& object, const Json& overrides);
 void RemapOverride(Json& patch, const IdMap& ids);
+void RemapInstance(Instance& instance, const IdMap& ids);
 
 inline Json ComponentTypes(const Json& object) {
 	Json types = Json::array();

@@ -2,6 +2,9 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "timelineAnimationWindow.h"
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#include "imguiViewsModule/viewHost.h"
+#endif
 
 #include "cameraCutTrack.h"
 #include "componentEditorCatalog.h"
@@ -36,11 +39,11 @@
 #include "editorRender.h"
 #include "imgui.h"
 #include "imgui_internal.h"
+#include "misc/cpp/imgui_stdlib.h"
 #include "renderModule/backends/gl/materialGl.h"
 #include "resourceModule/materialManager.h"
 
 #include "editorModule/imguiHelper/imguiWidgets.h"
-#include "misc/cpp/imgui_stdlib.h"
 #include "resourceModule/textureManager.h"
 #include "sceneModule/sceneManager.h"
 
@@ -971,45 +974,19 @@ virtual void Add(int type) {
 
 */
 namespace {
-using Prop = IKIGAI::EDITOR::TimelineProperty;
-IKIGAI::EDITOR::TimelineProperties AllObjPropsInAnimation;
-IKIGAI::EDITOR::TimelineProperties ObjProps;
-
+using Json = nlohmann::json;
+constexpr auto viewPath = "/ui/windows/animation-editor.json";
+constexpr auto windowTitle = "Animation Editor###json-view/animation_editor";
 IKIGAI::SCENE_SYSTEM::Scene* timelineScene() {
 	using namespace IKIGAI;
 	if (!UTILS::ServiceManager::Check<SCENE_SYSTEM::SceneManager>()) {
 		return nullptr;
 	}
 	auto& manager = UTILS::ServiceManager::Get<SCENE_SYSTEM::SceneManager>();
-	return manager.hasCurrentScene() ? &manager.getCurrentScene() : nullptr;
+	return manager.isAuthoring() && !manager.isEditingLocked() && manager.hasCurrentScene() ? &manager.getCurrentScene() : nullptr;
 }
 
-bool bindTrackProperty(const IKIGAI::ANIMATION::TimelineAnimationTrackDescriptor& track, const std::string& trackKey, Prop& outProp) {
-	if (track.componentName == "EVENT") {
-		const auto objectId = IKIGAI::ECS::Entity(IKIGAI::ECS::Entity::ID(track.objectId < 0 ? 0 : track.objectId));
-		outProp = Prop(track.objectName, objectId, "EVENT", "",
-			IKIGAI::ANIMATION::AnimationProperty(
-				trackKey, [](IKIGAI::ANIMATION::PropType val) { std::cout << "SEND EVENT" << std::get<std::string>(val) << std::endl; },
-				[]() { return IKIGAI::ANIMATION::PropType { std::string {} }; }),
-			IKIGAI::ANIMATION::PropType { std::string {} });
-		return true;
-	}
-
-	auto* scene = timelineScene();
-	if (!scene || track.objectId <= 0) {
-		return false;
-	}
-	const auto id = IKIGAI::ECS::Entity(IKIGAI::ECS::Entity::ID(track.objectId));
-	IKIGAI::ANIMATION::AnimationProperty binding;
-	if (!scene->findObjectByID(id) || !IKIGAI::ECS::makeTimelineTrackBinder(scene->getWorld())(track, trackKey, binding)) {
-		return false;
-	}
-	auto value = binding.get();
-	outProp = Prop(track.objectName, id, track.componentName, track.propertyName, std::move(binding), std::move(value));
-	return true;
 }
-} // namespace
-
 namespace IKIGAI::EDITOR {
 struct TimelineAnimationWindow::Preview {
 	struct Player {
@@ -1018,6 +995,18 @@ struct TimelineAnimationWindow::Preview {
 		bool playing = false;
 	};
 	std::weak_ptr<void> lifetime;
+	SCENE_SYSTEM::Scene& owner;
+	std::weak_ptr<ECS::Object> suspended;
+	void releaseCamera() {
+		if (camera) {
+			owner.clearCameraOverride(camera->obj->getID());
+			camera = nullptr;
+		}
+		if (!suspended.expired() && owner.editorCamera.expired()) {
+			owner.editorCamera = suspended;
+		}
+		suspended.reset();
+	}
 	std::vector<Player> players;
 	std::vector<std::pair<ANIMATION::AnimationProperty, ANIMATION::PropType>> originals;
 	UTILS::WeakPtr<ECS::CameraComponent> camera;
@@ -1041,7 +1030,8 @@ struct TimelineAnimationWindow::Preview {
 	}
 
 	Preview(SCENE_SYSTEM::Scene& scene, ANIMATION::Animation& animation, const std::string& path)
-		: lifetime(scene.lifetime) {
+		: lifetime(scene.lifetime)
+		, owner(scene) {
 		bindClips(scene, animation);
 		for (auto& [name, binding] : animation.props) {
 			if (!binding.isTimelineEventTrack()) {
@@ -1070,21 +1060,26 @@ struct TimelineAnimationWindow::Preview {
 		}
 	}
 
+	void restoreProperties() {
+		for (auto& [binding, value] : originals) {
+			binding.set(value);
+		}
+	}
+
 	void show(SCENE_SYSTEM::Scene& scene, const ANIMATION::Animation& animation) {
 		poseUnavailable = skeletal && !skeletal->sample(animation.curTime);
 		const auto index = animation.cameraCutIndex();
 		if (camera && index && camera->obj->getIDInt() == animation.cameraCuts[*index].objectId && camera->obj->getIsActive()) {
 			return;
 		}
-		if (camera) {
-			scene.clearCameraOverride(camera->obj->getID());
-			camera = nullptr;
-		}
+		releaseCamera();
 		unavailable = false;
 		if (index) {
 			const auto id = ECS::Entity(ECS::Entity::ID(animation.cameraCuts[*index].objectId));
 			auto target = scene.getWorld().getComponentManager()->getComponent<ECS::CameraComponent>(id);
 			if (target && scene.setCameraOverride(target->obj.get(), target)) {
+				suspended = scene.editorCamera;
+				scene.editorCamera.reset();
 				camera = std::move(target);
 			}
 			else {
@@ -1100,12 +1095,8 @@ struct TimelineAnimationWindow::Preview {
 		if (lifetime.expired()) {
 			return;
 		}
-		if (camera && camera->obj->getScene()) {
-			camera->obj->getScene()->clearCameraOverride(camera->obj->getID());
-		}
-		for (auto& [binding, value] : originals) {
-			binding.set(value);
-		}
+		releaseCamera();
+		restoreProperties();
 		for (auto& player : players) {
 			if (player.component && player.component->obj->getIsActive() && player.component->getRuntimeAnimation()) {
 				player.component->seek(player.time);
@@ -1117,40 +1108,11 @@ struct TimelineAnimationWindow::Preview {
 	}
 };
 
-TimelineAnimationWindow::TimelineAnimationWindow()
-	: mAnimation(std::make_unique<ANIMATION::Animation>(100, 60, false)) { }
-
-TimelineAnimationWindow::~TimelineAnimationWindow() = default;
-
-void TimelineAnimationWindow::stopPreview() {
-	if (!mPreview) {
-		return;
-	}
-	mAnimation->stop();
-	mCurrentFrame = 0;
-	mPreview.reset();
-}
-
-void TimelineAnimationWindow::previewFrame(int frame) {
-	auto* scene = timelineScene();
-	if (!scene) {
-		return;
-	}
-	if (!mPreview) {
-		mPreview = std::make_unique<Preview>(*scene, *mAnimation, mResourcePath);
-	}
-	mCurrentFrame = std::clamp(frame, 0, mAnimation->framesCount - 1);
-	mAnimation->pause();
-	mAnimation->seek(mAnimation->frameToTime(mCurrentFrame));
-	mPreview->syncAudio(*mAnimation, true);
-	mPreview->show(*scene, *mAnimation);
-}
-
 void TimelineAnimationWindow::drawAssetPicker() {
-	if (ImGui::Button("Open")) {
-		ImGui::OpenPopup("Scene timelines");
+	if (ImGui::Button("Scene timelines")) {
+		ImGui::OpenPopup("##scene_timelines");
 	}
-	if (ImGui::BeginPopup("Scene timelines")) {
+	if (ImGui::BeginPopup("##scene_timelines")) {
 		ImGui::TextDisabled("Timelines in this scene");
 		bool found = false;
 		if (auto* scene = timelineScene()) {
@@ -1162,7 +1124,7 @@ void TimelineAnimationWindow::drawAssetPicker() {
 				if (!path.empty()) {
 					found = true;
 					ImGui::PushID(player.obj->getIDInt());
-					if (ImGui::Selectable(path.c_str(), mResourcePath == path)) {
+					if (ImGui::Selectable(path.c_str(), mDocument.path() == path)) {
 						openResource(path);
 					}
 					ImGui::PopID();
@@ -1186,7 +1148,7 @@ void TimelineAnimationWindow::drawCameraCuts() {
 			}
 		}
 	}
-	const auto edit = DrawCameraCutTrack(mAnimation->cameraCuts, mAnimation->framesCount, mCurrentFrame, choices);
+	const auto edit = DrawCameraCutTrack(mDraft.cameraCuts, static_cast<int>(mDraft.framesCount), mCurrentFrame, choices);
 	if (edit.changed) {
 		markDirty();
 	}
@@ -1215,18 +1177,15 @@ void TimelineAnimationWindow::drawSkeletalClips() {
 #endif
 		}
 	}
-	auto& clips = mAnimation->skeletalClips;
+	auto& clips = mDraft.skeletalClips;
 	if (actors.empty() && clips.empty()) {
 		return;
 	}
-	const auto edit = DrawSkeletalClipTrack(clips, mAnimation->framesCount, mCurrentFrame, actors);
+	const auto edit = DrawSkeletalClipTrack(clips, static_cast<int>(mDraft.framesCount), mCurrentFrame, actors);
 	if (edit.changed) {
 		markDirty();
-		if (mPreview && scene) {
-			mPreview->bindClips(*scene, *mAnimation);
-		}
 	}
-	if (edit.seek || edit.changed) {
+	if (edit.seek) {
 		previewFrame(mCurrentFrame);
 	}
 	if (mPreview && !mPreview->clipError.empty()) {
@@ -1238,600 +1197,574 @@ void TimelineAnimationWindow::drawSkeletalClips() {
 }
 
 void TimelineAnimationWindow::drawAudioClips() {
-	auto& clips = mAnimation->audioClips;
-	const auto edit = mAudioTrack.draw(clips, mAnimation->framesCount, mCurrentFrame);
+	auto& clips = mDraft.audioClips;
+	const auto edit = mAudioTrack.draw(clips, static_cast<int>(mDraft.framesCount), mCurrentFrame);
 	if (edit.changed || edit.volumeChanged) {
 		markDirty();
 	}
-	if (mPreview && mPreview->audio) {
-		if (edit.changed) {
-			mPreview->audio.reset();
-		}
-		else if (edit.volumeChanged) {
-			const auto index = *edit.volumeChanged;
-			mPreview->audio->setVolume(index, clips[index].volume);
-		}
-	}
-	if (edit.seek || edit.changed) {
+	if (edit.seek) {
 		previewFrame(mCurrentFrame);
 	}
 }
-} // namespace IKIGAI::EDITOR
 
-void IKIGAI::EDITOR::TimelineAnimationWindow::markDirty() {
-	mDirty = true;
+TimelineAnimationWindow::TimelineAnimationWindow() {
+	mDocument.reset({}, serde::serialize<Json>(mDraft), std::string {});
+}
+TimelineAnimationWindow::~TimelineAnimationWindow() = default;
+
+bool TimelineAnimationWindow::isPreviewing() const {
+	return mPreview != nullptr;
 }
 
-void IKIGAI::EDITOR::TimelineAnimationWindow::openResource(const std::string& path) {
-	if (path.empty()) {
-		return;
-	}
-	std::string normalized;
-	ANIMATION::TimelineAnimationDescriptor desc;
-	try {
-		normalized = RESOURCES::FileSystem::normalizePath(path);
-		auto loaded = UTILS::JsonDetail::ReadResolvedJson(normalized, nullptr);
-		if (loaded.isErr()) {
-			LOG_ERROR << "TimelineAnimationWindow: failed to load " << normalized << ": " << loaded.unwrapErr().text;
-			return;
-		}
-		desc = DATA::readDescriptor<ANIMATION::TimelineAnimationDescriptor>(loaded.unwrap());
-		if (desc.FPS < 1 || desc.framesCount < 1 || desc.FPS > std::numeric_limits<int>::max() / 2
-			|| desc.framesCount > std::numeric_limits<int>::max() / 2) {
-			throw std::invalid_argument("Expected a positive frame count and FPS in the editor range");
-		}
-		desc.validateCameraCuts();
-		desc.validateSkeletalClips();
-		desc.validateAudioClips();
-	} catch (const std::exception& error) {
-		LOG_ERROR << "TimelineAnimationWindow: failed to load " << path << ": " << error.what();
-		return;
-	}
-	fromDescriptor(desc);
-	mResourcePath = normalized;
-	mDirty = false;
+void TimelineAnimationWindow::stopPreview() {
+	mPreview.reset();
+	mAnimation.reset();
+	const auto* range = selectedRange();
+	mCurrentFrame = range ? range->startFrame : 0;
 }
-
-bool IKIGAI::EDITOR::TimelineAnimationWindow::saveToFile(const std::string& path) {
-	if (path.empty()) {
-		return false;
-	}
-	try {
-		const auto normalized = RESOURCES::FileSystem::normalizePath(path);
-		auto desc = toDescriptor();
-		desc.validateCameraCuts();
-		desc.validateSkeletalClips();
-		desc.validateAudioClips();
-		auto jsonRes = UTILS::ToJsonStr(desc, 2);
-		if (jsonRes.isErr()) {
-			LOG_ERROR << "TimelineAnimationWindow: failed to serialize " << normalized << ": " << jsonRes.unwrapErr().text;
-			return false;
-		}
-		RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().writeTextAtomic(normalized, jsonRes.unwrap()).get();
-		mResourcePath = normalized;
-		mDirty = false;
-		return true;
-	} catch (const std::exception& error) {
-		LOG_ERROR << "TimelineAnimationWindow: cannot save " << path << ": " << error.what();
-		return false;
-	}
-}
-
-std::shared_ptr<IKIGAI::ECS::Object> selectObject;
-void getObjectProps() {
-	if (!IKIGAI::EDITOR::EditorRender::GlobalState.mSelectObject) {
-		selectObject = nullptr;
-		return;
-	}
-	if (selectObject == IKIGAI::EDITOR::EditorRender::GlobalState.mSelectObject) {
-		return;
-	}
-	selectObject = IKIGAI::EDITOR::EditorRender::GlobalState.mSelectObject;
-	ObjProps.clear();
-
-	const auto objId = selectObject->getID();
-	const auto objName = selectObject->getName();
-
-	auto* manager = selectObject->getWorld().getComponentManager();
-	auto components = manager->getComponents<IKIGAI::ECS::ComponentBase>(objId);
-	for (auto& component : components) {
-		IKIGAI::EDITOR::collectTimelineProperties(objName, objId, component, ObjProps);
-	}
-
-	Prop eventProp("", IKIGAI::ECS::Object::Id(IKIGAI::ECS::Object::Id::ID(0)), "EVENT", "",
-		IKIGAI::ANIMATION::AnimationProperty(
-			objName + "EVENT", [](IKIGAI::ANIMATION::PropType val) { std::cout << "SEND EVENT" << std::get<std::string>(val) << std::endl; },
-			[]() { return ""; }),
-		std::string());
-
-	ObjProps[objName + "EVENT"] = eventProp;
-}
-
-IKIGAI::ANIMATION::TimelineAnimationDescriptor IKIGAI::EDITOR::TimelineAnimationWindow::toDescriptor() const {
-	IKIGAI::ANIMATION::TimelineAnimationDescriptor desc;
-
-	desc.isLooped = mAnimation->getLooped();
-	desc.framesCount = mAnimation->getFrameCount();
-	desc.FPS = mAnimation->getFPS();
-	desc.cameraCuts = mAnimation->cameraCuts;
-	desc.skeletalClips = mAnimation->skeletalClips;
-	desc.audioClips = mAnimation->audioClips;
-	desc.tracks = mAnimation->trackDescriptors;
-
-	for (auto& track : AllObjPropsInAnimation) {
-		if (desc.tracks.contains(track.first)) {
-			continue;
-		}
-		desc.tracks[track.first] = IKIGAI::ANIMATION::TimelineAnimationTrackDescriptor {
-			track.second.objName,
-			static_cast<int>(track.second.objId.getUniqueId()),
-			track.second.componentName,
-			track.second.propertyName,
-		};
-	}
-
-	for (const auto& frames : mAnimation->fastAccess) {
-		if (!desc.tracks.contains(frames.first)) {
-			continue;
-		}
-		const auto& segments = mAnimation->segmentInterpolation.at(frames.first);
-		for (auto frame : frames.second) {
-			const auto interpolation = segments.contains(frame) ? segments.at(frame) : ANIMATION::InterpolationType::CUSTOM;
-			desc.trackFrames[frames.first].push_back(ANIMATION::TimelineAnimationFrameDescriptor {
-				frame, mAnimation->frames[frame][frames.first], interpolation, mAnimation->curves[frames.first][frame] });
-		}
-	}
-
-	return desc;
-}
-
-void IKIGAI::EDITOR::TimelineAnimationWindow::fromDescriptor(const IKIGAI::ANIMATION::TimelineAnimationDescriptor& desc) {
-	stopPreview();
+void TimelineAnimationWindow::previewFrame(int frame) {
 	auto* scene = timelineScene();
-	mBoundScene = scene ? scene->lifetime : nullptr;
-	mCurrentFrame = 0;
-	AllObjPropsInAnimation.clear();
-	ObjProps.clear();
-	selectObject.reset();
-	mAnimation
-		= std::make_unique<ANIMATION::Animation>(static_cast<unsigned int>(desc.framesCount), static_cast<unsigned int>(desc.FPS), desc.isLooped);
-	mAnimation->cameraCuts = desc.cameraCuts;
-	mAnimation->skeletalClips = desc.skeletalClips;
-	mAnimation->audioClips = desc.audioClips;
-	mAudioTrack = {};
-	mAnimation->trackDescriptors = desc.tracks;
-
-	for (const auto& track : desc.tracks) {
-		Prop prop;
-		if (!bindTrackProperty(track.second, track.first, prop)) {
-			LOG_ERROR << "TimelineAnimationWindow: could not bind track '" << track.first << "' (object '" << track.second.objectName
-					  << "', component '" << track.second.componentName << "', property '" << track.second.propertyName << "')";
-			continue;
-		}
-		ObjProps[track.first] = prop;
-		AllObjPropsInAnimation[track.first] = prop;
-		mAnimation->addProperty(prop.animProp);
-	}
-
-	for (const auto& frames : desc.trackFrames) {
-		for (const auto& frame : frames.second) {
-			if (!mAnimation->hasFrameForProperty(frame.frame, frames.first)) {
-				std::map<std::string, ANIMATION::PropType> prop;
-				prop[frames.first] = frame.value;
-				mAnimation->addKeyFrameMerge(frame.frame, prop);
-				mAnimation->curves[frames.first][frame.frame] = frame.curve;
-				mAnimation->setSegmentInterpolation(frames.first, frame.frame, frame.curveType);
-			}
-		}
-	}
-}
-
-void IKIGAI::EDITOR::TimelineAnimationWindow::draw() {
-	if (!mAnimation) {
-		return;
-	}
-
-	// if (CurveEditorExt("##curve2", values2_, {ImGui::GetContentRegionAvail().x, 150}, flags, 10.0f, &new_count, nullptr, &hovered_point,
-	//	{0, 1}, {-2, 2}
-	//	)) {
-	//	coutn = new_count;
-	// }
-	auto* scene = timelineScene();
-	if (mPreview && (!scene || mPreview->lifetime.lock() != scene->lifetime)) {
+	if (mPreview && (mPreview->lifetime.expired() || &mPreview->owner != scene)) {
 		stopPreview();
 	}
-	if (scene && mBoundScene.lock() != scene->lifetime) {
-		// Component handles belong to one scene. Rebind the in-memory edits on reload.
-		fromDescriptor(toDescriptor());
-	}
-	ImGui::SetNextWindowSize({ 820.f, 380.f }, ImGuiCond_FirstUseEver);
-	if (!ImGui::Begin("Timeline Animation")) {
-		stopPreview();
-		ImGui::End();
+	mCurrentFrame = std::clamp(frame, 0, static_cast<int>(mDraft.framesCount) - 1);
+	if (!scene) {
 		return;
 	}
-	if (mPreview && mAnimation->getStatus() == ANIMATION::AnimationBase::Status::PLAY) {
-		const auto dt = ImGui::GetIO().DeltaTime;
-		const bool wrapped = mAnimation->getLooped() && mAnimation->curTime + dt >= mAnimation->getDurationSeconds();
-		mAnimation->update(dt);
-		if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP) {
-			stopPreview();
-		}
-		else {
-			mCurrentFrame = std::clamp(static_cast<int>(mAnimation->curTime * mAnimation->FPS), 0, mAnimation->framesCount - 1);
-			mPreview->syncAudio(*mAnimation, wrapped);
-			mPreview->show(*scene, *mAnimation);
+	if (!mPreview) {
+		auto filtered = mDraft;
+		auto binder = ECS::makeTimelineTrackBinder(scene->getWorld());
+		// Do not fire gameplay events or discard unresolved bindings from the editable document.
+		std::erase_if(filtered.tracks, [&](const auto& entry) {
+			const auto& [name, track] = entry;
+			ANIMATION::AnimationProperty binding;
+			const auto& keys = mDraft.trackFrames.at(name);
+			return track.componentName == "EVENT" || keys.empty() || track.objectId <= 0
+				|| !scene->findObjectByID(ECS::Entity(ECS::Entity::ID(track.objectId))) || !binder(track, name, binding)
+				|| binding.get().index() != keys.front().value.index();
+		});
+		mAnimation = ANIMATION::Animation::createFromDescriptor(filtered, binder);
+		mPreview = std::make_unique<Preview>(*scene, *mAnimation, mDocument.path());
+		if (!mSelectedRange.empty()) {
+			mAnimation->selectPlaybackRange(mSelectedRange);
 		}
 	}
-	drawAssetPicker();
-	ImGui::SameLine();
-	if (!mResourcePath.empty()) {
-		ImGui::Text("%s%s", mResourcePath.c_str(), mDirty ? " *" : "");
+	mAnimation->pause();
+	mPreview->restoreProperties();
+	mAnimation->seek(mAnimation->frameToTime(mCurrentFrame));
+	mPreview->syncAudio(*mAnimation, true);
+	mPreview->show(*scene, *mAnimation);
+}
+void TimelineAnimationWindow::togglePlay() {
+	if (!mPreview) {
+		previewFrame(mCurrentFrame);
+	}
+	if (!mPreview) {
+		mStatus = "Open a scene for playback";
+		return;
+	}
+	if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::PLAY) {
+		mAnimation->pause();
 	}
 	else {
-		ImGui::TextUnformatted(mDirty ? "Untitled *" : "Untitled");
-	}
-	// Neo sequencer uses integer frame indices in [0, frameCount). Duration in seconds is frameCount / FPS; key time = frame / FPS.
-	ImGui::PushItemWidth(68);
-	int maxFrame = static_cast<int>(mAnimation->getFrameCount());
-	int minimumCount = mAnimation->cameraCuts.empty() ? 1 : mAnimation->cameraCuts.back().frame + 1;
-	for (const auto& clip : mAnimation->skeletalClips) {
-		minimumCount = std::max(minimumCount, clip.endFrame);
-	}
-	for (const auto& clip : mAnimation->audioClips) {
-		minimumCount = std::max(minimumCount, clip.endFrame);
-	}
-	if (ImGui::DragInt("Frames", &maxFrame, 1.f, minimumCount, std::numeric_limits<int>::max() / 2, "%d", ImGuiSliderFlags_AlwaysClamp)) {
-		mAnimation->setFrameCount(static_cast<unsigned>(maxFrame));
-		mCurrentFrame = std::min(mCurrentFrame, maxFrame - 1);
-		if (mPreview) {
-			previewFrame(mCurrentFrame);
+		if (mAnimation->curTime < mAnimation->playbackStartSeconds() || mAnimation->curTime >= mAnimation->playbackEndSeconds()) {
+			jumpToRangeStart();
+			if (!mPreview) {
+				return;
+			}
 		}
-		markDirty();
+		mAnimation->play();
 	}
-	ImGui::SameLine();
+	mPreview->syncAudio(*mAnimation, true);
+}
+void TimelineAnimationWindow::tickPreview() {
+	if (!mPreview) {
+		return;
+	}
+	auto* scene = timelineScene();
+	if (mPreview->lifetime.expired() || &mPreview->owner != scene) {
+		stopPreview();
+		return;
+	}
+	if (mAnimation->getStatus() != ANIMATION::AnimationBase::Status::PLAY) {
+		return;
+	}
+	const auto dt = ImGui::GetIO().DeltaTime;
+	const bool wrapped = mAnimation->willWrap(dt);
+	if (wrapped) {
+		mPreview->restoreProperties();
+	}
+	mAnimation->update(dt);
+	if (mAnimation->getStatus() == ANIMATION::AnimationBase::Status::STOP) {
+		stopPreview();
+		return;
+	}
+	mCurrentFrame = std::clamp(static_cast<int>(mAnimation->curTime * mAnimation->FPS), 0, mAnimation->framesCount - 1);
+	if (const auto* range = selectedRange()) {
+		mCurrentFrame = std::clamp(mCurrentFrame, range->startFrame, range->endFrame - 1);
+	}
+	mPreview->syncAudio(*mAnimation, wrapped);
+	mPreview->show(*scene, *mAnimation);
+}
 
-	int fps = static_cast<int>(mAnimation->getFPS());
-	if (ImGui::DragInt("FPS", &fps, 1.f, 1, 1000, "%d", ImGuiSliderFlags_AlwaysClamp)) {
-		mAnimation->setFPS(static_cast<unsigned>(fps));
-		if (mPreview) {
-			mPreview->audio.reset();
-			mPreview->bindClips(*scene, *mAnimation);
-			previewFrame(mCurrentFrame);
+const ANIMATION::TimelineRangeDescriptor* TimelineAnimationWindow::selectedRange() const {
+	const auto range = std::ranges::find_if(mDraft.ranges, [this](const auto& entry) { return entry.name == mSelectedRange; });
+	return range != mDraft.ranges.end() ? &*range : nullptr;
+}
+
+void TimelineAnimationWindow::jumpToRangeStart() {
+	const auto* range = selectedRange();
+	previewFrame(range ? range->startFrame : 0);
+}
+
+void TimelineAnimationWindow::addRange() {
+	std::string name;
+	for (std::size_t index = 1;; ++index) {
+		name = "Range " + std::to_string(index);
+		if (std::ranges::none_of(mDraft.ranges, [&](const auto& range) { return range.name == name; })) {
+			break;
 		}
-		markDirty();
 	}
-	ImGui::SameLine();
-	if (mAnimation->getFPS() > 0) {
-		ImGui::Text("Duration: %.2f s", static_cast<float>(mAnimation->getFrameCount()) / static_cast<float>(mAnimation->getFPS()));
-	}
-	ImGui::SameLine();
+	const int frameCount = static_cast<int>(mDraft.framesCount);
+	const int start = std::clamp(mCurrentFrame, 0, frameCount - 1);
+	mDraft.ranges.push_back({ name, start, frameCount });
+	mSelectedRange = std::move(name);
+	markDirty();
+	jumpToRangeStart();
+}
 
-	bool isLooped = mAnimation->getLooped();
-	if (ImGui::Checkbox("Loop", &isLooped)) {
-		mAnimation->setLooped(isLooped);
-		markDirty();
+void TimelineAnimationWindow::removeRange() {
+	if (!selectedRange()) {
+		return;
 	}
-	ImGui::SameLine();
+	std::erase_if(mDraft.ranges, [this](const auto& range) { return range.name == mSelectedRange; });
+	mSelectedRange.clear();
+	markDirty();
+}
 
-	static bool isCurve = false;
-	if (ImGui::Checkbox("Curve", &isCurve)) { }
-	ImGui::BeginDisabled(!scene);
-	const bool playing = mAnimation->getStatus() == ANIMATION::AnimationBase::Status::PLAY;
-	if (ImGui::Button(playing ? "Pause" : "Play")) {
-		if (playing) {
-			mAnimation->pause();
+void TimelineAnimationWindow::markDirty() {
+	unsigned gesture = ImGui::GetCurrentContext() ? ImGui::GetActiveID() : 0;
+	// The legacy Bezier canvas uses mouse dragging without an active ImGui item.
+	if (!gesture && ImGui::GetCurrentContext() && ImGui::IsMouseDown(0)) {
+		gesture = ImGui::GetID("##curveGesture");
+	}
+	mDocument.record(serde::serialize<Json>(mDraft), gesture);
+	if (mPreview) {
+		int frame = mCurrentFrame;
+		stopPreview();
+		previewFrame(frame);
+	}
+}
+void TimelineAnimationWindow::show() {
+	mIsOpen = true;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mHost) {
+		auto it = mHost->store.windows.find(viewPath);
+		if (it != mHost->store.windows.end() && it->second.instance) {
+			it->second.instance->open = true;
 		}
 		else {
-			if (!mPreview) {
-				previewFrame(mCurrentFrame);
-			}
-			mAnimation->play();
+			mHost->open(viewPath);
 		}
-		mPreview->syncAudio(*mAnimation);
 	}
-	ImGui::SameLine();
-	if (ImGui::Button("Stop")) {
+#endif
+}
+void TimelineAnimationWindow::close() {
+	stopPreview();
+	requestReplace([this] {
+		mIsOpen = false;
+		mDraft = {};
+		mKeys = {};
+		mInput.clear();
+		mSelectedRange.clear();
+		mCurrentFrame = 0;
+		mAudioTrack = {};
+		mStatus.clear();
+		mDocument.reset({}, serde::serialize<Json>(mDraft), std::string {});
+#if USE_JSON_VIEWS && !defined(OCULUS)
+		if (mHost) {
+			auto it = mHost->store.windows.find(viewPath);
+			if (it != mHost->store.windows.end() && it->second.instance)
+				it->second.instance->open = false;
+		}
+#endif
+	});
+}
+void TimelineAnimationWindow::newAnimation() {
+	show();
+	requestReplace([this] {
 		stopPreview();
+		mDraft = {};
+		mKeys = {};
+		mAudioTrack = {};
+		mInput.clear();
+		mSelectedRange.clear();
+		mCurrentFrame = 0;
+		mStatus.clear();
+		mDocument.reset({}, serde::serialize<Json>(mDraft), std::nullopt);
+	});
+}
+void TimelineAnimationWindow::openResource(const std::string& path) {
+	show();
+	if (path.empty() || path == mDocument.path()) {
+		return;
 	}
-	ImGui::SameLine();
-	if (ImGui::DragInt("Frame", &mCurrentFrame, 1.f, 0, maxFrame - 1, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+	requestReplace([this, path] { load(path); });
+}
+void TimelineAnimationWindow::load(const std::string& path) {
+	auto normalized = RESOURCES::FileSystem::normalizePath(path);
+	auto bytes = ResourceDocument::read(normalized);
+	auto draft = DATA::readDescriptor<ANIMATION::TimelineAnimationDescriptor>(Json::parse(bytes));
+	TimelineKeys::validate(draft);
+	auto snapshot = serde::serialize<Json>(draft);
+	stopPreview();
+	mDocument.reset(normalized, std::move(snapshot), std::move(bytes));
+	mDraft = std::move(draft);
+	mSelectedRange.clear();
+	mCurrentFrame = 0;
+	mInput = normalized;
+	mKeys = {};
+	mAudioTrack = {};
+	mStatus.clear();
+}
+void TimelineAnimationWindow::save(const std::string& path, SaveMode mode) {
+	if (path.empty()) {
+		throw std::invalid_argument("Enter a .trackanim path");
+	}
+	std::string target = RESOURCES::FileSystem::normalizePath(path);
+	if (target.find('.', target.rfind('/') + 1) == std::string::npos) {
+		target += ".trackanim";
+	}
+	if (!target.ends_with(".trackanim") && !(mode == SaveMode::Save && target.ends_with(".json"))) {
+		throw std::invalid_argument("Expected a .trackanim path");
+	}
+	if (mode == SaveMode::Copy && target == mDocument.path()) {
+		throw std::invalid_argument("Choose a new path");
+	}
+	TimelineKeys::validate(mDraft);
+	const auto& snapshot = mDocument.current();
+	mDocument.write(target, snapshot.dump(2), snapshot);
+}
+std::string TimelineAnimationWindow::suggestedPath() const {
+	auto path = mDocument.path();
+	return path.empty() ? "/animations/new.trackanim" : path.substr(0, path.rfind('.')) + "-copy.trackanim";
+}
+void TimelineAnimationWindow::restored() {
+	auto draft = DATA::readDescriptor<ANIMATION::TimelineAnimationDescriptor>(mDocument.current());
+	TimelineKeys::validate(draft);
+	bool preview = bool(mPreview);
+	int frame = mCurrentFrame;
+	stopPreview();
+	mDraft = std::move(draft);
+	if (!selectedRange()) {
+		mSelectedRange.clear();
+	}
+	mKeys.clearSelection();
+	mAudioTrack = {};
+	mStatus.clear();
+	mCurrentFrame = std::min(frame, static_cast<int>(mDraft.framesCount) - 1);
+	if (preview) {
 		previewFrame(mCurrentFrame);
 	}
-	ImGui::EndDisabled();
-	ImGui::SameLine();
+}
+void TimelineAnimationWindow::saved() {
+	mInput = mDocument.path();
+}
+std::string TimelineAnimationWindow::title() const {
+	return (mDocument.path().empty() ? std::string("Untitled.trackanim") : mDocument.path())
+		+ (mDocument.saving()		? " (saving)"
+				: mDocument.dirty() ? " *"
+									: "");
+}
+bool TimelineAnimationWindow::focused() const {
+	return mIsOpen && resourceWindowFocused(windowTitle);
+}
+void TimelineAnimationWindow::command(const std::string& action) {
+	if (busy()) {
+		return;
+	}
+	run([&] {
+		if (action == "new") {
+			newAnimation();
+		}
+		else if (action == "open") {
+			openResource(mInput);
+		}
+		else if (action == "reload" && !mDocument.path().empty()) {
+			requestReplace([this] { load(mDocument.path()); });
+		}
+		else if (action == "save") {
+			dispatch(ResourceAction::Save);
+		}
+		else if (action == "saveAs") {
+			dispatch(ResourceAction::SaveAs);
+		}
+		else if (action == "undo") {
+			dispatch(ResourceAction::Undo);
+		}
+		else if (action == "redo") {
+			dispatch(ResourceAction::Redo);
+		}
+		else if (action == "play") {
+			togglePlay();
+		}
+		else if (action == "stop") {
+			stopPreview();
+		}
+		else if (action == "rangeStart") {
+			jumpToRangeStart();
+		}
+		else if (action == "addRange") {
+			addRange();
+		}
+		else if (action == "removeRange") {
+			removeRange();
+		}
+		else if (action == "copy") {
+			mKeys.copy(mDraft, mStatus);
+		}
+		else if (action == "paste" && mKeys.paste(mDraft, mCurrentFrame, mStatus)) {
+			markDirty();
+		}
+		else if (action == "delete" && mKeys.erase(mDraft)) {
+			markDirty();
+		}
+	});
+}
 
-	if (ImGui::Button("Save")) {
-		if (mResourcePath.empty()) {
-			ImGui::OpenPopup("Save timeline animation");
+namespace {
+	constexpr std::pair<const char*, const char*> buttons[]
+		= { { "open", "Open" }, { "new", "New" }, { "reload", "Reload" }, { "save", "Save" }, { "saveAs", "Save As" }, { "undo", "Undo" },
+			  { "redo", "Redo" }, { "play", "Play / Pause" }, { "stop", "Stop" }, { "copy", "Copy" }, { "paste", "Paste" },
+			  { "delete", "Delete keys" }, { "rangeStart", "Go to start" }, { "addRange", "Add range" }, { "removeRange", "Remove range" } };
+}
+void TimelineAnimationWindow::registerView([[maybe_unused]] UI::ViewHost& host) {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mHost = &host;
+	host.manageWindow(viewPath);
+	auto controller = std::make_shared<UI::Controller>();
+	host.store.factories["animation_editor"] = [controller] { return controller; };
+	controller->properties["timeline.path"]
+		= { UI::ValueType::String, [this] { return mInput; }, [this](const Json& value) { mInput = value.get<std::string>(); }, {} };
+	controller->properties["timeline.title"] = { UI::ValueType::String, [this] { return title(); }, {}, {} };
+	controller->properties["timeline.status"] = { UI::ValueType::String, [this] { return mStatus; }, {}, {} };
+	controller->properties["timeline.rangeActionsEnabled"] = { UI::ValueType::Boolean, [this] { return !busy(); }, {}, {} };
+	controller->properties["timeline.hasSelectedRange"] = { UI::ValueType::Boolean, [this] { return selectedRange() != nullptr; }, {}, {} };
+	for (auto [action, label] : buttons) {
+		controller->commands[std::string("timeline.") + action] = { {}, [this, action](const Json&) { command(action); } };
+	}
+	host.registerWidget("timeline.transport", [this](const UI::Node&, UI::Controller&) { drawTransport(); });
+	host.registerWidget("timeline.ranges", [this](const UI::Node&, UI::Controller&) { drawRanges(); });
+	host.registerWidget("timeline.tracks", [this](const UI::Node&, UI::Controller&) { drawTracks(); });
+#endif
+}
+void TimelineAnimationWindow::drawToolbar() {
+	ImGui::TextUnformatted(title().c_str());
+	ImGui::InputText("Asset", &mInput);
+	for (auto [action, label] : buttons) {
+		if (std::string_view(action) != "save" && std::string_view(action) != "play" && std::string_view(action) != "rangeStart") {
+			ImGui::SameLine();
+		}
+		if (ImGui::Button(label)) {
+			command(action);
+		}
+	}
+	ImGui::TextWrapped("%s", mStatus.c_str());
+}
+void TimelineAnimationWindow::drawTransport() {
+	mDrawn = true;
+	ImGui::BeginDisabled(busy());
+	drawAssetPicker();
+	ImGui::SameLine();
+	int count = static_cast<int>(mDraft.framesCount);
+	int fps = static_cast<int>(mDraft.FPS);
+	bool changed = false;
+	ImGui::SetNextItemWidth(120);
+	if (ImGui::InputInt("Frames", &count, 1, 10, ImGuiInputTextFlags_EnterReturnsTrue)) {
+		int minimum = 1;
+		for (const auto& [name, keys] : mDraft.trackFrames) {
+			if (!keys.empty()) {
+				minimum = std::max(minimum, keys.back().frame + 1);
+			}
+		}
+		for (const auto& cut : mDraft.cameraCuts) {
+			minimum = std::max(minimum, cut.frame + 1);
+		}
+		for (const auto& clip : mDraft.skeletalClips) {
+			minimum = std::max(minimum, clip.endFrame);
+		}
+		for (const auto& clip : mDraft.audioClips) {
+			minimum = std::max(minimum, clip.endFrame);
+		}
+		for (const auto& range : mDraft.ranges) {
+			minimum = std::max(minimum, range.endFrame);
+		}
+		if (count >= minimum && count < INT_MAX / 2) {
+			mDraft.framesCount = static_cast<float>(count);
+			mCurrentFrame = std::min(mCurrentFrame, count - 1);
+			changed = true;
 		}
 		else {
-			saveToFile(mResourcePath);
+			mStatus = "Keep at least " + std::to_string(minimum) + " frames to fit all keys, clips and ranges";
 		}
 	}
 	ImGui::SameLine();
-
-	if (ImGui::Button("Save As")) {
-		ImGui::OpenPopup("Save timeline animation");
+	ImGui::SetNextItemWidth(100);
+	if (ImGui::InputInt("FPS", &fps, 1, 10, ImGuiInputTextFlags_EnterReturnsTrue) && fps > 0 && fps < INT_MAX / 2) {
+		mDraft.FPS = static_cast<float>(fps);
+		changed = true;
 	}
 	ImGui::SameLine();
-
-	if (ImGui::Button("New")) {
-		stopPreview();
-		mCurrentFrame = 0;
-		mAnimation = std::make_unique<ANIMATION::Animation>(100, 60, false);
-		mAudioTrack = {};
-		AllObjPropsInAnimation.clear();
-		mResourcePath.clear();
-		mDirty = false;
+	changed |= ImGui::Checkbox("Loop", &mDraft.isLooped);
+	if (changed) {
+		markDirty();
 	}
-
-	// Always center this window when appearing
-	ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-	ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-
-	if (ImGui::BeginPopupModal("Save timeline animation", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-		static std::string name = "newAnimation";
-
-		ImGui::Text("VFS path (e.g. /animations/myAnim.trackanim)");
-		ImGui::InputText("#animName", &name);
-
-		ImGui::Separator();
-
-		if (ImGui::Button("OK", ImVec2(120, 0))) {
-			if (!name.empty()) {
-				auto path = name;
-				if (path.find('/') == std::string::npos) {
-					path = "/animations/" + path;
-				}
-				if (!path.ends_with(".trackanim") && !path.ends_with(".json")) {
-					path += ".trackanim";
-				}
-				if (saveToFile(path)) {
-					ImGui::CloseCurrentPopup();
-				}
-			}
-		}
-		ImGui::SetItemDefaultFocus();
-		ImGui::SameLine();
-		if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-			ImGui::CloseCurrentPopup();
-		}
-		ImGui::EndPopup();
+	if (ImGui::SliderInt("Frame", &mCurrentFrame, 0, static_cast<int>(mDraft.framesCount) - 1, "%d", ImGuiSliderFlags_AlwaysClamp)) {
+		previewFrame(mCurrentFrame);
 	}
+	ImGui::SameLine();
+	ImGui::Text("%s  %.2f / %.2f s",
+		!mPreview																? "Stopped"
+			: mAnimation->getStatus() == ANIMATION::AnimationBase::Status::PLAY ? "Playing"
+																				: "Paused",
+		mCurrentFrame / mDraft.FPS, mDraft.framesCount / mDraft.FPS);
+	ImGui::EndDisabled();
+}
 
-	ImGui::PopItemWidth();
-	drawCameraCuts();
-	drawSkeletalClips();
-	drawAudioClips();
-	getObjectProps();
-
-	// Add line
-	std::string comboLabel;
-	int itemCurrentIndex = -1;
-	std::string selectedPropName;
-	if (ImGui::BeginCombo("Add", comboLabel.c_str(), ImGuiComboFlags_NoPreview)) {
-		int n = 0;
-		for (auto& obj : ObjProps) {
-			const bool isSelected = (itemCurrentIndex == n);
-			if (ImGui::Selectable(obj.first.c_str(), isSelected)) {
-				itemCurrentIndex = n;
-				selectedPropName = obj.first;
+void TimelineAnimationWindow::drawRanges() {
+	ImGui::BeginDisabled(busy());
+	ImGui::SetNextItemWidth(200.0f);
+	if (ImGui::BeginCombo("Playback range", mSelectedRange.empty() ? "Entire timeline" : mSelectedRange.c_str())) {
+		if (ImGui::Selectable("Entire timeline", mSelectedRange.empty())) {
+			run([this] {
+				stopPreview();
+				mSelectedRange.clear();
+				mStatus.clear();
+				jumpToRangeStart();
+			});
+		}
+		for (std::size_t i = 0; i < mDraft.ranges.size(); ++i) {
+			const auto& range = mDraft.ranges[i];
+			ImGui::PushID(static_cast<int>(i));
+			if (ImGui::Selectable(range.name.c_str(), mSelectedRange == range.name)) {
+				run([&] {
+					stopPreview();
+					mSelectedRange = range.name;
+					mStatus.clear();
+					jumpToRangeStart();
+				});
 			}
-			if (isSelected) {
-				ImGui::SetItemDefaultFocus();
-			}
-			n++;
+			ImGui::PopID();
 		}
 		ImGui::EndCombo();
 	}
-	if (itemCurrentIndex >= 0) {
-		const auto propIt = ObjProps.find(selectedPropName);
-		if (propIt != ObjProps.end()) {
-			mAnimation->addProperty(propIt->second.animProp);
-			AllObjPropsInAnimation[selectedPropName] = propIt->second;
-			markDirty();
+	if (const auto* selected = selectedRange()) {
+		const auto index = static_cast<std::size_t>(selected - mDraft.ranges.data());
+		auto edited = *selected;
+		ImGui::SetNextItemWidth(200.0f);
+		bool changed = ImGui::InputText("Range name", &edited.name, ImGuiInputTextFlags_EnterReturnsTrue);
+		ImGui::SameLine();
+		int bounds[] = { edited.startFrame, edited.endFrame };
+		ImGui::SetNextItemWidth(150.0f);
+		if (ImGui::InputInt2("Start / End (exclusive)", bounds, ImGuiInputTextFlags_EnterReturnsTrue)) {
+			edited.startFrame = bounds[0];
+			edited.endFrame = bounds[1];
+			changed = true;
 		}
-
-		itemCurrentIndex = -1;
-		selectedPropName.clear();
-	}
-
-	static std::optional<std::string> lineSelected;
-
-	static std::optional<int> frameToEdit;
-	static std::optional<std::string> lineToEdit;
-	if (!isCurve) {
-		const auto previousFrame = mCurrentFrame;
-		int32_t startFrame = 0;
-		if (ImGui::BeginNeoSequencer("#Sequencer", &mCurrentFrame, &startFrame, &maxFrame, { 0, 0 },
-				ImGuiNeoSequencerFlags_EnableSelection | ImGuiNeoSequencerFlags_Selection_EnableDragging
-					| ImGuiNeoSequencerFlags_Selection_EnableDeletion)) {
-
-			// Yet group not support
-			// if (ImGui::BeginNeoGroup("Transform", &transformOpen)) {
-			// ImGui::EndNeoGroup();
-			//}
-
-			std::optional<std::string> lineToDelete;
-			std::optional<int> frameToDelete;
-
-			lineSelected = std::nullopt;
-			auto& lines = mAnimation->props;
-			for (auto& line : lines) {
-				bool needDeleteLine = false;
-				bool isSelected = false;
-				if (ImGui::BeginNeoTimelineEx(line.first.c_str(), nullptr, ImGuiNeoTimelineFlags_None, &needDeleteLine, &isSelected)) {
-					for (auto&& v : mAnimation->frames) {
-						static std::map<std::string, int> frames;
-						frames[line.first + std::to_string(v.first)] = v.first;
-						// TODO: problem with moving frames
-						if (v.second.contains(line.first)) { // Delete frame event
-							int frameAction = ImGui::NeoKeyframe(&frames[line.first + std::to_string(v.first)]);
-
-							if (frames[line.first + std::to_string(v.first)] != v.first) {
-								mAnimation->moveFrameInTrack(line.first, v.first, frames[line.first + std::to_string(v.first)]);
-								markDirty();
-							}
-
-							if (frameAction == 1) {
-								std::cout << "Delete frame: " << frames[line.first + std::to_string(v.first)] << " in line: " << line.first
-										  << std::endl;
-								frameToDelete = frames[line.first + std::to_string(v.first)];
-							}
-							if (frameAction == 2) {
-								// edit
-								frameToEdit = frames[line.first + std::to_string(v.first)];
-								lineToEdit = line.first;
-							}
-						}
-					}
-
-					if (frameToDelete) { // Delete frame from line
-						mAnimation->delKeyFrameProp(frameToDelete.value(), line.first);
-						frameToDelete = std::nullopt;
-						markDirty();
-					}
-
-					const auto addFrameData = GetAddFrame(); // Add frame to line
-					if (addFrameData.y >= 0 && addFrameData.x >= 0) {
-						std::cout << "Add frame" << addFrameData.x << " " << addFrameData.y << std::endl;
-
-						if (!mAnimation->hasFrameForProperty(addFrameData.y, line.first)) {
-							std::map<std::string, ANIMATION::PropType> prop;
-							prop[line.first] = AllObjPropsInAnimation.at(line.first).defaultValue;
-							mAnimation->addKeyFrameMerge(static_cast<int>(addFrameData.y), prop);
-							markDirty();
-						}
-					}
-
-					if (needDeleteLine) { // Delete line event
-						std::cout << "Delete line: " << line.first << std::endl;
-						lineToDelete = line.first;
-					}
-
-					if (isSelected) {
-						lineSelected = line.first;
-					}
-
-					ImGui::EndNeoTimeLine();
-				}
-			}
-
-			if (lineToDelete) { // Delete line
-				mAnimation->delProperty(lineToDelete.value());
-				mAnimation->trackDescriptors.erase(lineToDelete.value());
-				AllObjPropsInAnimation.erase(lineToDelete.value());
-				lineToDelete = std::nullopt;
+		if (changed) {
+			run([&] {
+				auto candidate = mDraft;
+				candidate.ranges[index] = edited;
+				candidate.validateRanges();
+				mDraft.ranges[index] = std::move(edited);
+				mSelectedRange = mDraft.ranges[index].name;
+				mStatus.clear();
 				markDirty();
-			}
-
-			ImGui::EndNeoSequencer();
+			});
 		}
-		if (mCurrentFrame != previousFrame) {
-			previewFrame(mCurrentFrame);
+	}
+	ImGui::EndDisabled();
+}
+
+void TimelineAnimationWindow::drawTracks() {
+	ImGui::BeginDisabled(busy());
+	auto edit = mKeys.draw(mDraft, mCurrentFrame, mStatus, selectedRange());
+	if (edit.changed) {
+		markDirty();
+	}
+	if (edit.seek) {
+		previewFrame(mCurrentFrame);
+	}
+	drawCameraCuts();
+	drawSkeletalClips();
+	drawAudioClips();
+	ImGui::EndDisabled();
+}
+void TimelineAnimationWindow::draw() {
+	mDrawn = false;
+	if (!ImGui::GetActiveID() && !ImGui::IsMouseDown(0)) {
+		mDocument.endGesture();
+	}
+	if (focused() && !ImGui::IsAnyItemActive() && !ImGui::GetIO().WantTextInput
+		&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+		const auto& io = ImGui::GetIO();
+		if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+			command("copy");
+		}
+		if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V, false)) {
+			command("paste");
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+			command("delete");
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
+			command("play");
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+			command("stop");
+		}
+	}
+	bool handled = false;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mHost) {
+		auto it = mHost->store.windows.find(viewPath);
+		if (it != mHost->store.windows.end() && it->second.instance) {
+			auto& visible = it->second.instance->open;
+			if (visible) {
+				mIsOpen = true;
+				mHost->drawWindow(viewPath);
+			}
+			if (mIsOpen && !visible) {
+				close();
+			}
+			visible = mIsOpen;
+			handled = true;
+		}
+	}
+#endif
+	if (!handled && mIsOpen) {
+		bool visible = true;
+		ImGui::SetNextWindowSize({ 920, 600 }, ImGuiCond_FirstUseEver);
+		if (ImGui::Begin(windowTitle, &visible)) {
+			drawToolbar();
+			drawTransport();
+			drawRanges();
+			drawTracks();
+		}
+		ImGui::End();
+		if (!visible) {
+			close();
+		}
+	}
+	if (!mDrawn || busy()) {
+		if (mPreview) {
+			stopPreview();
 		}
 	}
 	else {
-		static tinyspline::BSpline spline;
-		static std::vector<tinyspline::real> data = { 0.0, 0.0, 10.0, 10.0 };
-		static int hovered_point = -1;
-		static int new_count = 0;
-		int flags = (int)CurveEditorFlags::SHOW_GRID;
-		if (SplineEditorExt("SPLINE", spline, data, 0.05f, { ImGui::GetContentRegionAvail().x, 250 }, flags, &new_count, nullptr, &hovered_point)) { }
-
-		// if (!lineSelected) {
-		//	ImGui::Text("Track not selected");
-		// }
-		// else {
-		//	if (!mAnimation->curves[lineSelected.value()].empty()) {
-		//		int hovered_point = -1;
-		//		int new_count = 0;
-		//		int flags = (int)CurveEditorFlags::SHOW_GRID | (int)CurveEditorFlags::NO_MOVE_X | (int)CurveEditorFlags::NO_DELETE |
-		//(int)CurveEditorFlags::NO_ADD; 		float maxX = mAnimation->getFrameCount();
-		//
-		//		static std::vector<ANIMATION::Curve> values2_ = {
-		//			ANIMATION::Curve({0, 0}, {1, 1}, {-1, 0}, {1, 0}),
-		//			ANIMATION::Curve({1, 1}, {1, 1}, {-1, 0}, {1, 0})
-		//		};
-		//
-		//		if (CurveEditorExt("curve", mAnimation->curves[lineSelected.value()],
-		//			{ImGui::GetContentRegionAvail().x, 150},
-		//			flags,
-		//			10.0f,
-		//			&new_count, nullptr, &hovered_point,
-		//			{0, maxX}, {0, 1})) {
-		//
-		//
-		//		}
-		//	}
-		// }
+		run([this] { tickPreview(); });
 	}
-
-	// Edit frame
-	if (frameToEdit && lineToEdit) {
-		if (mAnimation->frames.contains(frameToEdit.value())) {
-			auto frame = frameToEdit.value();
-			if (mAnimation->frames[frame].contains(lineToEdit.value())) {
-				auto line = lineToEdit.value();
-
-				auto& prop = mAnimation->frames[frame][line];
-
-				std::visit(
-					[&line](auto&& arg) {
-						using T = std::decay_t<decltype(arg)>;
-						if constexpr (std::is_same_v<T, bool>) {
-							if (ImGui::Checkbox(line.c_str(), &arg)) { }
-						}
-						else if constexpr (std::is_same_v<T, int>) {
-							if (ImGui::DragInt(line.c_str(), &arg)) { }
-						}
-						else if constexpr (std::is_same_v<T, float>) {
-							if (ImGui::DragFloat(line.c_str(), &arg)) { }
-						}
-						else if constexpr (std::is_same_v<T, MATH::Vector2f>) {
-							std::array<float, 2> data = { arg.x, arg.y };
-							if (ImGui::DragFloat2(line.c_str(), data.data())) {
-								arg.x = data[0];
-								arg.y = data[1];
-							}
-						}
-						else if constexpr (std::is_same_v<T, MATH::Vector3f>) {
-							std::array<float, 3> data = { arg.x, arg.y, arg.z };
-							if (ImGui::DragFloat3(line.c_str(), data.data())) {
-								arg.x = data[0];
-								arg.y = data[1];
-								arg.z = data[2];
-							}
-						}
-						else if constexpr (std::is_same_v<T, MATH::Vector4f>) {
-							std::array<float, 4> data = { arg.x, arg.y, arg.z, arg.w };
-							if (ImGui::DragFloat4(line.c_str(), data.data())) {
-								arg.x = data[0];
-								arg.y = data[1];
-								arg.z = data[2];
-								arg.w = data[3];
-							}
-						}
-						else if constexpr (std::is_same_v<T, std::string>) {
-							if (ImGui::InputText(line.c_str(), &arg)) { }
-						}
-					},
-					prop);
-
-				auto& curve = mAnimation->curves[line][frame];
-
-				float v[5] = { curve.mLeftTangent.x, curve.mLeftTangent.y, curve.mRightTangent.x, curve.mRightTangent.y };
-				if (Bezier("Curve", v)) {
-					mAnimation->setSegmentInterpolation(line, frame, ANIMATION::InterpolationType::CUSTOM);
-					markDirty();
-					curve.mLeftTangent = { v[0], v[1] };
-					curve.mRightTangent = { v[2], v[3] };
-				}
-			}
-		}
-	}
-
-	ImGui::End();
+	drawDialogs();
+}
 }
 #endif

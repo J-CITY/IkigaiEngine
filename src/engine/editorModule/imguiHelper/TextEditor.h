@@ -197,6 +197,15 @@ public:
 
 	void SetErrorMarkers(const ErrorMarkers& aMarkers) { mErrorMarkers = aMarkers; }
 	void SetBreakpoints(const Breakpoints& aMarkers) { mBreakpoints = aMarkers; }
+	const Breakpoints& GetBreakpoints() const {
+		return mBreakpoints;
+	}
+	void SetBreakpointGutter(bool enabled) {
+		mBreakpointGutter = enabled;
+	}
+	void SetExecutionLine(int line) {
+		mExecutionLine = line;
+	}
 
 	void Render(const char* aTitle, const ImVec2& aSize = ImVec2(), bool aBorder = false);
 	void SetText(const std::string& aText);
@@ -389,6 +398,8 @@ private:
 
 	bool mCheckComments;
 	Breakpoints mBreakpoints;
+	bool mBreakpointGutter = false;
+	int mExecutionLine = 0;
 	ErrorMarkers mErrorMarkers;
 	ImVec2 mCharAdvance;
 	Coordinates mInteractiveStart, mInteractiveEnd;

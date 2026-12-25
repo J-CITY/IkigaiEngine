@@ -197,32 +197,67 @@ void DriftTuning::validate() const {
 	}
 }
 
-namespace {
-	void updateDriftEngagement(Vehicle& vehicle, float longitudinalSpeed, float steerFraction, bool forwardGear, float assist, float dt) {
-		const bool axleContact = (vehicle.state.wheels[0].normalLoad > 0 || vehicle.state.wheels[1].normalLoad > 0)
-			&& (vehicle.state.wheels[2].normalLoad > 0 || vehicle.state.wheels[3].normalLoad > 0);
-		auto& engagement = vehicle.state.driftEngagement;
-		const auto& tuning = vehicle.driftTuning;
-		const float entrySteer = std::lerp(.32f, .04f, tuning.breakawaySensitivity);
-		float targetEngagement = 0;
-		if (assist > 0 && axleContact && forwardGear && longitudinalSpeed > 5.f && vehicle.brake < .1f && vehicle.throttle >= 0) {
-			if (vehicle.handbrake > .35f && longitudinalSpeed > 10.f && std::abs(steerFraction) > entrySteer) {
-				targetEngagement = std::copysign(1.f, std::abs(engagement) > .05f ? engagement : steerFraction);
-			}
-			else if (std::abs(engagement) > .05f && vehicle.throttle > .05f && vehicle.handbrake < .35f) {
-				targetEngagement = std::copysign(1.f, engagement);
-			}
+SteeringResponse advanceSteering(Vehicle& vehicle, float speed, float assist, float dt) {
+	const auto& range = vehicle.steeringSpeedRange;
+	const float speedBlend = std::clamp((speed * 3.6f - range.startKmh) / (range.fullKmh - range.startKmh), 0.f, 1.f);
+	const float steeringScale = std::lerp(1.f, vehicle.highSpeedSteering, speedBlend);
+	const float steeringLimit = steeringScale * std::lerp(.60f / (1.f + .015f * speed), .74f / (1.f + .047f * speed), assist);
+	const float target = std::clamp(vehicle.steering, -1.f, 1.f) * steeringLimit;
+	auto& angle = vehicle.state.steeringAngle;
+	if (vehicle.steeringMode == SteeringMode::HoldAngle) {
+		angle = std::clamp(angle + 2.1f * dt * std::clamp(vehicle.steering, -1.f, 1.f) * steeringLimit / .60f, -.60f, .60f);
+	}
+	else {
+		const bool returning = vehicle.steering == 0 || angle * target < 0;
+		const float slew = std::lerp(2.1f, returning ? 13.f : 9.f, assist);
+		angle += std::clamp(target - angle, -slew * dt, slew * dt);
+	}
+	return { std::clamp(angle / steeringLimit, -1.f, 1.f), steeringScale };
+}
+
+float driftYawCorrection(const Vehicle& vehicle, float steerFraction) {
+	const auto& state = vehicle.state;
+	// Track the changing travel heading plus a driver-controlled sideslip angle.
+	// Countersteering reduces that angle; releasing the throttle blends normal tyre response back in.
+	const float direction = std::copysign(1.f, state.driftEngagement);
+	const float throttle = std::clamp(vehicle.throttle, 0.f, 1.f);
+	const float powerAngle = vehicle.driftTuning.powerAngleDegrees * std::numbers::pi_v<float> / 180.f;
+	const float baseAngle = std::lerp(.22f, powerAngle, throttle);
+	const float steerIntoSlide = direction * steerFraction;
+	// Scale countersteer authority with the power angle so even a wide slide can be caught under throttle.
+	const float steerAuthority = steerIntoSlide < 0 ? std::lerp(.5f, powerAngle + .03f, throttle) : .24f;
+	const float targetSlip = state.driftEngagement * (baseAngle + steerAuthority * steerIntoSlide);
+	const bool recovering = throttle < .05f || steerIntoSlide < -.1f;
+	const float recoveryResponse = recovering ? std::clamp(1.f / (1.8f * vehicle.driftTuning.recoverySeconds), .5f, 2.f) : 1.f;
+	return 4.f * recoveryResponse * (targetSlip - state.driftAngle);
+}
+
+void updateDriftEngagement(Vehicle& vehicle, float longitudinalSpeed, float steerFraction, bool forwardGear, float assist, float dt) {
+	const bool axleContact = (vehicle.state.wheels[0].normalLoad > 0 || vehicle.state.wheels[1].normalLoad > 0)
+		&& (vehicle.state.wheels[2].normalLoad > 0 || vehicle.state.wheels[3].normalLoad > 0);
+	auto& engagement = vehicle.state.driftEngagement;
+	const auto& tuning = vehicle.driftTuning;
+	const float entrySteer = std::lerp(.32f, .04f, tuning.breakawaySensitivity);
+	float targetEngagement = 0;
+	if (assist > 0 && axleContact && forwardGear && longitudinalSpeed > 5.f && vehicle.brake < .1f && vehicle.throttle >= 0) {
+		if (vehicle.handbrake > .35f && longitudinalSpeed > 10.f && std::abs(steerFraction) > entrySteer) {
+			targetEngagement = std::copysign(1.f, std::abs(engagement) > .05f ? engagement : steerFraction);
 		}
-		const bool straightened = vehicle.handbrake < .1f && steerFraction * engagement < -.3f && std::abs(vehicle.state.driftAngle) < .09f;
-		if (!tuning.driftEnabled || straightened || !axleContact || !forwardGear || assist == 0 || longitudinalSpeed <= 0) {
-			engagement = 0;
-		}
-		else {
-			const float transition = (targetEngagement == 0 ? 1.f / tuning.recoverySeconds : std::lerp(2.f, 10.f, tuning.breakawaySensitivity)) * dt;
-			engagement += std::clamp(targetEngagement - engagement, -transition, transition);
+		else if (std::abs(engagement) > .05f && vehicle.throttle > .05f && vehicle.handbrake < .35f) {
+			targetEngagement = std::copysign(1.f, engagement);
 		}
 	}
+	const bool straightened = vehicle.handbrake < .1f && steerFraction * engagement < -.3f && std::abs(vehicle.state.driftAngle) < .09f;
+	if (!tuning.driftEnabled || straightened || !axleContact || !forwardGear || assist == 0 || longitudinalSpeed <= 0) {
+		engagement = 0;
+	}
+	else {
+		const float transition = (targetEngagement == 0 ? 1.f / tuning.recoverySeconds : std::lerp(2.f, 10.f, tuning.breakawaySensitivity)) * dt;
+		engagement += std::clamp(targetEngagement - engagement, -transition, transition);
+	}
+}
 
+namespace {
 	float advanceDrivetrain(Vehicle& car, float longitudinalSpeed, float dt) {
 		const auto& config = car.config;
 		auto& state = car.state;
@@ -375,20 +410,8 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 	const float speed = std::sqrt(chassis.getVelocity().squareMagnitude());
 	vehicle.state.speed = speed;
 	vehicle.state.yawRate = chassis.getRotation().dot(up);
-	const auto& range = vehicle.steeringSpeedRange;
-	const float speedBlend = std::clamp((speed * 3.6f - range.startKmh) / (range.fullKmh - range.startKmh), 0.f, 1.f);
-	const float steeringScale = std::lerp(1.f, vehicle.highSpeedSteering, speedBlend);
-	const float steeringLimit = steeringScale * std::lerp(.60f / (1.f + .015f * speed), .74f / (1.f + .047f * speed), assist);
-	const float target = std::clamp(vehicle.steering, -1.f, 1.f) * steeringLimit;
-	auto& angle = vehicle.state.steeringAngle;
-	if (vehicle.steeringMode == SteeringMode::HoldAngle) {
-		angle = std::clamp(angle + 2.1f * dt * std::clamp(vehicle.steering, -1.f, 1.f) * steeringLimit / .60f, -.60f, .60f);
-	}
-	else {
-		const bool returning = vehicle.steering == 0 || angle * target < 0;
-		const float slew = std::lerp(2.1f, returning ? 13.f : 9.f, assist);
-		angle += std::clamp(target - angle, -slew * dt, slew * dt);
-	}
+	const auto [steerFraction, steeringScale] = advanceSteering(vehicle, speed, assist, dt);
+	const float angle = vehicle.state.steeringAngle;
 	const float travel = config.restLength + config.maxDroop + config.radius;
 	QUERY::Filter filter;
 	filter.ignore = chassis.id;
@@ -461,7 +484,6 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 	const Vec3 travelDirection = planarSpeed > .1f ? planarVelocity * (1.f / planarSpeed) : Vec3 {};
 	const float slip = std::atan2(-planarVelocity.dot(sideways), longitudinalSpeed);
 	state.driftAngle = planarSpeed > 1.f ? slip : 0.f;
-	const float steerFraction = std::clamp(angle / steeringLimit, -1.f, 1.f);
 	updateDriftEngagement(vehicle, longitudinalSpeed, steerFraction, forwardGear, assist, dt);
 	const float drift = std::abs(state.driftEngagement) * assist;
 	Vec3 contactForce {};
@@ -609,19 +631,7 @@ void stepVehicle(const PhysicWorld& world, const Body& chassis, Vehicle& vehicle
 			wantedYawRate -= 5.f * (slip - std::clamp(slip, -.025f, .025f));
 		}
 		else {
-			// Track the changing travel heading plus a driver-controlled sideslip angle.
-			// Countersteering reduces that angle; releasing the throttle blends normal tyre response back in.
-			const float direction = std::copysign(1.f, state.driftEngagement);
-			const float throttle = std::clamp(vehicle.throttle, 0.f, 1.f);
-			const float powerAngle = vehicle.driftTuning.powerAngleDegrees * std::numbers::pi_v<float> / 180.f;
-			const float baseAngle = std::lerp(.22f, powerAngle, throttle);
-			const float steerIntoSlide = direction * steerFraction;
-			// Scale countersteer authority with the power angle so even a wide slide can be caught under throttle.
-			const float steerAuthority = steerIntoSlide < 0 ? std::lerp(.5f, powerAngle + .03f, throttle) : .24f;
-			const float targetSlip = state.driftEngagement * (baseAngle + steerAuthority * steerIntoSlide);
-			const bool recovering = throttle < .05f || steerIntoSlide < -.1f;
-			const float recoveryResponse = recovering ? std::clamp(1.f / (1.8f * vehicle.driftTuning.recoverySeconds), .5f, 2.f) : 1.f;
-			wantedYawRate += 4.f * recoveryResponse * (targetSlip - slip);
+			wantedYawRate += driftYawCorrection(vehicle, steerFraction);
 		}
 		const float inverseYawInertia = up.dot(chassis.getInverseInertiaTensorWorld().transform(up));
 		if (inverseYawInertia > 0) {

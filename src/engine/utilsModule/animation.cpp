@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <stdexcept>
 
 using namespace IKIGAI::ANIMATION;
@@ -128,42 +129,29 @@ bool Animation::linearFunc(bool x0, bool x1, float progress) {
 }
 
 void Animation::moveFrameInTrack(const std::string& trackName, int oldFrame, int newFrame) {
-	if (!frames.contains(oldFrame)) {
+	if (oldFrame == newFrame || newFrame < 0 || newFrame >= framesCount || !frames.contains(oldFrame) || !frames.at(oldFrame).contains(trackName)
+		|| (frames.contains(newFrame) && frames.at(newFrame).contains(trackName))) {
 		return;
 	}
-	if (!frames[oldFrame].contains(trackName)) {
-		return;
+	auto& source = frames.at(oldFrame);
+	frames[newFrame].insert(source.extract(trackName));
+	if (source.empty()) {
+		frames.erase(oldFrame);
 	}
-
-	auto prop = frames[oldFrame][trackName];
-	auto curve = curves[trackName][oldFrame];
-	// Delete old
-	frames[oldFrame].erase(trackName);
-	curves[trackName].erase(oldFrame);
-
-	// Add to new
-	if (frames[newFrame].contains(trackName)) {
-		if (newFrame > oldFrame) {
-			if (newFrame < framesCount - 1) {
-				newFrame++;
-			}
-			else {
-				newFrame = oldFrame;
-			}
+	auto moveSegment = [&](auto& data) {
+		auto track = data.find(trackName);
+		if (track == data.end()) {
+			return;
 		}
-		else {
-			if (newFrame > 0) {
-				newFrame--;
-			}
-			else {
-				newFrame = oldFrame;
-			}
+		auto node = track->second.extract(oldFrame);
+		track->second.erase(newFrame);
+		if (node) {
+			node.key() = newFrame;
+			track->second.insert(std::move(node));
 		}
-	}
-	curves[trackName][newFrame] = curve;
-	frames[newFrame].insert_or_assign(trackName, prop);
-
-	// frames.emplace(frame, prop);
+	};
+	moveSegment(curves);
+	moveSegment(segmentInterpolation);
 	init();
 }
 
@@ -176,7 +164,14 @@ void Animation::addProperty(AnimationProperty p) {
 void Animation::delProperty(const std::string& name) {
 	props.erase(name);
 	curves.erase(name);
-	isInit = false;
+	segmentInterpolation.erase(name);
+	trackDescriptors.erase(name);
+	curState.erase(name);
+	for (auto& [frame, values] : frames) {
+		values.erase(name);
+	}
+	std::erase_if(frames, [](const auto& item) { return item.second.empty(); });
+	init();
 }
 
 void Animation::addKeyFrame(int frame, std::map<std::string, PropType> prop) {
@@ -221,42 +216,32 @@ void Animation::addKeyFrame(int frame, std::map<std::string, PropType> prop) {
 }
 
 void Animation::delKeyFrameProp(int frame, std::map<std::string, PropType> prop) {
-	if (!frames.contains(frame)) {
-		return;
-	}
-	for (auto& e : prop) {
-		frames[frame].erase(e.first);
-		curves[e.first].erase(frame);
-		// std::erase_if(curves[e.first], [frame](const Curve& x) { return static_cast<int>(x.mLeft.x) == frame; });
-	}
-
-	// frames.emplace(frame, prop);
-	init();
-
-	for (auto& e : prop) {
-		if (fastAccess[e.first].empty()) {
-			curves.erase(e.first);
-		}
+	for (const auto& [name, value] : prop) {
+		delKeyFrameProp(frame, name);
 	}
 }
 
 void Animation::delKeyFrameProp(int frame, const std::string& propName) {
-	if (!frames.contains(frame)) {
+	auto row = frames.find(frame);
+	if (row == frames.end() || !row->second.erase(propName)) {
 		return;
 	}
-	frames[frame].erase(propName);
-	if (frames[frame].empty()) {
-		frames.erase(frame);
+	if (row->second.empty()) {
+		frames.erase(row);
 	}
-
-	curves[propName].erase(frame);
-	// std::erase_if(curves[propName], [frame](const Curve& x) { return static_cast<int>(x.mLeft.x) == frame; });
-
+	auto eraseSegment = [&](auto& data) {
+		auto track = data.find(propName);
+		if (track == data.end()) {
+			return;
+		}
+		track->second.erase(frame);
+		if (track->second.empty()) {
+			data.erase(track);
+		}
+	};
+	eraseSegment(curves);
+	eraseSegment(segmentInterpolation);
 	init();
-
-	if (fastAccess[propName].empty()) {
-		curves.erase(propName);
-	}
 }
 
 void Animation::addKeyFrameMerge(int frame, std::map<std::string, PropType> prop) {
@@ -319,6 +304,36 @@ double Animation::frameToTime(int frame) const {
 		return 0.0;
 	}
 	return static_cast<double>(frame) / static_cast<double>(FPS);
+}
+
+bool Animation::selectPlaybackRange(std::string_view name) {
+	if (name.empty()) {
+		mPlaybackRange.reset();
+	}
+	else {
+		const auto range = std::ranges::find_if(mRanges, [name](const auto& entry) { return entry.name == name; });
+		if (range == mRanges.end()) {
+			return false;
+		}
+		mPlaybackRange = static_cast<std::size_t>(range - mRanges.begin());
+	}
+	seek(playbackStartSeconds());
+	return true;
+}
+
+double Animation::playbackStartSeconds() const {
+	return mPlaybackRange ? frameToTime(mRanges[*mPlaybackRange].startFrame) : 0.0;
+}
+
+double Animation::playbackEndSeconds() const {
+	return mPlaybackRange ? frameToTime(mRanges[*mPlaybackRange].endFrame) : getDurationSeconds();
+}
+
+bool Animation::willWrap(float dt) const {
+	const double start = playbackStartSeconds();
+	const double end = playbackEndSeconds();
+	const double previous = mPlaybackRange && (curTime < start || curTime >= end) ? start : curTime;
+	return animStatus == Status::PLAY && isLooped && std::isfinite(dt) && dt > 0.0f && end > start && previous + dt >= end;
 }
 
 namespace {
@@ -421,6 +436,24 @@ void TimelineAnimationDescriptor::validateAudioClips() const {
 	}
 }
 
+void TimelineAnimationDescriptor::validateRanges() const {
+	if (ranges.empty()) {
+		return;
+	}
+	if (!validTimelineCount(framesCount) || !validTimelineCount(FPS)) {
+		throw std::invalid_argument("Ranges require positive integer FramesCount and FPS");
+	}
+	std::set<std::string> names;
+	for (const auto& range : ranges) {
+		if (range.name.find_first_not_of(" \t\r\n") == std::string::npos || !names.insert(range.name).second) {
+			throw std::invalid_argument("Ranges require unique, nonempty names: " + range.name);
+		}
+		if (range.startFrame < 0 || range.startFrame >= range.endFrame || range.endFrame > static_cast<int>(framesCount)) {
+			throw std::invalid_argument("Invalid frame range for " + range.name);
+		}
+	}
+}
+
 std::optional<std::size_t> Animation::cameraCutIndex() const {
 	const auto next = std::upper_bound(
 		cameraCuts.begin(), cameraCuts.end(), curTime, [this](double time, const CameraCutDescriptor& cut) { return time < frameToTime(cut.frame); });
@@ -434,11 +467,13 @@ std::unique_ptr<Animation> Animation::createFromDescriptor(const TimelineAnimati
 	desc.validateCameraCuts();
 	desc.validateSkeletalClips();
 	desc.validateAudioClips();
+	desc.validateRanges();
 	auto animation = std::make_unique<Animation>(static_cast<unsigned int>(desc.framesCount), static_cast<unsigned int>(desc.FPS), desc.isLooped);
 	animation->trackDescriptors = desc.tracks;
 	animation->cameraCuts = desc.cameraCuts;
 	animation->skeletalClips = desc.skeletalClips;
 	animation->audioClips = desc.audioClips;
+	animation->mRanges = desc.ranges;
 
 	for (const auto& [trackName, track] : desc.tracks) {
 		AnimationProperty property;
@@ -456,16 +491,14 @@ std::unique_ptr<Animation> Animation::createFromDescriptor(const TimelineAnimati
 			continue;
 		}
 		for (const auto& frame : trackFrames.second) {
-			if (!animation->hasFrameForProperty(frame.frame, trackName)) {
-				std::map<std::string, PropType> keyed;
-				keyed[trackName] = frame.value;
-				animation->addKeyFrameMerge(frame.frame, keyed);
-			}
+			// A descriptor already contains every key. Build fastAccess once after loading all tracks.
+			animation->frames[frame.frame].try_emplace(trackName, frame.value);
 			animation->curves[trackName][frame.frame] = frame.curve;
 			animation->setSegmentInterpolation(trackName, frame.frame, frame.curveType);
 		}
 	}
 
+	animation->init();
 	return animation;
 }
 
@@ -514,21 +547,21 @@ float applySegmentEasing(InterpolationType type, const Curve& curve, float segme
 } // namespace
 
 void Animation::update(float dt) {
-	if (animStatus == AnimationBase::Status::PAUSE || animStatus == AnimationBase::Status::STOP) {
+	update(dt, nullptr);
+}
+void Animation::update(float dt, std::vector<std::string>* markers) {
+	if (animStatus == AnimationBase::Status::PAUSE || animStatus == AnimationBase::Status::STOP || !std::isfinite(dt)) {
 		return;
 	}
 	if (!isInit) {
 		init();
 	}
 
-	const double prevTime = curTime;
-	curTime += static_cast<double>(dt);
-	const double duration = getDurationSeconds();
-
-	auto dispatchTimelineEvents = [&](double rangeStart, double rangeEnd) {
-		if (rangeEnd <= rangeStart) {
-			return;
+	auto dispatchTimelineEvents = [&](double rangeStart, double rangeEnd, bool includeStart = false, bool includeEnd = true) {
+		if (rangeEnd < rangeStart || (rangeEnd == rangeStart && !(includeStart && includeEnd))) {
+			return false;
 		}
+		std::vector<std::pair<int, std::string>> events;
 		for (const auto& property : props) {
 			if (!property.second.isTimelineEventTrack()) {
 				continue;
@@ -539,19 +572,72 @@ void Animation::update(float dt) {
 			}
 			for (const int frame : keysIt->second) {
 				const double keyTime = frameToTime(frame);
-				if (keyTime > rangeStart && keyTime <= rangeEnd) {
+				if ((keyTime > rangeStart || (includeStart && keyTime == rangeStart))
+					&& (keyTime < rangeEnd || (includeEnd && keyTime == rangeEnd))) {
 					if (const auto frameIt = frames.find(frame); frameIt != frames.end()) {
 						if (const auto valueIt = frameIt->second.find(property.first); valueIt != frameIt->second.end()) {
 							if (const auto* eventName = std::get_if<std::string>(&valueIt->second)) {
-								UTILS::ServiceManager::Get<EVENT::EventBroadcaster>().run(*eventName, EVENT::EventBroadcaster::Payload {});
+								events.emplace_back(frame, *eventName);
 							}
 						}
 					}
 				}
 			}
 		}
+		// The map traversal already gives a deterministic track-name order for simultaneous keys.
+		std::stable_sort(events.begin(), events.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+		for (const auto& [frame, eventName] : events) {
+			if (markers && !eventName.empty()) {
+				markers->push_back(eventName);
+			}
+			UTILS::ServiceManager::Get<EVENT::EventBroadcaster>().run(eventName, EVENT::EventBroadcaster::Payload {});
+		}
+		return !events.empty();
 	};
 
+	if (mPlaybackRange) {
+		const double start = playbackStartSeconds();
+		const double end = playbackEndSeconds();
+		const double duration = end - start;
+		if (duration <= 0.0 || dt <= 0.0f) {
+			return;
+		}
+		// A scrub may leave the playhead outside the chosen range. Restart silently.
+		if (curTime < start || curTime >= end) {
+			curTime = start;
+		}
+		const double previous = curTime;
+		const double next = previous + static_cast<double>(dt);
+		if (next < end) {
+			curTime = next;
+			dispatchTimelineEvents(previous, curTime);
+		}
+		else if (isLooped) {
+			const double remaining = next - end;
+			const double wrappedTime = start + std::fmod(remaining, duration);
+			curTime = wrappedTime;
+			// A named range is half-open: never deliver the end marker, including at a wrap.
+			dispatchTimelineEvents(previous, end, false, false);
+			// Deliver the starting marker once for every entered iteration, even at an exact wrap.
+			for (double cycles = std::floor(remaining / duration); cycles >= 1.0; --cycles) {
+				if (!dispatchTimelineEvents(start, end, true, false)) {
+					break;
+				}
+			}
+			dispatchTimelineEvents(start, wrappedTime, true);
+		}
+		else {
+			curTime = end;
+			animStatus = Status::STOP;
+			dispatchTimelineEvents(previous, end, false, false);
+		}
+		sampleProperties(true);
+		return;
+	}
+
+	const double prevTime = curTime;
+	curTime += static_cast<double>(dt);
+	const double duration = getDurationSeconds();
 	if (duration > 0.0 && curTime >= duration) {
 		if (isLooped) {
 			dispatchTimelineEvents(prevTime, duration);
@@ -582,20 +668,27 @@ void Animation::seek(double seconds) {
 	if (curTime >= duration) {
 		curTime = isLooped && duration > 0.0 ? std::fmod(curTime, duration) : duration;
 	}
-	sampleProperties();
+	sampleProperties(true);
 }
 
-void Animation::sampleProperties() {
+void Animation::sampleProperties(bool holdLastKey) {
 	curState.clear();
 	for (auto& property : props) {
 		if (property.second.isTimelineEventTrack()) {
 			continue;
 		}
 		const auto keysIt = fastAccess.find(property.first);
-		if (keysIt == fastAccess.end() || keysIt->second.size() < 2) {
+		if (keysIt == fastAccess.end() || keysIt->second.empty()) {
 			continue;
 		}
 		const auto& keys = keysIt->second;
+		if (holdLastKey && curTime >= frameToTime(keys.back())) {
+			const auto& value = frames.at(keys.back()).at(property.first);
+			if (!std::holds_alternative<std::string>(value)) {
+				curState[property.first] = value;
+			}
+			continue;
+		}
 		for (std::size_t i = 0; i + 1 < keys.size(); ++i) {
 			const int startFrame = keys[i];
 			const int endFrame = keys[i + 1];
@@ -668,14 +761,17 @@ void Animation::sampleProperties() {
 }
 
 void Animation::play() {
-	if (animStatus == Status::STOP && curTime >= getDurationSeconds()) {
+	if (mPlaybackRange && (curTime < playbackStartSeconds() || curTime >= playbackEndSeconds())) {
+		seek(playbackStartSeconds());
+	}
+	else if (animStatus == Status::STOP && curTime >= getDurationSeconds()) {
 		seek(0.0);
 	}
 	animStatus = AnimationBase::Status::PLAY;
 }
 
 void Animation::stop() {
-	curTime = 0.0;
+	curTime = playbackStartSeconds();
 	animStatus = AnimationBase::Status::STOP;
 }
 

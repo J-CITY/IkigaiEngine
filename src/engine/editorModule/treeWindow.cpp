@@ -1,5 +1,6 @@
 #include "treeWindow.h"
 #include "prefabEditor.h"
+#include "sceneEdits.h"
 #ifdef USE_EDITOR
 #include <string>
 
@@ -19,10 +20,16 @@ using namespace IKIGAI::EDITOR;
 
 std::set<IKIGAI::ECS::Object::Id::ID> searchedObjectsIds;
 
-std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& activeScene, std::shared_ptr<IKIGAI::ECS::Object> parentEntity) {
+std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(
+	IKIGAI::SCENE_SYSTEM::Scene& activeScene, std::shared_ptr<IKIGAI::ECS::Object> parentEntity, std::vector<int>& visible) {
 	std::shared_ptr<IKIGAI::ECS::Object> selectedNode;
 	static std::optional<IKIGAI::ECS::Object::Id::ID> editNodeId;
 	static std::string editBuffer;
+	static std::weak_ptr<void> editingScene;
+	if (editingScene.lock() != activeScene.lifetime) {
+		editNodeId.reset();
+		editingScene = activeScene.lifetime;
+	}
 
 	std::span<const std::shared_ptr<IKIGAI::ECS::Object>> nodeList;
 	if (parentEntity) {
@@ -37,9 +44,10 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 		if (!parentEntity && node->getParent()) {
 			continue;
 		}
-		ImGui::PushID(("node_" + std::to_string(i)).c_str());
+		visible.push_back(node->getIDInt());
+		ImGui::PushID(node->getIDInt());
 		ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_OpenOnArrow;
-		if (EditorRender::GlobalState.mSelectObject == node) {
+		if (IsSelected(node->getIDInt())) {
 			nodeFlags |= ImGuiTreeNodeFlags_Selected;
 		}
 
@@ -60,13 +68,13 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 		ImGui::BeginDisabled(PREFABS::Locked(*node));
 		bool isActive = node->getIsSelfActive();
 		if (ImGui::Checkbox("##active", &isActive)) {
-			node->setActive(isActive);
+			SetObjectActive(*node, isActive);
 		}
 		ImGui::SameLine();
 
 		// Visible button
 		if (ImGui::Button(node->getIsSelfVisible() ? ICON_FA_EYE : ICON_FA_EYE_SLASH)) {
-			node->setVisible(!node->getIsSelfVisible());
+			SetObjectVisible(*node, !node->getIsSelfVisible());
 		}
 		ImGui::SameLine();
 		ImGui::EndDisabled();
@@ -84,7 +92,7 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 			ImGui::SameLine();
 			ImGui::PushItemWidth(-1);
 			if (ImGui::InputText("##rename", &editBuffer, ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll)) {
-				node->setName(editBuffer);
+				RenameObject(*node, editBuffer);
 				editNodeId.reset();
 			}
 			ImGui::PopItemWidth();
@@ -114,33 +122,33 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 		if (ImGui::BeginPopupContextItem("__SCENE_TREE_CONTEXTMENU__")) {
 			ImGui::BeginDisabled(PREFABS::Member(*node));
 			if (ImGui::MenuItem("Create new child")) {
-				PREFABS::deferred = [node] {
-					auto object = PREFABS::Manager().getCurrentScene().createObject("new_object");
-					object->setParent(node);
-				};
+				PREFABS::deferred = [id = node->getIDInt()] { CreateSceneObject(InsertObject::Child, id); };
 			}
 			ImGui::EndDisabled();
 			ImGui::BeginDisabled(PREFABS::Locked(*node));
 			if (ImGui::MenuItem("Create new before")) {
-				PREFABS::deferred = [node] {
-					auto object = PREFABS::Manager().getCurrentScene().createObjectBefore(node->getID(), "new_object");
-					if (node->getParent()) {
-						object->setParent(node->getParent());
-					}
-				};
+				PREFABS::deferred = [id = node->getIDInt()] { CreateSceneObject(InsertObject::Before, id); };
 			}
 			if (ImGui::MenuItem("Create new after")) {
-				PREFABS::deferred = [node] {
-					auto object = PREFABS::Manager().getCurrentScene().createObjectAfter(node->getID(), "new_object");
-					if (node->getParent()) {
-						object->setParent(node->getParent());
-					}
-				};
+				PREFABS::deferred = [id = node->getIDInt()] { CreateSceneObject(InsertObject::After, id); };
 			}
-			if (ImGui::MenuItem("Delete")) {
-				const int id = node->getIDInt();
-				PREFABS::deferred = [id] { PREFABS::Delete(id); };
+			const bool group = IsSelected(node->getIDInt()) && EditorRender::GlobalState.mSelection.size() > 1;
+			const auto action = [id = node->getIDInt(), group](const char* label, const char* shortcut, void (*execute)()) {
+				if (ImGui::MenuItem(label, shortcut)) {
+					PREFABS::deferred = [id, group, execute] {
+						if (!group) {
+							SetSelection({ id });
+						}
+						execute();
+					};
+				}
+			};
+			action(group ? "Copy selection" : "Copy", "Ctrl+C", CopySelection);
+			if (ImGui::MenuItem("Paste", "Ctrl+V", false, CanPasteSelection())) {
+				PREFABS::deferred = PasteSelection;
 			}
+			action(group ? "Duplicate selection" : "Duplicate", "Ctrl+D", DuplicateSelection);
+			action(group ? "Delete selection" : "Delete", "Del", DeleteSelection);
 			ImGui::EndDisabled();
 			ImGui::Separator();
 			if (!PREFABS::Member(*node) && ImGui::MenuItem("Create Prefab...")) {
@@ -219,7 +227,7 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 		}
 
 		if (isParent && nodeIsOpen) {
-			auto childClickedEntity = recursiveDraw(activeScene, node);
+			auto childClickedEntity = recursiveDraw(activeScene, node, visible);
 			if (!selectedNode) {
 				selectedNode = childClickedEntity;
 			}
@@ -230,105 +238,159 @@ std::shared_ptr<IKIGAI::ECS::Object> recursiveDraw(IKIGAI::SCENE_SYSTEM::Scene& 
 	}
 	return selectedNode;
 }
-void TreeWindow::drawNodeTree() {
 
-	auto& sceneManager = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::SCENE_SYSTEM::SceneManager>();
-	if (!sceneManager.hasCurrentScene()) {
-		return;
-	}
-	auto& scene = sceneManager.getCurrentScene();
+void TreeWindow::createRoot() {
+	PREFABS::Try([] { CreateSceneObject(InsertObject::Root); });
+}
 
-	if (ImGui::Begin("Scene Hierarchy", &mIsOpen)) {
-		ImGui::Text("Search: ");
-		ImGui::SameLine();
-
-		static int searchType = 0;
-		const char* searchTypes[] = { "Name", "ID", "Tag", "Component" };
-		ImGui::SetNextItemWidth(100.0f);
-		ImGui::Combo("##searchType", &searchType, searchTypes, IM_ARRAYSIZE(searchTypes));
-		ImGui::SameLine();
-
-		static std::string searchInActors;
-		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 65.0f);
-		bool searchChanged = ImGui::InputText("##search_in_actors", &searchInActors);
-		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_SYNC)) {
-			searchChanged = true;
+void TreeWindow::draw() {
+	if (ImGui::Begin("Scene Hierarchy###json-view/scene_hierarchy", &mIsOpen)) {
+		if (ImGui::Button("New Object")) {
+			createRoot();
 		}
-		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_TIMES)) {
-			searchInActors.clear();
-			searchChanged = true;
-		}
-
-		if (searchChanged) {
-			searchedObjectsIds.clear();
-			if (!searchInActors.empty()) {
-				for (auto obj : scene.getObjects()) {
-					ImGui::TreeNodeSetOpen(static_cast<int>(obj->getID().getUniqueId()), false);
-				}
-				const auto lowerSearch = IKIGAI::UTILS::ToLower(searchInActors);
-				for (auto obj : scene.getObjects()) {
-					bool found = false;
-					if (searchType == 0) {
-						found = IKIGAI::UTILS::ToLower(obj->getName()).find(lowerSearch) != std::string::npos;
-					}
-					else if (searchType == 1) {
-						found = std::to_string(obj->getIDInt()).find(lowerSearch) != std::string::npos;
-					}
-					else if (searchType == 2) {
-						found = IKIGAI::UTILS::ToLower(obj->getTag()).find(lowerSearch) != std::string::npos;
-					}
-					else if (searchType == 3) {
-						for (const auto& [typeIndex, compWeak] : obj->getComponents()) {
-							if (auto comp = compWeak.get()) {
-								if (IKIGAI::UTILS::ToLower(comp->getName()).find(lowerSearch) != std::string::npos) {
-									found = true;
-									break;
-								}
-							}
-						}
-					}
-
-					if (found) {
-						searchedObjectsIds.insert(obj->getID().getUniqueId());
-						auto expandAll = [](auto& self, std::shared_ptr<IKIGAI::ECS::Object> obj) -> void {
-							ImGui::TreeNodeSetOpen(static_cast<int>(obj->getID().getUniqueId()), true);
-							if (obj->getParent()) {
-								self(self, obj->getParent());
-							}
-						};
-						if (obj->getParent()) {
-							expandAll(expandAll, obj->getParent());
-						}
-					}
-				}
-			}
-		}
-
-		// uniqueNodeId = 0;
-		if (ImGui::Button("Instantiate Prefab...")) {
-			PREFABS::Open(PREFABS::DialogMode::Instantiate);
-		}
-		DrawStreamingGridEditor(sceneManager);
-		auto _selectNode = recursiveDraw(scene, nullptr);
-		ImGui::InvisibleButton("##prefab_root_drop", ImVec2(ImGui::GetContentRegionAvail().x, 36));
-		if (ImGui::BeginDragDropTarget()) {
-			if (const auto* payload = ImGui::AcceptDragDropPayload("DND_PREFAB_PATH")) {
-				const std::string path(static_cast<const char*>(payload->Data));
-				PREFABS::deferred = [path] { PREFABS::Instantiate(path); };
-			}
-			ImGui::EndDragDropTarget();
-		}
-		PREFABS::Draw();
-		if (_selectNode && _selectNode->isAlive()) {
-			EditorRender::GlobalState.mSelectObject = _selectNode;
-		}
+		ImGui::InputText("Search", &query);
+		drawContents();
 	}
 	ImGui::End();
 }
 
-void TreeWindow::draw() {
-	drawNodeTree();
+void TreeWindow::drawContents() {
+	auto& manager = PREFABS::Manager();
+	if (!manager.hasCurrentScene()) {
+		return;
+	}
+	auto& scene = manager.getCurrentScene();
+	const char* searchTypes[] = { "Name", "ID", "Tag", "Component" };
+	ImGui::SetNextItemWidth(110);
+	bool searchChanged = ImGui::Combo("##searchType", &mSearchType, searchTypes, IM_ARRAYSIZE(searchTypes));
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_SYNC)) {
+		searchChanged = true;
+	}
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_TIMES)) {
+		query.clear();
+	}
+#if USE_IKIGAI_SCRIPT || USE_LUA
+	ImGui::SameLine();
+	if (ImGui::Button("+ Scene Script")) {
+		ImGui::OpenPopup("Scene script type");
+	}
+	ImGui::SetItemTooltip("Create a root object tagged SceneScript. Assign the script in the inspector.");
+	if (ImGui::BeginPopup("Scene script type")) {
+#if USE_IKIGAI_SCRIPT
+		if (ImGui::MenuItem("IkigaiScript / Visual Script")) {
+			PREFABS::Try([] { CreateSceneScript("IkigaiScriptComponent"); });
+		}
+#endif
+#if USE_LUA
+		if (ImGui::MenuItem("Lua")) {
+			PREFABS::Try([] { CreateSceneScript("ScriptComponent"); });
+		}
+#endif
+		ImGui::EndPopup();
+	}
+#endif
+	const auto revision = EditorRender::GlobalState.mCommandHistory.revision();
+	searchChanged |= query != mPreviousQuery || mLifetime.lock() != scene.lifetime || revision != mSearchRevision;
+	mSearchRevision = revision;
+	mPreviousQuery = query;
+	mLifetime = scene.lifetime;
+	if (searchChanged) {
+		searchedObjectsIds.clear();
+		if (!query.empty()) {
+			for (auto obj : scene.getObjects()) {
+				ImGui::TreeNodeSetOpen(static_cast<int>(obj->getID().getUniqueId()), false);
+			}
+			const auto lowerSearch = IKIGAI::UTILS::ToLower(query);
+			for (auto obj : scene.getObjects()) {
+				bool found = false;
+				if (mSearchType == 0) {
+					found = IKIGAI::UTILS::ToLower(obj->getName()).find(lowerSearch) != std::string::npos;
+				}
+				else if (mSearchType == 1) {
+					found = std::to_string(obj->getIDInt()).find(lowerSearch) != std::string::npos;
+				}
+				else if (mSearchType == 2) {
+					found = IKIGAI::UTILS::ToLower(obj->getTag()).find(lowerSearch) != std::string::npos;
+				}
+				else if (mSearchType == 3) {
+					for (const auto& [typeIndex, compWeak] : obj->getComponents()) {
+						if (auto comp = compWeak.get()) {
+							if (IKIGAI::UTILS::ToLower(comp->getName()).find(lowerSearch) != std::string::npos) {
+								found = true;
+								break;
+							}
+						}
+					}
+				}
+
+				if (found) {
+					searchedObjectsIds.insert(obj->getID().getUniqueId());
+					auto expandAll = [](auto& self, std::shared_ptr<IKIGAI::ECS::Object> obj) -> void {
+						ImGui::TreeNodeSetOpen(static_cast<int>(obj->getID().getUniqueId()), true);
+						if (obj->getParent()) {
+							self(self, obj->getParent());
+						}
+					};
+					if (obj->getParent()) {
+						expandAll(expandAll, obj->getParent());
+					}
+				}
+			}
+		}
+	}
+
+	if (!EditorRender::GlobalState.mSelection.empty()) {
+		ImGui::TextDisabled("%zu selected", EditorRender::GlobalState.mSelection.size());
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Copy")) {
+			PREFABS::Try(CopySelection);
+		}
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Duplicate")) {
+			PREFABS::Try(DuplicateSelection);
+		}
+		ImGui::SameLine();
+		if (ImGui::SmallButton("Clear")) {
+			SetSelection({});
+		}
+	}
+	if (CanPasteSelection()) {
+		if (ImGui::SmallButton("Paste")) {
+			PREFABS::Try(PasteSelection);
+		}
+		ImGui::SetItemTooltip("Paste objects  Ctrl+V");
+	}
+	ImGui::TextDisabled("Ctrl + click to toggle, Shift + click for range");
+	if (ImGui::Button("Instantiate Prefab...")) {
+		PREFABS::Open(PREFABS::DialogMode::Instantiate);
+	}
+	DrawStreamingGridEditor(manager);
+	std::vector<int> visible;
+	auto clicked = recursiveDraw(scene, nullptr, visible);
+	ImGui::Selectable("Drop here to move to root", false, 0, ImVec2(0, 32));
+	if (ImGui::BeginDragDropTarget()) {
+		if (const auto* payload = ImGui::AcceptDragDropPayload("__SCENE_NODE_DRAG_TREE_WIN__")) {
+			const int id = *static_cast<const int*>(payload->Data);
+			auto object = scene.findObjectByID(IKIGAI::ECS::Entity(IKIGAI::ECS::Entity::ID(id)));
+			if (object && object->getParent() && !PREFABS::Locked(*object)) {
+				PREFABS::deferred = [id] { PREFABS::Move(id, -1); };
+			}
+		}
+		if (const auto* payload = ImGui::AcceptDragDropPayload("DND_PREFAB_PATH")) {
+			const std::string path(static_cast<const char*>(payload->Data));
+			PREFABS::deferred = [path] { PREFABS::Instantiate(path); };
+		}
+		ImGui::EndDragDropTarget();
+	}
+	PREFABS::Draw();
+	if (clicked && clicked->isAlive()) {
+		SelectObject(clicked->getIDInt(), ImGui::GetIO().KeyCtrl, ImGui::GetIO().KeyShift, visible);
+	}
+	else if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().WantTextInput
+		&& ImGui::IsKeyPressed(ImGuiKey_A, false)) {
+		SetSelection(std::move(visible));
+	}
 }
 #endif

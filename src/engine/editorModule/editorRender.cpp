@@ -5,16 +5,33 @@
 #include "coreModule/ecs/systems/environmentSystem.h"
 #include "environmentWindow.h"
 #include "prefabEditor.h"
+#include "prefabOverrides.h"
 #include "resourceModule/jsonLoader.h"
 #include "surfaceBrushWindow.h"
 
+#include "materialEditor.h"
+#include "particleEditor.h"
+#include "pcgEditor.h"
+#include "prefabSourceEditor.h"
 #include "resourceEditorWindow.h"
+#include "scriptEditor.h"
+#include "shaderGraphEditor.h"
 #include "timelineAnimationWindow.h"
+#if USE_AI
+#include "behaviorTreeEditor.h"
+#endif
 #if USE_JSON_VIEWS && !defined(OCULUS)
+#include "buildManagerWindow.h"
 #include "imguiViewsModule/viewHost.h"
+#include "renderDiagnostics.h"
 #include "renderPipelineEditor.h"
 #include "skeletalAnimationEditor.h"
 #include "spineAnimationEditor.h"
+#if USE_IKIGAI_SCRIPT
+#include "scriptInspector.h"
+#include "scriptModule/visualScriptDebug.h"
+#include "visualScriptEditor.h"
+#endif
 #endif
 
 #include "utilsModule/log/loggerDefine.h"
@@ -22,7 +39,7 @@
 #include "IconsFontAwesome5.h"
 #include "audioMixerWindow.h"
 #include "cameraControlWindow.h"
-#include "componentManagerWindow.h"
+#include "componentInspectorWindow.h"
 #include "coreModule/config.h"
 #include "coreModule/ecs/components/facialAnimationComponent.h"
 #include "coreModule/ecs/components/modelRenderer.h"
@@ -49,7 +66,6 @@
 #include "coreModule/ecs/components/meleeComponent.h"
 #include "coreModule/ecs/components/physics3dComponent.h"
 #include "coreModule/ecs/components/vehicleComponent.h"
-#include "resourceModule/materialManager.h"
 #include <magic_enum.hpp>
 #include <numbers>
 #endif
@@ -59,7 +75,9 @@
 #include "renderModule/backends/interface/textureInterface.h"
 #include "renderingDemos.h"
 #include "resourceModule/fileSystem/fileSystem.h"
+#include "resourceModule/materialManager.h"
 #include "resourceModule/serviceManager.h"
+#include "sceneEdits.h"
 #include "sceneModule/sceneManager.h"
 #include "sceneTransformTool.h"
 #include "spineInspector.h"
@@ -246,6 +264,8 @@ void drawHandlingPresets(IKIGAI::ECS::VehicleComponent& driver) {
 		{ true, 1, .6f, 28, .65f }, { 12, .84f }, { 11, .76f } },
 		{ "Grip / party", DriveLayout::All, TireStyle::Performance, SuspensionStyle::Authored, 2350, .55f, .1f, 1, 1.85f, { 30, 110 },
 		{ false, 1, .5f, 24, .3f }, { 16, 1 }, { 16, 1 } },
+		{ "Riviera Rush / downhill", DriveLayout::Rear, TireStyle::Performance, SuspensionStyle::Sport, 2300, .58f, .11f, 1, 1, {}, downhillDrift,
+		{ 12, 1 }, { 10, .88f } },
 		{ "Proving ground / original", DriveLayout::Rear, TireStyle::Road, SuspensionStyle::Authored, 1200, 0, .16f, .85f, 1, {}, {}, {}, {} } };
 	for (const auto& tune : tunes) {
 		if (!ImGui::Selectable(tune.label)) {
@@ -849,35 +869,100 @@ struct EditorRender::Internal {
 	IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::MeleeComponent> mMelee {};
 #endif
 	bool mWorkspaceVisible = true;
+	bool mPlayRequested = false;
+	bool mStopRequested = false;
+	std::string mPlayError;
 	bool mLayoutInitialized = false;
 	bool mResetLayout = false;
 	ImGuiID mDockspaceId = 0;
-	TimelineAnimationWindow* mTimelineAnimation = nullptr;
+	MaterialEditor mMaterial {};
+	ShaderGraphEditor mShaderGraph {};
+	ParticleEditor mParticles {};
+	TimelineAnimationWindow mTimelineAnimation {};
+	PrefabSourceEditor mPrefabSource {};
+	ScriptEditor mScripts {};
+#if USE_AI
+	BehaviorTreeEditor mBehaviorTree {};
+#endif
 #if USE_JSON_VIEWS && !defined(OCULUS)
+	BuildManagerWindow mBuildManager {};
+	PcgEditor mPcg {};
+#if USE_IKIGAI_SCRIPT
+	VisualScriptEditor mVisualScript {};
+#endif
+	RenderDiagnostics mRenderDiagnostics {};
 	std::shared_ptr<SkeletalAnimationEditor> mSkeletalAnimation;
 	std::shared_ptr<SpineAnimationEditor> mSpineAnimation;
 	std::shared_ptr<RenderPipelineEditor> mRenderPipelineEditor;
 	UI::ViewHost* mViewHost = nullptr;
 #endif
 
+	bool graphBusy(bool includeDirty = false) const {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+		auto blocked = [includeDirty](const auto& graph) { return graph && (graph->busy() || (includeDirty && graph->document().dirty())); };
+		return blocked(mSkeletalAnimation) || blocked(mSpineAnimation) || blocked(mRenderPipelineEditor) || mPcg.busy()
+			|| (includeDirty && mPcg.document().dirty());
+#else
+		(void)includeDirty;
+		return false;
+#endif
+	}
+	bool sourceEditorsBusy(bool includeDirty = false) const {
+		const auto blocked = [includeDirty](const auto& editor) { return editor.busy() || (includeDirty && editor.document().dirty()); };
+#if USE_AI
+		if (blocked(mBehaviorTree)) {
+			return true;
+		}
+#endif
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+		if (blocked(mVisualScript)) {
+			return true;
+		}
+#endif
+		return blocked(mPrefabSource) || blocked(mScripts);
+	}
+	bool canStartPlay() const {
+		const auto& manager = PREFABS::Manager();
+		return manager.isAuthoring() && manager.hasCurrentScene() && !manager.isEditingLocked() && !graphBusy() && !sourceEditorsBusy()
+			&& !mScripts.debugging() && !mTimelineAnimation.busy() && !mMaterial.busy() && !mParticles.busy() && !mShaderGraph.busy()
+			&& !mSceneTransform.active() && !mSurfaceBrushes.isPainting()
+			&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+	}
+	TreeWindow mHierarchy;
+	ComponentInspectorWindow mInspector;
+	FileBrowserWindow mAssets { "/" };
 	std::list<std::unique_ptr<EditorWindow>> mWindows;
 	std::list<std::unique_ptr<EditorWindow>> mResWindows;
 
-	Internal() {
-		mMenu = std::make_unique<MenuBar>();
+	Internal()
+		: mMenu(std::make_unique<MenuBar>())
+		, mSurfaceBrushes(*mMenu) {
 		mProfiler.setOpen(false);
 
 		mWindows.push_back(std::make_unique<CameraControlWindow>());
-		mWindows.push_back(std::make_unique<ComponentManagerWindow>());
-		mWindows.push_back(std::make_unique<ComponentInspectorWindow>());
-		mWindows.push_back(std::make_unique<TreeWindow>());
 		mWindows.push_back(std::make_unique<StatWindow>());
-		{
-			auto timeline = std::make_unique<TimelineAnimationWindow>();
-			mTimelineAnimation = timeline.get();
-			mWindows.push_back(std::move(timeline));
-		}
-		mWindows.push_back(std::make_unique<FileBrowserWindow>("/"));
+		mMenu->showParticles = [this] { mParticles.show(); };
+		mAssets.createShaderGraph = [this](std::string path) { mShaderGraph.newGraph(std::move(path)); };
+#if USE_JSON_VIEWS && !defined(OCULUS)
+		mAssets.createPcgGraph = [this](std::string path) { mPcg.newGraph(std::move(path)); };
+#if USE_IKIGAI_SCRIPT
+		mAssets.createVisualScript = [this](std::string path) { mVisualScript.newGraph(std::move(path)); };
+		mVisualScript.setAttachHandler([](const std::string& path) {
+			auto& manager = PREFABS::Manager();
+			const auto object = GlobalState.mSelectObject;
+			if (!manager.isAuthoring() || manager.isEditingLocked() || !manager.hasCurrentScene() || !object || GlobalState.mSelection.size() > 1
+				|| manager.getCurrentScene().findObjectByID(object->getID()) != object) {
+				throw std::runtime_error("Select a single object in the editable scene.");
+			}
+			AssignIkigaiScript(*object, path);
+		});
+#endif
+		mAssets.inspectImport = [this](std::string path) { mBuildManager.inspectAsset(std::move(path)); };
+#endif
+		mMenu->beforeSceneWrite = [this] {
+			mSceneTransform.cancelComponentGesture();
+			mTimelineAnimation.stopPreview();
+		};
 		mWindows.push_back(std::make_unique<TextureWatcherWindow>());
 
 		// RENDER::ShaderResource res;
@@ -886,6 +971,7 @@ struct EditorRender::Internal {
 };
 
 EditorRender::~EditorRender() {
+	PREFABS::SetTimelinePreviewCallbacks({}, {});
 	if (IKIGAI::RESOURCES::ServiceManager::Check<IKIGAI::INPUT_SYSTEM::InputManager>()) {
 		auto& input = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::INPUT_SYSTEM::InputManager>();
 		input.setUiCaptureProvider(nullptr);
@@ -893,19 +979,98 @@ EditorRender::~EditorRender() {
 		input.clearGameViewport();
 	}
 }
+namespace {
+constexpr auto HierarchyPath = "/ui/windows/scene-hierarchy.json";
+constexpr auto InspectorPath = "/ui/windows/component-inspector.json";
+constexpr auto BrowserPath = "/ui/windows/asset-browser.json";
+constexpr auto PlayControlsPath = "/ui/windows/play-controls.json";
+}
 void EditorRender::registerViews(UI::ViewHost& host) {
 #if USE_JSON_VIEWS && !defined(OCULUS)
 	mData->mViewHost = &host;
+	mData->mMaterial.registerView(host);
+	mData->mShaderGraph.registerView(host);
+	mData->mPcg.registerView(host);
+#if USE_IKIGAI_SCRIPT
+	mData->mVisualScript.registerView(host);
+#else
+	host.excludeView("/ui/windows/visual-script-editor.json");
+#endif
+	mData->mBuildManager.registerView(host);
+	mData->mParticles.registerView(host);
+	mData->mSceneTransform.registerView(host);
+	mData->mTimelineAnimation.registerView(host);
+	mData->mPrefabSource.registerView(host);
+#if USE_AI
+	mData->mBehaviorTree.registerView(host);
+#else
+	host.excludeView("/ui/windows/behavior-tree-editor.json");
+#endif
+	mData->mRenderDiagnostics.registerViews(host);
+	host.manageInlineView(PlayControlsPath);
+	auto play = std::make_shared<UI::Controller>();
+	host.store.factories["play_controls"] = [play] { return play; };
+	play->properties["play.editing"] = { UI::ValueType::Boolean, [] { return !PREFABS::Manager().isPlaying(); }, {}, {} };
+	play->properties["play.canStart"] = { UI::ValueType::Boolean, [this] { return mData->canStartPlay(); }, {}, {} };
+	play->properties["play.running"] = { UI::ValueType::Boolean, [] { return PREFABS::Manager().isPlaying(); }, {}, {} };
+	play->properties["play.canPause"] = { UI::ValueType::Boolean,
+		[] {
+			const auto& manager = PREFABS::Manager();
+			return manager.isPlaying() && !manager.isPlayPaused() && !manager.isEditingLocked();
+		},
+		{}, {} };
+	play->properties["play.canResume"] = { UI::ValueType::Boolean,
+		[] {
+			const auto& manager = PREFABS::Manager();
+			return manager.isPlayPaused() && !manager.isEditingLocked();
+		},
+		{}, {} };
+	play->properties["play.canStop"] = { UI::ValueType::Boolean,
+		[] {
+			const auto& manager = PREFABS::Manager();
+			return !manager.isEditingLocked() || manager.getTransitionState() == SCENE_SYSTEM::SceneTransitionState::Failed;
+		},
+		{}, {} };
+	play->commands["play.start"] = { {}, [this](const UI::Json&) { mData->mPlayRequested = true; } };
+	play->commands["play.stop"] = { {}, [this](const UI::Json&) { mData->mStopRequested = true; } };
+	play->commands["play.pause"] = { {}, [](const UI::Json&) { PREFABS::Manager().setPlayPaused(true); } };
+	play->commands["play.resume"] = { {}, [this](const UI::Json&) {
+										 mData->mScripts.clearSceneBreakpoint();
+#if USE_IKIGAI_SCRIPT
+										 SCRIPTING::VISUAL_DEBUG::resume();
+#endif
+										 PREFABS::Manager().setPlayPaused(false);
+									 } };
+	play->commands["play.step"] = { {}, [this](const UI::Json&) {
+									   mData->mScripts.clearSceneBreakpoint();
+#if USE_IKIGAI_SCRIPT
+									   SCRIPTING::VISUAL_DEBUG::resume();
+#endif
+									   PREFABS::Manager().requestPlayStep();
+								   } };
+	// Keep the filter and selection in the panel across JSON reloads.
+	auto panel = [&host](const char* path, const char* id, auto& window, std::string& query) {
+		host.manageWindow(path);
+		auto controller = std::make_shared<UI::Controller>();
+		controller->properties["filter"]
+			= { UI::ValueType::String, [&query] { return query; }, [&query](const UI::Json& value) { query = value.get<std::string>(); }, {} };
+		host.store.factories[id] = [controller] { return controller; };
+		host.registerWidget(std::string(id) + ".contents", [&window](const UI::Node&, UI::Controller&) { window.drawContents(); });
+		return controller;
+	};
+	auto hierarchy = panel(HierarchyPath, "scene_hierarchy", mData->mHierarchy, mData->mHierarchy.query);
+	hierarchy->commands["create"] = { {}, [this](const UI::Json&) { mData->mHierarchy.createRoot(); } };
+	panel(InspectorPath, "component_inspector", mData->mInspector, mData->mInspector.filter);
+	auto browser = panel(BrowserPath, "asset_browser", mData->mAssets, mData->mAssets.searchInFolder);
+	browser->commands["refresh"] = { {}, [this](const UI::Json&) { mData->mAssets.refresh(); } };
 	mData->mSkeletalAnimation = std::make_shared<SkeletalAnimationEditor>();
-	mData->mRenderPipelineEditor = std::make_shared<RenderPipelineEditor>();
-	auto pipelineController = mData->mRenderPipelineEditor;
-	host.store.factories["render_pipeline_editor"] = [pipelineController] { return pipelineController; };
-	host.registerWidget(
-		"pipeline.sections", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSections(); });
-	host.registerWidget(
-		"pipeline.details", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawDetails(); });
-	host.registerWidget(
-		"pipeline.schedule", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSchedule(); });
+	mData->mRenderPipelineEditor = RenderPipelineEditor::registerView(host);
+	mData->mAssets.createRenderGraph = [this](std::string path) {
+		mData->mRenderPipelineEditor->newGraph(std::move(path));
+		mData->mViewHost->open("/ui/windows/render-pipeline.json");
+	};
+	host.manageWindow("/ui/windows/skeletal-animation.json");
+	host.manageWindow("/ui/windows/spine-animation.json");
 	auto controller = mData->mSkeletalAnimation;
 	host.store.factories["skeletal_animation"] = [controller] { return controller; };
 	host.registerWidget(
@@ -1018,11 +1183,140 @@ EditorRender::EditorRender() {
 				std::clamp(int(mouse.y - GlobalState.mViewportOrigin.y), 0, std::max(0, int(GlobalState.mViewportExtent.y) - 1)) };
 		});
 	}
+	PREFABS::SetTimelinePreviewCallbacks(
+		[this] { return mData->mTimelineAnimation.isPreviewing(); }, [this] { mData->mTimelineAnimation.stopPreview(); });
+}
+
+bool EditorRender::deferClose() {
+	mData->mShaderGraph.finishEdits();
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mData->mRenderPipelineEditor && !mData->mRenderPipelineEditor->finishEdits()) {
+		mData->mViewHost->open("/ui/windows/render-pipeline.json");
+		return true;
+	}
+#endif
+	if (!mData->graphBusy(true) && !mData->sourceEditorsBusy(true) && !GlobalState.mCommandHistory.dirty()
+		&& !mData->mTimelineAnimation.document().dirty() && !mData->mTimelineAnimation.busy() && !mData->mParticles.document().dirty()
+		&& !mData->mParticles.busy() && !mData->mMaterial.document().dirty() && !mData->mMaterial.busy() && !mData->mShaderGraph.document().dirty()
+		&& !mData->mShaderGraph.busy()) {
+		return false;
+	}
+	mData->mStopRequested = PREFABS::Manager().isPlaying();
+	mData->mTimelineAnimation.stopPreview();
+	auto closeEditors = [this] {
+		auto closeOtherEditors = [this] {
+			mData->mTimelineAnimation.requestReplace([this] {
+				mData->mMaterial.requestReplace([this] {
+					mData->mParticles.requestReplace([this] { mData->mShaderGraph.requestReplace([this] { mData->mMenu->requestClose(); }); });
+				});
+			});
+		};
+		auto closeSource = [this, closeOtherEditors] { mData->mScripts.requestReplace(closeOtherEditors); };
+		auto closeScripts = [this, closeSource] {
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+			mData->mVisualScript.requestReplace(closeSource);
+#else
+			closeSource();
+#endif
+		};
+		mData->mPrefabSource.requestReplace([this, closeScripts] {
+#if USE_AI
+			mData->mBehaviorTree.requestReplace(closeScripts);
+#else
+			closeScripts();
+#endif
+		});
+	};
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mData->mPcg.requestReplace([this, closeEditors] {
+		if (!mData->mSkeletalAnimation || !mData->mSpineAnimation || !mData->mRenderPipelineEditor) {
+			closeEditors();
+			return;
+		}
+		mData->mSkeletalAnimation->requestReplace([this, closeEditors] {
+			mData->mSpineAnimation->requestReplace([this, closeEditors] { mData->mRenderPipelineEditor->requestReplace(closeEditors); });
+		});
+	});
+#else
+	closeEditors();
+#endif
+	return true;
 }
 
 void EditorRender::beginFrame(bool viewportMode) {
+	mData->mMaterial.beginFrame();
+	mData->mShaderGraph.beginFrame();
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mData->mRenderPipelineEditor) {
+		mData->mRenderPipelineEditor->beginFrame();
+	}
+#endif
+	mData->mParticles.beginFrame();
 	(void)viewportMode;
 	mData->mDockspaceId = 0;
+}
+
+void EditorRender::renderPreviews(RENDER::Renderer& renderer) {
+	mData->mMaterial.renderPreview(renderer);
+	mData->mShaderGraph.renderPreview(renderer);
+	mData->mParticles.renderPreview(renderer);
+}
+
+void EditorRender::drawPlayControls() {
+	auto& manager = PREFABS::Manager();
+	const bool playing = manager.isPlaying();
+	const bool locked = manager.isEditingLocked();
+	const bool canStop = !locked || manager.getTransitionState() == SCENE_SYSTEM::SceneTransitionState::Failed;
+	if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
+		if (playing && canStop) {
+			mData->mStopRequested = true;
+		}
+		else if (mData->canStartPlay()) {
+			mData->mPlayRequested = true;
+		}
+	}
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mData->mViewHost && mData->mViewHost->drawContents(PlayControlsPath)) {
+		return;
+	}
+#endif
+	if (!playing) {
+		ImGui::BeginDisabled(!mData->canStartPlay());
+		if (ImGui::Button(ICON_FA_PLAY "  Play")) {
+			mData->mPlayRequested = true;
+		}
+		ImGui::SetItemTooltip("Play a temporary copy of the scene (F5)");
+		ImGui::EndDisabled();
+		return;
+	}
+	ImGui::BeginDisabled(!canStop);
+	if (ImGui::Button(ICON_FA_STOP "  Stop")) {
+		mData->mStopRequested = true;
+	}
+	ImGui::EndDisabled();
+	ImGui::SameLine();
+	const bool paused = manager.isPlayPaused();
+	ImGui::BeginDisabled(locked);
+	if (ImGui::Button(paused ? ICON_FA_PLAY "  Resume" : ICON_FA_PAUSE "  Pause")) {
+		if (paused) {
+			mData->mScripts.clearSceneBreakpoint();
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+			SCRIPTING::VISUAL_DEBUG::resume();
+#endif
+		}
+		manager.setPlayPaused(!paused);
+	}
+	ImGui::SameLine();
+	ImGui::BeginDisabled(!paused);
+	if (ImGui::Button("Step")) {
+		mData->mScripts.clearSceneBreakpoint();
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+		SCRIPTING::VISUAL_DEBUG::resume();
+#endif
+		manager.requestPlayStep();
+	}
+	ImGui::EndDisabled();
+	ImGui::EndDisabled();
 }
 
 void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResult& result) {
@@ -1035,9 +1329,11 @@ void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResul
 		ImGui::SameLine(0.0f, 20.0f);
 
 		auto& manager = PREFABS::Manager();
-		ImGui::BeginDisabled(!manager.hasCurrentScene());
-		if (ImGui::Button(ICON_FA_SAVE "  Save")) {
-			PREFABS::Try([] { PREFABS::Manager().saveToFile(); });
+		drawPlayControls();
+		ImGui::SameLine(0.f, 12.f);
+		ImGui::BeginDisabled(!manager.hasCurrentScene() || mData->mSceneTransform.components.active());
+		if (ImGui::Button(GlobalState.mCommandHistory.dirty() ? ICON_FA_SAVE "  Save *###save_scene" : ICON_FA_SAVE "  Save###save_scene")) {
+			mData->mMenu->requestSave();
 		}
 		ImGui::SetItemTooltip("Save current scene");
 		ImGui::EndDisabled();
@@ -1072,6 +1368,7 @@ void EditorRender::drawToolbar(bool viewportMode, IKIGAI::CORE::EditorFrameResul
 		if (toggleButton(ICON_FA_MOUSE_POINTER "  Edit scene", mData->mSceneTransform.enabled)) {
 			mData->mSceneTransform.enabled = !mData->mSceneTransform.enabled;
 		}
+		ImGui::SetItemTooltip("Drag empty space to select. W/E/R: move, rotate, scale. F: focus. Hold RMB: look and fly with WASD + Q/E.");
 		ImGui::SameLine();
 		if (toggleButton(ICON_FA_BARS "  Panels", mData->mWorkspaceVisible)) {
 			mData->mWorkspaceVisible = !mData->mWorkspaceVisible;
@@ -1121,11 +1418,19 @@ void EditorRender::drawGameViewport(const IKIGAI::CORE::EditorFrame& frame, IKIG
 				{ imageSize.x, imageSize.y }, result.viewportSize);
 		}
 	}
+	else {
+		// A graph can occupy the Game dock. Do not draw gizmos over the active tab.
+		GlobalState.mViewportExtent = {};
+		GlobalState.mViewportPlatform = nullptr;
+	}
 	ImGui::End();
 }
 
 IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFrame& frame) {
 	IKIGAI::CORE::EditorFrameResult frameResult {};
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mData->mBuildManager.poll();
+#endif
 	GlobalState.mViewportMode = frame.viewportMode;
 	GlobalState.mViewportHovered = false;
 	GlobalState.mViewportFocused = false;
@@ -1137,12 +1442,88 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 #if USE_PHYSICS_3D
 	mData->mDestructionCity.releaseExpired();
 #endif
+	if (manager.isPlaying()) {
+		if (!manager.isEditingLocked() && mData->mScripts.takeSceneBreakpoint()) {
+			manager.setPlayPaused(true);
+		}
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+		if (!manager.isEditingLocked() && SCRIPTING::VISUAL_DEBUG::consumePauseRequest()) {
+			manager.setPlayPaused(true);
+			mData->mVisualScript.showBreakpoint();
+		}
+#endif
+		mData->mSceneTransform.cancelComponentGesture();
+		const bool canStop = !manager.isEditingLocked() || manager.getTransitionState() == SCENE_SYSTEM::SceneTransitionState::Failed;
+		if (ImGui::BeginMainMenuBar()) {
+			drawPlayControls();
+			ImGui::SameLine();
+			ImGui::TextDisabled("%s   Changes are temporary", manager.isPlayPaused() ? "Paused" : "Playing");
+			if (ImGui::MenuItem("Script Editor")) {
+				mData->mScripts.show();
+			}
+#if USE_AI
+			if (ImGui::MenuItem("Behavior Tree Editor")) {
+				mData->mBehaviorTree.setVisible(true);
+			}
+#endif
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#if USE_IKIGAI_SCRIPT
+			if (ImGui::MenuItem("Visual Scripting Editor")) {
+				mData->mVisualScript.setVisible(true);
+			}
+#endif
+			if (ImGui::BeginMenu("Render Diagnostics")) {
+				if (ImGui::MenuItem("Render Pass Inspector")) {
+					mData->mRenderDiagnostics.showPassInspector();
+				}
+				if (ImGui::MenuItem("Frame Debugger")) {
+					mData->mRenderDiagnostics.showFrameDebugger();
+				}
+				ImGui::EndMenu();
+			}
+#endif
+			ImGui::EndMainMenuBar();
+		}
+		if (frame.viewportMode) {
+			mData->mDockspaceId = ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
+		}
+		drawGameViewport(frame, frameResult);
+		if (!mData->mStopRequested) {
+			mData->mScripts.draw();
+		}
+#if USE_AI
+		if (!mData->mStopRequested) {
+			mData->mBehaviorTree.draw();
+		}
+#endif
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#if USE_IKIGAI_SCRIPT
+		if (!mData->mStopRequested) {
+			mData->mVisualScript.draw();
+		}
+#endif
+		mData->mRenderDiagnostics.draw();
+#endif
+		if (canStop && mData->mStopRequested) {
+			mData->mStopRequested = false;
+			manager.stopPlay();
+			mData->mScripts.setPlaying(false);
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+			SCRIPTING::VISUAL_DEBUG::setSessionActive(false);
+#endif
+		}
+		return frameResult;
+	}
 	if (manager.isEditingLocked()) {
-		mData->mTimelineAnimation->stopPreview();
+		mData->mSceneTransform.cancelComponentGesture();
+		mData->mTimelineAnimation.stopPreview();
 		mData->mDockspaceId
 			= frame.viewportMode ? ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode) : 0;
 		drawGameViewport(frame, frameResult);
 		return frameResult;
+	}
+	if (!manager.hasCurrentScene()) {
+		mData->mSceneTransform.cancelComponentGesture();
 	}
 	const auto sourcePath = manager.getCurrentSceneSourcePath();
 	const std::string_view path = sourcePath.starts_with('/') ? std::string_view(sourcePath).substr(1) : std::string_view(sourcePath);
@@ -1176,7 +1557,8 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 		|| path == std::string_view(SponzaLightShaftsPath).substr(1) || flexDemo;
 	if (manager.hasCurrentScene() && historyScene.lock() != manager.getCurrentScene().lifetime) {
 		GlobalState.mCommandHistory.clear();
-		GlobalState.mSelectObject.reset();
+		SetSelection({});
+		GlobalState.mSelectMaterial.reset();
 		historyScene = manager.getCurrentScene().lifetime;
 		mData->mScreenProbeRoom.reset();
 		mData->mFaceControls.speech.reset();
@@ -1210,25 +1592,127 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			mData->mSceneTransform.enabled = false;
 		}
 	}
-	if (GlobalState.mSelectObject && !GlobalState.mSelectObject->isAlive()) {
-		GlobalState.mSelectObject.reset();
+	if (manager.hasCurrentScene()) {
+		SyncSelection();
 	}
 	PREFABS::CompletePending();
-	if (!frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene()
+	if (!manager.isAuthoring() && !frame.viewportMode && path == std::string_view(DirectionalSpinePath).substr(1) && manager.hasCurrentScene()
 		&& mData->mSpineShowcase.clean()) {
 		mData->mSpineShowcase.draw(manager.getCurrentScene(), false);
+		frameResult.confirmClose = mData->mMenu->finishFrame();
 		return frameResult;
 	}
-	if (!mData->mSceneTransform.active() && !mData->mSurfaceBrushes.isPainting() && ImGui::IsKeyPressed(ImGuiKey_Z, false) && ImGui::GetIO().KeyCtrl
-		&& !ImGui::GetIO().KeyShift) {
-		PREFABS::Try([] { GlobalState.mCommandHistory.undo(); });
+	// A focused resource owns its shortcuts even when it does not support an action.
+	const auto shortcut = resourceShortcut();
+	const auto* nav = ImGui::GetCurrentContext()->NavWindow;
+	bool resourceFocus = mData->mScripts.focused() || mData->mScripts.busy() || resourceWindowFocused("GUI Animation Graph")
+		|| resourceWindowFocused("Stats") || (nav && std::string_view(nav->RootWindow->Name).starts_with("Resource: "))
+		|| resourceWindowFocused("###json-view/render_pass_inspector") || resourceWindowFocused("###json-view/frame_debugger");
+	if (mData->mTimelineAnimation.focused() || mData->mTimelineAnimation.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mTimelineAnimation.dispatch(*shortcut);
+		}
 	}
-	if (!mData->mSceneTransform.active() && !mData->mSurfaceBrushes.isPainting()
-		&& ((ImGui::IsKeyPressed(ImGuiKey_Y, false) && ImGui::GetIO().KeyCtrl)
-			|| (ImGui::IsKeyPressed(ImGuiKey_Z, false) && ImGui::GetIO().KeyCtrl && ImGui::GetIO().KeyShift))) {
-		PREFABS::Try([] { GlobalState.mCommandHistory.redo(); });
+	else if (mData->mParticles.focused() || mData->mParticles.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mParticles.dispatch(*shortcut);
+		}
+	}
+	else if (mData->mShaderGraph.focused() || mData->mShaderGraph.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mShaderGraph.dispatch(*shortcut);
+		}
+	}
+	else if (mData->mMaterial.focused() || mData->mMaterial.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mMaterial.dispatch(*shortcut);
+		}
+	}
+	else if (mData->mPrefabSource.focused() || mData->mPrefabSource.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mPrefabSource.dispatch(*shortcut);
+		}
+	}
+#if USE_AI
+	else if (mData->mBehaviorTree.focused() || mData->mBehaviorTree.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mBehaviorTree.dispatch(*shortcut);
+		}
+	}
+#endif
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	else if (mData->mPcg.focused() || mData->mPcg.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mPcg.dispatch(*shortcut);
+		}
+	}
+#if USE_IKIGAI_SCRIPT
+	else if (mData->mVisualScript.focused() || mData->mVisualScript.busy()) {
+		resourceFocus = true;
+		if (shortcut) {
+			mData->mVisualScript.dispatch(*shortcut);
+		}
+	}
+#endif
+	const auto route = [&](const char* id, const auto& controller, const char* prefix) {
+		if (!controller || !resourceWindowFocused(id)) {
+			return;
+		}
+		resourceFocus = true;
+		if (!shortcut) {
+			return;
+		}
+		const char* command = *shortcut == ResourceAction::SaveAs ? "saveAs"
+			: *shortcut == ResourceAction::Undo					  ? "undo"
+			: *shortcut == ResourceAction::Redo					  ? "redo"
+																  : "save";
+		PREFABS::Try([&] { controller->invoke(std::string(prefix) + command, UI::Json::object()); });
+	};
+	route("###json-view/skeletal_animation", mData->mSkeletalAnimation, "animation.");
+	route("###json-view/spine_animation", mData->mSpineAnimation, "spine.");
+	route("###json-view/render_pipeline_editor", mData->mRenderPipelineEditor, "pipeline.");
+#endif
+	if (!resourceFocus && !mData->mSceneTransform.active() && !mData->mSurfaceBrushes.isPainting()) {
+		if (shortcut == ResourceAction::Undo) {
+			PREFABS::Try([] { GlobalState.mCommandHistory.undo(); });
+		}
+		if (shortcut == ResourceAction::Redo) {
+			PREFABS::Try([] { GlobalState.mCommandHistory.redo(); });
+		}
 	}
 
+	// Timeline and asset windows have their own Delete semantics.
+	const auto* focused = ImGui::GetCurrentContext()->NavWindow;
+	const auto focusId = focused ? focused->RootWindow->ID : 0;
+	const bool sceneFocus = (!focused && !frame.viewportMode) || focusId == ImHashStr("Game") || focusId == ImHashStr("###json-view/scene_editing")
+		|| focusId == ImHashStr("###json-view/scene_hierarchy") || focusId == ImHashStr("###json-view/component_inspector");
+	const auto& io = ImGui::GetIO();
+	const bool sceneShortcuts = sceneFocus && manager.hasCurrentScene() && !io.WantTextInput && !io.AppFocusLost && !ImGui::IsAnyItemActive()
+		&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && !mData->mSceneTransform.active()
+		&& !mData->mSurfaceBrushes.isPainting() && !ImGui::IsMouseDown(ImGuiMouseButton_Right) && !io.KeyAlt && !io.KeyShift && !io.KeySuper;
+	if (sceneShortcuts) {
+		if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V, false) && CanPasteSelection()) {
+			PREFABS::Try(PasteSelection);
+		}
+		else if (!GlobalState.mSelection.empty()) {
+			if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+				PREFABS::Try(CopySelection);
+			}
+			else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false)) {
+				PREFABS::Try(DuplicateSelection);
+			}
+			else if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) {
+				PREFABS::Try(DeleteSelection);
+			}
+		}
+	}
 	mData->mMenu->draw();
 	if (ImGui::BeginMainMenuBar()) {
 		if (manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
@@ -1265,11 +1749,95 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			}
 			if (ImGui::MenuItem("Reset editor layout", nullptr, false, frame.viewportMode)) {
 				mData->mResetLayout = true;
+				mData->mWorkspaceVisible = true;
+				mData->mHierarchy.setOpen(true);
+				mData->mInspector.setOpen(true);
+				mData->mAssets.setOpen(true);
+#if USE_JSON_VIEWS && !defined(OCULUS)
+				if (mData->mViewHost) {
+					for (const auto path : { HierarchyPath, InspectorPath, BrowserPath }) {
+						auto& windows = mData->mViewHost->store.windows;
+						if (auto found = windows.find(path); found != windows.end() && found->second.instance) {
+							found->second.instance->open = true;
+						}
+					}
+				}
+#endif
 			}
 			ImGui::Separator();
 			ImGui::MenuItem("Scene Editing", nullptr, &mData->mSceneTransform.enabled);
 			ImGui::MenuItem("Object Markers", nullptr, &mData->mSceneTransform.showMarkers);
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (mData->mViewHost) {
+				if (ImGui::MenuItem("Animation Graph Editor")) {
+					mData->mViewHost->open("/ui/windows/skeletal-animation.json");
+				}
+				if (ImGui::MenuItem("Spine Graph Editor")) {
+					mData->mViewHost->open("/ui/windows/spine-animation.json");
+				}
+			}
+#endif
+			if (ImGui::MenuItem("Animation Editor")) {
+				mData->mTimelineAnimation.show();
+			}
+			if (ImGui::MenuItem("Prefab Editor")) {
+				mData->mPrefabSource.setVisible(true);
+			}
+			if (ImGui::MenuItem("Script Editor")) {
+				mData->mScripts.show();
+			}
+#if USE_AI
+			if (ImGui::MenuItem("Behavior Tree Editor")) {
+				mData->mBehaviorTree.setVisible(true);
+			}
+#endif
+			if (ImGui::MenuItem("Material Editor")) {
+				mData->mMaterial.show();
+			}
+			if (ImGui::MenuItem("Shader Graph Editor")) {
+				mData->mShaderGraph.show();
+			}
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (ImGui::MenuItem("Procedural Content Graph")) {
+				mData->mPcg.setVisible(true);
+			}
+#if USE_IKIGAI_SCRIPT
+			if (ImGui::MenuItem("Visual Scripting Editor")) {
+				mData->mVisualScript.setVisible(true);
+			}
+#endif
+			if (ImGui::MenuItem("Build Manager")) {
+				mData->mBuildManager.show();
+			}
+#endif
+			if (ImGui::MenuItem("Particle Editor")) {
+				mData->mParticles.show();
+			}
 			ImGui::MenuItem("Editor Panels", nullptr, &mData->mWorkspaceVisible);
+			auto panelMenu = [this](const char* label, const char* path, EditorWindow& window) {
+				bool open = window.isOpen();
+#if USE_JSON_VIEWS && !defined(OCULUS)
+				if (mData->mViewHost) {
+					auto& windows = mData->mViewHost->store.windows;
+					if (auto it = windows.find(path); it != windows.end() && it->second.instance) {
+						auto& visible = it->second.instance->open;
+						if (ImGui::MenuItem(label, nullptr, &visible) && visible)
+							mData->mWorkspaceVisible = true;
+						return;
+					}
+				}
+#else
+				(void)path;
+#endif
+				if (ImGui::MenuItem(label, nullptr, &open)) {
+					window.setOpen(open);
+					if (open)
+						mData->mWorkspaceVisible = true;
+				}
+			};
+			panelMenu("Scene Hierarchy", HierarchyPath, mData->mHierarchy);
+			panelMenu("Component Inspector", InspectorPath, mData->mInspector);
+			panelMenu("Asset Browser", BrowserPath, mData->mAssets);
 			ImGui::MenuItem("Audio mixer", nullptr, &mData->mAudioMixer.open);
 			ImGui::MenuItem("Tile painter", nullptr, &mData->mTilePainter.open);
 			bool profilerOpen = mData->mProfiler.isOpen();
@@ -1289,8 +1857,14 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 				mData->mEnvironment.setOpen(environmentOpen);
 			}
 #if USE_JSON_VIEWS && !defined(OCULUS)
-			if (ImGui::MenuItem("Render Pipeline") && mData->mViewHost && !mData->mViewHost->open("/ui/windows/render-pipeline.json")) {
+			if (ImGui::MenuItem("Render Graph Editor") && mData->mViewHost && !mData->mViewHost->open("/ui/windows/render-pipeline.json")) {
 				LOG_ERROR << "Cannot open render pipeline JSON view";
+			}
+			if (ImGui::MenuItem("Render Pass Inspector")) {
+				mData->mRenderDiagnostics.showPassInspector();
+			}
+			if (ImGui::MenuItem("Frame Debugger")) {
+				mData->mRenderDiagnostics.showFrameDebugger();
 			}
 #endif
 			ImGui::EndMenu();
@@ -1345,22 +1919,33 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	if (mData->mWorkspaceVisible) {
 		mData->mProfiler.draw();
 		mData->mSurfaceBrushes.draw();
+		auto drawPanel = [this](const char* path, EditorWindow& panel) {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+			if (mData->mViewHost && mData->mViewHost->drawWindow(path))
+				return;
+#else
+			(void)path;
+#endif
+			if (panel.isOpen())
+				panel.draw();
+		};
+		drawPanel(HierarchyPath, mData->mHierarchy);
+		drawPanel(InspectorPath, mData->mInspector);
+		drawPanel(BrowserPath, mData->mAssets);
 		for (auto& win : mData->mWindows) {
 			win->draw();
 		}
 		drawGuiAnimationGraphEditor();
 	}
-	else {
-		mData->mTimelineAnimation->stopPreview();
-	}
 	if (manager.hasCurrentScene()) {
 		if ((!navigationDemo && !rocketLander && !facialPlayground && !destructionPlayground && !weatheredCar && !vfxDemo && !flexDemo)
-			|| mData->mWorkspaceVisible || mData->mSceneTransform.enabled) {
+			|| mData->mWorkspaceVisible || mData->mSceneTransform.enabled || mData->mSceneTransform.active()) {
 			SceneTransformTool::Viewport viewport { { GlobalState.mViewportOrigin.x, GlobalState.mViewportOrigin.y },
 				{ GlobalState.mViewportExtent.x, GlobalState.mViewportExtent.y }, GlobalState.mViewportPixels, GlobalState.mViewportHovered,
-				GlobalState.mViewportPlatform };
-			if (!frame.viewportMode || (viewport.size.x > 0 && viewport.size.y > 0)) {
-				mData->mSceneTransform.draw(manager.getCurrentScene(), destructionPlayground, frame.viewportMode ? &viewport : nullptr);
+				GlobalState.mViewportPlatform, GlobalState.mViewportFocused };
+			if (!frame.viewportMode || (viewport.size.x > 0 && viewport.size.y > 0) || mData->mSceneTransform.active()) {
+				mData->mSceneTransform.draw(
+					manager.getCurrentScene(), destructionPlayground, frame.viewportMode ? &viewport : nullptr, sceneShortcuts && !io.KeyCtrl);
 			}
 		}
 #if USE_PHYSICS_3D
@@ -1411,16 +1996,65 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 	GlobalState.mSceneEditing = mData->mSceneTransform.capturesMouse();
 
+	if (auto selected = std::exchange(GlobalState.mSelectMaterial, {})) {
+		mData->mMaterial.open(selected->getPath(), selected);
+	}
+	mData->mMaterial.draw();
+	mData->mShaderGraph.draw();
+	mData->mParticles.draw();
+	mData->mTimelineAnimation.draw();
+	mData->mPrefabSource.draw();
+	mData->mScripts.draw();
+#if USE_AI
+	mData->mBehaviorTree.draw();
+#endif
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mData->mPcg.draw();
+#if USE_IKIGAI_SCRIPT
+	mData->mVisualScript.draw();
+#endif
+	mData->mBuildManager.draw();
+	mData->mRenderDiagnostics.draw();
+	if (mData->mViewHost) {
+		mData->mSkeletalAnimation->drawWindow(*mData->mViewHost, "/ui/windows/skeletal-animation.json");
+		mData->mRenderPipelineEditor->drawWindow(*mData->mViewHost);
+		mData->mSpineAnimation->drawWindow(*mData->mViewHost, "/ui/windows/spine-animation.json");
+	}
+#endif
 	if (!GlobalState.mResPath.empty()) {
 		switch (GlobalState.mResType) {
+		case File::FileType::SCRIPT:
+			mData->mScripts.open(GlobalState.mResPath);
+			break;
+		case File::FileType::SCENE:
+			mData->mMenu->requestOpen(GlobalState.mResPath);
+			break;
+		case File::FileType::PARTICLE:
+			mData->mParticles.open(GlobalState.mResPath);
+			break;
+		case File::FileType::SHADER_GRAPH:
+			mData->mShaderGraph.open(GlobalState.mResPath);
+			break;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+		case File::FileType::PCG_GRAPH:
+			mData->mPcg.open(GlobalState.mResPath);
+			break;
+#if USE_IKIGAI_SCRIPT
+		case File::FileType::VISUAL_SCRIPT:
+			mData->mVisualScript.open(GlobalState.mResPath);
+			break;
+#endif
+#endif
+		case File::FileType::PREFAB:
+			mData->mPrefabSource.open(GlobalState.mResPath);
+			break;
+#if USE_AI
+		case File::FileType::BEHAVIOR_TREE:
+			mData->mBehaviorTree.open(GlobalState.mResPath);
+			break;
+#endif
 		case File::FileType::MATERIAL: {
-			auto res = UTILS::FromJson<RENDER::MaterialResource>(GlobalState.mResPath);
-			if (res.isErr()) {
-				LOG_ERROR << "Cant open: " << GlobalState.mResType;
-				break;
-			}
-			auto data = res.unwrap();
-			mData->mResWindows.push_back(std::make_unique<ResourceEditorWindow<RENDER::MaterialResource>>(GlobalState.mResPath, data));
+			mData->mMaterial.open(GlobalState.mResPath);
 			break;
 		}
 		case File::FileType::TEXTURE_RES: {
@@ -1474,10 +2108,7 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			break;
 		}
 		case File::FileType::TRACK_ANIM: {
-			if (mData->mTimelineAnimation) {
-				mData->mTimelineAnimation->openResource(GlobalState.mResPath);
-				mData->mTimelineAnimation->setOpen(true);
-			}
+			mData->mTimelineAnimation.openResource(GlobalState.mResPath);
 			break;
 		}
 		case File::FileType::STATE_GRAPH: {
@@ -1523,6 +2154,35 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 
 	drawPopup();
+	frameResult.confirmClose = mData->mMenu->finishFrame(!resourceFocus && !mData->graphBusy() && !mData->sourceEditorsBusy()
+		&& !mData->mMaterial.busy() && !mData->mParticles.busy() && !mData->mShaderGraph.busy() && !mData->mTimelineAnimation.busy()
+		&& !mData->mSceneTransform.components.active());
+	if (std::exchange(mData->mPlayRequested, false) && !frameResult.confirmClose && !manager.isEditingLocked()
+		&& !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) {
+		try {
+			mData->mTimelineAnimation.stopPreview();
+			GlobalState.mSceneEditing = false;
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+			SCRIPTING::VISUAL_DEBUG::setSessionActive(true);
+#endif
+			mData->mScripts.setPlaying(true);
+			manager.startPlay();
+		} catch (const std::exception& e) {
+			mData->mScripts.setPlaying(false);
+#if USE_JSON_VIEWS && USE_IKIGAI_SCRIPT && !defined(OCULUS)
+			SCRIPTING::VISUAL_DEBUG::setSessionActive(false);
+#endif
+			mData->mPlayError = e.what();
+			ImGui::OpenPopup("Cannot play scene");
+		}
+	}
+	if (ImGui::BeginPopupModal("Cannot play scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		ImGui::TextWrapped("%s", mData->mPlayError.c_str());
+		if (ImGui::Button("Close")) {
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndPopup();
+	}
 	return frameResult;
 }
 
@@ -1543,8 +2203,7 @@ void EditorRender::drawPopup() {
 		if (ImGui::InputText("Scene name", &name)) { }
 
 		if (ImGui::Button("OK", ImVec2(120, 0))) {
-			RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().loadEmptyScene();
-			RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().setCurrentSceneSourcePath(name);
+			mData->mMenu->requestNew();
 			name = "";
 			ImGui::CloseCurrentPopup();
 		}
@@ -1596,8 +2255,7 @@ void EditorRender::drawPopup() {
 		}
 
 		if (ImGui::Button("OK", ImVec2(120, 0))) {
-			RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().loadEmptyScene();
-			RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().setCurrentSceneSourcePath(name);
+
 			name = "";
 			ImGui::CloseCurrentPopup();
 		}

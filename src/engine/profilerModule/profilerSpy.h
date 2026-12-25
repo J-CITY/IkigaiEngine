@@ -1,32 +1,40 @@
 #pragma once
 
+#include "profiler.h"
+
 #include <chrono>
-#include <memory>
-#include <string>
+#include <string_view>
 
-#ifndef USE_PROFILER
-#define USE_PROFILER 1
+#if USE_PROFILER
+#define PROFILER_EVENT() IKIGAI::PROFILER::ProfilerSpy profilerSpyScope(__FUNCTION__)
+#else
+#define PROFILER_EVENT() ((void)0)
 #endif
-
-#define PROFILER_EVENT()                                                                                                                             \
-	std::unique_ptr<IKIGAI::PROFILER::ProfilerSpy> __profiler_spy__                                                                                  \
-		= IKIGAI::PROFILER::Profiler::IsEnabled() ? std::make_unique<IKIGAI::PROFILER::ProfilerSpy>(__FUNCTION__) : nullptr
 
 namespace IKIGAI::PROFILER {
 struct ProfilerSpy {
 #if USE_PROFILER
-	ProfilerSpy(const std::string& p_name);
+	ProfilerSpy(std::string_view name, ZoneKind kind = ZoneKind::Work);
+	ProfilerSpy(std::string_view name, uint64_t frameId, ZoneKind kind = ZoneKind::Work);
 	~ProfilerSpy();
 #else
-	explicit ProfilerSpy(const std::string& name)
-		: mName(name)
-		, mStart(std::chrono::steady_clock::now()) { }
-	~ProfilerSpy() = default;
+	ProfilerSpy(std::string_view, ZoneKind = ZoneKind::Work) { }
+	ProfilerSpy(std::string_view, uint64_t, ZoneKind = ZoneKind::Work) { }
 #endif
+	ProfilerSpy(const ProfilerSpy&) = delete;
+	ProfilerSpy& operator=(const ProfilerSpy&) = delete;
 
-	const std::string mName;
+	const std::string mName {};
 	const unsigned mThreadId = 0;
-	const std::chrono::steady_clock::time_point mStart;
-	std::chrono::steady_clock::time_point mEnd;
+	const std::chrono::steady_clock::time_point mStart {};
+	std::chrono::steady_clock::time_point mEnd {};
+
+private:
+#if USE_PROFILER
+	friend class Profiler;
+	uint64_t mFrameId = 0;
+	std::thread::id mOwner {};
+	std::size_t mIndex = 0;
+#endif
 };
 }

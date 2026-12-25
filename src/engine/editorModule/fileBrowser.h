@@ -1,13 +1,16 @@
 #pragma once
 #include "editorWindow.h"
 #ifdef USE_EDITOR
+#include <chrono>
 #include <filesystem>
+#include <functional>
 #include <list>
 #include <ostream>
 #include <set>
 #include <stack>
 #include <string>
 #include <unordered_map>
+#include <vector>
 namespace IKIGAI {
 namespace RENDER {
 	class TextureInterface;
@@ -19,6 +22,7 @@ namespace IKIGAI::EDITOR {
 struct File {
 	enum class FileType {
 		DIR,
+		SCENE,
 		IMAGE,
 		MODEL,
 		TEXT,
@@ -33,19 +37,27 @@ struct File {
 		STATE_GRAPH,
 		SPINE_GRAPH,
 		RENDER_PIPELINE,
+		PARTICLE,
+		SHADER_GRAPH,
+		PREFAB,
+		BEHAVIOR_TREE,
+		PCG_GRAPH,
+		SCRIPT,
+		VISUAL_SCRIPT,
 	};
 	FileType type;
 	std::filesystem::path path;
 	std::filesystem::path file;
 	std::string ext;
 	std::list<File> files;
+	bool listed = false;
 
 	int uid = 0;
 	File(std::filesystem::path path, bool isDirectory = false);
 
 private:
 	inline static std::set<std::string> imageExt = { ".png", ".jpg", ".jpeg", ".tga", ".dds" };
-	inline static std::set<std::string> objExt = { ".obj", ".fbx", ".dae" };
+	inline static std::set<std::string> objExt = { ".obj", ".fbx", ".dae", ".glb", ".gltf" };
 	inline static std::set<std::string> fontExt = { ".ttf" };
 	inline static std::set<std::string> materialExt = { ".mat" };
 	inline static std::set<std::string> textureResExt = { ".texture" };
@@ -79,8 +91,24 @@ public:
 	FileBrowserWindow(const std::string& path);
 	virtual ~FileBrowserWindow() override = default;
 	void draw() override;
+	void drawContents();
+	void refresh();
+	std::string searchInFolder;
+	std::function<void(std::string)> createShaderGraph {};
+	std::function<void(std::string)> createPcgGraph {};
+	std::function<void(std::string)> createVisualScript {};
+	std::function<void(std::string)> inspectImport {};
+	std::function<void(std::string)> createRenderGraph {};
 
 private:
+	std::string mSelectedPath;
+	std::string mFolderSnapshot;
+	std::string mTreeSearch;
+	std::vector<File> mEntries;
+	std::chrono::steady_clock::time_point mNextScan {};
+	uint64_t mMountGeneration = 0;
+	int mTypeFilter = 0;
+	bool mRefreshSearch = false;
 	void initFileTree(File& fileTree);
 	void drawFolder(std::string_view path);
 	void drawItem(File& file);

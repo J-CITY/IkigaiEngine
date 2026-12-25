@@ -52,7 +52,7 @@ public:
 	void pause();
 	void stop();
 	void seek(double seconds);
-	void advance(float seconds);
+	void advance(float seconds, std::vector<std::string>* markers = nullptr);
 	bool isPlaying() const;
 	ANIMATION::Animation* getRuntimeAnimation();
 	const ANIMATION::Animation* getRuntimeAnimation() const;

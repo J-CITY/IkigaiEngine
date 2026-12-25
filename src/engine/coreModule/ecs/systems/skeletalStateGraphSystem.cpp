@@ -1,5 +1,8 @@
 #include "skeletalStateGraphSystem.h"
 #include "coreModule/ecs/components/cameraComponent.h"
+#if USE_IKIGAI_SCRIPT
+#include "coreModule/ecs/components/ikigaiScriptComponent.h"
+#endif
 #include "coreModule/ecs/components/skeletalStateGraphComponent.h"
 #include "coreModule/testHooks.h"
 #if USE_LUA
@@ -23,11 +26,22 @@ void SkeletalStateGraphSystem::dispatch(Object& source, std::vector<SKELETON::An
 			TESTHOOK::animationEvent(event.marker.clip, event.marker.name, event.marker.timeSeconds);
 		}
 		owner->getWorld().getComponentManager()->getEventManager().emit(event);
+		if (!owner->isAlive() || !owner->getIsActive()) {
+			break;
+		}
 #if USE_LUA
 		if (auto script = owner->getComponent<ScriptComponent>()) {
 			const auto& data = event.marker;
 			ScriptSystem::luaCall(
 				*script, "OnAnimationEvent", data.name, data.clip, data.timeSeconds, static_cast<int>(data.phase), data.value, data.text);
+		}
+#endif
+#if USE_IKIGAI_SCRIPT
+		if (owner->isAlive() && owner->getIsActive()) {
+			if (auto script = owner->getComponent<IkigaiScriptComponent>()) {
+				const auto& data = event.marker;
+				script->onAnimationEvent(data.name, data.clip, data.timeSeconds, static_cast<int>(data.phase), data.value, data.text);
+			}
 		}
 #endif
 	}

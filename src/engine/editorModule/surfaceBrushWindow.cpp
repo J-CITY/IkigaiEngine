@@ -3,9 +3,11 @@
 #include "coreModule/ecs/components/foliageComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/surface/surfaceRuntime.h"
+#include "menuBar.h"
 #include "prefabEditor.h"
 #include "renderModule/backends/interface/textureInterface.h"
 #include "renderModule/gameRenderer.h"
+#include "surfaceEditor.h"
 #include "surfaceModule/surfacePicking.h"
 #include <algorithm>
 #include <cmath>
@@ -32,6 +34,27 @@ namespace {
 			"Paint surface", [id, after](auto& scene) { applyEdits(scene, id, after); }, [id, before](auto& scene) { applyEdits(scene, id, before); },
 			applied));
 	}
+	size_t strokeCount(const std::vector<SURFACE::EditLayer>& layers) {
+		size_t count = 0;
+		for (const auto& layer : layers) {
+			count += layer.Strokes.size();
+		}
+		return count;
+	}
+	void restorePublished(int id, ECS::SurfaceComponent& component) {
+		const auto& published = component.terrain().settings();
+		ValidateSurfaceSettings(PREFABS::Manager().getCurrentScene(), component, published);
+		auto apply = [id](SCENE_SYSTEM::Scene& scene, const SURFACE::Settings& settings) {
+			auto& surface = target(scene, id);
+			ValidateSurfaceSettings(scene, surface, settings);
+			surface.apply(settings);
+		};
+		auto command = std::make_unique<PREFABS::Command>(
+			"Restore published surface", [apply, published](auto& scene) { apply(scene, published); },
+			[apply, failed = component.settings()](auto& scene) { apply(scene, failed); });
+		component.restorePublished();
+		EditorRender::GlobalState.mCommandHistory.recordApplied(std::move(command));
+	}
 	MATH::Vector3f transformedPoint(const MATH::Matrix4f& matrix, const MATH::Vector3f& point, float w) {
 		const auto value = matrix * MATH::Vector4f { point.x, point.y, point.z, w };
 		return { value.x, value.y, value.z };
@@ -49,6 +72,10 @@ struct SurfaceBrushWindow::State {
 	bool LivePreview = true;
 	bool Dragging = false;
 	bool PreviewApplied = false;
+	bool PreviewDirty = false;
+	size_t UsedStrokes = 0;
+	uint64_t BeforeRevision = 0;
+	UTILS::WeakPtr<ECS::SurfaceComponent> Target = {};
 	std::weak_ptr<void> SceneLifetime = {};
 	std::vector<SURFACE::EditLayer> Before = {};
 	std::vector<SURFACE::EditLayer> Working = {};
@@ -58,26 +85,52 @@ struct SurfaceBrushWindow::State {
 	float NavigationSpeed = 12;
 	std::string Error = {};
 
-	void cancel() {
-		if (Dragging && PreviewApplied && !SceneLifetime.expired() && PREFABS::Manager().hasCurrentScene()
-			&& SceneLifetime.lock() == PREFABS::Manager().getCurrentScene().lifetime && !PREFABS::Manager().isEditingLocked()) {
-			applyEdits(PREFABS::Manager().getCurrentScene(), TargetId, Before);
+	void finish() {
+		if (Target) {
+			Target->setPainting(false);
 		}
+		Target = nullptr;
 		Dragging = false;
 		PreviewApplied = false;
+		PreviewDirty = false;
 		Before.clear();
 		Working.clear();
 	}
+	void cancel() {
+		if (Target && PreviewApplied && PREFABS::Manager().hasCurrentScene()
+			&& SceneLifetime.lock() == PREFABS::Manager().getCurrentScene().lifetime) {
+			if (PREFABS::Manager().isEditingLocked()) {
+				return;
+			}
+			if (Target->revision() == BeforeRevision) {
+				Target->restorePublished();
+			}
+			else {
+				applyEdits(PREFABS::Manager().getCurrentScene(), TargetId, Before);
+			}
+		}
+		finish();
+	}
 	void stamp(ECS::SurfaceComponent& component, MATH::Vector3f position, bool inverse) {
 		if (!Dragging) {
+			UsedStrokes = strokeCount(component.settings().Edits);
+			if (UsedStrokes >= SURFACE::Settings::MaxStrokes) {
+				return;
+			}
 			Before = component.settings().Edits;
+			BeforeRevision = component.revision();
 			Working = Before;
 			SceneLifetime = PREFABS::Manager().getCurrentScene().lifetime;
+			Target = UTILS::WeakPtr<ECS::SurfaceComponent>(&component);
+			Target->setPainting(true);
 			Dragging = true;
 			PreviewApplied = false;
 			if (Brush.Operation == SURFACE::BrushOperation::FlattenHeight && PickFlattenHeight) {
 				Brush.Value = position.y;
 			}
+		}
+		if (UsedStrokes >= SURFACE::Settings::MaxStrokes) {
+			return;
 		}
 		auto layer = std::find_if(Working.begin(), Working.end(), [&](const auto& value) { return value.Id == EditLayerId; });
 		if (layer == Working.end()) {
@@ -98,12 +151,18 @@ struct SurfaceBrushWindow::State {
 			}
 		}
 		layer->Strokes.push_back(stroke);
+		++UsedStrokes;
+		PreviewDirty = true;
 		LastStamp = position;
 		LastStampTime = ImGui::GetTime();
 	}
 	void preview() {
+		if (!PreviewDirty) {
+			return;
+		}
 		applyEdits(PREFABS::Manager().getCurrentScene(), TargetId, Working);
 		PreviewApplied = true;
+		PreviewDirty = false;
 		LastPreviewTime = ImGui::GetTime();
 	}
 	void commit() {
@@ -114,17 +173,17 @@ struct SurfaceBrushWindow::State {
 			preview();
 		}
 		recordEdits(TargetId, Before, Working, PreviewApplied);
-		Dragging = false;
-		Before.clear();
-		Working.clear();
-		PreviewApplied = false;
+		finish();
 	}
 };
-SurfaceBrushWindow::SurfaceBrushWindow()
-	: mState(std::make_unique<State>()) {
+SurfaceBrushWindow::SurfaceBrushWindow(MenuBar& menu)
+	: mMenu(menu)
+	, mState(std::make_unique<State>()) {
 	mIsOpen = false;
 }
-SurfaceBrushWindow::~SurfaceBrushWindow() = default;
+SurfaceBrushWindow::~SurfaceBrushWindow() {
+	mState->finish();
+}
 bool SurfaceBrushWindow::isPainting() const {
 	return mState->Dragging;
 }
@@ -149,15 +208,14 @@ void SurfaceBrushWindow::draw() {
 	try {
 		auto& manager = PREFABS::Manager();
 		if (!manager.hasCurrentScene()) {
+			state.finish();
 			ImGui::TextUnformatted("Open a scene with a surface.");
 			ImGui::End();
 			return;
 		}
 		auto& scene = manager.getCurrentScene();
-		if (state.Dragging && state.SceneLifetime.lock() != scene.lifetime) {
-			state.Dragging = false;
-			state.Before.clear();
-			state.Working.clear();
+		if (state.Dragging && (state.SceneLifetime.lock() != scene.lifetime || !state.Target)) {
+			state.finish();
 		}
 		std::vector<std::shared_ptr<ECS::Object>> objects;
 		for (auto object : scene.getObjects()) {
@@ -227,6 +285,9 @@ void SurfaceBrushWindow::draw() {
 			ImGui::SliderFloat("Density", &state.Brush.Value, 0, 1);
 		}
 		const auto& settings = component->settings();
+		const auto usedStrokes = state.Dragging ? state.UsedStrokes : strokeCount(settings.Edits);
+		const auto remaining = SURFACE::Settings::MaxStrokes - usedStrokes;
+		ImGui::Text("Remaining strokes: %zu / %zu", remaining, SURFACE::Settings::MaxStrokes);
 		if (state.Brush.Operation == SURFACE::BrushOperation::PaintLayer) {
 			const char* label = "Choose coating";
 			for (unsigned index = 0; index < settings.Layers.size(); ++index) {
@@ -260,7 +321,7 @@ void SurfaceBrushWindow::draw() {
 		const bool redo = ImGui::Button("Redo");
 		ImGui::SameLine();
 		if (ImGui::Button("Save")) {
-			PREFABS::Try([&] { manager.saveToFile(); });
+			mMenu.requestSave();
 		}
 		if (undo || redo) {
 			PREFABS::Try([&] {
@@ -276,6 +337,7 @@ void SurfaceBrushWindow::draw() {
 			ImGui::End();
 			return;
 		}
+		ImGui::BeginDisabled(!component->isReady());
 		ImGui::SeparatorText("Saved edit layers");
 		for (const auto& layer : component->settings().Edits) {
 			ImGui::PushID(int(layer.Id));
@@ -296,6 +358,7 @@ void SurfaceBrushWindow::draw() {
 			ImGui::PopID();
 		}
 		ImGui::EndDisabled();
+		ImGui::EndDisabled();
 		if (component->updatePending()) {
 			ImGui::TextWrapped("Updating in background; previous terrain stays visible.");
 		}
@@ -304,13 +367,19 @@ void SurfaceBrushWindow::draw() {
 			ImGui::TextWrapped("%s", component->updateError().c_str());
 		}
 		for (auto& foliage : scene.getWorld().getComponentManager()->getComponentsArray<ECS::FoliageComponent>()) {
-			if (foliage.surface().get() == component.get() && !foliage.updateError().empty()) {
+			if (foliage.surface() == component && !foliage.updateError().empty()) {
 				ImGui::TextWrapped("Foliage: %s", foliage.updateError().c_str());
 				buildFailed = true;
 			}
 		}
-		if (buildFailed && !state.Dragging && !manager.isEditingLocked() && !PREFABS::Locked(*object) && ImGui::Button("Retry update")) {
-			PREFABS::Try([&] { component->apply(component->settings()); });
+		if (buildFailed && !state.Dragging && !manager.isEditingLocked() && !PREFABS::Locked(*object)) {
+			if (ImGui::Button("Retry update")) {
+				PREFABS::Try([&] { component->apply(component->settings()); });
+			}
+			if (!component->updatePending() && component->requestedRevision() != component->revision()
+				&& ImGui::Button("Restore published terrain")) {
+				PREFABS::Try([&] { restorePublished(state.TargetId, *component); });
+			}
 		}
 		if (!state.Error.empty()) {
 			ImGui::TextWrapped("%s", state.Error.c_str());
@@ -325,7 +394,7 @@ void SurfaceBrushWindow::draw() {
 		auto& renderer = RESOURCES::ServiceManager::Get<RENDER::GameRendererInterface>();
 		const auto& pipeline = renderer.getCurrentPipeline();
 		const auto display = pipeline.mTextures.find("Display");
-		auto camera = scene.findMainCamera();
+		auto camera = scene.findRenderCamera();
 		if (display != pipeline.mTextures.end() && display->second && camera) {
 			const auto texture = display->second;
 			const auto available = ImGui::GetContentRegionAvail();
@@ -399,7 +468,8 @@ void SurfaceBrushWindow::draw() {
 					ring(state.Brush.Radius, IM_COL32(255, 210, 65, 255));
 					ring(state.Brush.Radius * state.Brush.Hardness, IM_COL32(255, 210, 65, 130));
 					const bool allowed = state.Brush.Operation != SURFACE::BrushOperation::PaintLayer || settings.Blend.Enabled;
-					if (allowed && ImGui::IsMouseDown(ImGuiMouseButton_Left) && (state.Dragging || ImGui::IsMouseClicked(ImGuiMouseButton_Left))) {
+					if (allowed && remaining && ImGui::IsMouseDown(ImGuiMouseButton_Left)
+						&& (state.Dragging || (component->isReady() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)))) {
 						if (!state.Dragging) {
 							state.stamp(*component, hit->Position, io.KeyShift);
 						}
@@ -410,7 +480,7 @@ void SurfaceBrushWindow::draw() {
 							if (distance >= spacing) {
 								const auto start = state.LastStamp;
 								const unsigned count = std::min(64u, unsigned(std::ceil(distance / spacing)));
-								for (unsigned stamp = 1; stamp <= count; ++stamp) {
+								for (unsigned stamp = 1; stamp <= count && state.UsedStrokes < SURFACE::Settings::MaxStrokes; ++stamp) {
 									state.stamp(*component, start + delta * (float(stamp) / count), io.KeyShift);
 								}
 							}
@@ -434,7 +504,7 @@ void SurfaceBrushWindow::draw() {
 		if (state.Dragging && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 			state.cancel();
 		}
-		else if (state.Dragging && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+		else if (state.Dragging && !manager.isEditingLocked() && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
 			state.commit();
 		}
 		ImGui::EndChild();

@@ -6,6 +6,7 @@
 #include "userStorage.h"
 #include "vfsCompatibility.h"
 #include "vfspp/VFS.h"
+#include "virtualPath.h"
 #ifdef USE_SDL
 #include "sdlFileSystem.h"
 #endif
@@ -446,23 +447,7 @@ private:
 	}
 };
 std::string FileSystem::normalizePath(std::string path) {
-	std::replace(path.begin(), path.end(), '\\', '/');
-	if (path.find(':') != std::string::npos || path.find('\0') != std::string::npos || path.starts_with("//")) {
-		throw std::runtime_error("Expected a virtual path: " + path);
-	}
-	for (const auto& part : std::filesystem::u8path(path)) {
-		if (part == "..") {
-			throw std::runtime_error("Parent traversal in virtual path: " + path);
-		}
-	}
-	if (path.empty() || path.front() != '/') {
-		path.insert(path.begin(), '/');
-	}
-	path = STORAGE::Utf8(std::filesystem::u8path(path).lexically_normal());
-	while (path.size() > 1 && path.back() == '/') {
-		path.pop_back();
-	}
-	return path;
+	return NormalizeVirtualPath(std::move(path));
 }
 File::File(std::unique_ptr<FileInternal> internal)
 	: mInternal(std::move(internal)) { }

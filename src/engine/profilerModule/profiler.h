@@ -1,11 +1,8 @@
 #pragma once
 
-#include <atomic>
-#include <chrono>
-#include <mutex>
-#include <unordered_map>
-
 #include "profilerReport.h"
+
+#include <cstddef>
 
 #ifndef USE_PROFILER
 #define USE_PROFILER 1
@@ -14,44 +11,79 @@
 namespace IKIGAI::PROFILER {
 struct ProfilerSpy;
 
-class Profiler final {
+// Restore the submitting frame for all zones inside a task. Zero suppresses recording.
+class ProfilerTaskScope final {
 public:
 #if USE_PROFILER
-	Profiler();
-	ProfilerReport GenerateReport();
+	explicit ProfilerTaskScope(uint64_t frameId);
+	~ProfilerTaskScope();
+#else
+	explicit ProfilerTaskScope(uint64_t) { }
+#endif
+	ProfilerTaskScope(const ProfilerTaskScope&) = delete;
+	ProfilerTaskScope& operator=(const ProfilerTaskScope&) = delete;
 
+private:
+#if USE_PROFILER
+	uint64_t mPreviousFrame = 0;
+	bool mHadContext = false;
+#endif
+};
+
+class Profiler final {
+public:
+	Profiler() = default;
+#if USE_PROFILER
+	ProfilerReport GenerateReport();
 	void ClearHistory();
 	void Update(float p_deltaTime);
 	void UpdateEnd();
-	static void Save(ProfilerSpy& p_spy);
+
+	// Use strictly increasing, nonzero IDs. Recording changes take effect here.
+	static void BeginFrame(uint64_t frameId);
+	static void EndFrame() noexcept;
+	static uint64_t CurrentFrameId();
+	static bool IsRecording();
 	static bool IsEnabled();
 	static void ToggleEnable();
 	static void Enable();
 	static void Disable();
 
+	static void Save(ProfilerSpy& p_spy);
 	static void IncreaseLevel();
 	static void DecreaseLevel();
 
 	static std::vector<ProfilerReport> getReportHistory();
+	static ProfilerReport getReportAt(std::size_t index);
 	static std::vector<float> getReportHistoryDurations();
 #else
-	Profiler() = default;
 	ProfilerReport GenerateReport() {
 		return {};
 	}
 	void ClearHistory() { }
 	void Update(float) { }
 	void UpdateEnd() { }
-	static void Save(ProfilerSpy&) { }
+	static void BeginFrame(uint64_t) { }
+	static void EndFrame() noexcept { }
+	static uint64_t CurrentFrameId() {
+		return 0;
+	}
+	static bool IsRecording() {
+		return false;
+	}
 	static bool IsEnabled() {
 		return false;
 	}
 	static void ToggleEnable() { }
 	static void Enable() { }
 	static void Disable() { }
+	static void Save(ProfilerSpy&) { }
 	static void IncreaseLevel() { }
 	static void DecreaseLevel() { }
 	static std::vector<ProfilerReport> getReportHistory() {
+		return {};
+	}
+	static ProfilerReport getReportAt(std::size_t) {
 		return {};
 	}
 	static std::vector<float> getReportHistoryDurations() {
@@ -61,28 +93,8 @@ public:
 
 private:
 #if USE_PROFILER
-	static constexpr uint32_t kReportHistoryCapacity = 256;
-
-	ProfilerReport generateReportUnlocked() const;
-	static void pushReportHistoryUnlocked(ProfilerReport report, float duration);
-	static std::vector<ProfilerReport> copyReportHistoryUnlocked();
-	static std::vector<float> copyReportHistoryDurationsUnlocked();
-
-	inline static std::chrono::steady_clock::time_point mFrameStart;
-	std::chrono::steady_clock::time_point mLastTime;
-
-	static std::atomic<bool> __ENABLED;
-	static std::mutex __SAVE_MUTEX;
-	static std::unordered_map<std::string, double> __ELPASED_HISTORY;
-	static std::unordered_map<std::string, uint64_t> __CALLS_COUNTER;
-	static std::unordered_map<std::thread::id, int> __WORKING_THREADS_LEVEL;
-	static uint32_t __ELAPSED_FRAMES;
-
-	static std::unordered_map<std::thread::id, std::vector<ProfilerReport::Node>> __WORKING_THREADS_CALLS;
-
-	static inline std::vector<ProfilerReport> __REPORT_HISTORY;
-	static inline std::vector<float> __REPORT_HISTORY_DURATIONS;
-	static inline uint32_t __REPORT_HISTORY_NEXT = 0;
+	friend struct ProfilerSpy;
+	static void BeginZone(ProfilerSpy& spy, uint64_t frameId, ZoneKind kind);
 #endif
 };
 }

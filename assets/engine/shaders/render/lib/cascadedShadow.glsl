@@ -37,6 +37,11 @@ float cascadeShadow(int cascade, vec3 position, vec3 normal, float incidence) {
     vec2 low = tile * .5 + texel * .5;
     vec2 high = (tile + 1.0) * .5 - texel * .5;
     float compareDepth = depth - depthBias;
+#ifdef IKIGAI_VOLUME_SHADOW
+    // The volume integrates many staggered samples along the ray. Keep one
+    // comparison per step, including the usual cascade transition and page lookup.
+    return step(compareDepth, textureLod(DirectionalShadow, clamp(uv, low, high), 0.0).r);
+#else
     float visibility = 0.0;
     // A directional light has an angular radius. Its penumbra grows with
     // the blocker-to-receiver distance in world units (orthographic depth).
@@ -71,6 +76,7 @@ float cascadeShadow(int cascade, vec3 position, vec3 normal, float incidence) {
             visibility += step(compareDepth, textureLod(DirectionalShadow, sampleUV, 0.0).r);
         }
     return visibility / 9.0;
+#endif
 }
 
 float directionalVisibility(vec3 position, vec3 normal) {

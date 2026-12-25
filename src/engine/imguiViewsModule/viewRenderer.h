@@ -8,5 +8,6 @@ class ViewRenderer {
 public:
 	std::map<std::string, std::function<void(const Node&, Controller&)>> custom;
 	void draw(ViewInstance& instance, const std::string& error = { });
+	void drawContents(ViewInstance& instance);
 };
 }

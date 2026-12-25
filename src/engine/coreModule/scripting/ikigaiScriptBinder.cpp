@@ -44,6 +44,7 @@ IkigaiScriptBinder::IkigaiScriptBinder(IkigaiScriptInterpreter& interpreter, boo
 	bindComponents();
 	bindActor();
 	bindGlobals(cameraControlAllowed);
+	bindScriptApi();
 }
 IkigaiScriptBinder::V IkigaiScriptBinder::object(Object& owner) {
 	auto ref = owner.weak_from_this();

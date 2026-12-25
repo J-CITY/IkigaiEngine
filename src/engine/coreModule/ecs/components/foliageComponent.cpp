@@ -6,6 +6,7 @@
 #include "renderModule/backends/interface/modelInterface.h"
 #include "resourceModule/materialManager.h"
 #include "resourceModule/modelManager.h"
+#include "utilsModule/log/logger.h"
 #include <algorithm>
 #include <unordered_set>
 
@@ -44,7 +45,8 @@ void FoliageComponent::apply(const Descriptor& descriptor) {
 			}
 			current.Impostors.push_back(
 				lod.ImpostorAtlas.empty() ? nullptr : loadFoliageImpostor(lod.ImpostorAtlas, current.Models.back()->getBoundingSphere().position));
-			const auto material = !lod.ImpostorAtlas.empty() && lod.Material.empty() ? ImpostorShadowMaterial : lod.Material;
+			const bool useDefaultProxy = !lod.ImpostorAtlas.empty() && lod.Material.empty() && lod.MaterialBindings.empty();
+			const auto material = useDefaultProxy ? ImpostorShadowMaterial : lod.Material;
 			current.LodMaterials.push_back(
 				material.empty() ? nullptr : RESOURCES::ServiceManager::Get<RESOURCES::MaterialLoader>().loadResource(material));
 			if (!material.empty() && !current.LodMaterials.back()) {
@@ -58,16 +60,19 @@ void FoliageComponent::apply(const Descriptor& descriptor) {
 				throw std::runtime_error("Cannot load foliage material: " + material);
 			}
 		}
-		for (const auto& model : current.Models) {
-			// The shadow proxy can have different slots from the visible mesh.
-			if (current.Impostors[current.ModelMaterials.size()]) {
+		for (size_t index = 0; index < current.Models.size(); ++index) {
+			const auto& model = current.Models[index];
+			const auto& lod = species.Lods[index];
+			// A material override covers every mesh, including legacy shadow proxies.
+			if (current.LodMaterials[index]) {
 				current.ModelMaterials.emplace_back();
 				continue;
 			}
-			auto materials = current.Materials;
+			auto materials = current.Impostors[index] ? std::vector<std::shared_ptr<RENDER::MaterialInterface>> {} : current.Materials;
 			const auto& materialNames = model->getMaterialsNames();
 			materials.resize(std::max(materials.size(), materialNames.size()));
-			for (const auto& binding : species.MaterialBindings) {
+			const auto& bindings = lod.MaterialBindings.empty() ? species.MaterialBindings : lod.MaterialBindings;
+			for (const auto& binding : bindings) {
 				const auto found = std::find(materialNames.begin(), materialNames.end(), binding.Slot);
 				if (found == materialNames.end() || std::count(materialNames.begin(), materialNames.end(), binding.Slot) != 1) {
 					throw std::invalid_argument("Missing or ambiguous foliage material slot: " + binding.Slot);
@@ -110,7 +115,15 @@ void FoliageComponent::bind(SCENE_SYSTEM::Scene& scene) {
 		if (mDescriptor.Species.empty() && mDescriptor.Surface.empty()) {
 			return;
 		}
-		throw std::runtime_error("Foliage.Surface must reference an existing SurfaceComponent");
+		constexpr auto message = "Foliage.Surface must reference an existing SurfaceComponent";
+		if (!scene.isAuthoring()) {
+			throw std::runtime_error(message);
+		}
+		if (mUpdateError != message) {
+			mUpdateError = message;
+			LOG_WARNING << mUpdateError << " (object " << obj->getID().getUniqueId() << ")";
+		}
+		return;
 	}
 	const bool updating = mSurface->updatePending();
 	const auto revision = updating ? mSurface->requestedRevision() : mSurface->revision();
@@ -121,8 +134,20 @@ void FoliageComponent::bind(SCENE_SYSTEM::Scene& scene) {
 	}
 	if (changed || mRequestedSurfaceRevision != revision) {
 		const auto& settings = updating ? mSurface->settings() : mSurface->terrain().settings();
-		for (const auto& species : mDescriptor.Species) {
-			SURFACE::validateScatter(settings, species);
+		try {
+			for (const auto& species : mDescriptor.Species) {
+				SURFACE::validateScatter(settings, species);
+			}
+		} catch (const std::exception& error) {
+			if (!scene.isAuthoring()) {
+				throw;
+			}
+			mPlacementJob.reset();
+			mPreparedPlacements.reset();
+			mRequestedSurfaceRevision = revision;
+			mUpdateError = error.what();
+			LOG_WARNING << "Foliage: " << mUpdateError << " (object " << obj->getID().getUniqueId() << ")";
+			return;
 		}
 		mPreparedPlacements.reset();
 		auto work = [settings, species = mDescriptor.Species](const auto& cancellation) -> std::any {

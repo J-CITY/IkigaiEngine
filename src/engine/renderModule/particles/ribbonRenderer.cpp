@@ -81,6 +81,74 @@ namespace {
 		data.streams = { VertexStreamData::From(0, geometry.vertices), VertexStreamData::From(1, quads) };
 		return CreateMesh(data);
 	}
+	void gatherRibbons(
+		std::vector<Batch>& batches, const PARTICLES::Runtime<3>& runtime, const RESOURCES::ParticleAsset& asset, const Matrix4f& transform) {
+		for (size_t i = 0; i < runtime.emitters().size(); ++i) {
+			const auto& emitter = runtime.definition().emitters[i];
+			const auto& state = runtime.emitters()[i];
+			if (!emitter.renderer.ribbon.enabled || state.particles.size() < 2) {
+				continue;
+			}
+			auto& batch = batches.emplace_back();
+			batch.style = &emitter.renderer;
+			batch.resources = &asset.renderers[i];
+			gatherParticles(batch, emitter, state, transform);
+		}
+	}
+	void drawBatches(std::vector<Batch>& batches, Renderer& renderer, const Matrix4f& view, const Matrix4f& projection) {
+		if (batches.empty()) {
+			return;
+		}
+		const auto worldView = Matrix4f::Transpose(view);
+		auto inverseView = Matrix4f::Inverse(worldView);
+		const Vector3f forward { inverseView(0, 2), inverseView(1, 2), inverseView(2, 2) };
+		for (auto& batch : batches) {
+			const auto& point = batch.points[batch.points.size() / 2].position;
+			batch.depth = -(worldView * Vector4f(point.x, point.y, point.z, 1)).z;
+		}
+		std::stable_sort(batches.begin(), batches.end(), [](const Batch& a, const Batch& b) {
+			if (a.style->layer != b.style->layer) {
+				return a.style->layer < b.style->layer;
+			}
+			if (a.style->order != b.style->order) {
+				return a.style->order < b.style->order;
+			}
+			return a.depth > b.depth;
+		});
+		const auto ubo = renderer.createUniformBuffer<Matrix4f>(projection);
+		renderer.resetScissor();
+		for (const auto& batch : batches) {
+			const auto& style = *batch.style;
+			const auto& resources = *batch.resources;
+			if (!resources.material || !resources.texture) {
+				continue;
+			}
+			const auto mesh = buildRibbonMesh(batch.points, style.ribbon, forward);
+			if (mesh.indices.empty()) {
+				continue;
+			}
+			renderer.setShader(resources.material->getShader());
+			resources.material->bind(resources.texture, true);
+			renderer.setUniformBuffer("engine_Particles", ubo);
+			renderer.setTexture("Image", resources.texture);
+			renderer.setCull(CullFace::NONE);
+			renderer.setDepth({ style.depthTest ? DepthFunction::LESS_EQUAL : DepthFunction::ALWAYS, false });
+			switch (style.blend) {
+			case PARTICLES::Blend::Additive:
+				renderer.setBlending({ BlendMode::SRC_ALPHA, BlendMode::ONE });
+				break;
+			case PARTICLES::Blend::Premultiplied:
+				renderer.setBlending({ BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA });
+				break;
+			case PARTICLES::Blend::Alpha:
+				renderer.setBlending({ BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA });
+				break;
+			}
+			renderer.draw(createRibbonMesh(mesh, resources), PrimitiveMode::TRIANGLES, 1);
+		}
+		renderer.resetBlending();
+		renderer.resetDepth();
+	}
 }
 void RibbonRenderer::drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer, const Matrix4f& view, const Matrix4f& projection) {
 	std::vector<Batch> batches;
@@ -106,71 +174,16 @@ void RibbonRenderer::drawWorld(SCENE_SYSTEM::Scene& scene, Renderer& renderer, c
 		if (!runtime || !component.asset() || !visible(component)) {
 			return;
 		}
-		for (size_t i = 0; i < runtime->emitters().size(); ++i) {
-			const auto& emitter = runtime->definition().emitters[i];
-			const auto& state = runtime->emitters()[i];
-			if (!emitter.renderer.ribbon.enabled || state.particles.size() < 2) {
-				continue;
-			}
-			auto& batch = batches.emplace_back();
-			batch.style = &emitter.renderer;
-			batch.resources = &component.asset()->renderers[i];
-			gatherParticles(batch, emitter, state, component.obj->getTransform()->getWorldMatrix());
-		}
+		gatherRibbons(batches, *runtime, *component.asset(), component.obj->getTransform()->getWorldMatrix());
 	};
 	components.forEach<ECS::ParticleSystem3DComponent>(gather);
 	components.forEach<ECS::GpuParticleSystem3DComponent>(gather);
-	if (batches.empty()) {
-		return;
-	}
-	const auto worldView = Matrix4f::Transpose(view);
-	auto inverseView = Matrix4f::Inverse(worldView);
-	const Vector3f forward { inverseView(0, 2), inverseView(1, 2), inverseView(2, 2) };
-	for (auto& batch : batches) {
-		const auto& point = batch.points[batch.points.size() / 2].position;
-		batch.depth = -(worldView * Vector4f(point.x, point.y, point.z, 1)).z;
-	}
-	std::stable_sort(batches.begin(), batches.end(), [](const Batch& a, const Batch& b) {
-		if (a.style->layer != b.style->layer) {
-			return a.style->layer < b.style->layer;
-		}
-		if (a.style->order != b.style->order) {
-			return a.style->order < b.style->order;
-		}
-		return a.depth > b.depth;
-	});
-	const auto ubo = renderer.createUniformBuffer<Matrix4f>(projection);
-	renderer.resetScissor();
-	for (const auto& batch : batches) {
-		const auto& style = *batch.style;
-		const auto& resources = *batch.resources;
-		if (!resources.material || !resources.texture) {
-			continue;
-		}
-		const auto mesh = buildRibbonMesh(batch.points, style.ribbon, forward);
-		if (mesh.indices.empty()) {
-			continue;
-		}
-		renderer.setShader(resources.material->getShader());
-		resources.material->bind(resources.texture, true);
-		renderer.setUniformBuffer("engine_Particles", ubo);
-		renderer.setTexture("Image", resources.texture);
-		renderer.setCull(CullFace::NONE);
-		renderer.setDepth({ style.depthTest ? DepthFunction::LESS_EQUAL : DepthFunction::ALWAYS, false });
-		switch (style.blend) {
-		case PARTICLES::Blend::Additive:
-			renderer.setBlending({ BlendMode::SRC_ALPHA, BlendMode::ONE });
-			break;
-		case PARTICLES::Blend::Premultiplied:
-			renderer.setBlending({ BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA });
-			break;
-		case PARTICLES::Blend::Alpha:
-			renderer.setBlending({ BlendMode::SRC_ALPHA, BlendMode::ONE_MINUS_SRC_ALPHA, BlendMode::ONE, BlendMode::ONE_MINUS_SRC_ALPHA });
-			break;
-		}
-		renderer.draw(createRibbonMesh(mesh, resources), PrimitiveMode::TRIANGLES, 1);
-	}
-	renderer.resetBlending();
-	renderer.resetDepth();
+	drawBatches(batches, renderer, view, projection);
+}
+void RibbonRenderer::drawPreview(const PARTICLES::Runtime<3>& runtime, const RESOURCES::ParticleAsset& asset, Renderer& renderer,
+	const Matrix4f& transform, const Matrix4f& view, const Matrix4f& projection) {
+	std::vector<Batch> batches;
+	gatherRibbons(batches, runtime, asset, transform);
+	drawBatches(batches, renderer, view, projection);
 }
 }

@@ -28,15 +28,20 @@ uv.y=mix(uv.y,1-uv.y,engine_Frame.CameraParams.w); return vec3(uv,h.w);
 float viewDepth(vec3 p) { return -(engine_UBO.View*vec4(p,1)).z; }
 
 void main() {
-vec4 scene=texelFetch(Scene,ivec2(gl_FragCoord.xy),0);vec3 p=worldPosition(UV,texture(Depth,UV).r);
+vec4 scene=texelFetch(Scene,ivec2(gl_FragCoord.xy),0);
+// A linear sample covers the same nonnegative taps as the bilateral filter.
+// Skip depth reconstruction for empty volumes before reading either depth texture.
+vec4 filtered=texture(Volume,UV);
+if(all(equal(filtered,vec4(0,0,0,1)))) {Color=scene;return;}
+vec3 p=worldPosition(UV,texture(Depth,UV).r);
 vec2 size=vec2(textureSize(Volume,0)),coord=UV*size-.5,cell=floor(coord),f=fract(coord);
-float reference=viewDepth(p),sum=0;vec4 fog=vec4(0);bool neutral=true;
+float reference=viewDepth(p),sum=0;vec4 fog=vec4(0);
 for(int y=0;y<2;++y) for(int x=0;x<2;++x) {
 vec2 uv=(cell+vec2(x,y)+.5)/size;
 float low=viewDepth(worldPosition(uv,texture(LowDepth,uv).r));
 float w=(x==0?1-f.x:f.x)*(y==0?1-f.y:f.y)*exp(-abs(reference-low)/max(.05,reference*.02));
 vec4 tap=texelFetch(Volume,clamp(ivec2(cell)+ivec2(x,y),ivec2(0),textureSize(Volume,0)-1),0);
-neutral=neutral && all(equal(tap,vec4(0,0,0,1)));fog+=tap*w;sum+=w;
-} if(neutral) {Color=scene;return;} fog=sum>1e-6?fog/sum:texture(Volume,UV);
+fog+=tap*w;sum+=w;
+} fog=sum>1e-6?fog/sum:filtered;
 Color=vec4(scene.rgb*clamp(fog.a,0,1)+fog.rgb,scene.a);
 }

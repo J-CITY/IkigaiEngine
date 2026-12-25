@@ -33,10 +33,11 @@ private:
 		std::uint64_t fileWatchHandle = 0;
 
 		[[nodiscard]] ECS::ScriptComponent* resolve() const;
+		[[nodiscard]] bool sameInstance(const TrackedScript& other) const;
 	};
 
 	static TrackedScript capture(ECS::ScriptComponent& component);
-	TrackedScript* findScript(const ECS::ComponentHandle<ECS::ScriptComponent>& handle);
+	TrackedScript* findScript(const TrackedScript& identity);
 	void pruneScripts();
 	bool registerScript(TrackedScript& tracked, ECS::ScriptComponent& component);
 	void unregisterScript(IKIGAI::ECS::ScriptComponent& component);

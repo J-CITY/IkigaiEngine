@@ -2,8 +2,10 @@
 #include "captureModule/screenshot.h"
 #include "prefabEditor.h"
 #ifdef USE_EDITOR
+#include "coreModule/ecs/components/cameraComponent.h"
+#include "coreModule/ecs/components/transform.h"
 #include "imgui.h"
-#include "particleEditor.h"
+#include "misc/cpp/imgui_stdlib.h"
 #include "renderModule/backends/driverFactory.h"
 #include "renderModule/backends/interface/driverInterface.h"
 #include "renderingDemos.h"
@@ -132,6 +134,209 @@ void MenuBar::updateDemoAvailability(bool opened) {
 	mContentGeneration = generation;
 }
 
+void MenuBar::cancel() {
+	mDialog = Dialog::None;
+	mAction = Action::None;
+	mSaveRequested = false;
+	mError.clear();
+	mNextScene.clear();
+}
+
+void MenuBar::requestClose() {
+	if (mAction == Action::Close) {
+		return;
+	}
+	cancel();
+	mAction = Action::Close;
+	confirmReplacement();
+}
+
+void MenuBar::requestNew() {
+	cancel();
+	mAction = Action::New;
+	confirmReplacement();
+}
+
+void MenuBar::requestOpen(std::string path) {
+	cancel();
+	mAction = Action::Open;
+	if (path.empty()) {
+		mPath = "/scenes/";
+		mDialog = Dialog::Open;
+	}
+	else {
+		mNextScene = std::move(path);
+		confirmReplacement();
+	}
+}
+
+void MenuBar::confirmReplacement() {
+	mDialog = EditorRender::GlobalState.mCommandHistory.dirty() ? Dialog::Unsaved : Dialog::None;
+}
+
+void MenuBar::requestSave(bool saveAs) {
+	auto current = PREFABS::Manager().getCurrentSceneSourcePath();
+	if (saveAs || current.empty()) {
+		mPath = "/scenes/untitled.json";
+		mDialog = Dialog::SaveAs;
+	}
+	else {
+		mSaveRequested = true;
+	}
+}
+
+void MenuBar::save(const std::string& path) {
+	if (beforeSceneWrite) {
+		beforeSceneWrite();
+	}
+	auto& manager = PREFABS::Manager();
+	manager.saveToFile(path);
+	if (path != manager.getCurrentSceneSourcePath()) {
+		manager.setCurrentSceneSourcePath(path);
+	}
+	EditorRender::GlobalState.mCommandHistory.markSaved();
+	mDialog = Dialog::None;
+}
+
+void MenuBar::replaceScene() {
+	if (beforeSceneWrite) {
+		beforeSceneWrite();
+	}
+	auto& manager = PREFABS::Manager();
+	if (mAction == Action::New) {
+		manager.loadEmptyScene();
+		auto camera = manager.getCurrentScene().createObject("Main Camera");
+		camera->getComponent<ECS::TransformComponent>()->setLocalPosition({ 0.f, 0.f, 5.f });
+		camera->addComponent<ECS::CameraComponent>();
+	}
+	else if (mAction == Action::Open) {
+		auto path = RESOURCES::FileSystem::normalizePath(mNextScene);
+		if (!path.ends_with(".json") || path.ends_with(".prefab.json")
+			|| !RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().isFileExist(path)) {
+			throw std::runtime_error("Choose an existing JSON scene in the virtual file system");
+		}
+		mLoad = manager.loadFromFileAsync(path);
+	}
+	cancel();
+}
+
+// Run only after all panels release their references to the scene being replaced.
+bool MenuBar::finishFrame(bool sceneShortcuts) {
+	auto& manager = PREFABS::Manager();
+	if (manager.isEditingLocked()) {
+		return false;
+	}
+	if (mLoad && mLoad.done()) {
+		if (mLoad.status() == SCENE_SYSTEM::SceneLoadStatus::Failed) {
+			mError = mLoad.error();
+			mDialog = Dialog::Error;
+		}
+		mLoad = {};
+	}
+	if (sceneShortcuts && mDialog == Dialog::None && !ImGui::GetIO().WantTextInput && ImGui::GetIO().KeyCtrl
+		&& ImGui::IsKeyPressed(ImGuiKey_S, false)) {
+		requestSave(ImGui::GetIO().KeyShift);
+	}
+	if (std::exchange(mSaveRequested, false)) {
+		try {
+			save(manager.getCurrentSceneSourcePath());
+		} catch (const std::exception& e) {
+			mError = e.what();
+			mDialog = Dialog::Error;
+		}
+	}
+	if (mDialog != Dialog::None) {
+		constexpr auto popup = "Scene file";
+		if (!ImGui::IsPopupOpen(popup)) {
+			ImGui::OpenPopup(popup);
+		}
+		if (ImGui::BeginPopupModal(popup, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			try {
+				if (mDialog == Dialog::Unsaved) {
+					ImGui::TextUnformatted(mAction == Action::Close ? "Save changes before closing?" : "Save changes before switching scenes?");
+					if (ImGui::Button("Save")) {
+						if (manager.getCurrentSceneSourcePath().empty()) {
+							requestSave(true);
+						}
+						else {
+							save(manager.getCurrentSceneSourcePath());
+						}
+					}
+					ImGui::SameLine();
+					if (ImGui::Button("Discard")) {
+						mDialog = Dialog::None;
+					}
+				}
+				else if (mDialog == Dialog::Overwrite) {
+					ImGui::Text("Replace %s?", mPath.c_str());
+					if (ImGui::Button("Replace")) {
+						save(mPath);
+					}
+					ImGui::SameLine();
+					if (ImGui::Button("Back")) {
+						mDialog = Dialog::SaveAs;
+					}
+				}
+				else if (mDialog == Dialog::Open || mDialog == Dialog::SaveAs) {
+					const bool open = mDialog == Dialog::Open;
+					ImGui::TextUnformatted(open ? "Open scene (VFS path)" : "Save scene as (/scenes/*.json)");
+					ImGui::SetNextItemWidth(420);
+					const bool enter = ImGui::InputText("##path", &mPath, ImGuiInputTextFlags_EnterReturnsTrue);
+					if (ImGui::Button(open ? "Open" : "Save As") || enter) {
+						auto path = RESOURCES::FileSystem::normalizePath(mPath);
+						if (!path.ends_with(".json") || path.ends_with(".prefab.json") || (!open && !path.starts_with("/scenes/"))) {
+							throw std::runtime_error("Expected a scene path such as /scenes/room.json");
+						}
+						auto& fs = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
+						if (open) {
+							if (!fs.isFileExist(path)) {
+								throw std::runtime_error("Scene does not exist");
+							}
+							requestOpen(path);
+						}
+						else if (fs.isFileExist(path)) {
+							mPath = path;
+							mDialog = Dialog::Overwrite;
+						}
+						else {
+							save(path);
+						}
+					}
+				}
+			} catch (const std::exception& e) {
+				mError = e.what();
+			}
+			if (!mError.empty()) {
+				ImGui::TextWrapped("%s", mError.c_str());
+			}
+			if (mDialog != Dialog::Error) {
+				ImGui::SameLine();
+			}
+			if (ImGui::Button(mDialog == Dialog::Error ? "Close" : "Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+				cancel();
+			}
+			if (mDialog == Dialog::None) {
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndPopup();
+		}
+	}
+	if (mAction != Action::None && mDialog == Dialog::None) {
+		if (mAction == Action::Close) {
+			cancel();
+			return true;
+		}
+		try {
+			replaceScene();
+		} catch (const std::exception& e) {
+			cancel();
+			mError = e.what();
+			mDialog = Dialog::Error;
+		}
+	}
+	return false;
+}
+
 void MenuBar::draw() {
 
 	if (ImGui::BeginMainMenuBar()) {
@@ -157,14 +362,20 @@ void MenuBar::draw() {
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu("Menu")) {
-			ImGui::MenuItem("Particle Editor", nullptr, &mParticlesOpen);
-			if (ImGui::MenuItem("Save Current Scene", "CTRL+S")) {
-				if (RESOURCES::ServiceManager::Get<SCENE_SYSTEM::SceneManager>().hasCurrentScene()) {
-					PREFABS::Try([] { PREFABS::Manager().saveToFile(); });
-				}
+			if (ImGui::MenuItem("Particle Editor") && showParticles) {
+				showParticles();
 			}
-			if (ImGui::MenuItem("Create new scene")) {
-				// popupStates["create_new_scene"] = true;
+			if (ImGui::MenuItem("New Scene")) {
+				requestNew();
+			}
+			if (ImGui::MenuItem("Open Scene...")) {
+				requestOpen();
+			}
+			if (ImGui::MenuItem("Save Scene", "Ctrl+S")) {
+				requestSave();
+			}
+			if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S")) {
+				requestSave(true);
 			}
 			// Keep long menus inside the editor. ImGui adds a scrollbar when needed.
 			ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
@@ -175,7 +386,7 @@ void MenuBar::draw() {
 				updateDemoAvailability(ImGui::IsWindowAppearing());
 				const auto demo = [&](const char* label, const char* path, bool available = true) {
 					if (ImGui::MenuItem(label, nullptr, current == path || current == path + 1, available && canLoad)) {
-						PREFABS::Try([&] { manager.loadFromFileAsync(path); });
+						requestOpen(path);
 					}
 				};
 				demo("Startup - Cube", "/scenes/scene.json");
@@ -206,9 +417,6 @@ void MenuBar::draw() {
 			ImGui::EndMenu();
 		}
 		ImGui::EndMainMenuBar();
-	}
-	if (mParticlesOpen) {
-		DrawParticleEditor(mParticlesOpen);
 	}
 }
 #endif

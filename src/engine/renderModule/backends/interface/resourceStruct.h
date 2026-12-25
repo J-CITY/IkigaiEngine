@@ -438,6 +438,7 @@ struct MaterialResource : public ResourceBase {
 	bool DepthWriting = true;
 	bool ColorWriting = true;
 	unsigned GpuInstances = 1;
+	bool UseSurfaceGeometryShader = false;
 	bool IsDeferred = false;
 	DepthFunction DepthFunc = DepthFunction::LESS;
 
@@ -458,6 +459,7 @@ struct MaterialResource : public ResourceBase {
 			.field(&Self::DepthWriting, "DepthWriting", default_ { true })
 			.field(&Self::ColorWriting, "ColorWriting", default_ { true })
 			.field(&Self::GpuInstances, "GpuInstances", default_ { 1 })
+			.field(&Self::UseSurfaceGeometryShader, "UseSurfaceGeometryShader", default_ { false })
 			.field(&Self::IsDeferred, "IsDeferred", default_ { false })
 			.field(&Self::DepthFunc, "DepthFunc", default_ { DepthFunction::LESS })
 			.field(&Self::parentPath, "##parent", default_ { std::string() })
@@ -477,6 +479,7 @@ struct MaterialResource : public ResourceBase {
 			IKIGAI::UTILS::MakeMemberInfo("DepthWriting", &MaterialResource::DepthWriting),
 			IKIGAI::UTILS::MakeMemberInfo("ColorWriting", &MaterialResource::ColorWriting),
 			IKIGAI::UTILS::MakeMemberInfo("GpuInstances", &MaterialResource::GpuInstances),
+			IKIGAI::UTILS::MakeMemberInfo("UseSurfaceGeometryShader", &MaterialResource::UseSurfaceGeometryShader),
 			IKIGAI::UTILS::MakeMemberInfo("IsDeferred", &MaterialResource::IsDeferred),
 			IKIGAI::UTILS::MakeMemberInfo("DepthFunc", &MaterialResource::DepthFunc),
 			IKIGAI::UTILS::MakeMemberInfo("Uniforms", &MaterialResource::Uniforms),

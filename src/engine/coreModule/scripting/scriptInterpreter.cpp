@@ -16,6 +16,7 @@
 #include <coreModule/ecs/systems/scriptSystem.h>
 
 #include "ecsModule/world.h"
+#include "sceneModule/scene.h"
 #include "utilsModule/log/loggerDefine.h"
 
 using namespace IKIGAI;
@@ -26,6 +27,10 @@ ECS::ScriptComponent* ScriptInterpreter::TrackedScript::resolve() const {
 	return manager ? manager->resolveComponent(handle) : nullptr;
 }
 
+bool ScriptInterpreter::TrackedScript::sameInstance(const TrackedScript& other) const {
+	return handle == other.handle && !components.owner_before(other.components) && !other.components.owner_before(components);
+}
+
 ScriptInterpreter::TrackedScript ScriptInterpreter::capture(ECS::ScriptComponent& component) {
 	auto& world = component.obj->getWorld();
 	TrackedScript tracked { world.getComponentManager()->getComponentHandle<ECS::ScriptComponent>(component.obj->getID()),
@@ -33,8 +38,8 @@ ScriptInterpreter::TrackedScript ScriptInterpreter::capture(ECS::ScriptComponent
 	return tracked.resolve() == &component ? tracked : TrackedScript {};
 }
 
-ScriptInterpreter::TrackedScript* ScriptInterpreter::findScript(const ECS::ComponentHandle<ECS::ScriptComponent>& handle) {
-	const auto it = std::ranges::find(scripts, handle, &TrackedScript::handle);
+ScriptInterpreter::TrackedScript* ScriptInterpreter::findScript(const TrackedScript& identity) {
+	const auto it = std::ranges::find_if(scripts, [&](const TrackedScript& script) { return script.sameInstance(identity); });
 	return it != scripts.end() ? &*it : nullptr;
 }
 
@@ -122,8 +127,8 @@ void ScriptInterpreter::attachFileWatch(TrackedScript& tracked, const ECS::Scrip
 		return;
 	}
 	const auto vfsPath = LuaScriptVfsPath(component.getScriptName());
-	tracked.fileWatchHandle = scriptFileWatcher().watch(vfsPath, [this, handle = tracked.handle]() {
-		if (auto* tracked = findScript(handle); runtime && tracked) {
+	tracked.fileWatchHandle = scriptFileWatcher().watch(vfsPath, [this, identity = tracked]() {
+		if (auto* tracked = findScript(identity); runtime && tracked) {
 			if (auto* script = tracked->resolve()) {
 				reloadScript(*tracked, *script);
 			}
@@ -150,12 +155,15 @@ void ScriptInterpreter::consider(UTILS::WeakPtr<ECS::ScriptComponent> script) {
 	if (!runtime || !script || script->getScriptName().empty()) {
 		return;
 	}
+	if (const auto* scene = script->obj->getScene(); scene && scene->isAuthoring()) {
+		return;
+	}
 	const auto identity = capture(*script);
 	if (!identity.handle) {
 		return;
 	}
 	pruneScripts();
-	if (auto* tracked = findScript(identity.handle)) {
+	if (auto* tracked = findScript(identity)) {
 		reloadScript(*tracked, *script);
 		return;
 	}
@@ -170,7 +178,7 @@ void ScriptInterpreter::unconsider(UTILS::WeakPtr<ECS::ScriptComponent> script) 
 		return;
 	}
 	const auto identity = capture(*script);
-	const auto it = std::ranges::find(scripts, identity.handle, &TrackedScript::handle);
+	const auto it = std::ranges::find_if(scripts, [&](const TrackedScript& tracked) { return tracked.sameInstance(identity); });
 	if (it != scripts.end()) {
 		detachFileWatch(*it);
 		scripts.erase(it);
@@ -188,7 +196,7 @@ bool ScriptInterpreter::reloadScript(const UTILS::WeakPtr<ECS::ScriptComponent>&
 	if (!identity.handle || script->getScriptName().empty()) {
 		return false;
 	}
-	auto* tracked = findScript(identity.handle);
+	auto* tracked = findScript(identity);
 	return reloadScript(tracked ? *tracked : scripts.emplace_back(identity), *script);
 }
 

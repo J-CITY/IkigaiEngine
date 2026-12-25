@@ -53,16 +53,41 @@ struct PbrCoordinates {
     vec2 uvZ;
     vec3 weights;
     mat3 normalToWorld;
+#ifdef IKIGAI_TERRAIN
+    bool terrainTop;
+    mat2 gradientsY;
+    mat2 gradientsZ;
+#endif
 };
+
+#ifdef IKIGAI_TERRAIN
+#include "terrainMapping.glsl"
+#endif
 
 PbrCoordinates pbrCoordinates(vec2 inputUV, vec4 transform, vec4 mapping, vec4 trace, sampler2D heights) {
     vec2 uv = inputUV * transform.xy + transform.zw;
-    PbrCoordinates coords = PbrCoordinates(mapping.x > 0.5, uv, dFdx(uv), dFdy(uv),
-        vec2(0), vec2(0), vec3(1, 0, 0), mat3(1));
+    PbrCoordinates coords;
+    coords.planar = mapping.x > 0.5;
+    coords.uv = uv;
+    coords.dx = dFdx(uv);
+    coords.dy = dFdy(uv);
+    coords.uvY = vec2(0);
+    coords.uvZ = vec2(0);
+    coords.weights = vec3(1, 0, 0);
+    coords.normalToWorld = mat3(1);
+#ifdef IKIGAI_TERRAIN
+    coords.terrainTop = false;
+#endif
     if (!coords.planar) {
 #ifndef IKIGAI_PBR_COVERAGE_ONLY
         // Camera-dependent UV offsets do not move the shadow caster.
         if (mapping.z > 0.5) coords.uv = pbrParallax(heights, uv, coords.dx, coords.dy, mapping, trace);
+#ifdef IKIGAI_TERRAIN
+        else terrainProject(coords, transform);
+#endif
+#endif
+#ifdef IKIGAI_TERRAIN
+        terrainGradients(coords);
 #endif
         return coords;
     }
@@ -86,6 +111,9 @@ PbrCoordinates pbrCoordinates(vec2 inputUV, vec4 transform, vec4 mapping, vec4 t
     magnitude /= max(max(magnitude.x, magnitude.y), magnitude.z);
     vec3 weights = pow(magnitude, vec3(mapping.y));
     coords.weights = weights / dot(weights, vec3(1));
+#ifdef IKIGAI_TERRAIN
+    terrainGradients(coords);
+#endif
     return coords;
 }
 
@@ -97,9 +125,13 @@ vec4 pbrTile(sampler2D tex, vec2 uv) {
 
 vec4 pbrSample(sampler2D tex, PbrCoordinates coords) {
     if (!coords.planar) return textureGrad(tex, coords.uv, coords.dx, coords.dy);
+#ifdef IKIGAI_TERRAIN
+    return terrainSample(tex, coords);
+#else
     return pbrTile(tex, coords.uv) * coords.weights.x
          + pbrTile(tex, coords.uvY) * coords.weights.y
          + pbrTile(tex, coords.uvZ) * coords.weights.z;
+#endif
 }
 
 #ifndef IKIGAI_PBR_COVERAGE_ONLY
@@ -115,9 +147,16 @@ vec3 pbrNormal(sampler2D tex, PbrCoordinates coords, float strength) {
     } else {
         // Blend slopes in a common space, then project onto the surface.
         // A flat map must preserve the geometric normal even on diagonal faces.
+#ifdef IKIGAI_TERRAIN
+        vec2 sx = pbrSlope(terrainTile(tex, coords.uv, mat2(coords.dx, coords.dy), coords.weights.x).xyz) * coords.weights.x;
+        vec2 sy = pbrSlope(terrainTile(tex, coords.uvY, coords.gradientsY, coords.weights.y).xyz) * coords.weights.y;
+        if (coords.terrainTop) sy = sy.yx;
+        vec2 sz = pbrSlope(terrainTile(tex, coords.uvZ, coords.gradientsZ, coords.weights.z).xyz) * coords.weights.z;
+#else
         vec2 sx = pbrSlope(pbrTile(tex, coords.uv).xyz) * coords.weights.x;
         vec2 sy = pbrSlope(pbrTile(tex, coords.uvY).xyz) * coords.weights.y;
         vec2 sz = pbrSlope(pbrTile(tex, coords.uvZ).xyz) * coords.weights.z;
+#endif
         vec3 gradient = vec3(sy.y + sz.x, sx.x + sz.y, sx.y + sy.x);
         vec3 tangent = transpose(pbrFrame()) * (coords.normalToWorld * gradient);
         normal = vec3(tangent.xy, 1.0);

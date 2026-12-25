@@ -99,6 +99,9 @@ Task<> PrepareComponent(const D& descriptor, std::shared_ptr<SceneLoadState> sta
 				if (!lod.Material.empty()) {
 					co_await HoldResource(ServiceManager::Get<MaterialLoader>().requestResource(lod.Material), state, resources);
 				}
+				for (const auto& binding : lod.MaterialBindings) {
+					co_await HoldResource(ServiceManager::Get<MaterialLoader>().requestResource(binding.Material), state, resources);
+				}
 			}
 			for (const auto& material : species.Materials) {
 				if (!material.empty()) {

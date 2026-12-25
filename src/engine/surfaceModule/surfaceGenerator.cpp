@@ -194,6 +194,29 @@ Sample sample(const Settings& settings, float x, float z, unsigned lod) {
 	}
 	return result;
 }
+PlacementWeight evaluatePlacement(const Settings& settings, const Sample& ground, const PlacementRules& rules) {
+	if ((ground.Submerged && !rules.AllowUnderwater) || ground.Position.y < rules.MinHeight || ground.Position.y > rules.MaxHeight
+		|| ground.Slope > rules.MaxSlope) {
+		return {};
+	}
+	float weight = 1.0f;
+	if (!rules.LayerIndices.empty()) {
+		if (settings.Blend.Enabled) {
+			weight = 0.0f;
+			for (const unsigned index : rules.LayerIndices) {
+				weight += ground.Cover.Weights.at(index);
+			}
+			weight = std::min(1.0f, weight);
+		}
+		else if (std::find(rules.LayerIndices.begin(), rules.LayerIndices.end(), ground.LayerId) == rules.LayerIndices.end()) {
+			return {};
+		}
+	}
+	if (rules.UseFoliageDensity) {
+		weight *= ground.Cover.FoliageDensity;
+	}
+	return { true, weight };
+}
 Geometry buildTile(const Settings& settings, unsigned tileX, unsigned tileZ, unsigned lod, const std::atomic_bool* cancellation) {
 	if (tileX >= settings.TilesX || tileZ >= settings.TilesZ || lod > settings.LodDistances.size()) {
 		throw std::out_of_range("Invalid surface tile/LOD");

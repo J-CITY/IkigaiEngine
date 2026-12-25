@@ -62,6 +62,22 @@ namespace {
 		}
 	}
 
+	bool textureInput(const char* label, std::string& path) {
+		bool changed = ImGui::InputText(label, &path);
+		if (ImGui::BeginDragDropTarget()) {
+			const auto* payload = ImGui::AcceptDragDropPayload("DND_TEXTURE_PATH");
+			ImGui::EndDragDropTarget();
+			if (payload && payload->DataSize > 1) {
+				const std::string candidate(static_cast<const char*>(payload->Data), payload->DataSize - 1);
+				if (RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().isFileExist(candidate)) {
+					path = candidate;
+					changed = true;
+				}
+			}
+		}
+		return changed;
+	}
+
 	void drawUniforms(MaterialDescriptor& draft) {
 		for (auto& [key, value] : draft.Uniforms) {
 			std::visit(
@@ -87,7 +103,7 @@ namespace {
 						ImGui::DragFloat4(label, &entry.x, .01f);
 					}
 					else if constexpr (std::is_same_v<Value, std::string>) {
-						ImGui::InputText(label, &entry);
+						textureInput(label, entry);
 					}
 				},
 				value);
@@ -128,12 +144,12 @@ namespace {
 		ImGui::SliderFloat("Roughness", &layer.Roughness, 0.0f, 1.0f);
 		ImGui::SliderFloat("Material AO", &layer.AmbientOcclusion, 0.0f, 1.0f);
 		ImGui::SliderFloat("Normal strength", &layer.NormalStrength, 0.0f, 4.0f);
-		ImGui::InputText("Albedo map", &layer.AlbedoMap);
-		ImGui::InputText("Normal map", &layer.NormalMap);
-		ImGui::InputText("ORM map (R=AO, G=roughness, B=metallic)", &layer.OrmMap);
-		ImGui::InputText("Height map", &layer.HeightMap);
+		textureInput("Albedo map", layer.AlbedoMap);
+		textureInput("Normal map", layer.NormalMap);
+		textureInput("ORM map (R=AO, G=roughness, B=metallic)", layer.OrmMap);
+		textureInput("Height map", layer.HeightMap);
 		drawMapping(layer.Mapping);
-		ImGui::InputText("Mask map", &layer.MaskMap);
+		textureInput("Mask map", layer.MaskMap);
 		ImGui::DragFloat2("Tiling", &layer.Tiling.x, 0.05f, 0.001f, 1000.0f);
 		ImGui::DragFloat2("Offset", &layer.Offset.x, 0.01f);
 		ImGui::DragFloat2("Mask tiling", &layer.MaskTiling.x, 0.05f, 0.001f, 1000.0f);
@@ -321,9 +337,6 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 			instancePath.clear();
 			error.clear();
 		}
-		if (!draft.parentPath.empty()) {
-			drawOverrides(draft, parent);
-		}
 		bool create = false;
 		if (fileBacked && ImGui::CollapsingHeader("New material instance")) {
 			ImGui::InputText("New .mat path", &instancePath);
@@ -362,14 +375,32 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 	if (selected != &material || draft.path != material.getPath()) {
 		return;
 	}
-	if (ImGui::CollapsingHeader("Uniforms")) {
-		drawUniforms(draft);
-	}
-	if (!material.getShader()->supportsPbrLayers()) {
-		return;
-	}
+	DrawMaterialFields(draft, parent, material.getShader()->supportsPbrLayers());
+}
 
-	if (ImGui::CollapsingHeader("Base PBR", ImGuiTreeNodeFlags_DefaultOpen)) {
+void DrawMaterialFields(MaterialDescriptor& draft, const MaterialDescriptor& parent, bool layers) {
+	if (!draft.parentPath.empty()) {
+		drawOverrides(draft, parent);
+	}
+	if (ImGui::CollapsingHeader("Render state")) {
+		ImGui::Checkbox("Deferred", &draft.IsDeferred);
+		ImGui::Checkbox("Blend", &draft.Blendable);
+		ImGui::Checkbox("Depth test", &draft.DepthTest);
+		int depth = static_cast<int>(draft.DepthFunc);
+		if (ImGui::Combo("Depth function", &depth, "Equal\0Not equal\0Less\0Greater\0Less or equal\0Greater or equal\0Always\0Never\0")) {
+			draft.DepthFunc = static_cast<RENDER::DepthFunction>(depth);
+		}
+		ImGui::Checkbox("Depth writing", &draft.DepthWriting);
+		ImGui::Checkbox("Color writing", &draft.ColorWriting);
+		ImGui::Checkbox("Back-face culling", &draft.BackfaceCulling);
+		ImGui::Checkbox("Front-face culling", &draft.FrontfaceCulling);
+	}
+	if (ImGui::CollapsingHeader("Uniforms")) {
+		ImGui::PushID("uniforms");
+		drawUniforms(draft);
+		ImGui::PopID();
+	}
+	if ((layers || draft.Uniforms.contains("data_UBOu_Albedo")) && ImGui::CollapsingHeader("Base PBR", ImGuiTreeNodeFlags_DefaultOpen)) {
 		MATH::Vector4f color { 1, 1, 1, 1 };
 		if (const auto found = draft.Uniforms.find("data_UBOu_Albedo"); found != draft.Uniforms.end()) {
 			if (const auto* value = std::get_if<MATH::Vector4f>(&found->second)) {
@@ -401,7 +432,7 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 					path = *value;
 				}
 			}
-			if (ImGui::InputText(name, &path)) {
+			if (textureInput(name, path)) {
 				if (path.empty()) {
 					draft.Uniforms.erase(name);
 				}
@@ -420,10 +451,13 @@ void DrawPbrMaterialEditor(RENDER::MaterialInterface& material) {
 			draft.Uniforms["data_UBOu_EnableNormalMapping"] = normalMapping;
 		}
 	}
-	ImGui::Checkbox("Deferred", &draft.IsDeferred);
-	ImGui::Checkbox("Depth test", &draft.DepthTest);
-	ImGui::Checkbox("Depth writing", &draft.DepthWriting);
-	ImGui::Checkbox("Back-face culling", &draft.BackfaceCulling);
+	if (ImGui::CollapsingHeader("Emission")) {
+		ImGui::ColorEdit3("Emission color", &draft.Emissive.Color.x);
+		ImGui::DragFloat("Intensity", &draft.Emissive.Intensity, .05f, 0.f, 10000.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+	}
+	if (!layers) {
+		return;
+	}
 	if (ImGui::TreeNode("Wind, interaction and fur")) {
 		int deformation = int(draft.Deformation.Mode);
 		if (ImGui::Combo("Deformation", &deformation, "None\0Grass\0Foliage\0Fur\0")) {

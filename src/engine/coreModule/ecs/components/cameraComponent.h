@@ -80,7 +80,8 @@ public:
 	IKI_PROPERTY(Name = ProjectionMode, Type = RENDER::Camera::ProjectionMode, Getter = getProjectionMode, Setter = setProjectionMode,
 		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = COMBO)
 	IKI_PROPERTY(Name = FrustumCulling, Type = bool, Getter = isFrustumGeometryCulling, Setter = setFrustumGeometryCulling,
-		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
+		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL, ScriptGetter = CameraGetFrustumCulling,
+		ScriptSetter = CameraSetFrustumCulling)
 	IKI_PROPERTY(Name = FrustumLight, Type = bool, Getter = isFrustumLightCulling, Setter = setFrustumLightCulling,
 		Flags = [USE_IN_EDITOR_COMPONENT_INSPECTOR], EditWidget = BOOL)
 	IKI_PROPERTY(Name = FrustumCullingBVH, Type = bool, Getter = isFrustumGeometryBVHCulling, Setter = setFrustumGeometryBVHCulling,

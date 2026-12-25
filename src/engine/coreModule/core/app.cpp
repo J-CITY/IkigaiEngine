@@ -10,6 +10,7 @@
 #include "captureModule/screenshot.h"
 #include "coreModule/config.h"
 #include "coreModule/ecs/componentTypes.h"
+#include "coreModule/ecs/systems/surfaceSystem.h"
 #include "coreModule/testHooks.h"
 #include "coroutineModule/scheduler.h"
 #include "ecsModule/world.h"
@@ -24,6 +25,7 @@
 #include "resourceModule/parser/assimpParser.h"
 #include "resourceModule/serviceManager.h"
 #include "sceneModule/sceneManager.h"
+#include "taskModule/task.h"
 #include "traceModule/trace.h"
 #include "utilsModule/time/time.h"
 #include "windowModule/haptics/hapticSystem.h"
@@ -33,7 +35,10 @@
 #include <cmath>
 #include <functional>
 #include <iostream>
+#include <new>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -54,6 +59,32 @@
 using namespace IKIGAI::CORE;
 
 namespace {
+#if USE_PROFILER
+struct FrameEnd {
+	~FrameEnd() {
+		IKIGAI::PROFILER::Profiler::EndFrame();
+	}
+};
+
+const IKIGAI::TASK::TaskTraceHooks taskTrace { &IKIGAI::PROFILER::Profiler::CurrentFrameId,
+	[](std::uint64_t frameId, const char* name, IKIGAI::TASK::TaskTraceHooks::Kind kind, void* data, void (*invoke)(void*)) {
+		// Even a task submitted outside recording must suppress nested zones if it runs later.
+		IKIGAI::PROFILER::ProfilerTaskScope taskScope(frameId);
+		if (!frameId) {
+			invoke(data);
+			return;
+		}
+		const auto zoneKind = kind == IKIGAI::TASK::TaskTraceHooks::Kind::Wait ? IKIGAI::PROFILER::ZoneKind::Wait : IKIGAI::PROFILER::ZoneKind::Work;
+		std::optional<IKIGAI::PROFILER::ProfilerSpy> zone;
+		try {
+			zone.emplace(name, zoneKind);
+		} catch (const std::bad_alloc&) {
+			// A profiling allocation must not prevent the task from running.
+		}
+		invoke(data);
+	} };
+#endif
+
 #ifdef __EMSCRIPTEN__
 void emscriptenMainLoop(IKIGAI::CORE::App* application) {
 	try {
@@ -107,9 +138,16 @@ App::App(const PlatformStartup& platform, const std::string& initialScene)
 		mRenderTransformStaging = std::make_unique<RenderTransformStaging>();
 	}
 	PROFILER::TRACE::setThreadName("Main");
+#if USE_PROFILER
+	TASK::setTaskTraceHooks(&taskTrace);
+#endif
 }
 
-App::~App() = default;
+App::~App() {
+#if USE_PROFILER
+	TASK::setTaskTraceHooks(nullptr);
+#endif
+}
 
 void App::run() {
 #ifdef __EMSCRIPTEN__
@@ -122,12 +160,17 @@ void App::run() {
 }
 
 bool App::runMainLoop() {
-	IKIGAI_PROFILE_SCOPE("App Frame");
-	core.network->poll();
-
 	if (!isRunning()) {
 		return false;
 	}
+#if USE_PROFILER
+	static std::uint64_t nextFrameId = 0;
+	PROFILER::Profiler::BeginFrame(++nextFrameId);
+	const FrameEnd frameEnd;
+#endif
+	IKIGAI_PROFILE_SCOPE("App Frame");
+	core.network->poll();
+
 	if (mToggleEditorViewportMode) {
 		mEditorViewportMode = !mEditorViewportMode;
 		mToggleEditorViewportMode = false;
@@ -141,6 +184,11 @@ bool App::runMainLoop() {
 	}
 
 	core.window->pollEvent();
+#if defined(USE_SDL) && defined(USE_EDITOR) && !defined(OCULUS) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+	if (core.window->isClosed() && core.editorFrontend && core.editorFrontend->deferClose()) {
+		core.window->setCloseRequested(false);
+	}
+#endif
 	core.haptics->update(timer.getDeltaTimeUnscaled());
 #ifdef USE_EDITOR
 	if (core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F10)) {
@@ -156,9 +204,14 @@ bool App::runMainLoop() {
 
 	{
 		IKIGAI_PROFILE_SCOPE("Coroutine Scheduler");
-		auto coroutineProfile
-			= IKIGAI::PROFILER::Profiler::IsEnabled() ? std::make_unique<IKIGAI::PROFILER::ProfilerSpy>("CoroutineScheduler::tick") : nullptr;
-		core.coroutineScheduler->tick(frameDt, timer.getDeltaTimeUnscaled());
+		PROFILER::ProfilerSpy coroutineProfile("CoroutineScheduler::tick");
+		mPlayPausedAtFrameStart = core.sceneManager->isPlayPaused();
+		mPlayStepThisFrame = core.sceneManager->consumePlayStep();
+		auto gameDt = frameDt;
+		if (mPlayPausedAtFrameStart) {
+			gameDt = mPlayStepThisFrame ? timer.getFixedDeltaTime() : std::chrono::duration<double>::zero();
+		}
+		core.coroutineScheduler->tick(gameDt, timer.getDeltaTimeUnscaled());
 	}
 	core.render->pollPresent();
 	preUpdate(frameDt);
@@ -177,6 +230,7 @@ bool App::isRunning() const {
 
 void App::preUpdate(std::chrono::duration<double> dt) {
 	IKIGAI_PROFILE_SCOPE("App Pre-Update");
+	PROFILER::ProfilerSpy zone("App Pre-Update");
 #ifdef OCULUS
 	core.window->preUpdate();
 #elif defined(USE_SDL) && (defined(USE_EDITOR) || USE_CHEATS)
@@ -185,14 +239,21 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 	}
 #endif
 	if (core.editorFrontend) {
+		// Edit skips simulation. Publish completed terrain and foliage before editor views read the scene.
+		auto& manager = *core.sceneManager;
+		if (manager.isAuthoring() && manager.hasCurrentScene() && !manager.isEditingLocked()) {
+			ECS::SurfaceSystem::beginFrame(manager.getCurrentScene());
+		}
 		core.editorFrontend->beginFrame(mEditorViewportMode);
 	}
 #if USE_JSON_VIEWS && !defined(OCULUS)
-	if (((mGame.showDefaultViews && !mGame.update) || core.editorFrontend) && core.viewHost && !core.sceneManager->isEditingLocked()) {
+	if (((mGame.showDefaultViews && !mGame.update) || core.editorFrontend) && core.viewHost && !core.sceneManager->isPlaying()
+		&& !core.sceneManager->isEditingLocked()) {
 		core.viewHost->draw();
 	}
 #endif
-	if (mGame.update && core.sceneManager->hasCurrentScene() && !core.sceneManager->isEditingLocked()) {
+	if (mGame.update && !core.sceneManager->isPlaying() && !core.sceneManager->isAuthoring() && core.sceneManager->hasCurrentScene()
+		&& !core.sceneManager->isEditingLocked()) {
 		mGame.update(core.sceneManager->getCurrentScene(), dt.count());
 	}
 	if (core.editorFrontend) {
@@ -202,11 +263,17 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 			mEditorViewportSize = result.viewportSize;
 		}
 		mToggleEditorViewportMode |= result.toggleMode;
+#if defined(USE_SDL) && defined(USE_EDITOR) && !defined(OCULUS) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+		if (result.confirmClose) {
+			core.window->setCloseRequested(true);
+		}
+#endif
 	}
 }
 
 void App::update(std::chrono::duration<double> dt) {
 	IKIGAI_PROFILE_SCOPE("App Update");
+	PROFILER::ProfilerSpy zone("App Update");
 	auto* frameDriver = RENDER::DriverInterface::Get();
 	if (frameDriver) {
 		frameDriver->latencyFrameBegin();
@@ -224,8 +291,23 @@ void App::update(std::chrono::duration<double> dt) {
 	}
 #endif
 
-	const bool simulate = !core.sceneManager->isEditingLocked() && core.sceneManager->hasCurrentScene();
+	const bool paused = core.sceneManager->isPlayPaused();
+	const bool step = std::exchange(mPlayStepThisFrame, false) && core.sceneManager->isPlaying();
+	const auto simulationAvailable
+		= [this] { return !core.sceneManager->isAuthoring() && !core.sceneManager->isEditingLocked() && core.sceneManager->hasCurrentScene(); };
+	const bool simulationRequested = (!paused && !mPlayPausedAtFrameStart) || step;
 	const auto fixedDt = TIME::Timer::GetInstance().getFixedDeltaTime();
+	// A manual step consumes exactly one simulation tick. A resumed frame cannot
+	// inherit time spent paused, including the previous fractional remainder.
+	if (paused || mPlayPausedAtFrameStart) {
+		m_fixedTimeAccumulator = std::chrono::duration<double>::zero();
+		dt = step ? fixedDt : std::chrono::duration<double>::zero();
+	}
+	if (simulationRequested && simulationAvailable() && core.sceneManager->isPlaying() && mGame.update) {
+		PROFILER::ProfilerSpy gameZone("Game Update");
+		mGame.update(core.sceneManager->getCurrentScene(), dt.count());
+	}
+	const bool simulate = simulationRequested && simulationAvailable();
 	if (simulate) {
 		m_fixedTimeAccumulator += dt;
 	}
@@ -242,6 +324,7 @@ void App::update(std::chrono::duration<double> dt) {
 		++fixedSteps;
 
 		if (core.sceneManager->hasCurrentScene()) {
+			PROFILER::ProfilerSpy fixedZone("Simulation Fixed Step");
 			core.sceneManager->getCurrentScene().simulateFixedStep(fixedDt);
 		}
 	}
@@ -276,10 +359,11 @@ void App::update(std::chrono::duration<double> dt) {
 	bool presentationAllowed = true;
 	bool historyCommitted = false;
 	if (simulate) {
-		const float interpolationAlpha = static_cast<float>(m_fixedTimeAccumulator.count() / fixedDt.count());
+		PROFILER::ProfilerSpy simulationZone("Simulation");
+		const float interpolationAlpha = step ? 1.f : static_cast<float>(m_fixedTimeAccumulator.count() / fixedDt.count());
 		core.sceneManager->getCurrentScene().simulateFrame(dt, interpolationAlpha);
 	}
-	else {
+	else if (core.sceneManager->isTransitioning()) {
 		core.sceneManager->updateLoadingScene(TIME::Timer::GetInstance().getDeltaTimeUnscaled());
 	}
 #ifndef OCULUS
@@ -308,9 +392,13 @@ void App::update(std::chrono::duration<double> dt) {
 #endif
 
 	if (presentationAllowed) {
+		PROFILER::ProfilerSpy renderZone("Render");
 		core.render->beginFrame();
 		core.renderer->setPresentationMode(
 			mEditorViewportMode ? RENDER::PresentationMode::EditorViewport : RENDER::PresentationMode::Window, mEditorViewportSize);
+		if (core.editorFrontend) {
+			core.editorFrontend->renderPreviews(*core.render);
+		}
 		core.renderer->renderScene();
 		if (mEditorViewportMode) {
 			core.render->setFrameBuffer(nullptr);
@@ -353,6 +441,7 @@ void App::update(std::chrono::duration<double> dt) {
 	core.render->beginFrame();
 	core.window->update(
 		[this](XrCompositionLayerProjectionView& layerView, render_target_t& rtarget, XrPosef& stagePose, uint32_t viewID) {
+			PROFILER::ProfilerSpy renderZone("Render XR Eye");
 #ifdef VULKAN_BACKEND
 			auto& driver = static_cast<RENDER::DriverVk&>(*core.render->getDriver());
 			driver.beginEye(rtarget);
@@ -382,6 +471,7 @@ void App::update(std::chrono::duration<double> dt) {
 
 void App::postUpdate(std::chrono::duration<double> dt) {
 	IKIGAI_PROFILE_SCOPE("App Post-Update");
+	PROFILER::ProfilerSpy zone("App Post-Update");
 #if defined(USE_SDL) && defined(OPENGL_BACKEND)
 	core.window->draw([this] {
 #if !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)

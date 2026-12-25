@@ -15,12 +15,14 @@ struct FoliageLod {
 	std::string Material = {};
 	bool Billboard = false;
 	std::string ImpostorAtlas = {};
+	std::vector<FoliageMaterialBinding> MaterialBindings = {};
 	template <class C> static void serde(C& context, FoliageLod& value) {
 		using namespace serde::attribute;
 		serde::serde_struct(context, value)
 			.field(&FoliageLod::Distance, "Distance", default_ { 50.0f })
 			.field(&FoliageLod::Model, "Model")
 			.field(&FoliageLod::Material, "Material", default_ { std::string {} })
+			.field(&FoliageLod::MaterialBindings, "MaterialBindings", default_ { std::vector<FoliageMaterialBinding> {} })
 			.field(&FoliageLod::ImpostorAtlas, "ImpostorAtlas", default_ { std::string {} })
 			.field(&FoliageLod::Billboard, "Billboard", default_ { false });
 	}
@@ -49,6 +51,7 @@ struct FoliageSpecies {
 	MATH::Vector3f MinTint = { 1, 1, 1 };
 	MATH::Vector3f MaxTint = { 1, 1, 1 };
 	float FadeDistance = 0;
+	float ShadowDistance = 0; // Zero inherits ViewDistance.
 	void validate() const;
 	template <class C> static void serde(C& context, FoliageSpecies& value) {
 		using namespace serde::attribute;
@@ -73,6 +76,7 @@ struct FoliageSpecies {
 			.field(&FoliageSpecies::AllowUnderwater, "AllowUnderwater", default_ { false })
 			.field(&FoliageSpecies::Instancing, "Instancing", default_ { true })
 			.field(&FoliageSpecies::CastShadows, "CastShadows", default_ { true })
+			.field(&FoliageSpecies::ShadowDistance, "ShadowDistance", default_ { 0.0f })
 			.field(&FoliageSpecies::MinTint, "MinTint", default_ { MATH::Vector3f { 1, 1, 1 } })
 			.field(&FoliageSpecies::MaxTint, "MaxTint", default_ { MATH::Vector3f { 1, 1, 1 } })
 			.field(&FoliageSpecies::FadeDistance, "FadeDistance", default_ { 0.0f });

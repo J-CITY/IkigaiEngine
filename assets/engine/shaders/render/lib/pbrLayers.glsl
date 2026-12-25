@@ -34,6 +34,9 @@ vec3 pbrSafeNormal(vec3 value, vec3 fallback) {
 }
 
 #include "pbrMapping.glsl"
+#ifdef IKIGAI_TERRAIN
+#include "terrainFinish.glsl"
+#endif
 
 float pbrLayerWeight(vec2 inputUV, float baseHeight, vec4 blend, vec4 height, vec4 maskUV,
     sampler2D maskMap, sampler2D heightMap, PbrCoordinates coords, out float layerHeight) {
@@ -85,6 +88,16 @@ vec3 pbrReorientNormal(vec3 normal, vec3 detailNormal) {
     return pbrSafeNormal(base * dot(base, detail) - detail * base.z, normal);
 }
 
+vec3 pbrDecodeAlbedo(vec4 albedo, vec3 factor) {
+#ifdef IKIGAI_PREMULTIPLIED_ALBEDO
+    // Masked atlases with black transparent texels lose RGB in proportion to
+    // coverage. Undo that filtering in the encoded domain before gamma decode.
+    if (data_UBO.u_PremultipliedAlbedo > 0.5 && int(pbr_Layers.Alpha.w) == 1)
+        albedo.rgb = clamp(albedo.rgb / max(albedo.a, 1e-4), 0.0, 1.0);
+#endif
+    return pbrLinearAlbedo(albedo.rgb, factor);
+}
+
 void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 factors,
     vec4 uvTransform, vec4 maskUV, vec4 blend, vec4 height, vec4 mapping, vec4 trace, sampler2D albedoMap,
     sampler2D normalMap, sampler2D ormMap, sampler2D maskMap, sampler2D heightMap) {
@@ -93,6 +106,9 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
     float layerHeight;
     float weight = pbrLayerWeight(inputUV, surface.height, blend, height, maskUV, maskMap, heightMap, coords, layerHeight);
     int flags = int(height.z);
+#ifdef IKIGAI_TERRAIN
+    if (weight <= 0.0) return;
+#endif
     if ((flags & 256) != 0) {
         if ((flags & 2) != 0) {
             vec3 detail = pbrReorientNormal(surface.normal, pbrNormal(normalMap, coords, factors.w));
@@ -107,7 +123,7 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
     // A thin coating tints the accumulated substrate and changes its finish.
     // Coverage, relief and metallic response still come from the surface below.
     if ((flags & 128) != 0) {
-        surface.color *= mix(vec3(1.0), pbrLinearAlbedo(albedo.rgb, color.rgb), weight);
+        surface.color *= mix(vec3(1.0), pbrDecodeAlbedo(albedo, color.rgb), weight);
         surface.roughness = mix(surface.roughness, orm.g * factors.y, weight);
         return;
     }
@@ -119,7 +135,12 @@ void pbrApplySurface(inout PbrSurface surface, vec2 inputUV, vec4 color, vec4 fa
         // RNM detail composition; interpolate strength separately from coverage.
         layerNormal = pbrReorientNormal(surface.normal, layerNormal);
     }
-    surface.color = mix(surface.color, pbrLinearAlbedo(albedo.rgb, color.rgb), weight);
+#ifdef IKIGAI_TERRAIN
+    vec3 layerColor = (flags & 1) != 0 ? terrainAlbedo(albedoMap, coords, albedo.rgb, color.rgb) : color.rgb;
+    surface.color = mix(surface.color, layerColor, weight);
+#else
+    surface.color = mix(surface.color, pbrDecodeAlbedo(albedo, color.rgb), weight);
+#endif
     surface.opacity = mix(surface.opacity, albedo.a * color.a, weight);
     surface.normal = pbrSafeNormal(mix(surface.normal, layerNormal, weight), surface.normal);
     surface.metallic = mix(surface.metallic, orm.b * factors.x, weight);
@@ -142,7 +163,11 @@ PbrSurface EvaluatePbrSurface(vec2 inputUV) {
     surface.ao = 1.0;
     surface.height = (pbr_Layers.Base.x > 0.5 ? pbrSample(u_HeightMap, coords).r : 0.5) * pbr_Layers.Alpha.y + pbr_Layers.Alpha.z;
 #ifndef IKIGAI_PBR_COVERAGE_ONLY
-    surface.color = pbrLinearAlbedo(albedo.rgb, data_UBO.u_Albedo.rgb);
+#ifdef IKIGAI_TERRAIN
+    surface.color = terrainAlbedo(u_AlbedoMap, coords, albedo.rgb, data_UBO.u_Albedo.rgb);
+#else
+    surface.color = pbrDecodeAlbedo(albedo, data_UBO.u_Albedo.rgb);
+#endif
     vec3 metal = pbrSample(u_MetallicMap, coords).rgb;
     vec3 rough = pbrSample(u_RoughnessMap, coords).rgb;
     surface.metallic = (pbr_Layers.Base.y > 0.5 ? metal.b : metal.r) * data_UBO.u_Metallic;

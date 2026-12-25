@@ -2,6 +2,8 @@
 
 #include "scriptComponent.h"
 #include "../object.h"
+#include "../systems/scriptSystem.h"
+#include "sceneModule/scene.h"
 
 using namespace IKIGAI;
 using namespace IKIGAI::ECS;
@@ -15,8 +17,8 @@ ScriptComponent::ScriptComponent(UTILS::Ref<ECS::Object> obj)
 }
 
 ScriptComponent::ScriptComponent(UTILS::Ref<ECS::Object> _obj, const std::string& _name)
-	: name(_name)
-	, ComponentBase(_obj) {
+	: ComponentBase(_obj)
+	, name(_name) {
 	__NAME__ = "ScriptComponent";
 }
 
@@ -24,6 +26,26 @@ ScriptComponent::ScriptComponent(UTILS::Ref<ECS::Object> _obj, const Descriptor&
 	: ComponentBase(_obj)
 	, name(_descriptor.Path) {
 	__NAME__ = "ScriptComponent";
+	setParameters(_descriptor.Parameters);
+}
+
+ScriptComponent::ScriptComponent(const ScriptComponent& other)
+	: ComponentBase(other)
+	, name(other.name)
+	, parameters(other.parameters) { }
+
+ScriptComponent& ScriptComponent::operator=(const ScriptComponent& other) {
+	if (this != &other) {
+		ComponentBase::operator=(other);
+		name = other.name;
+		parameters = other.parameters;
+		object = sol::lua_nil;
+		scriptEnvironment = sol::environment();
+		loadedVfsPath.clear();
+		readyToInitialize = false;
+		initialized = false;
+	}
+	return *this;
 }
 
 ScriptComponent::~ScriptComponent() = default;
@@ -36,15 +58,52 @@ const std::string& ScriptComponent::getScriptName() const {
 	return name;
 }
 
+const ScriptParameters& ScriptComponent::getParameters() const {
+	return parameters;
+}
+
+void ScriptComponent::setParameters(ScriptParameters values) {
+	values.validate();
+	parameters = std::move(values);
+}
+
+void ScriptComponent::onEnable() {
+	if (const auto* scene = obj->getScene(); scene && scene->isAuthoring()) {
+		return;
+	}
+	readyToInitialize = true;
+	initializeTable();
+}
+
+void ScriptComponent::onStart() {
+	onEnable();
+}
+
+void ScriptComponent::initializeTable() {
+	if (readyToInitialize && !initialized && object.valid()) {
+		initialized = true;
+		ScriptSystem::luaCall(*this, "OnInitialize");
+	}
+}
+
 void ScriptComponent::setScript(const std::string& _name) {
+	if (_name != name) {
+		initialized = false;
+	}
 	name = _name;
-	ScriptComponentEvents::createdEvent.run(getWeak<ScriptComponent>());
+	if (name.empty()) {
+		ScriptComponentEvents::destroyedEvent.run(getWeak<ScriptComponent>());
+	}
+	else if (const auto* scene = obj->getScene(); !scene || !scene->isAuthoring()) {
+		ScriptComponentEvents::createdEvent.run(getWeak<ScriptComponent>());
+	}
 }
 
 ScriptComponent::Descriptor ScriptComponent::getDescriptor() const {
 	Descriptor descriptor;
 	descriptor.Type = GetType<ScriptComponent>();
 	descriptor.Path = getScriptName();
+	descriptor.Parameters = parameters;
 	return descriptor;
 }
 // #include <rttr/registration>

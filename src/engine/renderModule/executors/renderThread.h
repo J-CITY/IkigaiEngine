@@ -2,6 +2,7 @@
 #include "renderModule/frame/renderOwner.h"
 #include "renderTicket.h"
 #include <condition_variable>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <mutex>
@@ -20,9 +21,10 @@ private:
 	struct Job {
 		std::function<void()> Work;
 		std::promise<void> Completion;
+		std::uint64_t CpuFrameId = 0;
 	};
 
-	void run();
+	void run(Role role);
 
 	RenderOwner mProducer {};
 	std::mutex mMutex {};

@@ -39,6 +39,10 @@ public:
 	void pollUpdate();
 	void publishUpdate(bool dependenciesReady);
 	void failUpdate(std::string error);
+	void restorePublished();
+	void setPainting(bool painting);
+	bool isPainting() const;
+	bool isReady() const;
 	bool updatePending() const;
 	const std::string& updateError() const;
 	SURFACE::FrameState frame = {};
@@ -55,6 +59,7 @@ private:
 	std::shared_ptr<SURFACE::Terrain> mTerrain = {};
 	std::vector<std::shared_ptr<RENDER::MaterialInterface>> mMaterials = {};
 	uint64_t mRevision = 0;
+	bool mPainting = false;
 	std::vector<std::vector<SURFACE::EditLayer>> mUndoEdits = {};
 	std::vector<std::vector<SURFACE::EditLayer>> mRedoEdits = {};
 };

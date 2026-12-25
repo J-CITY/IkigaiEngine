@@ -1,15 +1,19 @@
 #include "assetDependencyGraph.h"
 #include "contentPacks.h"
+#ifndef IKIGAI_ASSET_VALIDATOR_STANDALONE
 #include "fileSystem/fileSystem.h"
+#endif
 #include "fileSystem/storage.h"
+#include "fileSystem/virtualPath.h"
 #include "resourcePackDescriptor.h"
+#include "scriptModule/scriptVfsPath.h"
 #include "shaderInclude.h"
-#include "utilsModule/serialization/jsonAdapters.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <nlohmann/json.hpp>
+#include <serdepp/adaptor/nlohmann_json.hpp>
 
 namespace IKIGAI::RESOURCES {
 namespace {
@@ -87,7 +91,7 @@ namespace {
 
 	void Add(Paths& targets, const std::string& path) {
 		if (!path.empty()) {
-			targets.insert(FileSystem::normalizePath(path));
+			targets.insert(NormalizeVirtualPath(path));
 		}
 	}
 
@@ -112,7 +116,19 @@ namespace {
 			"Supports", "Skeleton", "SkeletonPath", "PathAnimation", "Program", "SettingsAsset", "Resource", "pipeline" };
 		const bool hasFilePath = node.contains("ModelRendererType") || node.contains("LODModelRendererType") || parent == "ModelRendererType"
 			|| parent == "Textures" || parent == "Clips" || extension == ".stategraph";
+		const bool lua = node.contains("ScriptComponentType") || parent == "ScriptComponentType";
+		const bool script = lua || node.contains("IkigaiScriptComponentType") || parent == "IkigaiScriptComponentType";
 		for (auto& [key, value] : node.items()) {
+			if (script && key == "Parameters") {
+				continue;
+			}
+			if (script && key == "Path") {
+				const auto path = serde::deserialize<std::string>(value);
+				if (!path.empty()) {
+					Add(targets, lua ? SCRIPTING::LuaScriptVfsPath(path) : SCRIPTING::IkigaiScriptVfsPath(path));
+				}
+				continue;
+			}
 			if (value.is_string() && (assetFields.contains(key) || (parent == "Nodes" && extension == ".blendspace1d"))
 				&& value.get_ref<const std::string&>().starts_with("/")) {
 				Add(targets, serde::deserialize<std::string>(value));
@@ -184,7 +200,7 @@ namespace {
 					if (path == source) {
 						Add(targets, parent);
 					}
-					path = FileSystem::normalizePath(parent);
+					path = NormalizeVirtualPath(parent);
 					patches.push_back(std::move(data.at("##patch")));
 					continue;
 				}
@@ -197,7 +213,9 @@ namespace {
 	}
 	void Scan(const std::string& path, const Locate& locate, Paths& targets) {
 		const auto file = locate(path);
-		const auto extension = STORAGE::Utf8(file.extension());
+		auto extension = STORAGE::Utf8(file.extension());
+		std::ranges::transform(extension, extension.begin(),
+			[](char character) { return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character; });
 		static const Paths sources { ".glsl", ".comp", ".vert", ".frag", ".geom", ".tesc", ".tese", ".rgen", ".rmiss", ".rchit", ".rahit", ".rcall",
 			".rint" };
 		if (sources.contains(extension)) {
@@ -211,7 +229,7 @@ namespace {
 			return;
 		}
 		static const Paths descriptors { ".json", ".pack", ".mat", ".model", ".texture", ".sound", ".shader", ".stategraph", ".animation",
-			".blendspace1d", ".spinegraph", ".gltf", ".input", ".haptic" };
+			".blendspace1d", ".spinegraph", ".gltf", ".input", ".haptic", ".pcg" };
 		if (!descriptors.contains(extension)) {
 			return;
 		}
@@ -236,6 +254,19 @@ namespace {
 				}
 			}
 		}
+		else if (extension == ".pcg") {
+			auto& nodes = document.at("Nodes");
+			if (!nodes.is_array()) {
+				throw std::runtime_error("Nodes must be an array");
+			}
+			for (auto& node : nodes) {
+				for (const char* key : { "PrefabPath", "ModelPath" }) {
+					if (node.contains(key)) {
+						Add(targets, serde::deserialize<std::string>(node.at(key)));
+					}
+				}
+			}
+		}
 		else if (extension == ".gltf") {
 			for (const char* table : { "buffers", "images" }) {
 				if (!document.contains(table)) {
@@ -257,6 +288,7 @@ namespace {
 		}
 	}
 }
+#ifndef IKIGAI_ASSET_VALIDATOR_STANDALONE
 AssetDependencyGraph AssetDependencyGraph::scanLive(FileSystem& files, const std::string& root) {
 	AssetDependencyGraph graph;
 	Files native;
@@ -269,7 +301,7 @@ AssetDependencyGraph AssetDependencyGraph::scanLive(FileSystem& files, const std
 		}
 		return it->second;
 	};
-	std::vector<std::string> pending { FileSystem::normalizePath(root) };
+	std::vector<std::string> pending { NormalizeVirtualPath(root) };
 	Paths visited;
 	while (!pending.empty()) {
 		const auto path = std::move(pending.back());
@@ -288,7 +320,12 @@ AssetDependencyGraph AssetDependencyGraph::scanLive(FileSystem& files, const std
 	graph.validate({});
 	return graph;
 }
+#endif
 AssetDependencyGraph AssetDependencyGraph::scanProject(const std::string& projectRoot, const std::string& platform) {
+	return scanProjectWithOutputs(projectRoot, platform, {});
+}
+AssetDependencyGraph AssetDependencyGraph::scanProjectWithOutputs(
+	const std::string& projectRoot, const std::string& platform, const std::vector<std::string>& expectedOutputs) {
 	AssetDependencyGraph graph;
 	const auto root = std::filesystem::u8path(projectRoot);
 	const auto packs = ContentPackRoots(STORAGE::Utf8(root / ""));
@@ -308,13 +345,17 @@ AssetDependencyGraph AssetDependencyGraph::scanProject(const std::string& projec
 			if (!it->is_regular_file() || file == dir / "pack.json") {
 				continue;
 			}
-			const auto path = FileSystem::normalizePath(STORAGE::Utf8(file.lexically_relative(dir)));
+			const auto path = NormalizeVirtualPath(STORAGE::Utf8(file.lexically_relative(dir)));
 			if (!enabled) {
 				excluded.insert(path);
 				continue;
 			}
 			if (auto previous = files.find(path); previous != files.end()) {
-				graph.mIssues.push_back({ AssetIssueKind::Duplicate, path, STORAGE::Utf8(previous->second) + " / " + STORAGE::Utf8(file) });
+				// The runtime mounts game assets last, including the project's input actions.
+				const bool inputOverride
+					= path == "/Configs/input.input" && dir == root / "assets/game" && previous->second == root / "assets/engine/Configs/input.input";
+				graph.mIssues.push_back(
+					{ AssetIssueKind::Duplicate, path, STORAGE::Utf8(previous->second) + " / " + STORAGE::Utf8(file), inputOverride });
 			}
 			files[path] = file;
 		}
@@ -336,6 +377,9 @@ AssetDependencyGraph AssetDependencyGraph::scanProject(const std::string& projec
 		} catch (const std::exception& error) {
 			graph.mIssues.push_back({ AssetIssueKind::Invalid, path, error.what() });
 		}
+	}
+	for (const auto& path : expectedOutputs) {
+		graph.mDependencies.try_emplace(NormalizeVirtualPath(path));
 	}
 	graph.validate(excluded);
 	return graph;

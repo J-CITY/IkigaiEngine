@@ -50,6 +50,7 @@ void DrawEnvironmentEditor(ECS::EnvironmentComponent& component) {
 	changed |= ImGui::SliderFloat("Day duration (seconds)", &settings.DayDuration, 10, 3600, "%.0f", ImGuiSliderFlags_Logarithmic);
 	changed |= ImGui::SliderFloat("Sun azimuth (degrees)", &settings.SunAzimuth, -180, 180);
 	changed |= ImGui::SliderFloat("Sun intensity", &settings.SunIntensity, 0, 30);
+	changed |= ImGui::SliderFloat("Sun scattering", &settings.SunScattering, 0, 4, "%.2f");
 	changed |= ImGui::SliderFloat("Turbidity", &settings.Turbidity, 1, 20);
 	changed |= ImGui::SliderFloat("Atmosphere density", &settings.AtmosphereDensity, .01f, 3);
 	changed |= ImGui::SliderFloat("Haze density", &settings.FogDensity, 0, .01f, "%.4f");

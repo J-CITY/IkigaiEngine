@@ -203,7 +203,7 @@ void DriverVk::fillBuffers(std::span<const BufferFill> fills) {
 	std::barrier start(2);
 	const auto record = [&](size_t lane) {
 		start.arrive_and_wait();
-		auto profile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("RecordVkBufferFills") : nullptr;
+		PROFILER::ProfilerSpy profile("RecordVkBufferFills");
 		const vk::CommandBufferInheritanceInfo inheritance {};
 		const auto info = vk::CommandBufferBeginInfo().setFlags(vk::CommandBufferUsageFlagBits::eOneTimeSubmit).setPInheritanceInfo(&inheritance);
 		auto& list = lists[lane];

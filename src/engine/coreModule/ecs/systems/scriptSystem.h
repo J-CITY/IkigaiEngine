@@ -32,10 +32,14 @@ public:
 	void invokeOnReload(ScriptComponent& component);
 
 	template <typename... Args> static void luaCall(ScriptComponent& component, const std::string& functionName, Args&&... args) {
+		if (functionName != "OnInitialize") {
+			component.initializeTable();
+		}
 		auto& object = component.getTable();
 		if (object.valid()) {
-			if (object[functionName].valid()) {
-				sol::protected_function pfr = object[functionName];
+			const sol::object callback = object[functionName];
+			if (callback.get_type() == sol::type::function) {
+				sol::protected_function pfr = callback;
 				auto pfrResult = pfr.call(object, std::forward<Args>(args)...);
 				if (!pfrResult.valid()) {
 					sol::error err = pfrResult;

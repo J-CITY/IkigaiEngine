@@ -2,6 +2,7 @@
 #if USE_IKIGAI_SCRIPT
 #include "component.h"
 #include "reflectionModule/reflection_macros.h"
+#include "scriptParameters.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -20,6 +21,8 @@ public:
 		std::string Type;
 		IKI_PROPERTY(SEREALIZE(name = "Path"))
 		std::string Path;
+		IKI_PROPERTY(SEREALIZE(name = "Parameters", default = ScriptParameters {}))
+		IKIGAI::ECS::ScriptParameters Parameters {};
 	};
 	explicit IkigaiScriptComponent(UTILS::Ref<Object> object);
 	IkigaiScriptComponent(UTILS::Ref<Object> object, const std::string& path);
@@ -35,10 +38,15 @@ public:
 		return path;
 	}
 	Descriptor getDescriptor() const;
+	const ScriptParameters& getParameters() const;
+	void setParameters(ScriptParameters values);
 	bool isScriptOk() const;
 	void setScript(const std::string& script);
 	void reloadScript();
 	void onTrigger(const char* method, int other);
+	void onPrefabSpawned(int id);
+	void onNamedEvent(const char* method, const std::string& name);
+	void onAnimationEvent(const std::string& name, const std::string& clip, double timeSeconds, int phase, double value, const std::string& text);
 	void onAwake() override;
 	void onStart() override;
 	void onEnable() override;
@@ -50,12 +58,17 @@ public:
 
 private:
 	std::string path;
+	ScriptParameters parameters {};
 	std::unique_ptr<SCRIPTING::IkigaiScriptRuntime> runtime;
-	bool awake = false, started = false, enabled = false;
+	bool awake = false;
+	bool started = false;
+	bool enabled = false;
+	bool initialized = false;
 #if defined(USE_FILE_WATCHER)
 	std::optional<std::uint64_t> fileWatchHandle {};
 #endif
 	void ensureRuntime();
+	void initializeRuntime();
 	void attachFileWatch();
 	void detachFileWatch();
 

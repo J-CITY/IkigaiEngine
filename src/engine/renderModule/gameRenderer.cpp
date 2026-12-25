@@ -14,6 +14,7 @@
 #include "profilerModule/profiler.h"
 #include "profilerModule/profilerSpy.h"
 #include "renderGraph/computeStage.h"
+#include "renderGraph/pipelinePreparation.h"
 #include "renderGraph/screenProbeStage.h"
 #include "renderModule/virtualGeometry/virtualGeometryRenderer.h"
 #include "renderModule/virtualGeometry/virtualMeshAsset.h"
@@ -69,7 +70,9 @@
 #include <exception>
 #include <functional>
 #include <iostream>
+#include <magic_enum.hpp>
 #include <numbers>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string_view>
@@ -85,6 +88,110 @@ namespace IKIGAI::RENDER {
 std::shared_ptr<RayTracingProgram> LoadRayTracingProgram(Renderer&, const std::string&);
 
 namespace {
+	class RenderFrameRecorder {
+	public:
+		RenderFrameRecorder(
+			const RenderGraphPipeline& pipeline, uint64_t frame, uint64_t revision, const std::string& scene, PresentationMode presentation) {
+			Snapshot = std::make_shared<RenderPassInspectionSnapshot>();
+			Snapshot->Frame = frame;
+			Snapshot->PipelineRevision = revision;
+			Snapshot->Pipeline = pipeline.mPipelineAsset.empty() ? pipeline.mDescriptor.Name : pipeline.mPipelineAsset;
+			Snapshot->Scene = scene;
+			Snapshot->Backend = magic_enum::enum_name(DriverInterface::settings.backend);
+			Snapshot->ExplicitGraph = pipeline.mDescriptor.Graph.Enabled;
+			Snapshot->EditorViewport = presentation == PresentationMode::EditorViewport;
+			const auto add = [&](const PipelineStage& stage, const std::string& group) -> RenderPassSnapshot& {
+				mPassIndices.emplace(&stage, Snapshot->Passes.size());
+				auto& pass = Snapshot->Passes.emplace_back();
+				pass.Name = stage.mName;
+				pass.Group = group;
+				pass.Content = stage.mDrawContent;
+				const auto& descriptor = stage.mDescriptor;
+				const auto addOutput = [&](const std::string& name) {
+					if (!name.empty() && std::ranges::find(pass.Outputs, name) == pass.Outputs.end()) {
+						pass.Outputs.push_back(name);
+					}
+				};
+				for (const auto& output : descriptor.Writes) {
+					addOutput(output);
+				}
+				for (const auto& use : descriptor.ResourceUses) {
+					if (GRAPH::IsWrite(use.Mode)) {
+						addOutput(use.Resource);
+					}
+				}
+				for (const auto& [output, input] : descriptor.Bypass) {
+					addOutput(output);
+				}
+				const auto& frames = pipeline.mDescriptor.FrameBuffers;
+				const auto framebuffer = std::ranges::find(frames, descriptor.FrameBuffer, &RenderGraphPipeline::FrameDesc::Name);
+				if (framebuffer != frames.end()) {
+					for (const auto& name : framebuffer->Textures) {
+						addOutput(name);
+					}
+					addOutput(framebuffer->Depth);
+				}
+				else if (descriptor.FrameBuffer.empty() && stage.mDrawContent != DrawContent::COMPUTE && stage.mDrawContent != DrawContent::RAY_TRACE
+					&& stage.mDrawContent != DrawContent::LIGHT_ACCUMULATION && stage.mDrawContent != DrawContent::FRAME_GENERATION) {
+					pass.PresentationOutput = true;
+				}
+				addOutput(descriptor.Compute.MipChain.Texture);
+				if (stage.mDrawContent == DrawContent::UPSCALE) {
+					if (const auto output = descriptor.Bindings.find("Output"); output != descriptor.Bindings.end()) {
+						addOutput(output->second);
+						pass.PresentationOutput = false;
+					}
+				}
+				return pass;
+			};
+			for (const auto& stage : pipeline.mStartStages) {
+				add(*stage, "StartStages");
+			}
+			const auto& plan = pipeline.mGraphPlan;
+			for (size_t order = 0; order < plan.Schedule.size(); ++order) {
+				const auto& scheduled = plan.Schedule[order];
+				auto& pass = add(*pipeline.mStageIndex[scheduled.Id], "Stages");
+				pass.GraphPass = scheduled.Id;
+				pass.ScheduleIndex = order;
+				pass.PlannedQueue = scheduled.ExecutionQueue;
+				pass.WaitForCompute = scheduled.WaitForCompute;
+				for (const auto& barrier : scheduled.Barriers) {
+					pass.BarrierResources.push_back(plan.ResourceNames.at(barrier.Resource));
+				}
+			}
+			for (auto id : plan.Culled) {
+				auto& pass = add(*pipeline.mStageIndex[id], "Stages");
+				pass.GraphPass = id;
+				pass.Culled = true;
+			}
+			for (const auto& [name, light] : pipeline.mLightPasses) {
+				const auto addGroup = [&](const RenderGraphPipeline::StagesArr& stages, const char* phase) {
+					for (const auto& stage : stages) {
+						add(*stage, name + "/" + phase);
+					}
+				};
+				addGroup(light.InitStages, "Init");
+				addGroup(light.PrepareStages, "Prepare");
+				addGroup(light.CaptureStages, "Capture");
+				addGroup(light.ResolveStages, "Resolve");
+			}
+		}
+		size_t record(const PipelineStage& stage, GRAPH::Queue queue, PassExecutionStatus status, const char* detail = "") {
+			const auto index = Snapshot->Events.size();
+			Snapshot->Events.push_back({ mPassIndices.at(&stage), status, queue, detail });
+			return index;
+		}
+		void skip(size_t index, const char* detail) {
+			auto& event = Snapshot->Events.at(index);
+			event.Status = PassExecutionStatus::Skipped;
+			event.Detail = detail;
+		}
+		std::shared_ptr<RenderPassInspectionSnapshot> Snapshot;
+
+	private:
+		std::map<const PipelineStage*, size_t> mPassIndices;
+	};
+
 	void updateTextureStreaming(const std::vector<RenderChunk>& chunks, const MATH::Matrix4f& viewProjection, float projectionPixels) {
 		auto& streaming = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>().streaming();
 		if (streaming.empty()) {
@@ -394,6 +501,7 @@ void GameRenderer::renderScene() {
 	prepareEditorViewport();
 	const auto input = mContext.sceneInput();
 	if (input.loading || !input.scene) {
+		mLatestInspection.reset();
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 		if (mGpuSceneMaterials) {
 			mGpuSceneMaterials->clear(*mContext.render);
@@ -411,7 +519,6 @@ void GameRenderer::renderScene() {
 	}
 	auto& render = mContext.render;
 
-	auto camera = scene.findMainCamera();
 	const auto asset = HasCliRenderPipelineOverride() ? mStartupPipelineAsset
 		: scene.renderPipelineAsset.empty()			  ? DriverInterface::settings.defaultPipeline
 													  : scene.renderPipelineAsset;
@@ -448,7 +555,7 @@ void GameRenderer::renderScene() {
 		mRenderedTopologyRevision = scene.renderTopologyRevision;
 	}
 
-	if (auto mainCameraComponent = scene.findMainCamera()) {
+	if (auto mainCameraComponent = scene.findRenderCamera()) {
 
 		auto sz = presentationSize();
 		auto winWidth = sz.x;
@@ -479,6 +586,7 @@ void GameRenderer::renderScene() {
 		// mDriver->applyStateMask(glState);
 	}
 	else {
+		mLatestInspection.reset();
 		auto& screenshot = CAPTURE::ScreenshotService::Get();
 		if (screenshot.pending() && !screenshot.textureName().empty()) {
 			render->getDriver()->screenshotReadback().fail("Screenshot pipeline texture was not produced: " + screenshot.textureName());
@@ -861,7 +969,7 @@ void GameRenderer::renderScene(
 	RenderStatistics::Get().beginFrame();
 	ParticleRenderer::prepareGpuBursts(scene, *mContext.render);
 	auto* hairDebug = HairRenderer::prepare(scene);
-	auto renderSceneCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("GameRenderer::renderScene") : nullptr;
+	PROFILER::ProfilerSpy renderSceneCpuProfile("GameRenderer::renderScene");
 #if USE_PHYSICS_3D
 	if (!mDeformableRenderer) {
 		mDeformableRenderer = std::make_shared<DeformableRenderer>();
@@ -1018,7 +1126,29 @@ void GameRenderer::renderScene(
 		mGpuScene.reset();
 	}
 #endif
-	auto shadowChunks = mSceneRenderData.findAndSortDrawables(scene, cameraPosition, mEmptyMaterial, gpuSnapshot, drawableDomain, true);
+	bool rayTracingActive = false, raySceneNeeded = false, progressive = false, rayLightsNeeded = false;
+	for (const auto* stages : mRenderPipeline->stageGroups()) {
+		for (const auto& stage : *stages) {
+			if (stage->mDescriptor.Enabled && stage->mRayTracingProgram) {
+				rayTracingActive = true;
+				progressive |= stage->mDescriptor.Progressive;
+				for (const auto& [name, source] : stage->mDescriptor.Bindings) {
+					if (source == "engine_Lights") {
+						rayLightsNeeded = true;
+					}
+					if (source == "@Scene" || source == "@Triangles" || source == "@Instances") {
+						raySceneNeeded = true;
+					}
+				}
+			}
+		}
+	}
+	std::optional<RenderChunk> rayRemainder;
+	if (raySceneNeeded) {
+		rayRemainder.emplace(nullptr, UTILS::WeakPtr<ECS::CameraComponent> {}, drawableDomain);
+	}
+	auto shadowChunks = mSceneRenderData.findAndSortDrawables(
+		scene, cameraPosition, mEmptyMaterial, gpuSnapshot, drawableDomain, true, rayRemainder ? &*rayRemainder : nullptr);
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 	if (gpuSnapshot) {
 		IKIGAI_PROFILE_SCOPE("Prepare GPU Scene Draws");
@@ -1095,29 +1225,18 @@ void GameRenderer::renderScene(
 			++i;
 		}
 	}
-	bool rayTracingActive = false, raySceneNeeded = false, progressive = false, rayLightsNeeded = false;
-	for (const auto* stages : mRenderPipeline->stageGroups()) {
-		for (const auto& stage : *stages) {
-			if (stage->mDescriptor.Enabled && stage->mRayTracingProgram) {
-				rayTracingActive = true;
-				progressive |= stage->mDescriptor.Progressive;
-				for (const auto& [name, source] : stage->mDescriptor.Bindings) {
-					if (source == "engine_Lights") {
-						rayLightsNeeded = true;
-					}
-					if (source == "@Scene" || source == "@Triangles" || source == "@Instances") {
-						raySceneNeeded = true;
-					}
-				}
-			}
-		}
-	}
 	if (raySceneNeeded) {
 		IKIGAI_PROFILE_SCOPE("Prepare Ray Tracing Scene");
 		// The RT lane consumes stable cooked fallback meshes. Raster cascades may
 		// skip selected draws but never change this input or its mesh identities.
-		const auto& rayProxyChunks = shadowChunks;
-		prepareRayTracingScene(rayProxyChunks);
+		const bool hasRemainder = !rayRemainder->opaqueDrawablesForward.empty() || !rayRemainder->opaqueDrawablesDeferred.empty();
+		if (hasRemainder) {
+			shadowChunks.push_back(std::move(*rayRemainder));
+		}
+		prepareRayTracingScene(shadowChunks);
+		if (hasRemainder) {
+			shadowChunks.pop_back();
+		}
 	}
 	else {
 		mRenderPipeline->mHistory.beginFrame();
@@ -1260,9 +1379,20 @@ void GameRenderer::renderScene(
 			break;
 		}
 	}
+	std::unique_ptr<RenderFrameRecorder> frameRecorder;
+	if (mInspectionRequested || mFrameCaptureRequested) {
+		frameRecorder = std::make_unique<RenderFrameRecorder>(*mRenderPipeline, mFrameCount, mPipelineRevision, sceneSourcePath, mPresentationMode);
+	}
 	std::function<void(PipelineStage*, bool)> runStage;
 	runStage = [&](PipelineStage* stage, bool graphManaged) {
+		const auto event = frameRecorder ? frameRecorder->record(*stage, GRAPH::Queue::GRAPHICS, PassExecutionStatus::Executed) : 0;
+		const auto skip = [&](const char* detail) {
+			if (frameRecorder) {
+				frameRecorder->skip(event, detail);
+			}
+		};
 		if (!stage->mDescriptor.Enabled || (upscaleEnabled && (stage->mName == "TAA" || stage->mName == "fxaa"))) {
+			skip(!stage->mDescriptor.Enabled ? "Disabled (may clear, bypass or run light init)" : "Replaced by upscaler");
 			if (stage->mDrawContent == DrawContent::LIGHT_ACCUMULATION) {
 				for (auto& init : mRenderPipeline->mLightPasses.at(stage->mDescriptor.LightPass).InitStages) {
 					runStage(init.get(), false);
@@ -1281,6 +1411,7 @@ void GameRenderer::renderScene(
 			return;
 		}
 		if (stage->mDescriptor.Once && stage->mExecuted) {
+			skip("Already initialized (Once)");
 			return;
 		}
 		if (stage->mDescriptor.UpdateInterval < 1) {
@@ -1288,12 +1419,15 @@ void GameRenderer::renderScene(
 		}
 		const bool cloudShadowUpdate = stage->mName == "CloudShadowMap" && mCloudShadowNeedsUpdate;
 		if (stage->mName == "CloudShadowMap" && mEnvironmentState.CloudShadowMap.w > .5f && !cloudShadowUpdate) {
+			skip("Cloud shadow map unchanged");
 			return;
 		}
 		if (stage->mDescriptor.UpdateInterval > 1 && mFrameCount == 0 && !cloudShadowUpdate) {
+			skip("Update interval excludes first frame");
 			return;
 		}
 		if (mFrameCount % stage->mDescriptor.UpdateInterval != 0 && !cloudShadowUpdate) {
+			skip("Update interval");
 			return;
 		}
 		IKIGAI_PROFILE_SCOPE("Record Render Graph Stage");
@@ -1306,7 +1440,7 @@ void GameRenderer::renderScene(
 		setFrameState(writesMotion || mRenderPipeline->mPostProcess.usesCameraHistory(stage) ? cameraFrameState : lightingFrameState);
 		auto stageProfile = mGpuProfiler.measure(stage->mName);
 		auto stageStatistics = RenderStatistics::Get().measureStage(stage->mName);
-		auto stageCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Stage::" + stage->mName) : nullptr;
+		PROFILER::ProfilerSpy stageCpuProfile(PROFILER::Profiler::IsRecording() ? "Stage::" + stage->mName : std::string {});
 		const bool vgVisibility = stage->mDrawContent == DrawContent::VIRTUAL_GEOMETRY_VISIBILITY;
 		if (vgVisibility || stage->mDrawContent == DrawContent::VIRTUAL_GEOMETRY_RESOLVE) {
 			auto& render = *mContext.render;
@@ -1349,6 +1483,11 @@ void GameRenderer::renderScene(
 				mGpuSceneStage->mMaterial->unbind();
 				render.setFrameBuffer(nullptr);
 			}
+			else {
+				skip("No GPU scene occlusion post work");
+			}
+#else
+			skip("GPU-driven submission unavailable");
 #endif
 			stage->mExecuted = true;
 			return;
@@ -1366,6 +1505,9 @@ void GameRenderer::renderScene(
 				render.resetScissor();
 				mVirtualGeometry->drawOcclusionPost(render, { mEngineUbo, mFrameUbo, mEmptyTexture });
 				render.setFrameBuffer(nullptr);
+			}
+			else {
+				skip("No virtual geometry occlusion post work");
 			}
 			stage->mExecuted = true;
 			return;
@@ -1410,7 +1552,9 @@ void GameRenderer::renderScene(
 				for (auto& capture : pass.CaptureStages) {
 					const auto& type = capture->mDescriptor.ShadowType;
 					const int captureType = type == "directional" ? 1 : type == "spot" ? 2 : 0;
-					if (captureType != light.type) {
+					// A streamed rectangle uses radial blocker depths from its centre.
+					// Only the linear-distance cube contract supports area filtering.
+					if (captureType != light.type && !(rectangle && type == "pointCube")) {
 						continue;
 					}
 					if (type == "pointCube") {
@@ -1478,10 +1622,16 @@ void GameRenderer::renderScene(
 		}
 		if (stage->mDrawContent == DrawContent::COMPUTE) {
 			if (stage->mCompute) {
+				if (stage->mCompute->Bypassed || !stage->mCompute->Resolved) {
+					skip("Compute bypassed or unavailable");
+				}
 				runComputeStage(*stage, false, graphManaged);
 				return;
 			}
 			if (!stage->mDescriptor.Program.empty()) {
+				if (!stage->mRayTracingProgram) {
+					skip("Ray query program unavailable (bypass)");
+				}
 				runRayTracingStage(*stage);
 				return;
 			}
@@ -1504,11 +1654,15 @@ void GameRenderer::renderScene(
 			return;
 		}
 		if (stage->mDrawContent == DrawContent::RAY_TRACE) {
+			if (!stage->mRayTracingProgram) {
+				skip("Ray tracing program unavailable (bypass)");
+			}
 			runRayTracingStage(*stage);
 			return;
 		}
 		if (stage->mDrawContent == DrawContent::FRAME_GENERATION) {
 			if (mPresentationMode == PresentationMode::EditorViewport) {
+				skip("Frame generation unavailable in editor viewport");
 				stage->mExecuted = true;
 				return;
 			}
@@ -1548,6 +1702,9 @@ void GameRenderer::renderScene(
 			}
 			if (stage->mDescriptor.Unsupported == "ERROR" && !presentationDriver->mFrameGenerationStatus.Reason.empty()) {
 				throw UnsupportedFrameGeneration(presentationDriver->mFrameGenerationStatus.Reason);
+			}
+			if (!presentationDriver->mFrameGenerationStatus.Active) {
+				skip("Frame generation inactive");
 			}
 			stage->mExecuted = true;
 			return;
@@ -1755,7 +1912,7 @@ void GameRenderer::renderScene(
 			std::cout << "Pipeline update: " << stage->mName << std::endl;
 		}
 	};
-	auto submitCpuProfile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("GameRenderer::submitStages") : nullptr;
+	std::optional<PROFILER::ProfilerSpy> submitCpuProfile(std::in_place, "GameRenderer::submitStages");
 	if (!mRenderPipeline->mIsInitialized) {
 		for (auto& stage : mRenderPipeline->mStartStages) {
 			runStage(stage.get(), false);
@@ -1796,6 +1953,11 @@ void GameRenderer::renderScene(
 		auto* stage = mRenderPipeline->mStageIndex[pass.Id];
 		if (asyncCompute && pass.ExecutionQueue == GRAPH::Queue::ASYNC_COMPUTE
 			&& (stage->mCompute->AsyncImageProgramBindings.empty() || presentationDriver->supportsGraphComputeImages())) {
+			if (frameRecorder) {
+				const bool bypassed = stage->mCompute->Bypassed || !stage->mCompute->Resolved;
+				frameRecorder->record(*stage, GRAPH::Queue::ASYNC_COMPUTE, bypassed ? PassExecutionStatus::Skipped : PassExecutionStatus::Executed,
+					bypassed ? "Compute bypassed or unavailable" : "");
+			}
 			IKIGAI_PROFILE_SCOPE("Record Async Compute Stage");
 			IKIGAI_PROFILE_ZONE_TEXT(stage->mName.data(), stage->mName.size());
 			setFrameState(lightingFrameState);
@@ -1847,9 +2009,67 @@ void GameRenderer::renderScene(
 	if (mFrameCount % 60 == 59) {
 		logHistoryCounters(false);
 	}
+	if (frameRecorder) {
+		if (mInspectionRequested) {
+			mLatestInspection = frameRecorder->Snapshot;
+			mInspectionRequested = false;
+		}
+		if (mFrameCaptureRequested) {
+			mCapturedFrame = frameRecorder->Snapshot;
+			mFrameCaptureRequested = false;
+		}
+	}
 }
 
 namespace {
+	// A directional shadow map only clips casters along its two image axes.
+	// Keep the full depth range and the original instance order in each cascade.
+	std::shared_ptr<InstanceBatch> CullDirectionalShadowInstances(const Drawable& drawable, const MATH::Matrix4f& lightViewProjection) {
+		const auto& deformation = drawable.material->deformation();
+		if (!drawable.mesh || drawable.skeleton || drawable.animationPlayable || drawable.facialAnimation || drawable.hairCards
+			|| drawable.mAnimOffset || drawable.mAnimLocalTransform || drawable.mAnimGlobalTransform || drawable.mesh->vertexLayout()
+			|| !drawable.mesh->morphTargets().empty() || deformation.Mode == DeformationMode::Fur || drawable.material->getGPUInstances() != 1) {
+			return drawable.instances;
+		}
+		const auto& sphere = drawable.mesh->getBoundingSphere();
+		if (!(sphere.radius > 0.f)) {
+			return drawable.instances;
+		}
+		// deformWorld rotates the offset from the root towards offset + bend while
+		// preserving its length. The displacement is at most twice the clamped bend.
+		const float padding = deformation.Mode == DeformationMode::None ? 0.f : 2.f * deformation.MaxBend;
+		const auto* light = lightViewProjection.getData();
+		const MATH::Vector3f axes[] = { { light[0], light[1], light[2] }, { light[4], light[5], light[6] } };
+		const float limits[] = { 1.0001f + padding * MATH::Vector3f::Length(axes[0]), 1.0001f + padding * MATH::Vector3f::Length(axes[1]) };
+		const auto& transforms = drawable.instances->transforms();
+		std::vector<InstanceTransform> visible;
+		size_t firstOutside = transforms.size();
+		for (size_t index = 0; index < transforms.size(); ++index) {
+			const auto& transform = transforms[index];
+			const auto& world = transform.World;
+			const auto center = lightViewProjection.transform(world.transform(sphere.position));
+			const auto outside = [&](size_t axis) {
+				// The transpose maps the projection axis into local space, including nonuniform scale.
+				const auto localAxis = world.transformInverseDirection(axes[axis]);
+				const float extent = sphere.radius * MATH::Vector3f::Length(localAxis);
+				return std::abs(center[axis]) > limits[axis] + extent;
+			};
+			if (outside(0) || outside(1)) {
+				if (firstOutside == transforms.size()) {
+					firstOutside = index;
+					visible.insert(visible.end(), transforms.begin(), transforms.begin() + index);
+				}
+			}
+			else if (firstOutside != transforms.size()) {
+				visible.push_back(transform);
+			}
+		}
+		if (firstOutside == transforms.size()) {
+			return drawable.instances;
+		}
+		return visible.empty() ? nullptr : std::make_shared<InstanceBatch>(std::move(visible));
+	}
+
 	// Project rigid mesh bounds onto the XY axes of the orthographic cascade or
 	// page. Keeping depth unrestricted also preserves casters ahead of receivers.
 	// Deformed and instanced geometry may extend beyond the source sphere.
@@ -1896,7 +2116,7 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 	const int lightType = type == "directional" ? 1 : type == "spot" ? 2 : (type == "point" || type == "pointCube") ? 0 : -2;
 	int index = mCaptureLightIndex;
 	for (size_t i = 0; index < 0 && i < mLights.size(); ++i) {
-		if (mLights[i].type == lightType
+		if (mLights[i].type == lightType && mLights[i].shadowEnabled
 			&& (stage->mDescriptor.ShadowLightId < 0 || (i < mLightObjectIds.size() && mLightObjectIds[i] == stage->mDescriptor.ShadowLightId))) {
 			index = static_cast<int>(i);
 			break;
@@ -1923,6 +2143,9 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 		const int columns = lightType == 1 ? 2 : lightType == 0 ? 3 : 1, rows = faces / columns;
 		const int base = lightType == 1 ? 0 : lightType == 2 ? 4 : 5;
 		const bool singleCascade = lightType == 1 && stage->mDescriptor.SingleDirectionalCascade;
+		const auto shadowShader = mOverrideMaterial ? mOverrideMaterial->getShader() : nullptr;
+		const bool cullInstances = lightType == 1 && shadowShader && shadowShader->mPath == "/shaders/render/portable/shadow.shader"
+			&& shadowShader->pbrLayerVariant() == "/shaders/render/portable/shadowLayered.shader";
 		if (lightType == 1) {
 			mShadowData.LightIndices.x = static_cast<float>(index);
 			// Keep the 2x2 atlas layout even when only the outermost tile is rendered.
@@ -2049,6 +2272,18 @@ void GameRenderer::captureShadows(PipelineStage& active, const std::vector<Rende
 						if (lightType == 1 && !IntersectsDirectionalShadow(drawable, casterMatrix)) {
 							return;
 						}
+						if (cullInstances && drawable.instances) {
+							auto visible = CullDirectionalShadowInstances(drawable, casterMatrix);
+							if (!visible) {
+								return;
+							}
+							if (visible != drawable.instances) {
+								auto clipped = drawable;
+								clipped.instances = std::move(visible);
+								drawDrawable(clipped);
+								return;
+							}
+						}
 						drawDrawable(drawable);
 					}
 				};
@@ -2117,6 +2352,16 @@ const RenderGraphPipeline& GameRenderer::getCurrentPipeline() const {
 }
 
 void GameRenderer::setPipeline(std::unique_ptr<RenderGraphPipeline>&& renderPipeline) {
+#if defined(IKIGAI_USE_GPU_DRIVEN)
+	// Releasing bindless slots can synchronize with the driver. Keep the old graph alive until it succeeds.
+	if (mGpuSceneMaterials) {
+		mGpuSceneMaterials->clear(*mContext.render);
+		mGpuSceneMaterials.reset();
+	}
+#endif
+	mActiveStage = nullptr;
+	mOverrideMaterial.reset();
+	mPreviousCamera = nullptr;
 	mRayScene.reset();
 	mRayTopLevels.clear();
 	mRayTriangles.reset();
@@ -2139,13 +2384,12 @@ void GameRenderer::setPipeline(std::unique_ptr<RenderGraphPipeline>&& renderPipe
 		renderPipeline->mHistory.invalidate(HistoryReason::PipelineReload);
 	}
 	mRenderPipeline = std::move(renderPipeline);
+	++mPipelineRevision;
+	mLatestInspection.reset();
+	mGpuProfiler.reset();
 #if defined(IKIGAI_USE_GPU_DRIVEN)
 	mGpuSceneStage = nullptr;
 	mGpuScene.reset();
-	if (mGpuSceneMaterials) {
-		mGpuSceneMaterials->clear(*mContext.render);
-		mGpuSceneMaterials.reset();
-	}
 	if (mRenderPipeline->mDescriptor.Execution.DrivenMode.value_or(SubmissionMode::CPU) != SubmissionMode::CPU) {
 		const auto geometry = std::ranges::find_if(mRenderPipeline->mStages, [](const auto& stage) {
 			return stage->mDrawContent == DrawContent::DEFERRED && stage->mName == "Geometry" && stage->mDescriptor.OverrideMaterial
@@ -2933,18 +3177,28 @@ namespace {
 	}
 }
 
-RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer& renderer, const std::string& pipelineAsset)
-	: mDescriptor(ResolvePipelineSettings(descriptor))
-	, mSourceDescriptor(descriptor)
-	, mPipelineAsset(pipelineAsset) {
-	if (const auto frames = mDescriptor.Execution.FramesInFlight; frames && *frames != static_cast<int>(DriverInterface::settings.framesInFlight)) {
+PreparedPipeline PreparePipeline(const RenderGraphPipeline::Descriptor& source, RenderSettings::Backend backend) {
+	PreparedPipeline result;
+	result.descriptor = ResolvePipelineSettings(source);
+	if (const auto frames = result.descriptor.Execution.FramesInFlight;
+		frames && *frames != static_cast<int>(DriverInterface::settings.framesInFlight)) {
 		throw std::invalid_argument("Pipeline Execution.FramesInFlight must match the startup pipeline; select this pipeline at launch");
 	}
-	const auto backend = DriverInterface::settings.backend;
 	const auto visibility
-		= ConfigureVgVisibility(mDescriptor, backend == RenderSettings::Backend::VULKAN || backend == RenderSettings::Backend::DIRECTX12);
-	mGraphPlan = compileGraph(mDescriptor);
-	ValidateVgVisibilitySchedule(mDescriptor, mGraphPlan);
+		= ConfigureVgVisibility(result.descriptor, backend == RenderSettings::Backend::VULKAN || backend == RenderSettings::Backend::DIRECTX12);
+	result.visibilityIds = visibility.Ids;
+	result.compatibleGBuffer = visibility.CompatibleGBuffer;
+	result.plan = CompilePipelineGraph(result.descriptor, backend);
+	ValidateVgVisibilitySchedule(result.descriptor, result.plan);
+	return result;
+}
+
+RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer& renderer, const std::string& pipelineAsset)
+	: mSourceDescriptor(descriptor)
+	, mPipelineAsset(pipelineAsset) {
+	auto prepared = PreparePipeline(descriptor, DriverInterface::settings.backend);
+	mDescriptor = std::move(prepared.descriptor);
+	mGraphPlan = std::move(prepared.plan);
 	if (!mPipelineAsset.empty()) {
 		mPipelineWriteTime = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().lastWriteTime(mPipelineAsset);
 	}
@@ -2963,9 +3217,9 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 	if (!mSupportsRenderScale && DriverInterface::settings.upscaler.resolution.scale != 1.f) {
 		std::cout << "Render scale fixed at 1 (no RENDER targets): " << mPipelineAsset << '\n';
 	}
-	if (!visibility.Ids.empty()) {
-		mVgVisibilityIds = &mTextures.at(visibility.Ids);
-		if (visibility.CompatibleGBuffer && renderer.gpuFeatures().FragmentPrimitiveId) {
+	if (!prepared.visibilityIds.empty()) {
+		mVgVisibilityIds = &mTextures.at(prepared.visibilityIds);
+		if (prepared.compatibleGBuffer && renderer.gpuFeatures().FragmentPrimitiveId) {
 			try {
 				mVgVisibilityShader = RESOURCES::ShaderLoader::Create("/shaders/virtualGeometry/vgVisibility.shader");
 			} catch (const std::exception& error) {
@@ -3002,6 +3256,75 @@ RenderGraphPipeline::RenderGraphPipeline(const Descriptor& descriptor, Renderer&
 		mPostProcess.resolve(*stage);
 	}
 	mGraphBarriers = resolveGraphBarriers(mDescriptor, mGraphPlan);
+}
+
+void GameRenderer::applyPipelineGraph(const RenderGraphPipeline::Descriptor& source) {
+	auto& renderer = *mContext.render;
+	if (!mRenderPipeline || renderer.hasActiveFrame()) {
+		throw std::logic_error("Apply graph requires an active pipeline between frames");
+	}
+	const auto size = presentationSize();
+	if (size.x <= 0 || size.y <= 0) {
+		throw std::runtime_error("Restore the viewport before applying a graph");
+	}
+
+	// Present/replay may still own snapshots of the previous passes and their ImGui textures.
+	renderer.waitForPendingPresent();
+	auto* driver = renderer.getDriver();
+	driver->waitForCompletion(driver->completion().lastSubmitted());
+
+	auto descriptor = source;
+	if (!mRenderPipeline->mSettingsOverrideAsset.empty()) {
+		descriptor.SettingsAsset = mRenderPipeline->mSettingsOverrideAsset;
+	}
+	auto candidate = std::make_unique<RenderGraphPipeline>(descriptor, renderer, mRenderPipeline->mPipelineAsset);
+	candidate->mSettingsOverrideAsset = mRenderPipeline->mSettingsOverrideAsset;
+	candidate->mAccelerationStructures = mRenderPipeline->mAccelerationStructures;
+	const auto validateStage = [&](const PipelineStage& stage) {
+		const auto& desc = stage.mDescriptor;
+		if (desc.Draw == DrawContent::LIGHT_ACCUMULATION && !candidate->mLightPasses.contains(desc.LightPass)) {
+			throw std::invalid_argument("Unknown light pass in " + desc.Name);
+		}
+		for (const auto& [output, input] : desc.Bypass) {
+			if (!candidate->mTextures.contains(output) || !candidate->mTextures.contains(input)) {
+				throw std::invalid_argument("Unknown bypass texture in " + desc.Name);
+			}
+		}
+		if (!desc.Enabled) {
+			return;
+		}
+		if (desc.UpdateInterval < 1) {
+			throw std::invalid_argument("Invalid stage update interval: " + desc.Name);
+		}
+		if (desc.Draw == DrawContent::QUAD && !stage.mMaterial) {
+			throw std::invalid_argument("Fullscreen stage requires Material: " + desc.Name);
+		}
+		if (desc.Draw == DrawContent::COMPUTE && !stage.mCompute && desc.Program.empty()
+			&& (!stage.mMaterial || desc.DispatchTexture.empty() || !candidate->mTextures.contains(desc.DispatchTexture))) {
+			throw std::invalid_argument("Compute requires material and a valid DispatchTexture: " + desc.Name);
+		}
+	};
+	for (const auto& stage : candidate->mStartStages) {
+		validateStage(*stage);
+	}
+	for (const auto& pass : candidate->mGraphPlan.Schedule) {
+		validateStage(*candidate->mStageIndex.at(pass.Id));
+	}
+	for (const auto& [name, light] : candidate->mLightPasses) {
+		const auto& provider = light.Descriptor.ShadowProviderStage;
+		if (!provider.empty() && std::ranges::none_of(light.PrepareStages, [&](const auto& stage) { return stage->mName == provider; })) {
+			throw std::invalid_argument("Unknown shadow provider " + provider + " in " + name);
+		}
+		for (const auto* group : { &light.InitStages, &light.PrepareStages, &light.CaptureStages, &light.ResolveStages }) {
+			for (const auto& stage : *group) {
+				validateStage(*stage);
+			}
+		}
+	}
+	// These allocations normally happen lazily in renderScene. An invalid target must fail before publication.
+	candidate->prepareUpscaler(renderer, size.x, size.y);
+	candidate->resize(renderer, size.x, size.y);
+	setPipeline(std::move(candidate));
 }
 
 void GameRenderer::reloadPipelineSettings(const std::string& asset) {
@@ -3063,18 +3386,16 @@ void RenderGraphPipeline::reloadSettings(Renderer& renderer, const std::string& 
 		structure.SettingsAsset.clear();
 		previous.SettingsAsset.clear();
 		if (UTILS::ToJson(structure).unwrap() != UTILS::ToJson(previous).unwrap()) {
-			throw std::runtime_error("Pipeline graph changed; restart to apply resource/stage changes. Only Settings/SettingsAsset can reload live.");
+			throw std::runtime_error("Pipeline structure changed. Use Apply graph in Render Graph Editor to rebuild passes and resources.");
 		}
 	}
 	const auto overrideAsset = asset.empty() ? mSettingsOverrideAsset : asset;
 	if (!overrideAsset.empty()) {
 		source.SettingsAsset = overrideAsset;
 	}
-	auto candidate = ResolvePipelineSettings(source);
-	const auto backend = DriverInterface::settings.backend;
-	ConfigureVgVisibility(candidate, backend == RenderSettings::Backend::VULKAN || backend == RenderSettings::Backend::DIRECTX12);
-	auto graphPlan = compileGraph(candidate);
-	ValidateVgVisibilitySchedule(candidate, graphPlan);
+	auto prepared = PreparePipeline(source, DriverInterface::settings.backend);
+	auto& candidate = prepared.descriptor;
+	auto& graphPlan = prepared.plan;
 	auto graphBarriers = resolveGraphBarriers(candidate, graphPlan);
 	if (candidate.Graph.Enabled) {
 		for (size_t i = 0; i < candidate.Stages.size(); ++i) {

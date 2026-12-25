@@ -38,7 +38,7 @@
           "LightCulling": false
         },
         {
-          "ThirdPersonCameraComponentType": "class IKIGAI::ECS::ThirdPersonCameraComponent",
+          "CharacterCameraComponentType": "class IKIGAI::ECS::CharacterCameraComponent",
           "Camera": {
             "ObjectId": 1,
             "Component": "CameraComponent"
@@ -163,7 +163,7 @@
           },
           "Camera": {
             "ObjectId": 1,
-            "Component": "ThirdPersonCameraComponent"
+            "Component": "CharacterCameraComponent"
           }
         },
         {

@@ -199,7 +199,7 @@ void DriverDx12::fillBuffers(std::span<const BufferFill> fills) {
 	std::barrier start(2);
 	const auto record = [&](size_t lane) {
 		start.arrive_and_wait();
-		auto profile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("RecordDx12BufferFills") : nullptr;
+		PROFILER::ProfilerSpy profile("RecordDx12BufferFills");
 		auto& list = lists[lane];
 		for (size_t index = lane; index < fills.size(); index += lists.size()) {
 			const auto& fill = fills[index];

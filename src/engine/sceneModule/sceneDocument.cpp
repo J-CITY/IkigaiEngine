@@ -8,6 +8,21 @@ namespace IKIGAI::SCENE_SYSTEM::DOCUMENT {
 namespace {
 	constexpr std::size_t MaxPrefabDepth = 64;
 
+	Json NormalizeScriptParameters(Json parameters) {
+		if (parameters.is_null()) {
+			return Json::object();
+		}
+		if (parameters.is_object()) {
+			for (const char* key : { "Numbers", "Booleans", "Strings" }) {
+				if (const auto field = parameters.find(key);
+					field != parameters.end() && (field->is_null() || (field->is_object() && field->empty()))) {
+					parameters.erase(field);
+				}
+			}
+		}
+		return parameters;
+	}
+
 	struct RenderDescriptor {
 		std::string RenderPipeline = {};
 		template <class Context> constexpr static void serde(Context& context, RenderDescriptor& value) {
@@ -547,10 +562,18 @@ Json DiffObject(const Json& baseline, const Json& current) {
 			if (it.key() == type) {
 				continue;
 			}
-			const bool baseHas = baseComponent.contains(it.key());
-			if (!baseHas || baseComponent.at(it.key()) != it.value()) {
-				fields[it.key()] = it.value();
+			const auto baseValue = baseComponent.find(it.key());
+			if (baseValue != baseComponent.end() && *baseValue == it.value()) {
+				continue;
 			}
+			if (it.key() == "Parameters" && (type == "IkigaiScriptComponentType" || type == "ScriptComponentType")) {
+				// Old prefab sources omit Parameters. Treat all encodings of empty
+				// parameter groups alike so they keep inheriting from the source.
+				if (NormalizeScriptParameters(baseValue != baseComponent.end() ? *baseValue : Json {}) == NormalizeScriptParameters(it.value())) {
+					continue;
+				}
+			}
+			fields[it.key()] = it.value();
 		}
 		if (!fields.empty()) {
 			componentPatch[type] = std::move(fields);
@@ -887,6 +910,13 @@ Expanded Resolver::Expand(Json entry, const ReadFn& read) {
 		return expanded;
 	} catch (const std::exception& error) {
 		throw std::runtime_error(path + ": " + error.what());
+	}
+}
+
+void RemapInstance(Instance& instance, const IdMap& ids) {
+	RemapPrefabEntry(instance.entry, ids);
+	for (auto& object : instance.baseline) {
+		Remap(object, ids);
 	}
 }
 

@@ -1,13 +1,13 @@
 #include "spineAnimationEditor.h"
 
 #if defined(USE_EDITOR) && USE_JSON_VIEWS && !defined(OCULUS)
-#include "animationGraphCanvas.h"
 #include "coreModule/ecs/components/spineStateGraph.h"
 #include "coreModule/ecs/object.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "editorRender.h"
 #include "imgui.h"
 #include "misc/cpp/imgui_stdlib.h"
+#include "renderModule/spine/spineDrawable.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
 #include <cmath>
@@ -15,17 +15,49 @@
 #include <stdexcept>
 
 namespace IKIGAI::EDITOR {
-SpineAnimationEditor::SpineAnimationEditor() {
-	mStatus = "Open a .spinegraph resource from File Browser";
-	properties.emplace(
-		"spine.resource", Property { UI::ValueType::String, [this] { return Json(mPath.empty() ? "No Spine graph selected" : mPath); }, {}, {} });
-	properties.emplace("spine.status", Property { UI::ValueType::String, [this] { return Json(mStatus); }, {}, {} });
-	commands.emplace("spine.save", Command { {}, [this](const Json&) { save(); } });
-	commands.emplace("spine.reload", Command { {}, [this](const Json&) { reload(); } });
-	commands.emplace("spine.undo", Command { {}, [this](const Json&) { undo(); } });
-	commands.emplace("spine.redo", Command { {}, [this](const Json&) { redo(); } });
+SpineAnimationEditor::SpineAnimationEditor()
+	: AnimationGraphEditorBase("spine.", ".spinegraph") { }
+SpineAnimationEditor::~SpineAnimationEditor() = default;
+SpineAnimationEditor::Json SpineAnimationEditor::newGraph() const {
+	return { { "Version", 1 }, { "SkeletonPath", "" }, { "AtlasPath", "" }, { "InitialState", "Idle" }, { "Parameters", Json::object() },
+		{ "States", { { "Idle", { { "Animation", "idle" }, { "Loop", true } } } } } };
 }
-
+void SpineAnimationEditor::compile(const Json& graph) {
+	auto descriptor = ECS::SpineStateGraph::compile(graph);
+	if (auto* component = selectedComponent();
+		component && component->spine && component->skelPath == descriptor.SkeletonPath && component->atlasPath == descriptor.AtlasPath) {
+		(void)ECS::SpineStateGraph::compile(graph, component->spine.get());
+	}
+}
+void SpineAnimationEditor::onSaved() {
+	if (auto* component = selectedComponent(); component && component->graphPath == mDocument.path()) {
+		component->reloadGraph();
+	}
+}
+void SpineAnimationEditor::invalidate() {
+	mRuntime.reset();
+	mController.reset();
+}
+void SpineAnimationEditor::startPreview() {
+	const auto& graph = mDocument.current();
+	auto controller = std::make_unique<RENDER::SPINE::SpineController>();
+	// Pose inspection only needs region data. Avoid uploading textures or borrowing a scene controller.
+	auto atlas = ResourceDocument::read(graph.at("AtlasPath").get<std::string>());
+	auto json = ResourceDocument::read(graph.at("SkeletonPath").get<std::string>());
+	controller->_atlas = new spine::Atlas(atlas.c_str(), static_cast<int>(atlas.size()), "", nullptr, false);
+	spine::SkeletonJson reader(controller->_atlas);
+	controller->_skeletonData = reader.readSkeletonData(json.c_str());
+	if (!controller->_skeletonData) {
+		throw std::runtime_error(reader.getError().buffer());
+	}
+	auto descriptor = ECS::SpineStateGraph::compile(graph, controller.get());
+	controller->_drawable = new RENDER::SPINE::SkeletonDrawable(controller->_skeletonData);
+	auto runtime = std::make_unique<ECS::SpineStateGraph>();
+	runtime->start(std::move(descriptor), *controller);
+	mController = std::move(controller);
+	mRuntime = std::move(runtime);
+	mActiveState = mRuntime->state();
+}
 ECS::SpineComponent* SpineAnimationEditor::selectedComponent() const {
 	const auto selected = EditorRender::GlobalState.mSelectObject;
 	if (!selected) {
@@ -35,82 +67,29 @@ ECS::SpineComponent* SpineAnimationEditor::selectedComponent() const {
 	return component ? component.get() : nullptr;
 }
 
-bool SpineAnimationEditor::openResource(const std::string& path) {
-	try {
-		auto file = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().getLiveFile(path);
-		if (!file || !file->isValid()) {
-			throw std::runtime_error("Cannot read " + path);
-		}
-		auto document = Json::parse(file->readStr());
-		auto descriptor = ECS::SpineStateGraph::compile(document);
-		if (auto* component = selectedComponent();
-			component && component->spine && component->skelPath == descriptor.SkeletonPath && component->atlasPath == descriptor.AtlasPath) {
-			(void)ECS::SpineStateGraph::compile(document, component->spine.get());
-		}
-		beginDocument(path, std::move(document));
-		selectState(mSavedDocument.at("InitialState").get<std::string>());
-		return true;
-	} catch (const std::exception& error) {
-		mStatus = path + ": " + error.what();
-		return false;
-	}
-}
-
-void SpineAnimationEditor::reload() {
-	if (!mPath.empty()) {
-		openResource(mPath);
-	}
-}
-
-void SpineAnimationEditor::save() {
-	if (!hasDocument() || mPath.empty()) {
-		return;
-	}
-	try {
-		const auto& document = mHistory.at(mHistoryIndex);
-		auto descriptor = ECS::SpineStateGraph::compile(document);
-		if (auto* component = selectedComponent();
-			component && component->spine && component->skelPath == descriptor.SkeletonPath && component->atlasPath == descriptor.AtlasPath) {
-			(void)ECS::SpineStateGraph::compile(document, component->spine.get());
-		}
-		RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>().writeTextAtomic(mPath, document.dump(2)).get();
-		mSavedDocument = document;
-		if (auto* component = selectedComponent(); component && component->graphPath == mPath) {
-			component->reloadGraph();
-		}
-		mStatus = "Saved";
-	} catch (const std::exception& error) {
-		mStatus = std::string("Save rejected: ") + error.what();
-	}
-}
-
-void SpineAnimationEditor::onDocumentChanged() {
-	mSelectedTransition.reset();
-	if (hasDocument() && !mHistory.at(mHistoryIndex).at("States").contains(mSelectedState)) {
-		mSelectedState = mHistory.at(mHistoryIndex).value("InitialState", std::string());
-	}
-}
-
-void SpineAnimationEditor::selectState(const std::string& name) {
-	mSelectedState = name;
-	mSelectedTransition.reset();
-}
-
 void SpineAnimationEditor::drawAssets() {
 	ImGui::TextUnformatted("States");
 	if (!hasDocument()) {
 		return;
 	}
-	const auto& document = mHistory.at(mHistoryIndex);
+	const auto document = mDocument.current();
+	for (auto field : { "SkeletonPath", "AtlasPath" }) {
+		auto value = document.at(field).get<std::string>();
+		if (ImGui::InputText(field, &value)) {
+			auto next = mDocument.current();
+			next[field] = value;
+			record(std::move(next));
+		}
+	}
 	for (const auto& [name, state] : document.at("States").items()) {
 		if (ImGui::Selectable(name.c_str(), mSelectedState == name)) {
 			selectState(name);
 		}
 	}
-	ImGui::InputText("##new_spine_state", &mNewStateName);
-	ImGui::SameLine();
+	ImGui::SetNextItemWidth(-1);
+	ImGui::InputTextWithHint("##new_spine_state", "State name", &mNewStateName);
 	if (ImGui::Button("Add state")) {
-		if (mNewStateName.empty() || document.at("States").contains(mNewStateName)) {
+		if (mNewStateName.empty() || mNewStateName == "@AnyState" || document.at("States").contains(mNewStateName)) {
 			mStatus = "Enter a unique state name";
 		}
 		else {
@@ -122,78 +101,23 @@ void SpineAnimationEditor::drawAssets() {
 			mNewStateName.clear();
 		}
 	}
-	ImGui::Separator();
-	ImGui::TextUnformatted("Parameters");
-	for (const auto& [name, value] : document.value("Parameters", Json::object()).items()) {
-		ImGui::Text("%s = %s", name.c_str(), value.get<bool>() ? "true" : "false");
-	}
-	ImGui::InputText("##new_spine_parameter", &mNewParameterName);
-	ImGui::SameLine();
-	if (ImGui::Button("Add parameter")) {
-		if (mNewParameterName.empty() || document.value("Parameters", Json::object()).contains(mNewParameterName)) {
-			mStatus = "Enter a unique parameter name";
-		}
-		else {
-			auto next = document;
-			next["Parameters"][mNewParameterName] = false;
-			record(std::move(next));
-			mNewParameterName.clear();
-		}
-	}
+	drawParameters();
 }
-
-void SpineAnimationEditor::drawGraph() {
-	ImGui::TextUnformatted("Spine state graph");
-	if (!hasDocument()) {
-		return;
-	}
-	DrawAnimationGraphCanvas(
-		mHistory.at(mHistoryIndex), mSelectedState, [](const Json& state) { return state.value("Animation", std::string()); },
-		[this](const std::string& name) { selectState(name); });
-}
-
 void SpineAnimationEditor::drawDetails() {
 	ImGui::TextUnformatted("Details");
 	if (!hasDocument()) {
 		return;
 	}
-	const auto& document = mHistory.at(mHistoryIndex);
+	const auto document = mDocument.current();
 	if (!document.at("States").contains(mSelectedState)) {
 		return;
 	}
 	const auto& state = document.at("States").at(mSelectedState);
-	ImGui::TextUnformatted(mSelectedState.c_str());
-	if (ImGui::Button("Set initial")) {
-		auto next = document;
-		next["InitialState"] = mSelectedState;
-		record(std::move(next));
-	}
-	ImGui::SameLine();
-	if (ImGui::Button("Delete state")) {
-		if (document.at("States").size() <= 1) {
-			mStatus = "A graph needs at least one state";
-		}
-		else {
-			auto next = document;
-			next["States"].erase(mSelectedState);
-			for (auto& [name, remaining] : next["States"].items()) {
-				auto& transitions = remaining["Transitions"];
-				Json kept = Json::array();
-				for (const auto& transition : transitions) {
-					if (transition.value("Target", std::string()) != mSelectedState) {
-						kept.push_back(transition);
-					}
-				}
-				transitions = std::move(kept);
-			}
-			if (next.value("InitialState", std::string()) == mSelectedState) {
-				next["InitialState"] = next.at("States").begin().key();
-			}
-			record(std::move(next));
-		}
+	auto previous = mSelectedState;
+	drawStateActions();
+	if (previous != mSelectedState) {
 		return;
 	}
-	ImGui::Separator();
 	std::string animation = state.value("Animation", std::string());
 	if (ImGui::InputText("Animation", &animation) && !animation.empty()) {
 		auto next = document;
@@ -220,105 +144,44 @@ void SpineAnimationEditor::drawDetails() {
 		next["States"][mSelectedState]["Loop"] = loop;
 		record(std::move(next));
 	}
-	ImGui::Separator();
-	ImGui::TextUnformatted("Transitions");
-	const auto transitions = state.value("Transitions", Json::array());
-	for (size_t index = 0; index < transitions.size(); ++index) {
-		ImGui::PushID(static_cast<int>(index));
-		const auto target = transitions[index].value("Target", std::string());
-		if (ImGui::Selectable(target.c_str(), mSelectedTransition == index)) {
-			mSelectedTransition = index;
-		}
-		ImGui::PopID();
-	}
-	if (ImGui::Button("Add transition")) {
-		auto next = document;
-		const auto target = next.at("States").begin().key();
-		next["States"][mSelectedState]["Transitions"].push_back(
-			{ { "Target", target }, { "Parameter", "" }, { "Equals", true }, { "MixTime", 0.15f } });
-		record(std::move(next));
-		mSelectedTransition = transitions.size();
-	}
-	if (!mSelectedTransition || *mSelectedTransition >= transitions.size()) {
-		return;
-	}
-	const auto index = *mSelectedTransition;
-	const auto transition = transitions.at(index);
-	const auto target = transition.value("Target", std::string());
-	if (ImGui::BeginCombo("Target", target.c_str())) {
-		for (const auto& [name, candidate] : document.at("States").items()) {
-			if (ImGui::Selectable(name.c_str(), target == name)) {
-				auto next = document;
-				next["States"][mSelectedState]["Transitions"][index]["Target"] = name;
-				record(std::move(next));
-				mSelectedTransition = index;
-			}
-		}
-		ImGui::EndCombo();
-	}
-	const auto parameter = transition.value("Parameter", std::string());
-	if (ImGui::BeginCombo("Parameter", parameter.empty() ? "Always" : parameter.c_str())) {
-		if (ImGui::Selectable("Always", parameter.empty())) {
-			auto next = document;
-			next["States"][mSelectedState]["Transitions"][index]["Parameter"] = "";
-			record(std::move(next));
-			mSelectedTransition = index;
-		}
-		for (const auto& [name, value] : document.value("Parameters", Json::object()).items()) {
-			if (ImGui::Selectable(name.c_str(), parameter == name)) {
-				auto next = document;
-				next["States"][mSelectedState]["Transitions"][index]["Parameter"] = name;
-				record(std::move(next));
-				mSelectedTransition = index;
-			}
-		}
-		ImGui::EndCombo();
-	}
-	if (!parameter.empty()) {
-		bool equals = transition.value("Equals", true);
-		if (ImGui::Checkbox("Required value", &equals)) {
-			auto next = document;
-			next["States"][mSelectedState]["Transitions"][index]["Equals"] = equals;
-			record(std::move(next));
-			mSelectedTransition = index;
-		}
-	}
-	float mixTime = transition.value("MixTime", 0.15f);
-	if (ImGui::InputFloat("Mix time", &mixTime) && std::isfinite(mixTime) && mixTime >= 0.f) {
-		auto next = document;
-		next["States"][mSelectedState]["Transitions"][index]["MixTime"] = mixTime;
-		record(std::move(next));
-		mSelectedTransition = index;
-	}
-	if (ImGui::Button("Delete transition")) {
-		auto next = document;
-		auto& edited = next["States"][mSelectedState]["Transitions"];
-		edited.erase(edited.begin() + static_cast<std::ptrdiff_t>(index));
-		record(std::move(next));
-	}
+	drawTransitions();
 }
-
 void SpineAnimationEditor::drawPreview() {
-	ImGui::TextUnformatted("Scene preview");
-	if (!hasDocument()) {
+	mPreviewDrawn = true;
+	if (!mRuntime) {
+		ImGui::TextDisabled("Play to inspect the Spine draft without modifying a character.");
 		return;
 	}
-	auto* component = selectedComponent();
-	if (!component || component->graphPath != mPath) {
-		ImGui::TextUnformatted("Select a SpineComponent using this graph in the scene.");
+	if (!mPaused) {
+		mRuntime->update(std::min(.1f, ImGui::GetIO().DeltaTime), *mController);
+	}
+	mActiveState = mRuntime->state();
+	if (!ImGui::BeginTable("spine_preview", 2, ImGuiTableFlags_Resizable)) {
 		return;
 	}
-	if (!component->graph) {
-		ImGui::TextUnformatted("Graph is waiting for the next scene update.");
-		return;
+	ImGui::TableNextRow();
+	ImGui::TableNextColumn();
+	auto& bones = mController->_drawable->getSkeleton()->getBones();
+	std::vector<ImVec2> points;
+	std::vector<int> parents;
+	for (size_t i = 0; i < bones.size(); ++i) {
+		auto* bone = bones[i];
+		points.emplace_back(bone->getWorldX(), -bone->getWorldY());
+		parents.push_back(bone->getParent() ? bone->getParent()->getData().getIndex() : -1);
 	}
-	ImGui::Text("Current state: %s", component->graph->state().c_str());
-	for (const auto& [name, value] : component->graph->parameters()) {
-		bool edited = value;
-		if (ImGui::Checkbox(name.c_str(), &edited)) {
-			component->setGraphParameter(name, edited);
+	drawPose(points, parents);
+	ImGui::TableNextColumn();
+	ImGui::Text("State: %s   Clip: %s", mActiveState.c_str(), mController->currentAnimation.c_str());
+	if (ImGui::Button(mPaused ? "Resume" : "Pause")) {
+		mPaused = !mPaused;
+	}
+	for (const auto& [name, value] : mRuntime->parameters()) {
+		bool v = value;
+		if (ImGui::Checkbox(name.c_str(), &v)) {
+			mRuntime->setParameter(name, v);
 		}
 	}
+	ImGui::EndTable();
 }
 }
 #endif

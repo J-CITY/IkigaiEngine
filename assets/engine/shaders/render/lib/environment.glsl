@@ -22,7 +22,7 @@ layout(std140,set=0,binding=40) uniform EnvironmentState {
     vec4 HeightFog; // density, base height, exponential falloff, start distance
     vec4 HeightFogColor; // linear in-scatter, maximum opacity
     vec4 Snow; // procedural snow detail, exposed-ground track strength, reserved
-    vec4 FogCount;
+    vec4 FogCount; // local volume count, sun scattering strength, reserved
     vec4 FogCenterDensity[8];
     vec4 FogHalfSize[8];
     vec4 FogColor[8];

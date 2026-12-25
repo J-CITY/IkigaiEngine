@@ -1,187 +1,332 @@
 #include "profiler.h"
-#include "profilerReport.h"
-#include "profilerSpy.h"
-#include <functional>
-#include <map>
-#include <stdexcept>
-#include <string>
-#include <thread>
 
-using namespace IKIGAI;
+#if USE_PROFILER
+#include "profilerSpy.h"
+
+#include <algorithm>
+#include <atomic>
+#include <map>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <stdexcept>
+#include <utility>
+
 using namespace IKIGAI::PROFILER;
 
-std::atomic<bool> Profiler::__ENABLED { false };
-std::mutex Profiler::__SAVE_MUTEX;
-std::unordered_map<std::string, double> Profiler::__ELPASED_HISTORY;
-std::unordered_map<std::string, uint64_t> Profiler::__CALLS_COUNTER;
-std::unordered_map<std::thread::id, int> Profiler::__WORKING_THREADS_LEVEL;
-std::unordered_map<std::thread::id, std::vector<ProfilerReport::Node>> Profiler::__WORKING_THREADS_CALLS;
-uint32_t Profiler::__ELAPSED_FRAMES;
+namespace {
+using Clock = std::chrono::steady_clock;
+using Seconds = std::chrono::duration<double>;
 
-Profiler::Profiler() {
-	mLastTime = std::chrono::steady_clock::now();
-	__ENABLED.store(false);
+constexpr std::size_t kHistoryCapacity = 256;
+std::mutex profilerMutex;
+std::atomic<bool> requestedRecording { false };
+std::atomic<uint64_t> activeFrameId { 0 };
+thread_local std::optional<uint64_t> taskFrameId;
+
+// All mutable frame and history data is protected by profilerMutex.
+uint64_t lastFrameId = 0;
+Clock::time_point frameStart {};
+ProfilerReport frame;
+std::vector<ProfilerReport> history;
+std::vector<float> durations;
+std::size_t nextReport = 0;
+
+struct OpenZone {
+	std::size_t index = 0;
+	double childTime = 0.0;
+};
+
+struct ThreadState {
+	std::vector<OpenZone> stack;
+	std::size_t waitDepth = 0;
+	double coveredTime = 0.0;
+	int manualDepth = 0;
+};
+
+std::unordered_map<std::thread::id, ThreadState> threads;
+
+void closeZone(std::thread::id threadId, ThreadState& thread, double end, bool incomplete) {
+	const auto zone = thread.stack.back();
+	thread.stack.pop_back();
+	auto& node = frame.mCallsTree.at(threadId)[zone.index];
+	node.mDuration = std::max(0.0, end - node.mStart);
+	node.mSelf = std::max(0.0, node.mDuration - zone.childTime);
+	node.mIncomplete = incomplete;
+
+	if (thread.stack.empty()) {
+		thread.coveredTime += node.mDuration;
+	}
+	else {
+		thread.stack.back().childTime += node.mDuration;
+	}
+	if (node.mKind == ZoneKind::Wait && --thread.waitDepth == 0) {
+		frame.mThreads.at(threadId).mWaitTime += node.mDuration;
+	}
 }
 
-ProfilerReport Profiler::generateReportUnlocked() const {
-	ProfilerReport report;
+void summarizeThread(std::thread::id threadId, const ThreadState& thread) {
+	frame.mThreads.at(threadId).mUninstrumentedTime = std::max(0.0, frame.mTime - thread.coveredTime);
 
-	if (__ELAPSED_FRAMES == 0) {
-		return report;
+	std::map<std::pair<std::string_view, ZoneKind>, std::size_t> actionIndices;
+	for (const auto& node : frame.mCallsTree.at(threadId)) {
+		const auto [position, inserted] = actionIndices.try_emplace({ node.mName, node.mKind }, frame.mActions.size());
+		if (inserted) {
+			auto& action = frame.mActions.emplace_back();
+			action.mName = node.mName;
+			action.mKind = node.mKind;
+			action.mThreadId = threadId;
+		}
+		auto& action = frame.mActions[position->second];
+		action.mDuration += node.mDuration;
+		action.mSelf += node.mSelf;
+		++action.mCalls;
 	}
+}
 
-	std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - mLastTime;
-
-	report.mFrames = __ELAPSED_FRAMES;
-	report.mTime = elapsed.count();
-
-	std::multimap<double, std::string, std::greater<double>> sortedHistory;
-
-	for (auto& data : __ELPASED_HISTORY) {
-		sortedHistory.insert(std::pair<double, std::string>(data.second, data.first));
+void publishReport() {
+	for (auto& [threadId, thread] : threads) {
+		while (!thread.stack.empty()) {
+			closeZone(threadId, thread, frame.mTime, true);
+		}
+		summarizeThread(threadId, thread);
 	}
-	for (auto& data : sortedHistory) {
-		report.mActions.push_back({ data.second, data.first, (data.first / elapsed.count()) * 100.0, __CALLS_COUNTER[data.second] });
+	for (auto& action : frame.mActions) {
+		action.mPercentage = frame.mTime > 0.0 ? 100.0 * action.mDuration / frame.mTime : 0.0;
 	}
-	report.mCallsTree = __WORKING_THREADS_CALLS;
-	return report;
+	std::sort(frame.mActions.begin(), frame.mActions.end(), [](const auto& left, const auto& right) { return left.mDuration > right.mDuration; });
+
+	const auto duration = static_cast<float>(frame.mTime);
+	if (history.size() < kHistoryCapacity) {
+		history.push_back(std::move(frame));
+		durations.push_back(duration);
+		return;
+	}
+	history[nextReport] = std::move(frame);
+	durations[nextReport] = duration;
+	nextReport = (nextReport + 1) % kHistoryCapacity;
+}
+
+void resetFrame() noexcept {
+	activeFrameId.store(0, std::memory_order_relaxed);
+	threads.clear();
+	frame.mCallsTree.clear();
+	frame.mThreads.clear();
+	frame.mActions.clear();
+}
+
+void finishFrame() noexcept {
+	if (activeFrameId.exchange(0) == 0) {
+		return;
+	}
+	frame.mTime = Seconds(Clock::now() - frameStart).count();
+	try {
+		publishReport();
+	} catch (const std::bad_alloc&) {
+		// Drop the frame if the report cannot be allocated during stack unwinding.
+	}
+	resetFrame();
+}
+
+void startFrame(uint64_t frameId) {
+	if (frameId <= lastFrameId) {
+		return;
+	}
+	finishFrame();
+	lastFrameId = frameId;
+	if (!requestedRecording.load()) {
+		return;
+	}
+	try {
+		history.reserve(kHistoryCapacity);
+		durations.reserve(kHistoryCapacity);
+		frame.mMainThread = std::this_thread::get_id();
+		frame.mThreads.try_emplace(frame.mMainThread);
+		frame.mCallsTree.try_emplace(frame.mMainThread);
+		threads.try_emplace(frame.mMainThread);
+	} catch (const std::bad_alloc&) {
+		resetFrame();
+		return;
+	}
+	frame.mFrameId = frameId;
+	frame.mTime = 0.0;
+	frame.mFrames = 1;
+	frameStart = Clock::now();
+	activeFrameId.store(frameId);
+}
+
+template <class T> std::vector<T> copyHistory(const std::vector<T>& source) {
+	std::vector<T> ordered;
+	ordered.reserve(source.size());
+	for (std::size_t i = 0; i < source.size(); ++i) {
+		ordered.push_back(source[(nextReport + i) % kHistoryCapacity]);
+	}
+	return ordered;
+}
+}
+
+ProfilerTaskScope::ProfilerTaskScope(uint64_t frameId)
+	: mPreviousFrame(taskFrameId.value_or(0))
+	, mHadContext(taskFrameId.has_value()) {
+	taskFrameId = frameId;
+}
+
+ProfilerTaskScope::~ProfilerTaskScope() {
+	if (mHadContext) {
+		taskFrameId = mPreviousFrame;
+	}
+	else {
+		taskFrameId.reset();
+	}
 }
 
 ProfilerReport Profiler::GenerateReport() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	return generateReportUnlocked();
-}
-
-void Profiler::pushReportHistoryUnlocked(ProfilerReport report, float duration) {
-	if (__REPORT_HISTORY.size() < kReportHistoryCapacity) {
-		__REPORT_HISTORY.push_back(std::move(report));
-		__REPORT_HISTORY_DURATIONS.push_back(duration);
-		return;
+	std::lock_guard lock(profilerMutex);
+	if (history.empty()) {
+		return {};
 	}
-	__REPORT_HISTORY[__REPORT_HISTORY_NEXT] = std::move(report);
-	__REPORT_HISTORY_DURATIONS[__REPORT_HISTORY_NEXT] = duration;
-	__REPORT_HISTORY_NEXT = (__REPORT_HISTORY_NEXT + 1) % kReportHistoryCapacity;
-}
-
-std::vector<ProfilerReport> Profiler::copyReportHistoryUnlocked() {
-	const auto count = __REPORT_HISTORY.size();
-	std::vector<ProfilerReport> ordered;
-	ordered.reserve(count);
-	for (std::size_t i = 0; i < count; ++i) {
-		const auto index = static_cast<std::size_t>((static_cast<std::size_t>(__REPORT_HISTORY_NEXT) + i) % kReportHistoryCapacity);
-		ordered.push_back(__REPORT_HISTORY[index]);
-	}
-	return ordered;
-}
-
-std::vector<float> Profiler::copyReportHistoryDurationsUnlocked() {
-	const auto count = __REPORT_HISTORY_DURATIONS.size();
-	std::vector<float> ordered;
-	ordered.reserve(count);
-	for (std::size_t i = 0; i < count; ++i) {
-		const auto index = static_cast<std::size_t>((static_cast<std::size_t>(__REPORT_HISTORY_NEXT) + i) % kReportHistoryCapacity);
-		ordered.push_back(__REPORT_HISTORY_DURATIONS[index]);
-	}
-	return ordered;
+	return history[nextReport ? nextReport - 1 : history.size() - 1];
 }
 
 void Profiler::ClearHistory() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	__ELPASED_HISTORY.clear();
-	__CALLS_COUNTER.clear();
-	__WORKING_THREADS_LEVEL.clear();
-	__WORKING_THREADS_CALLS.clear();
-	__ELAPSED_FRAMES = 0;
-	mLastTime = std::chrono::steady_clock::now();
-	__REPORT_HISTORY.clear();
-	__REPORT_HISTORY_DURATIONS.clear();
-	__REPORT_HISTORY_NEXT = 0;
+	std::lock_guard lock(profilerMutex);
+	history.clear();
+	durations.clear();
+	nextReport = 0;
 }
 
-void Profiler::Update(float p_deltaTime) {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	if (!__ENABLED.load()) {
-		return;
-	}
-	__WORKING_THREADS_CALLS.clear();
-	mFrameStart = std::chrono::steady_clock::now();
-	__ELAPSED_FRAMES++;
+void Profiler::Update(float) {
+	std::lock_guard lock(profilerMutex);
+	startFrame(lastFrameId + 1);
 }
 
 void Profiler::UpdateEnd() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	if (!__ENABLED.load()) {
-		return;
-	}
-	const auto duration = static_cast<float>(std::chrono::duration<double>(std::chrono::steady_clock::now() - mFrameStart).count());
-	pushReportHistoryUnlocked(generateReportUnlocked(), duration);
+	EndFrame();
 }
 
-void Profiler::Save(ProfilerSpy& p_spy) {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
+void Profiler::BeginFrame(uint64_t frameId) {
+	std::lock_guard lock(profilerMutex);
+	startFrame(frameId);
+}
 
-	auto delta = std::chrono::duration<double>(p_spy.mEnd - p_spy.mStart).count();
+void Profiler::EndFrame() noexcept {
+	std::lock_guard lock(profilerMutex);
+	finishFrame();
+}
 
-	if (__ELPASED_HISTORY.find(p_spy.mName) != __ELPASED_HISTORY.end()) {
-		__ELPASED_HISTORY[p_spy.mName] += delta;
-	}
-	else {
-		__ELPASED_HISTORY[p_spy.mName] = delta;
+uint64_t Profiler::CurrentFrameId() {
+	const auto frameId = activeFrameId.load(std::memory_order_relaxed);
+	return frameId && taskFrameId.value_or(frameId) == frameId ? frameId : 0;
+}
+
+bool Profiler::IsRecording() {
+	return CurrentFrameId() != 0;
+}
+
+void Profiler::BeginZone(ProfilerSpy& spy, uint64_t frameId, ZoneKind kind) {
+	std::lock_guard lock(profilerMutex);
+	if (frameId != CurrentFrameId()) {
+		return;
 	}
 
-	if (__CALLS_COUNTER.find(p_spy.mName) != __CALLS_COUNTER.end()) {
-		__CALLS_COUNTER[p_spy.mName]++;
+	try {
+		const auto threadId = std::this_thread::get_id();
+		auto& nodes = frame.mCallsTree[threadId];
+		frame.mThreads.try_emplace(threadId);
+		auto& thread = threads[threadId];
+		const auto index = nodes.size();
+		const auto level = static_cast<int>(thread.stack.size()) + thread.manualDepth;
+		const auto start = Seconds(spy.mStart - frameStart).count();
+		nodes.push_back({ spy.mName, start, 0.0, level, 0.0, kind });
+		thread.stack.push_back({ index });
+		if (kind == ZoneKind::Wait) {
+			++thread.waitDepth;
+		}
+		spy.mFrameId = frameId;
+		spy.mOwner = threadId;
+		spy.mIndex = index;
+	} catch (const std::bad_alloc&) {
+		// The tree and stack may have been updated only partially.
+		resetFrame();
 	}
-	else {
-		__CALLS_COUNTER[p_spy.mName] = 1;
+}
+
+void Profiler::Save(ProfilerSpy& spy) {
+	std::lock_guard lock(profilerMutex);
+	const auto frameId = std::exchange(spy.mFrameId, 0);
+	if (!frameId || frameId != activeFrameId.load()) {
+		return;
 	}
-	std::chrono::duration<double> start = mFrameStart - p_spy.mStart;
-	__WORKING_THREADS_CALLS[std::this_thread::get_id()].push_back(
-		{ p_spy.mName, start.count(), delta, __WORKING_THREADS_LEVEL[std::this_thread::get_id()] });
+	auto& thread = threads.at(spy.mOwner);
+	const auto end = Seconds(spy.mEnd - frameStart).count();
+	// A scope destroyed out of order closes its remaining children at the same boundary.
+	while (!thread.stack.empty() && thread.stack.back().index > spy.mIndex) {
+		closeZone(spy.mOwner, thread, end, true);
+	}
+	if (!thread.stack.empty() && thread.stack.back().index == spy.mIndex) {
+		closeZone(spy.mOwner, thread, end, false);
+	}
 }
 
 bool Profiler::IsEnabled() {
-	return __ENABLED.load();
+	return requestedRecording.load();
 }
 
 void Profiler::ToggleEnable() {
-	auto enabled = __ENABLED.load();
-	while (!__ENABLED.compare_exchange_weak(enabled, !enabled)) { }
+	auto enabled = requestedRecording.load();
+	while (!requestedRecording.compare_exchange_weak(enabled, !enabled)) { }
 }
 
 void Profiler::Enable() {
-	__ENABLED.store(true);
+	requestedRecording.store(true);
 }
 
 void Profiler::Disable() {
-	__ENABLED.store(false);
+	requestedRecording.store(false);
 }
 
 void Profiler::IncreaseLevel() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	if (__WORKING_THREADS_LEVEL.count(std::this_thread::get_id()) == 0) {
-		__WORKING_THREADS_LEVEL[std::this_thread::get_id()] = 0;
-		__WORKING_THREADS_CALLS[std::this_thread::get_id()] = {};
+	std::lock_guard lock(profilerMutex);
+	if (!IsRecording()) {
+		return;
 	}
-	else {
-		__WORKING_THREADS_LEVEL[std::this_thread::get_id()]++;
+	try {
+		const auto threadId = std::this_thread::get_id();
+		frame.mThreads.try_emplace(threadId);
+		frame.mCallsTree.try_emplace(threadId);
+		++threads[threadId].manualDepth;
+	} catch (const std::bad_alloc&) {
+		resetFrame();
 	}
 }
 
 void Profiler::DecreaseLevel() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	if (__WORKING_THREADS_LEVEL.count(std::this_thread::get_id()) == 0) {
+	std::lock_guard lock(profilerMutex);
+	if (!IsRecording()) {
+		return;
+	}
+	const auto thread = threads.find(std::this_thread::get_id());
+	if (thread == threads.end() || !thread->second.manualDepth) {
 		throw std::logic_error("Profiler::DecreaseLevel called without a matching IncreaseLevel");
 	}
-	__WORKING_THREADS_LEVEL[std::this_thread::get_id()]--;
+	--thread->second.manualDepth;
 }
 
 std::vector<ProfilerReport> Profiler::getReportHistory() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	return copyReportHistoryUnlocked();
+	std::lock_guard lock(profilerMutex);
+	return copyHistory(history);
+}
+
+ProfilerReport Profiler::getReportAt(std::size_t index) {
+	std::lock_guard lock(profilerMutex);
+	if (index >= history.size()) {
+		return {};
+	}
+	return history[(nextReport + index) % kHistoryCapacity];
 }
 
 std::vector<float> Profiler::getReportHistoryDurations() {
-	std::lock_guard<std::mutex> lock(__SAVE_MUTEX);
-	return copyReportHistoryDurationsUnlocked();
+	std::lock_guard lock(profilerMutex);
+	return copyHistory(durations);
 }
+#endif

@@ -5,6 +5,7 @@
 
 #include "component.h"
 #include "reflectionModule/reflection_macros.h"
+#include "scriptParameters.h"
 #include <utilsModule/event.h>
 
 namespace IKIGAI::ECS {
@@ -31,6 +32,8 @@ public:
 		std::string Type;
 		IKI_PROPERTY(SEREALIZE(name = "Path"))
 		std::string Path;
+		IKI_PROPERTY(SEREALIZE(name = "Parameters", default = ScriptParameters {}))
+		IKIGAI::ECS::ScriptParameters Parameters {};
 	};
 	ScriptComponent(UTILS::Ref<ECS::Object> obj);
 	ScriptComponent(UTILS::Ref<ECS::Object> obj, const std::string& name);
@@ -38,7 +41,15 @@ public:
 	ScriptComponent(UTILS::Ref<ECS::Object> obj, const ComponentBase::Descriptor& descriptor)
 		: ScriptComponent(obj, static_cast<const Descriptor&>(descriptor)) { };
 	~ScriptComponent() override;
+	ScriptComponent(const ScriptComponent& other);
+	ScriptComponent& operator=(const ScriptComponent& other);
+	ScriptComponent(ScriptComponent&&) noexcept = default;
+	ScriptComponent& operator=(ScriptComponent&&) noexcept = default;
 	sol::table& getTable();
+	void onEnable() override;
+	void onStart() override;
+	const ScriptParameters& getParameters() const;
+	void setParameters(ScriptParameters values);
 
 	[[nodiscard]] const std::string& getScriptName() const;
 
@@ -48,9 +59,13 @@ private:
 	void setScript(const std::string& name);
 
 	std::string name;
+	ScriptParameters parameters {};
 	sol::table object = sol::lua_nil;
 	sol::environment scriptEnvironment;
 	std::string loadedVfsPath;
+	bool readyToInitialize = false;
+	bool initialized = false;
+	void initializeTable();
 
 public:
 	IKI_PROPERTY(

@@ -16,6 +16,8 @@ function(ikigai_add_script_library sdk_dir)
     add_subdirectory("${upstream}" "${CMAKE_BINARY_DIR}/3rd/IkigaiScript" EXCLUDE_FROM_ALL)
     target_compile_features(IkigaiScriptCore PUBLIC cxx_std_20)
     target_compile_definitions(IkigaiScriptCore PRIVATE NOMINMAX)
+    target_compile_features(IkigaiVisualCore PUBLIC cxx_std_20)
+    target_compile_definitions(IkigaiVisualCore PRIVATE NOMINMAX)
 
     if(NOT CMAKE_CROSSCOMPILING)
         set(engine "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/engine")

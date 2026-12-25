@@ -78,6 +78,7 @@ struct Settings {
 	bool AnimateTime = false;
 	float SunAzimuth = 30.0f;
 	float SunIntensity = 8.0f;
+	float SunScattering = 0.0f;
 	float SunAngularRadius = 0.00465f;
 	float Turbidity = 2.0f;
 	float AtmosphereDensity = 1.0f;
@@ -132,6 +133,7 @@ struct Settings {
 			.field(&Settings::AnimateTime, "AnimateTime", default_ { false })
 			.field(&Settings::SunAzimuth, "SunAzimuth", default_ { 30.0f })
 			.field(&Settings::SunIntensity, "SunIntensity", default_ { 8.0f })
+			.field(&Settings::SunScattering, "SunScattering", default_ { 0.0f })
 			.field(&Settings::SunAngularRadius, "SunAngularRadius", default_ { 0.00465f })
 			.field(&Settings::Turbidity, "Turbidity", default_ { 2.0f })
 			.field(&Settings::AtmosphereDensity, "AtmosphereDensity", default_ { 1.0f })
@@ -202,7 +204,7 @@ struct alignas(16) GpuState {
 	MATH::Vector4f HeightFog = {};
 	MATH::Vector4f HeightFogColor = {};
 	MATH::Vector4f Snow = {};
-	MATH::Vector4f FogCount = {};
+	MATH::Vector4f FogCount = {}; // Local fog volume count, sun scattering strength, reserved.
 	std::array<MATH::Vector4f, MaxFogVolumes> FogCenterDensity = {};
 	std::array<MATH::Vector4f, MaxFogVolumes> FogHalfSize = {};
 	std::array<MATH::Vector4f, MaxFogVolumes> FogColor = {};

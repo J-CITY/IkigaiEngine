@@ -5,6 +5,7 @@
 #include "coreModule/ecs/components/foliageComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/object.h"
+#include "coreModule/ecs/surface/surfaceRuntime.h"
 #include "prefabEditor.h"
 #include <algorithm>
 #include <imgui.h>
@@ -18,6 +19,8 @@ namespace {
 		std::weak_ptr<ECS::ComponentManager> Components {};
 		typename T::Descriptor Value = {};
 		std::string Error = {};
+		uint64_t RequestedRevision = 0;
+		nlohmann::json AppliedSettings = {};
 	};
 	template <class T> Draft<T>& draft(T& component) {
 		static std::vector<Draft<T>> drafts;
@@ -28,18 +31,58 @@ namespace {
 			return !manager || !manager->resolveComponent(value.Owner);
 		});
 		for (auto& value : drafts) {
-			if (value.Owner == owner) {
+			if (value.Owner == owner && value.Components.lock().get() == world.getComponentManager()) {
 				return value;
 			}
 		}
 		drafts.push_back({ owner, world.getComponentManagerWeak(), component.getDescriptor() });
 		return drafts.back();
 	}
+	void syncSurfaceDraft(Draft<ECS::SurfaceComponent>& state, ECS::SurfaceComponent& component) {
+		if (state.RequestedRevision == component.requestedRevision()) {
+			return;
+		}
+		auto descriptor = component.getDescriptor();
+		auto edits = std::move(descriptor.Surface.Edits);
+		descriptor.Surface.Edits.clear();
+		auto applied = serde::serialize<nlohmann::json>(descriptor.Surface);
+		// Painting and its undo must preserve uncommitted changes to the other controls.
+		if (state.AppliedSettings != applied) {
+			state.Value = std::move(descriptor);
+			state.AppliedSettings = std::move(applied);
+			state.Error.clear();
+		}
+		state.Value.Surface.Edits = std::move(edits);
+		state.RequestedRevision = component.requestedRevision();
+	}
 	void unsignedInput(const char* label, unsigned& value) {
 		int number = int(value);
 		if (ImGui::InputInt(label, &number)) {
 			value = unsigned(std::max(0, number));
 		}
+	}
+	void materialBindingsEditor(const char* label, std::vector<SURFACE::FoliageMaterialBinding>& bindings, bool canAdd) {
+		if (!ImGui::TreeNode(label, "%s (%zu)", label, bindings.size())) {
+			return;
+		}
+		for (size_t index = 0; index < bindings.size(); ++index) {
+			ImGui::PushID(int(index));
+			auto& binding = bindings[index];
+			ImGui::InputText("Slot name", &binding.Slot);
+			ImGui::InputText("Material asset", &binding.Material);
+			const bool remove = ImGui::Button("Remove binding");
+			ImGui::PopID();
+			if (remove) {
+				bindings.erase(bindings.begin() + index);
+				break;
+			}
+		}
+		ImGui::BeginDisabled(!canAdd || bindings.size() >= 32);
+		if (ImGui::Button("Add binding")) {
+			bindings.emplace_back();
+		}
+		ImGui::EndDisabled();
+		ImGui::TreePop();
 	}
 	void noiseEditor(SURFACE::NoiseSettings& settings) {
 		unsignedInput("Seed", settings.Seed);
@@ -73,9 +116,25 @@ namespace {
 		}
 	}
 }
+void ValidateSurfaceSettings(SCENE_SYSTEM::Scene& scene, const ECS::SurfaceComponent& component, const SURFACE::Settings& settings) {
+	settings.validate();
+	const int id = component.obj.get().getIDInt();
+	for (const auto& object : scene.getObjects()) {
+		if (auto foliage = object->getComponent<ECS::FoliageComponent>()) {
+			const auto descriptor = foliage->getDescriptor();
+			const int targetId = descriptor.Surface.empty() ? object->getIDInt() : descriptor.Surface.ObjectId;
+			if (targetId == id) {
+				for (const auto& species : descriptor.Species) {
+					SURFACE::validateScatter(settings, species);
+				}
+			}
+		}
+	}
+}
 void DrawSurfaceEditor(ECS::SurfaceComponent& component) {
 	ImGui::PushID(&component);
 	auto& state = draft(component);
+	syncSurfaceDraft(state, component);
 	auto& settings = state.Value.Surface;
 	unsignedInput("Tiles X", settings.TilesX);
 	unsignedInput("Tiles Z", settings.TilesZ);
@@ -160,25 +219,23 @@ void DrawSurfaceEditor(ECS::SurfaceComponent& component) {
 		ImGui::SliderFloat("Upload budget (ms)", &settings.UploadMilliseconds, .1f, 20);
 		ImGui::TreePop();
 	}
+	ImGui::BeginDisabled(component.isPainting() || PREFABS::Manager().isEditingLocked() || PREFABS::Locked(component.obj.get()));
 	actions(state, component, [&] {
-		settings.Edits = component.settings().Edits;
-		settings.validate();
-		// Preserve the live terrain if a material-layer edit would invalidate foliage.
-		for (const auto& object : PREFABS::Manager().getCurrentScene().getObjects()) {
-			if (auto foliage = object->getComponent<ECS::FoliageComponent>()) {
-				const auto descriptor = foliage->getDescriptor();
-				const bool depends = descriptor.Surface.empty()
-					? foliage->obj->getID() == component.obj->getID()
-					: descriptor.Surface.ObjectId == static_cast<int>(component.obj->getID().getUniqueId());
-				if (depends) {
-					for (const auto& species : descriptor.Species) {
-						SURFACE::validateScatter(settings, species);
-					}
-				}
+		const auto id = component.obj->getID();
+		auto apply = [id](SCENE_SYSTEM::Scene& scene, const SURFACE::Settings& value) {
+			auto object = scene.findObjectByID(id);
+			auto surface = object ? object->getComponent<ECS::SurfaceComponent>() : nullptr;
+			if (!surface) {
+				throw std::runtime_error("Surface no longer exists");
 			}
-		}
-		component.apply(settings);
+			ValidateSurfaceSettings(scene, *surface, value);
+			surface->apply(value);
+		};
+		EditorRender::GlobalState.mCommandHistory.addCommand(std::make_unique<PREFABS::Command>(
+			"Apply surface settings", [apply, settings](auto& scene) { apply(scene, settings); },
+			[apply, before = component.settings()](auto& scene) { apply(scene, before); }));
 	});
+	ImGui::EndDisabled();
 	ImGui::PopID();
 }
 void DrawSurfaceEditor(ECS::ChunkModelRenderer& component) {
@@ -233,6 +290,10 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 			ImGui::Checkbox("Align to normal", &species.AlignToNormal);
 			ImGui::Checkbox("Allow underwater", &species.AllowUnderwater);
 			ImGui::Checkbox("GPU instancing", &species.Instancing);
+			ImGui::Checkbox("Cast shadows", &species.CastShadows);
+			if (species.CastShadows) {
+				ImGui::DragFloat("Shadow distance (0 = view distance)", &species.ShadowDistance, .5f, 0, species.ViewDistance);
+			}
 			ImGui::SliderFloat3("Minimum tint", &species.MinTint.x, 0, 1);
 			ImGui::SliderFloat3("Maximum tint", &species.MaxTint.x, 0, 1);
 			ImGui::DragFloat("Distance fade", &species.FadeDistance, .5f, 0, species.ViewDistance);
@@ -249,6 +310,7 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 				}
 				ImGui::TreePop();
 			}
+			materialBindingsEditor("Species material bindings", species.MaterialBindings, true);
 			for (size_t layer = 0; layer < species.Layers.size(); ++layer) {
 				ImGui::PushID(int(layer));
 				ImGui::InputText("Allowed surface layer", &species.Layers[layer]);
@@ -266,7 +328,10 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 				auto& model = species.Lods[lod];
 				ImGui::InputText(model.ImpostorAtlas.empty() ? "Model asset" : "Shadow model", &model.Model);
 				ImGui::InputText("Impostor atlas", &model.ImpostorAtlas);
+				ImGui::BeginDisabled(!model.MaterialBindings.empty());
 				ImGui::InputText("Material override", &model.Material);
+				ImGui::EndDisabled();
+				materialBindingsEditor("LOD material bindings", model.MaterialBindings, model.Material.empty());
 				ImGui::DragFloat("Switch distance", &model.Distance, 1, 1, 10000);
 				ImGui::Checkbox("Billboard / authored impostor", &model.Billboard);
 				if (ImGui::Button("Remove model")) {
@@ -298,7 +363,6 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 		descriptor.Species.push_back(species);
 	}
 	actions(state, component, [&] {
-		// Validate names against the actual target before replacing the live settings.
 		auto& scene = PREFABS::Manager().getCurrentScene();
 		auto target = descriptor.Surface.empty() ? component.obj->getComponent<ECS::SurfaceComponent>()
 												 : ECS::Resolve<ECS::SurfaceComponent>(scene, descriptor.Surface);
@@ -306,10 +370,11 @@ void DrawSurfaceEditor(ECS::FoliageComponent& component) {
 			throw std::invalid_argument("Select an existing SurfaceComponent");
 		}
 		for (const auto& species : descriptor.Species) {
-			for (const auto& layer : species.Layers) {
-				target->settings().layerId(layer);
-			}
 			SURFACE::validateScatter(target->settings(), species);
+			// A failed background update leaves the published terrain active.
+			if (target->requestedRevision() != target->revision()) {
+				SURFACE::validateScatter(target->terrain().settings(), species);
+			}
 		}
 		component.apply(descriptor);
 		component.bind(scene);

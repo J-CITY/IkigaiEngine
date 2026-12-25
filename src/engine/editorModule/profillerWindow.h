@@ -21,7 +21,7 @@ namespace IKIGAI::EDITOR {
 		void drawRenderStatistics();
 		void drawVirtualGeometry();
 		void drawMemory();
-		std::size_t mFrameId = 0;
+		std::optional<std::size_t> mFrameIndex;
 #if IKIGAI_ENABLE_MEMORY_TRACKING
 		void rebuildMemoryRows();
 		void drawCpuMemory();

@@ -1,13 +1,13 @@
 #include "assetDependencyGraph.h"
-#include "fileSystem/fileSystem.h"
+#include "fileSystem/virtualPath.h"
 #include <algorithm>
 
 namespace IKIGAI::RESOURCES {
 bool AssetDependencyGraph::contains(const std::string& path) const {
-	return mDependencies.contains(FileSystem::normalizePath(path));
+	return mDependencies.contains(NormalizeVirtualPath(path));
 }
 std::vector<std::string> AssetDependencyGraph::query(const Links& links, const std::string& path, bool recursive) {
-	const auto key = FileSystem::normalizePath(path);
+	const auto key = NormalizeVirtualPath(path);
 	const auto first = links.find(key);
 	if (first == links.end()) {
 		return {};

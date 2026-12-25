@@ -24,6 +24,8 @@ namespace CORE {
 		Core core;
 		GameModule mGame {};
 		std::chrono::duration<double> m_fixedTimeAccumulator {};
+		bool mPlayPausedAtFrameStart = false;
+		bool mPlayStepThisFrame = false;
 		bool mEditorViewportMode = false;
 		bool mToggleEditorViewportMode = false;
 		MATH::Vector2i mEditorViewportSize { 800, 600 };

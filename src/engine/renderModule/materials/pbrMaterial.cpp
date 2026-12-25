@@ -354,6 +354,7 @@ void MaterialInterface::applyMaterialState(const MaterialResource& resource) {
 	mDepthWriting = resource.DepthWriting;
 	mColorWriting = resource.ColorWriting;
 	mGpuInstances = resource.GpuInstances;
+	mUseSurfaceGeometryShader = resource.UseSurfaceGeometryShader;
 	mIsDeferred = resource.IsDeferred;
 	mDepthFunc = resource.DepthFunc;
 }
@@ -373,6 +374,7 @@ void MaterialInterface::swapMaterialState(MaterialInterface& replacement) noexce
 	swap(mDepthWriting, replacement.mDepthWriting);
 	swap(mColorWriting, replacement.mColorWriting);
 	swap(mGpuInstances, replacement.mGpuInstances);
+	swap(mUseSurfaceGeometryShader, replacement.mUseSurfaceGeometryShader);
 	swap(mIsDeferred, replacement.mIsDeferred);
 	swap(mDepthFunc, replacement.mDepthFunc);
 }
@@ -381,6 +383,7 @@ void MaterialInterface::completeDescriptor(MaterialResource& resource) const {
 	resource.path = mPath;
 	resource.parentPath = mParentPath;
 	resource.NeedFileWatch = mNeedFileWatch;
+	resource.UseSurfaceGeometryShader = mUseSurfaceGeometryShader;
 	resource.PbrLayers = mPbrLayers;
 	resource.Emissive = mEmissive;
 	resource.Deformation = mDeformation;

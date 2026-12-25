@@ -11,11 +11,16 @@
 
 using namespace IKIGAI::SCRIPTING;
 
+namespace IKIGAI::SCRIPTING {
+void BindLuaScriptApi(sol::state& state);
+}
+
 void LuaBinder::CallBinders(sol::state& p_luaState) {
 	auto& L = p_luaState;
 	LuaMathsBinder::BindMaths(L);
 	LuaActorBinder::BindActor(L);
 	LuaComponentBinder::BindComponent(L);
 	LuaGlobalsBinder::BindGlobals(L);
+	BindLuaScriptApi(L);
 }
 #endif

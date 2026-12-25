@@ -290,6 +290,47 @@ void ParticleRenderer::drawScreen(
 	}
 	draw(items, renderer, projection, clip, clipped);
 }
+template <int D>
+void ParticleRenderer::drawPreview(const PARTICLES::Runtime<D>& simulation, const RESOURCES::ParticleAsset& resources, Renderer& renderer,
+	const Matrix4f& transform, const Matrix4f& view, const Matrix4f& projection) {
+	if (resources.definition.get() != &simulation.definition() || resources.renderers.size() != simulation.emitters().size()) {
+		throw std::invalid_argument("Particle preview asset does not match simulation");
+	}
+	struct Source {
+		const PARTICLES::Runtime<D>* simulation;
+		const RESOURCES::ParticleAsset* resources;
+		auto runtime() const {
+			return simulation;
+		}
+		auto asset() const {
+			return resources;
+		}
+	} source { &simulation, &resources };
+	std::vector<Item> items;
+	gather<D>(source, items, false, transform, view);
+	draw(items, renderer, projection, {}, false, {}, view);
+	if constexpr (D == 3) {
+		RibbonRenderer::drawPreview(simulation, resources, renderer, transform, view, projection);
+	}
+	else {
+		items.clear();
+		gather<D>(source, items, true, transform, view);
+		if (!items.empty()) {
+			// Screen emitters use positive Y down. Keep the preview pan unchanged.
+			auto screenProjection = projection;
+			screenProjection(1, 1) *= -1.f;
+			const auto world = mStatistics;
+			draw(items, renderer, screenProjection, {}, false);
+			mStatistics.draws += world.draws;
+			mStatistics.particles += world.particles;
+			mStatistics.uploadBytes += world.uploadBytes;
+		}
+	}
+}
+template void ParticleRenderer::drawPreview<2>(const PARTICLES::Runtime<2>& simulation, const RESOURCES::ParticleAsset& resources, Renderer& renderer,
+	const Matrix4f& transform, const Matrix4f& view, const Matrix4f& projection);
+template void ParticleRenderer::drawPreview<3>(const PARTICLES::Runtime<3>& simulation, const RESOURCES::ParticleAsset& resources, Renderer& renderer,
+	const Matrix4f& transform, const Matrix4f& view, const Matrix4f& projection);
 void ParticleRenderer::prepareGpuBursts(SCENE_SYSTEM::Scene& scene, Renderer& renderer) {
 	scene.getWorld().getComponentManager()->forEach<ECS::GpuParticleSystem3DComponent>([&](ECS::Entity, auto& component) {
 		if (component.gpu() && component.obj->getIsActive() && component.obj->getIsVisible() && scene.getObjectIndex(component.obj.get())) {

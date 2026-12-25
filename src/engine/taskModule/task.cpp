@@ -14,6 +14,28 @@
 using namespace IKIGAI::TASK;
 
 namespace IKIGAI::TASK {
+namespace {
+	std::atomic<const TaskTraceHooks*> gTraceHooks { nullptr };
+
+	std::uint64_t captureFrame() {
+		const auto* hooks = gTraceHooks.load(std::memory_order_acquire);
+		return hooks ? hooks->capture() : 0;
+	}
+
+	template <typename Callback> void runTraced(std::uint64_t frameId, const char* name, TaskTraceHooks::Kind kind, Callback callback) {
+		const auto* hooks = gTraceHooks.load(std::memory_order_acquire);
+		if (!hooks) {
+			callback();
+			return;
+		}
+		hooks->run(frameId, name, kind, &callback, [](void* data) { (*static_cast<Callback*>(data))(); });
+	}
+}
+
+void setTaskTraceHooks(const TaskTraceHooks* hooks) {
+	gTraceHooks.store(hooks, std::memory_order_release);
+}
+
 // All batch state is protected by the owning pool's job mutex.
 struct JobBatchState {
 	std::size_t mPending = 0;
@@ -29,6 +51,7 @@ struct ScopedJob {
 	std::size_t mBegin = 0;
 	std::size_t mEnd = 0;
 	std::shared_ptr<JobBatchState> mBatch;
+	std::uint64_t mSubmissionFrame = captureFrame();
 	std::vector<std::shared_ptr<JobBatchState>> mPrerequisites;
 	UTILS::TaskBorrowState mBorrowState = UTILS::TaskBorrowScope::forChild();
 	ScopedJob* mPrevious = nullptr;
@@ -380,7 +403,7 @@ JobBatchResult PoolState::wait(JobBatchState& batch) {
 		}
 		else {
 			IKIGAI_PROFILE_SCOPE("Park Job Batch");
-			mJobCv.wait(lock);
+			runTraced(captureFrame(), "Park Job Batch", TaskTraceHooks::Kind::Wait, [&] { mJobCv.wait(lock); });
 		}
 	}
 	if (batch.mException) {
@@ -417,7 +440,9 @@ void PoolState::runJob(const ScopedJob& job) {
 		if (job.mDescriptor.zoneName) {
 			IKIGAI_PROFILE_ZONE_TEXT(job.mDescriptor.zoneName, std::strlen(job.mDescriptor.zoneName));
 		}
-		job.mDescriptor.function(job.mDescriptor.payload, job.mBegin, job.mEnd);
+		const auto* name = job.mDescriptor.zoneName ? job.mDescriptor.zoneName : "Execute Scoped Job";
+		runTraced(
+			job.mSubmissionFrame, name, TaskTraceHooks::Kind::Work, [&] { job.mDescriptor.function(job.mDescriptor.payload, job.mBegin, job.mEnd); });
 	} catch (...) {
 		exception = std::current_exception();
 	}
@@ -513,7 +538,11 @@ bool ITask::isFinished() {
 	return mIsFinished;
 }
 
-void ITask::captureSubmissionScope() noexcept {
+void ITask::captureSubmissionScope(bool firstSubmission) noexcept {
+	// A dependency can enqueue this task much later, from another thread.
+	if (firstSubmission) {
+		mSubmissionFrame.store(captureFrame(), std::memory_order_relaxed);
+	}
 	if (UTILS::TaskBorrowScope::forChild() == UTILS::TaskBorrowState::Detached) {
 		mBorrowState = UTILS::TaskBorrowState::Detached;
 	}
@@ -797,7 +826,7 @@ std::shared_ptr<ITask> PoolState::schedule(std::shared_ptr<ITask> task, int thre
 	if (!task) {
 		return nullptr;
 	}
-	task->captureSubmissionScope();
+	task->captureSubmissionScope(true);
 	const auto upstream = task->getUpstreamTask();
 	const bool stealable = threadID < 0;
 	std::size_t threadIndex = 0;
@@ -1031,7 +1060,7 @@ size_t Thread::getUnfinishedWorkCount() {
 }
 
 std::shared_ptr<ITask> Thread::addTask(std::shared_ptr<ITask>&& task, bool stealable) {
-	task->captureSubmissionScope();
+	task->captureSubmissionScope(!mPoolState);
 	std::shared_ptr<ITask> l_result { task };
 	if (stealable) {
 		mUnboundQueue.push(std::move(task));
@@ -1045,7 +1074,7 @@ std::shared_ptr<ITask> Thread::addTask(std::shared_ptr<ITask>&& task, bool steal
 }
 
 std::shared_ptr<ITask> Thread::addTaskFront(std::shared_ptr<ITask>&& task, bool stealable) {
-	task->captureSubmissionScope();
+	task->captureSubmissionScope(!mPoolState);
 	std::shared_ptr<ITask> l_result { task };
 	if (stealable) {
 		mUnboundQueue.pushFront(std::move(task));
@@ -1129,7 +1158,7 @@ void Thread::runQueuedTask(std::shared_ptr<ITask> task) {
 		const std::string taskName = task->getName();
 		IKIGAI_PROFILE_ZONE_TEXT(taskName.data(), taskName.size());
 #endif
-		executeTask(task);
+		runTraced(task->mSubmissionFrame.load(std::memory_order_relaxed), "Execute Task", TaskTraceHooks::Kind::Work, [&] { executeTask(task); });
 	} catch (...) {
 		// A failure before execute (for example allocating the profiling name) still settles the handle.
 		if (!task->isFinished()) {

@@ -592,9 +592,10 @@ void TextEditor::RemoveLine(int aStart, int aEnd)
 	Breakpoints btmp;
 	for (auto i : mBreakpoints)
 	{
-		if (i >= aStart && i <= aEnd)
+		if (i > aStart && i <= aEnd) {
 			continue;
-		btmp.insert(i >= aStart ? i - 1 : i);
+		}
+		btmp.insert(i > aEnd ? i - (aEnd - aStart) : i);
 	}
 	mBreakpoints = std::move(btmp);
 
@@ -622,9 +623,10 @@ void TextEditor::RemoveLine(int aIndex)
 	Breakpoints btmp;
 	for (auto i : mBreakpoints)
 	{
-		if (i == aIndex)
+		if (i == aIndex + 1) {
 			continue;
-		btmp.insert(i >= aIndex ? i - 1 : i);
+		}
+		btmp.insert(i > aIndex + 1 ? i - 1 : i);
 	}
 	mBreakpoints = std::move(btmp);
 
@@ -647,7 +649,7 @@ TextEditor::Line& TextEditor::InsertLine(int aIndex)
 
 	Breakpoints btmp;
 	for (auto i : mBreakpoints)
-		btmp.insert(i >= aIndex ? i + 1 : i);
+		btmp.insert(i > aIndex ? i + 1 : i);
 	mBreakpoints = std::move(btmp);
 
 	return result;
@@ -928,11 +930,25 @@ void TextEditor::Render()
 
 			// Draw breakpoints
 			auto start = ImVec2(lineStartScreenPos.x + scrollX, lineStartScreenPos.y);
+			if (mBreakpointGutter && ImGui::IsWindowHovered()
+				&& ImGui::IsMouseHoveringRect(lineStartScreenPos, ImVec2(textScreenPos.x, textScreenPos.y + mCharAdvance.y))) {
+				ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+				if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !mBreakpoints.erase(lineNo + 1)) {
+					mBreakpoints.insert(lineNo + 1);
+				}
+			}
+			if (mExecutionLine == lineNo + 1) {
+				drawList->AddRectFilled(start, ImVec2(start.x + contentSize.x, start.y + mCharAdvance.y), IM_COL32(245, 180, 48, 75));
+				drawList->AddRectFilled(start, ImVec2(start.x + 3.0f, start.y + mCharAdvance.y), IM_COL32(255, 203, 75, 255));
+			}
 
 			if (mBreakpoints.count(lineNo + 1) != 0)
 			{
 				auto end = ImVec2(lineStartScreenPos.x + contentSize.x + 2.0f * scrollX, lineStartScreenPos.y + mCharAdvance.y);
 				drawList->AddRectFilled(start, end, mPalette[(int)PaletteIndex::Breakpoint]);
+				if (mBreakpointGutter) {
+					drawList->AddCircleFilled(ImVec2(lineStartScreenPos.x + 7.f, start.y + mCharAdvance.y * 0.5f), 4.f, IM_COL32(255, 90, 90, 255));
+				}
 			}
 
 			// Draw error markers

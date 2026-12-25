@@ -3,6 +3,7 @@
 #include <memory>
 
 namespace IKIGAI::RENDER {
+class Renderer;
 class TextureInterface;
 }
 namespace IKIGAI::UI {
@@ -18,13 +19,18 @@ struct EditorFrame {
 struct EditorFrameResult {
 	MATH::Vector2i viewportSize {};
 	bool toggleMode = false;
+	bool confirmClose = false;
 };
 
 class EditorFrontend {
 public:
 	virtual ~EditorFrontend() = default;
 	virtual EditorFrameResult draw(const EditorFrame& frame) = 0;
+	virtual bool deferClose() {
+		return false;
+	}
 	virtual void beginFrame(bool) { }
+	virtual void renderPreviews(RENDER::Renderer&) { }
 	virtual void registerViews(UI::ViewHost&) { }
 };
 }

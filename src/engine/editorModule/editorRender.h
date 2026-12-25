@@ -4,6 +4,7 @@
 #include "coreModule/core/editorFrontend.h"
 #include <functional>
 #include <map>
+#include <vector>
 
 #include "commandHistory.h"
 #include "editorWindow.h"
@@ -29,7 +30,10 @@ namespace IKIGAI::EDITOR {
 class EditorRender : public CORE::EditorFrontend {
 public:
 	struct GlobalState {
+		// The last selected object remains the primary target for single-object tools.
 		std::shared_ptr<ECS::Object> mSelectObject;
+		std::vector<int> mSelection;
+		int mSelectionAnchor = -1;
 		bool mSceneEditing = false;
 		bool mViewportMode = false;
 		bool mViewportHovered = false;
@@ -61,11 +65,14 @@ public:
 	std::unique_ptr<Internal> mData;
 
 	~EditorRender() override;
+	bool deferClose() override;
 	void beginFrame(bool viewportMode) override;
+	void renderPreviews(RENDER::Renderer& renderer) override;
 	void registerViews(UI::ViewHost& host) override;
 	CORE::EditorFrameResult draw(const CORE::EditorFrame& frame) override;
 	void drawGameViewport(const CORE::EditorFrame& frame, CORE::EditorFrameResult& result);
 	void drawToolbar(bool viewportMode, CORE::EditorFrameResult& result);
+	void drawPlayControls();
 	void openSurfaceBrushes();
 	void drawPopup();
 };

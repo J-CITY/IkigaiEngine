@@ -104,6 +104,12 @@ namespace {
 			submit(output, std::move(drawable), distance);
 		}
 	}
+	void submitBatches(RENDER::RenderChunk& output, DrawBatches& batches) {
+		for (auto& [key, batch] : batches) {
+			batch.Prototype.instances = std::make_shared<RENDER::InstanceBatch>(std::move(batch.Transforms));
+			submit(output, std::move(batch.Prototype), batch.Distance);
+		}
+	}
 	struct TileCandidate {
 		unsigned X = 0;
 		unsigned Y = 0;
@@ -132,7 +138,8 @@ void SurfaceSystem::beginFrame(SCENE_SYSTEM::Scene& scene) {
 		}
 		bool ready = true;
 		for (auto& foliage : manager->getComponentsArray<FoliageComponent>()) {
-			if (foliage.surface().get() == &surface && !foliage.preparedFor(surface.requestedRevision())) {
+			const auto target = foliage.surface();
+			if (target && target.get() == &surface && !foliage.preparedFor(surface.requestedRevision())) {
 				ready = false;
 				if (!foliage.updateError().empty()) {
 					surface.failUpdate("Foliage: " + foliage.updateError());
@@ -218,7 +225,7 @@ void SurfaceSystem::append(ChunkModelRenderer& component, RENDER::RenderChunk& o
 	}
 }
 void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& component, RENDER::RenderChunk& output, MATH::Vector3f camera,
-	const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback, bool shadowCasters) {
+	const RENDER::Frustum* frustum, std::shared_ptr<RENDER::MaterialInterface> fallback, bool shadowCasters, RENDER::RenderChunk* rayRemainder) {
 	auto& owner = component.obj.get();
 	if (!owner.isAlive() || !owner.getIsActive() || !owner.getIsVisible()) {
 		return;
@@ -254,7 +261,10 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 		if (shadowCasters && !species.CastShadows) {
 			continue;
 		}
+		const float distanceLimit
+			= shadowCasters && species.ShadowDistance > 0 ? std::min(species.ViewDistance, species.ShadowDistance) : species.ViewDistance;
 		DrawBatches batches;
+		DrawBatches rayBatches;
 		const auto& runtime = component.instances()[speciesId];
 		for (const auto& instance : runtime.Placements) {
 			if (!terrainLods[instance.TileId]) {
@@ -264,7 +274,8 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 			localPosition.y = instance.LodHeights[*terrainLods[instance.TileId]];
 			const auto position = point(world, localPosition);
 			const float distance = MATH::Vector3f::Distance(position, camera);
-			if (distance > species.ViewDistance) {
+			const bool rayOnly = distance > distanceLimit;
+			if (distance > species.ViewDistance || (rayOnly && !rayRemainder)) {
 				continue;
 			}
 			size_t lod = 0;
@@ -298,13 +309,17 @@ void SurfaceSystem::append(SCENE_SYSTEM::Scene& scene, FoliageComponent& compone
 				model = frame.model;
 				material = frame.material;
 			}
-			emit(owner, output, model, runtime.ModelMaterials[lod], material, fallback, world * local, previous * local, camera, frustum,
-				species.ViewDistance, species.Instancing ? &batches : nullptr, instance.TileId,
+			// Shadow draws share a batch across tiles. Visible and ray-only draws retain tile granularity.
+			auto& target = rayOnly ? *rayRemainder : output;
+			auto& targetBatches = rayOnly ? rayBatches : batches;
+			const unsigned tileId = shadowCasters && !rayOnly ? 0 : instance.TileId;
+			emit(owner, target, model, runtime.ModelMaterials[lod], material, fallback, world * local, previous * local, camera, frustum,
+				species.ViewDistance, species.Instancing ? &targetBatches : nullptr, tileId,
 				{ instance.Tint.x, instance.Tint.y, instance.Tint.z, fade });
 		}
-		for (auto& [key, batch] : batches) {
-			batch.Prototype.instances = std::make_shared<RENDER::InstanceBatch>(std::move(batch.Transforms));
-			submit(output, std::move(batch.Prototype), batch.Distance);
+		submitBatches(output, batches);
+		if (rayRemainder) {
+			submitBatches(*rayRemainder, rayBatches);
 		}
 	}
 }

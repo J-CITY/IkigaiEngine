@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include "mathModule/math.h"
 #include "renderEnums.h"
@@ -24,6 +25,8 @@ protected:
 	bool mColorWriting = true;
 	unsigned mGpuInstances = 1;
 	bool mUseSurfaceGeometryShader = false;
+	// Component-owned overrides survive resource reloads.
+	std::optional<bool> mSurfaceGeometryShaderOverride = std::nullopt;
 	bool mIsDeferred = false;
 
 	bool mIsCastShadow = true;
@@ -90,10 +93,10 @@ public:
 	}
 
 	bool usesSurfaceGeometryShader() const {
-		return mUseSurfaceGeometryShader;
+		return mSurfaceGeometryShaderOverride.value_or(mUseSurfaceGeometryShader);
 	}
 	void useSurfaceGeometryShader(bool enabled) {
-		mUseSurfaceGeometryShader = enabled;
+		mSurfaceGeometryShaderOverride = enabled;
 	}
 	unsigned getGPUInstances() const {
 		return mGpuInstances;

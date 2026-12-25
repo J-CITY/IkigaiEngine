@@ -14,6 +14,7 @@
 #include "editorRender.h"
 #include "guiModule/guiGeometry.h"
 #include "prefabEditor.h"
+#include "sceneEdits.h"
 #include "sceneModule/scene.h"
 #include "scenePicking.h"
 #include "windowModule/window/window.h"
@@ -29,10 +30,15 @@
 #include "physicsModule/characterMotor.h"
 #endif
 #include "imgui.h"
+#include "imgui_internal.h"
+#if USE_JSON_VIEWS && !defined(OCULUS)
+#include "imguiViewsModule/viewHost.h"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <optional>
+#include <unordered_set>
 #if defined(USE_SDL) && defined(_WIN32)
 #include <SDL3/SDL.h>
 #endif
@@ -100,34 +106,28 @@ namespace {
 #endif
 	}
 
-	class TransformCommand final : public ICommand {
-	public:
-		TransformCommand(const std::shared_ptr<ECS::Object>& object, std::weak_ptr<void> scene, SceneLocalTransform before)
-			: mObject(object)
-			, mScene(std::move(scene))
-			, mBefore(before)
-			, mAfter(read(*object)) { }
-		void execute() override {
-			applyToObject(mAfter);
-		}
-		void undo() override {
-			applyToObject(mBefore);
-		}
-		std::string getName() const override {
-			return "Scene transform";
-		}
+	using Transforms = std::vector<std::pair<int, SceneLocalTransform>>;
 
-	private:
-		void applyToObject(const SceneLocalTransform& value) {
-			if (auto object = mObject.lock(); object && object->isAlive() && !mScene.expired() && !PREFABS::Locked(*object)) {
-				applyTransform(*object, value);
+	auto restoreTransforms(Transforms values) {
+		return [values = std::move(values)](SCENE_SYSTEM::Scene& scene) {
+			for (const auto& [id, value] : values) {
+				auto object = scene.findObjectByID(ECS::Entity(ECS::Entity::ID(id)));
+				if (object && object->isAlive() && !PREFABS::Locked(*object)) {
+					applyTransform(*object, value);
+				}
+			}
+		};
+	}
+
+	std::shared_ptr<ECS::Object> selectionPivot() {
+		auto pivot = EditorRender::GlobalState.mSelectObject;
+		for (auto parent = pivot ? pivot->getParent() : nullptr; parent; parent = parent->getParent()) {
+			if (IsSelected(parent->getIDInt())) {
+				pivot = parent;
 			}
 		}
-		std::weak_ptr<ECS::Object> mObject {};
-		std::weak_ptr<void> mScene {};
-		SceneLocalTransform mBefore {};
-		SceneLocalTransform mAfter {};
-	};
+		return pivot;
+	}
 
 	struct View {
 		ImVec2 origin {};
@@ -212,6 +212,45 @@ namespace {
 		return gui && !GUI::canvasGeometry(object).worldSpace;
 	}
 
+	void selectRectangle(SCENE_SYSTEM::Scene& scene, const ECS::Object& camera, const View& view, const View& guiView, MATH::Vector2f extent,
+		const ImRect& rectangle, bool extend, bool toggle) {
+		std::vector<int> ids;
+		std::unordered_set<int> remove;
+		const auto& previous = EditorRender::GlobalState.mSelection;
+		const std::unordered_set<int> selected(previous.begin(), previous.end());
+		if (extend || toggle) {
+			ids = previous;
+		}
+		for (const auto& object : scene.getObjects()) {
+			if (!object->isAlive() || !object->getIsActive() || !object->getIsVisible() || object.get() == &camera) {
+				continue;
+			}
+			auto pivot = object->tryGetTransform()->getWorldPosition();
+			const bool gui = screenSpace(*object);
+			if (gui) {
+				pivot = GUI::canvasGeometry(*object).correction * pivot;
+				if (!GUI::clipBounds(*object, extent).contains({ pivot.x, pivot.y })) {
+					continue;
+				}
+			}
+			ImVec2 point {};
+			if (!(gui ? guiView : view).project(pivot, point) || !rectangle.Contains(point)) {
+				continue;
+			}
+			const int id = object->getIDInt();
+			if (toggle && selected.contains(id)) {
+				remove.insert(id);
+			}
+			else {
+				ids.push_back(id);
+			}
+		}
+		if (!remove.empty()) {
+			std::erase_if(ids, [&](int id) { return remove.contains(id); });
+		}
+		SetSelection(std::move(ids));
+	}
+
 	ScenePick pickGui(SCENE_SYSTEM::Scene& scene, const View& view, MATH::Vector2f extent, ImDrawList* markers, bool clicked, bool editWidgets) {
 		const auto mouse = clicked ? ImGui::GetIO().MouseClickedPos[ImGuiMouseButton_Left] : ImGui::GetMousePos();
 		const MATH::Vector2f pixel { (mouse.x - view.origin.x) * extent.x / view.size.x, (mouse.y - view.origin.y) * extent.y / view.size.y };
@@ -229,7 +268,7 @@ namespace {
 			const bool showMarker = markers && (editWidgets || marker == Marker::Emitter);
 			const ImVec2 screen { view.origin.x + origin.x * view.size.x / extent.x, view.origin.y + origin.y * view.size.y / extent.y };
 			if (showMarker && clip.contains({ origin.x, origin.y })) {
-				drawMarker(*markers, screen, marker, object == EditorRender::GlobalState.mSelectObject);
+				drawMarker(*markers, screen, marker, IsSelected(object->getIDInt()));
 			}
 			if (!clicked || !clip.contains(pixel)) {
 				continue;
@@ -274,7 +313,6 @@ namespace {
 		(void)preferPhysics;
 		(void)previewOwnsClick;
 #endif
-		const auto& selected = EditorRender::GlobalState.mSelectObject;
 		for (const auto& object : scene.getObjects()) {
 			if (!object->isAlive() || !object->getIsActive() || !object->getIsVisible() || object.get() == &camera || screenSpace(*object)) {
 				continue;
@@ -319,7 +357,7 @@ namespace {
 				continue;
 			}
 			const auto marker = markerFor(*object);
-			drawMarker(*markers, screen, marker, object == selected);
+			drawMarker(*markers, screen, marker, IsSelected(object->getIDInt()));
 			const float x = screen.x - mouse.x;
 			const float y = screen.y - mouse.y;
 			const float offset = x * x + y * y;
@@ -336,7 +374,7 @@ namespace {
 		if (marked.object) {
 			markers->AddText({ mouse.x + 12, mouse.y - 7 }, IM_COL32(224, 241, 255, 255), marked.object->getName().c_str());
 		}
-		if (previewStrike) {
+		if (previewStrike || (!marked.object && !best.object)) {
 			return std::nullopt;
 		}
 		return marked.object ? marked : best;
@@ -347,86 +385,324 @@ namespace {
 		return !PREFABS::Locked(object) && (!parent || std::abs(Matrix::Determinant(parent->tryGetTransform()->getWorldMatrix())) > 1e-12f);
 	}
 
-	Vec3 localPosition(const ECS::Object& object, Vec3 worldPosition) {
-		if (screenSpace(object)) {
-			worldPosition = Matrix::Inverse(GUI::canvasGeometry(object).correction) * worldPosition;
-		}
-		if (auto parent = object.getParent()) {
-			return Matrix::Inverse(parent->tryGetTransform()->getWorldMatrix()) * worldPosition;
-		}
-		return worldPosition;
+	using Roots = std::vector<std::shared_ptr<ECS::Object>>;
+	Matrix parentSpace(const ECS::Object& object) {
+		const auto parent = object.getParent();
+		const auto parentMatrix = parent ? parent->tryGetTransform()->getWorldMatrix() : Matrix::Identity;
+		return screenSpace(object) ? GUI::canvasGeometry(object).correction * parentMatrix : parentMatrix;
 	}
-
-	Matrix gizmoMatrix(ECS::Object& object, ImGuizmo::OPERATION operation) {
+	Vec3 editPosition(const ECS::Object& object) {
+		const auto world = object.tryGetTransform()->getWorldPosition();
+		return screenSpace(object) ? GUI::canvasGeometry(object).correction * world : world;
+	}
+	Matrix gizmoMatrix(ECS::Object& object, const Roots& roots, SceneTransformTool::Pivot pivot, ImGuizmo::OPERATION operation) {
 		const auto transform = object.tryGetTransform();
-		auto matrix = Quaternion::ToMatrix4(transform->getWorldRotation());
-		const auto position
-			= screenSpace(object) ? GUI::canvasGeometry(object).correction * transform->getWorldPosition() : transform->getWorldPosition();
-		const auto scale = transform->getLocalScale();
-		for (unsigned axis = 0; axis < 3; ++axis) {
-			matrix(axis, 3) = position[axis];
-			if (operation == ImGuizmo::SCALE) {
-				for (unsigned row = 0; row < 3; ++row) {
-					matrix(row, axis) *= std::max(.001f, std::abs(scale[axis]));
-				}
+		auto origin = editPosition(object);
+		if (pivot == SceneTransformTool::Pivot::Center && roots.size() > 1) {
+			origin = {};
+			for (const auto& root : roots) {
+				origin += editPosition(*root);
+			}
+			origin /= float(roots.size());
+		}
+		auto matrix = Matrix::Translation(origin) * Quaternion::ToMatrix4(transform->getWorldRotation());
+		if (operation == ImGuizmo::SCALE) {
+			auto scale = transform->getLocalScale();
+			for (int i = 0; i < 3; ++i) {
+				scale[i] = std::max(.001f, std::abs(scale[i]));
+			}
+			matrix *= Matrix::Scaling(scale);
+		}
+		return matrix;
+	}
+	Vec3 column(const Matrix& m, int i) {
+		const auto* data = m.getData();
+		return { data[i], data[4 + i], data[8 + i] };
+	}
+	bool finite(Vec3 v) {
+		return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+	}
+	// Preserve the original reflection axes. Normalizing a sheared matrix and
+	// passing it straight to Quaternion would silently distort the selection.
+	bool decomposeBasis(const Matrix& local, SceneLocalTransform& value) {
+		auto basis = Matrix::Identity;
+		for (int axis = 0; axis < 3; ++axis) {
+			const auto length = Vec3::Length(column(local, axis));
+			if (!std::isfinite(length) || length < 1e-6f) {
+				return false;
+			}
+			const float scale = std::copysign(length, value.scale[axis]);
+			value.scale[axis] = scale;
+			for (int row = 0; row < 3; ++row) {
+				basis(row, axis) = local.getData()[4 * row + axis] / scale;
 			}
 		}
-		return Matrix::Transpose(matrix);
-	}
-
-	void applyGizmo(ECS::Object& object, Matrix& matrix, ImGuizmo::OPERATION operation) {
-		auto value = read(object);
-		float position[3] {};
-		float rotation[3] {};
-		float scale[3] {};
-		ImGuizmo::DecomposeMatrixToComponents(matrix.getData(), position, rotation, scale);
-		switch (operation) {
-		case ImGuizmo::TRANSLATE:
-			value.position = localPosition(object, { position[0], position[1], position[2] });
-			break;
-		case ImGuizmo::ROTATE: {
-			const auto world = Quaternion(Matrix::Transpose(matrix));
-			auto parent = object.getParent();
-			value.rotation = Quaternion::Normalize(parent ? Quaternion::Conjugate(parent->tryGetTransform()->getWorldRotation()) * world : world);
-			break;
+		constexpr float tolerance = 1e-4f;
+		const auto x = column(basis, 0);
+		const auto y = column(basis, 1);
+		const auto z = column(basis, 2);
+		if (std::abs(x.dot(y)) > tolerance || std::abs(x.dot(z)) > tolerance || std::abs(y.dot(z)) > tolerance || Vec3::Cross(x, y).dot(z) < 0.f) {
+			return false;
 		}
-		case ImGuizmo::SCALE:
-			for (unsigned axis = 0; axis < 3; ++axis) {
-				value.scale[axis] = std::copysign(std::max(.001f, scale[axis]), value.scale[axis]);
+		value.rotation = Quaternion::Normalize(Quaternion(MATH::Matrix3f(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z)));
+		const auto reconstructed = Quaternion::ToMatrix4(value.rotation);
+		for (int axis = 0; axis < 3; ++axis) {
+			const auto error = Vec3::Length(column(reconstructed, axis) - column(basis, axis));
+			if (!std::isfinite(error) || error > tolerance * 3) {
+				return false;
 			}
-			break;
-		default:
-			return;
 		}
-		applyTransform(object, value);
+		return true;
 	}
+	Vec3 anchor(const ECS::Object& object) {
+		auto& transform = object.tryGetTransform()->getTransform();
+		if (!transform.isAnchorPivotMode()) {
+			return {};
+		}
+		const auto size = transform.getLocalSize();
+		const auto pivot = transform.getLocalPivot();
+		return { size.x * pivot.x, size.y * pivot.y, 0 };
+	}
+	constexpr auto viewPath = "/ui/windows/scene-editing.json";
+	constexpr auto panelTitle = "Scene Editing###json-view/scene_editing";
 }
 
 bool SceneTransformTool::capturesMouse() const {
-	return enabled || mGesture == Gesture::Gizmo;
+	return enabled || active();
 }
 
 bool SceneTransformTool::active() const {
-	return mGesture != Gesture::None;
+	return mGesture != Gesture::None || mMarquee.has_value() || mCamera.navigating() || components.active();
+}
+void SceneTransformTool::cancelComponentGesture() {
+	if (components.active()) {
+		components.cancel();
+		mWaitForRelease = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+	}
 }
 
 void SceneTransformTool::finish(bool cancel) {
-	if (auto object = mObject.lock();
-		object && object->isAlive() && !mScene.expired() && object->getParent() == mParent.lock() && canEdit(*object) && read(*object) != mBefore) {
+	Transforms before;
+	Transforms after;
+	for (const auto& target : mGroup) {
+		auto object = target.object.lock();
+		if (!object || !object->isAlive() || mScene.expired() || object->getParent() != target.parent.lock()) {
+			continue;
+		}
+		const auto current = read(*object);
+		if (current == target.before) {
+			continue;
+		}
 		if (cancel) {
-			applyTransform(*object, mBefore);
+			applyTransform(*object, target.before);
 		}
 		else {
-			EditorRender::GlobalState.mCommandHistory.addCommand(std::make_unique<TransformCommand>(object, mScene, mBefore));
+			before.emplace_back(object->getIDInt(), target.before);
+			after.emplace_back(object->getIDInt(), current);
 		}
 	}
+	if (!before.empty()) {
+		EditorRender::GlobalState.mCommandHistory.recordApplied(
+			std::make_unique<PREFABS::Command>("Scene transform", restoreTransforms(std::move(after)), restoreTransforms(std::move(before))));
+	}
+	mGroup.clear();
 	mObject.reset();
 	mParent.reset();
 	mScene.reset();
 	mGesture = Gesture::None;
 }
 
-void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick, const Viewport* editorViewport) {
+void SceneTransformTool::begin(const std::shared_ptr<ECS::Object>& object, Gesture type, const Roots& roots, const Matrix& handle) {
+	mGesture = type;
+	mObject = object;
+	mParent = object->getParent();
+	mHandle = handle;
+	mInitialHandle = handle;
+	mWarning.clear();
+	mGroup.clear();
+	for (const auto& node : roots) {
+		const auto parent = parentSpace(*node);
+		mGroup.push_back({ node, node->getParent(), read(*node), parent * node->tryGetTransform()->getLocalMatrix(), parent });
+	}
+}
+
+bool SceneTransformTool::updateGroup(const Matrix& handle) {
+	const auto operation = mGesture == Gesture::Surface ? ImGuizmo::TRANSLATE : mOperation;
+	const auto delta = operation == ImGuizmo::TRANSLATE ? Matrix::Translation(column(handle, 3) - column(mInitialHandle, 3))
+														: handle * Matrix::Inverse(mInitialHandle);
+	// Stage every local result before any Transform or physics notification.
+	std::vector<std::pair<std::shared_ptr<ECS::Object>, SceneLocalTransform>> pending;
+	pending.reserve(mGroup.size());
+	for (const auto& initial : mGroup) {
+		auto object = initial.object.lock();
+		if (!object || !object->isAlive() || object->getParent() != initial.parent.lock() || !canEdit(*object)
+			|| (operation == ImGuizmo::SCALE && !canScale(*object))) {
+			return false;
+		}
+		auto value = initial.before;
+		const auto inverse = Matrix::Inverse(initial.parentWorld);
+		const auto before = inverse * initial.world;
+		auto local = inverse * delta * initial.world;
+		if (operation == ImGuizmo::SCALE && mGroup.size() == 1) {
+			// A single local resize stays representable even under a non-uniform parent.
+			for (int i = 0; i < 3; ++i) {
+				value.scale[i] = std::copysign(std::max(.001f, Vec3::Length(column(handle, i))), value.scale[i]);
+			}
+			local = Matrix::Translation(column(before, 3)) * Quaternion::ToMatrix4(value.rotation) * Matrix::Scaling(value.scale);
+		}
+		else if (operation != ImGuizmo::TRANSLATE) {
+			if (!decomposeBasis(local, value)) {
+				return false;
+			}
+			if (operation == ImGuizmo::ROTATE) {
+				for (int i = 0; i < 3; ++i) {
+					if (std::abs(value.scale[i] - initial.before.scale[i]) > 1e-4f * std::abs(initial.before.scale[i])) {
+						return false;
+					}
+				}
+				value.scale = initial.before.scale;
+			}
+		}
+		// With a GUI anchor, position is measured at the pivot, not at local (0,0).
+		const auto point = anchor(*object);
+		value.position += local * point - before * point;
+		if (!finite(value.position) || !finite(value.scale)) {
+			return false;
+		}
+		pending.emplace_back(std::move(object), value);
+	}
+	for (const auto& [object, value] : pending) {
+		if (read(*object) != value) {
+			applyTransform(*object, value);
+		}
+	}
+	mHandle = handle;
+	return true;
+}
+
+float& SceneTransformTool::snapStep() {
+	return mOperation == ImGuizmo::ROTATE ? mRotateStep : mOperation == ImGuizmo::SCALE ? mScaleStep : mMoveStep;
+}
+void SceneTransformTool::drawSettings() {
+	if (!mAllowScale) {
+		ImGui::TextDisabled("Physics controls size. Scale is locked.");
+	}
+	if (mSnap) {
+		ImGui::SetNextItemWidth(110);
+		ImGui::DragFloat("Snap step", &snapStep(), .05f, .001f, 10000.f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+	}
+	if (mPanelScene && mPanelScene->isAuthoring()) {
+		mCamera.drawControls(*mPanelScene);
+	}
+	ImGui::SeparatorText("Component Gizmos");
+	components.drawSettings();
+}
+void SceneTransformTool::registerView([[maybe_unused]] UI::ViewHost& host) {
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	mHost = &host;
+	host.manageWindow(viewPath);
+	auto controller = std::make_shared<UI::Controller>();
+	host.store.factories["scene_editing"] = [controller] { return controller; };
+	using UI::Json;
+	using UI::ValueType;
+	auto& props = controller->properties;
+	props["gizmo.idle"] = { ValueType::Boolean, [this] { return !active(); }, {}, {} };
+	props["gizmo.selection"] = { ValueType::String, [this] { return mSelectionInfo; }, {}, {} };
+	props["gizmo.warning"] = { ValueType::String, [this] { return mWarning; }, {}, {} };
+	props["gizmo.canScale"] = { ValueType::Boolean, [this] { return mAllowScale; }, {}, {} };
+	props["gizmo.canOrient"] = { ValueType::Boolean, [this] { return mOperation != ImGuizmo::SCALE; }, {}, {} };
+	props["gizmo.pivot"] = { ValueType::Integer, [this] { return int(pivot); },
+		[this](const Json& value) { pivot = value == 1 ? Pivot::Center : Pivot::Active; }, {} };
+	props["gizmo.space"] = { ValueType::Integer, [this] { return int(mSpace == ImGuizmo::LOCAL); },
+		[this](const Json& value) { mSpace = value == 1 ? ImGuizmo::LOCAL : ImGuizmo::WORLD; }, {} };
+	const auto flag = [&](const char* name, bool& state) {
+		props[name] = { ValueType::Boolean, [&state] { return state; }, [&state](const Json& value) { state = value.get<bool>(); }, {} };
+	};
+	flag("gizmo.snap", mSnap);
+	flag("gizmo.markers", showMarkers);
+	flag("gizmo.bounds", components.bounds);
+	flag("gizmo.outlines", components.outlines);
+	flag("gizmo.componentHandles", components.editHandles);
+	controller->commands["gizmo.move"] = { {}, [this](const Json&) {
+											  if (!active()) {
+												  mOperation = ImGuizmo::TRANSLATE;
+											  }
+										  } };
+	controller->commands["gizmo.rotate"] = { {}, [this](const Json&) {
+												if (!active()) {
+													mOperation = ImGuizmo::ROTATE;
+												}
+											} };
+	controller->commands["gizmo.scale"] = { {}, [this](const Json&) {
+											   if (!active() && mAllowScale) {
+												   mOperation = ImGuizmo::SCALE;
+											   }
+										   } };
+	host.registerWidget("gizmo.settings", [this](const UI::Node&, UI::Controller&) { drawSettings(); });
+#endif
+}
+bool SceneTransformTool::showPanel(SCENE_SYSTEM::Scene& scene) {
+	mPanelScene = &scene;
+	bool visible = true;
+	bool handled = false;
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	if (mHost) {
+		const auto it = mHost->store.windows.find(viewPath);
+		if (it != mHost->store.windows.end() && it->second.instance) {
+			auto& instance = *it->second.instance;
+			instance.open = true;
+			handled = mHost->drawWindow(viewPath);
+			visible = instance.open;
+		}
+	}
+#endif
+	if (!handled) {
+		ImGui::SetNextWindowSize({ 365, 445 }, ImGuiCond_FirstUseEver);
+		if (ImGui::Begin(panelTitle, &visible)) {
+			ImGui::TextUnformatted(mSelectionInfo.c_str());
+			ImGui::BeginDisabled(active());
+			if (ImGui::Button("Move (W)")) {
+				mOperation = ImGuizmo::TRANSLATE;
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("Rotate (E)")) {
+				mOperation = ImGuizmo::ROTATE;
+			}
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!mAllowScale);
+			if (ImGui::Button("Scale (R)")) {
+				mOperation = ImGuizmo::SCALE;
+			}
+			ImGui::EndDisabled();
+			int center = int(pivot);
+			if (ImGui::Combo("Pivot", &center, "Active Pivot\0Selection Center\0")) {
+				pivot = static_cast<Pivot>(center);
+			}
+			if (mOperation != ImGuizmo::SCALE) {
+				int space = int(mSpace == ImGuizmo::LOCAL);
+				if (ImGui::Combo("Space", &space, "World\0Local\0")) {
+					mSpace = space ? ImGuizmo::LOCAL : ImGuizmo::WORLD;
+				}
+			}
+			ImGui::Checkbox("Gizmo snap", &mSnap);
+			ImGui::Checkbox("Markers", &showMarkers);
+			ImGui::SameLine();
+			ImGui::Checkbox("Outlines", &components.outlines);
+			ImGui::SameLine();
+			ImGui::Checkbox("Bounds", &components.bounds);
+			ImGui::Checkbox("Component handles", &components.editHandles);
+			drawSettings();
+			ImGui::EndDisabled();
+			ImGui::TextWrapped("%s", mWarning.c_str());
+		}
+		ImGui::End();
+	}
+	mPanelScene = nullptr;
+	return visible;
+}
+
+void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick, const Viewport* editorViewport, bool shortcuts) {
+	components.beginFrame();
 	auto& io = ImGui::GetIO();
 	bool down = ImGui::IsMouseDown(ImGuiMouseButton_Left);
 	bool focusLost = io.AppFocusLost;
@@ -453,17 +729,40 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 	if (!down) {
 		mWaitForRelease = false;
 	}
-	auto camera = scene.findMainCamera();
+	auto* viewport = editorViewport && editorViewport->platformViewport ? editorViewport->platformViewport : ImGui::GetMainViewport();
+	const ImVec2 viewOrigin = editorViewport ? editorViewport->origin : viewport->Pos;
+	const ImVec2 viewSize = editorViewport ? editorViewport->size : viewport->Size;
+	const bool onScene = (editorViewport ? editorViewport->hovered : !io.WantCaptureMouse)
+		&& ImGui::IsMouseHoveringRect(viewOrigin, { viewOrigin.x + viewSize.x, viewOrigin.y + viewSize.y }, false);
+	const bool authoring = scene.isAuthoring();
+	if (components.active()
+		&& (!authoring || focusLost || (editorViewport && !editorViewport->focused) || ImGui::IsKeyPressed(ImGuiKey_Escape, false)
+			|| ImGui::IsMouseClicked(ImGuiMouseButton_Right) || !ImGui::IsMousePosValid(&dragCursor) || !components.editHandles)) {
+		cancelComponentGesture();
+	}
+	auto selected = selectionPivot();
+	// The viewport image and picking must both use the matrices of the last rendered frame.
+	auto camera = scene.findRenderCamera();
+	if (authoring && viewSize.x > 0 && viewSize.y > 0) {
+		mCamera.update(scene, onScene, shortcuts && selected && !screenSpace(*selected),
+			mGesture != Gesture::None || mMarquee.has_value() || components.active(), viewSize.x / viewSize.y);
+	}
 #if USE_PHYSICS_3D
 	const bool physicsPicking = camera && camera->obj->getComponent<ECS::PhysicsGrabComponent>();
 #else
 	constexpr bool physicsPicking = false;
 #endif
-	auto& selected = EditorRender::GlobalState.mSelectObject;
-	if (active()) {
+	if (mMarquee
+		&& (mScene.lock() != scene.lifetime || !camera || focusLost || ImGui::IsKeyPressed(ImGuiKey_Escape, false)
+			|| ImGui::IsMouseClicked(ImGuiMouseButton_Right) || !ImGui::IsMousePosValid(&dragCursor))) {
+		mMarquee.reset();
+		mWaitForRelease = down;
+	}
+	if (mGesture != Gesture::None) {
 		const auto object = mObject.lock();
 		if (mScene.lock() != scene.lifetime) {
 			mGesture = Gesture::None;
+			mGroup.clear();
 			mObject.reset();
 			mWaitForRelease = down;
 			ImGuizmo::Enable(false);
@@ -476,25 +775,38 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 			ImGuizmo::Enable(false);
 		}
 	}
-	if (!camera) {
-		return;
-	}
-	auto* viewport = editorViewport && editorViewport->platformViewport ? editorViewport->platformViewport : ImGui::GetMainViewport();
-	const ImVec2 viewOrigin = editorViewport ? editorViewport->origin : viewport->Pos;
-	const ImVec2 viewSize = editorViewport ? editorViewport->size : viewport->Size;
-	if (viewSize.x <= 0 || viewSize.y <= 0) {
+	if (!camera || viewSize.x <= 0 || viewSize.y <= 0) {
+		cancelComponentGesture();
+		mMarquee.reset();
+		if (mGesture != Gesture::None) {
+			finish(true);
+			ImGuizmo::Enable(false);
+		}
 		return;
 	}
 	const auto& cameraView = camera->getCamera().getViewMatrix();
 	const auto& projection = camera->getCamera().getProjectionMatrix();
 	const auto viewProjection = projection * cameraView;
 	if (std::abs(Matrix::Determinant(viewProjection)) < 1e-12f) {
+		cancelComponentGesture();
+		if (mGesture != Gesture::None) {
+			finish(true);
+			ImGuizmo::Enable(false);
+		}
+		mMarquee.reset();
 		return;
 	}
 	const View view { viewOrigin, viewSize, viewProjection, Matrix::Inverse(viewProjection) };
-	const auto windowPixels = RESOURCES::ServiceManager::Get<WINDOW::Window>().getPixelSize();
-	const MATH::Vector2i pixels = editorViewport ? editorViewport->pixels : MATH::Vector2i { int(windowPixels.x), int(windowPixels.y) };
+	MATH::Vector2i pixels {};
+	if (editorViewport) {
+		pixels = editorViewport->pixels;
+	}
+	else {
+		const auto windowPixels = RESOURCES::ServiceManager::Get<WINDOW::Window>().getPixelSize();
+		pixels = MATH::Vector2i { int(windowPixels.x), int(windowPixels.y) };
+	}
 	if (!pixels.x || !pixels.y) {
+		cancelComponentGesture();
 		return;
 	}
 	const MATH::Vector2f pixelExtent { float(pixels.x), float(pixels.y) };
@@ -503,75 +815,154 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 	const auto guiProjection = Matrix::CreateOrthographic(0, pixelExtent.x, pixelExtent.y, 0, .1f, 2000);
 	const auto guiViewProjection = guiProjection * guiCamera;
 	const View guiView { view.origin, view.size, guiViewProjection, Matrix::Inverse(guiViewProjection) };
-	const bool onScene = (editorViewport ? editorViewport->hovered : !ImGui::GetIO().WantCaptureMouse)
-		&& ImGui::IsMouseHoveringRect(view.origin, { view.origin.x + view.size.x, view.origin.y + view.size.y }, false);
-	const bool clicked = onScene && !mWaitForRelease && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+	const bool selecting = mMarquee.has_value();
+	if (selecting) {
+		auto& marquee = *mMarquee;
+		const ImVec2 end { std::clamp(dragCursor.x, view.origin.x, view.origin.x + view.size.x),
+			std::clamp(dragCursor.y, view.origin.y, view.origin.y + view.size.y) };
+		const ImRect rect { ImMin(marquee.start, end), ImMax(marquee.start, end) };
+		marquee.dragging |= ImLengthSqr(rect.GetSize()) >= io.MouseDragThreshold * io.MouseDragThreshold;
+		if (down && marquee.dragging) {
+			auto* draw = ImGui::GetForegroundDrawList(viewport);
+			draw->AddRectFilled(rect.Min, rect.Max, IM_COL32(63, 161, 255, 43));
+			draw->AddRect(rect.Min, rect.Max, IM_COL32(92, 184, 255, 240));
+		}
+		if (!down) {
+			if (marquee.dragging) {
+				selectRectangle(scene, camera->obj.get(), view, guiView, pixelExtent, rect, marquee.extend, marquee.toggle);
+			}
+			else if (!marquee.extend && !marquee.toggle) {
+				SetSelection({});
+			}
+			mMarquee.reset();
+			selected = selectionPivot();
+		}
+	}
+	const bool clicked = onScene && !selecting && !mCamera.navigating() && !mWaitForRelease && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
 
-	const bool allowScale = !selected || canScale(*selected);
+	auto roots = SelectionRoots();
+	const auto canTransform = [&] {
+		return selected && !roots.empty() && std::ranges::all_of(roots, [&](const auto& root) {
+			return root.get() != &camera->obj.get() && canEdit(*root) && std::abs(Matrix::Determinant(parentSpace(*root))) > 1e-12f
+				&& screenSpace(*root) == screenSpace(*selected);
+		});
+	};
+	const bool allowScale = std::ranges::all_of(roots, [](const auto& root) { return canScale(*root); });
+	mAllowScale = allowScale;
+	if (mGesture != Gesture::None
+		&& (!canTransform() || roots.size() != mGroup.size() || (mGesture == Gesture::Gizmo && mOperation == ImGuizmo::SCALE && !allowScale)
+			|| !std::ranges::equal(roots, mGroup, [](const auto& root, const GroupTarget& target) {
+				   return root == target.object.lock() && root->getParent() == target.parent.lock() && parentSpace(*root) == target.parentWorld;
+			   }))) {
+		finish(true);
+		mWaitForRelease = down;
+		ImGuizmo::Enable(false);
+	}
 	if (!allowScale && mOperation == ImGuizmo::SCALE && !active()) {
 		mOperation = ImGuizmo::TRANSLATE;
+	}
+	if (shortcuts && authoring && !active() && !down && !selecting) {
+		if (ImGui::IsKeyPressed(ImGuiKey_W, false)) {
+			mOperation = ImGuizmo::TRANSLATE;
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_E, false)) {
+			mOperation = ImGuizmo::ROTATE;
+		}
+		if (allowScale && ImGui::IsKeyPressed(ImGuiKey_R, false)) {
+			mOperation = ImGuizmo::SCALE;
+		}
+	}
+	if (!selected) {
+		mWarning.clear();
 	}
 	if (enabled || selected) {
 		ImGui::SetNextWindowPos(
 			{ (editorViewport ? view.origin.x : viewport->WorkPos.x) + 12, (editorViewport ? view.origin.y : viewport->WorkPos.y) + 8 },
 			ImGuiCond_FirstUseEver);
-		bool showPanel = true;
-		ImGui::Begin("Scene Editing", &showPanel, ImGuiWindowFlags_AlwaysAutoResize);
-		ImGui::BeginDisabled(active());
-		if (ImGui::RadioButton("Move", mOperation == ImGuizmo::TRANSLATE)) {
-			mOperation = ImGuizmo::TRANSLATE;
-		}
-		ImGui::SameLine();
-		if (ImGui::RadioButton("Rotate", mOperation == ImGuizmo::ROTATE)) {
-			mOperation = ImGuizmo::ROTATE;
-		}
-		ImGui::SameLine();
-		ImGui::BeginDisabled(!allowScale);
-		if (ImGui::RadioButton("Scale", mOperation == ImGuizmo::SCALE)) {
-			mOperation = ImGuizmo::SCALE;
-		}
-		ImGui::EndDisabled();
-		if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) && !allowScale) {
-			ImGui::SetTooltip("Physics controls collider size. Select a visual mesh to scale it.");
-		}
-		if (mOperation != ImGuizmo::SCALE) {
-			if (ImGui::RadioButton("World", mSpace == ImGuizmo::WORLD)) {
-				mSpace = ImGuizmo::WORLD;
-			}
-			ImGui::SameLine();
-			if (ImGui::RadioButton("Local", mSpace == ImGuizmo::LOCAL)) {
-				mSpace = ImGuizmo::LOCAL;
-			}
-		}
-		ImGui::EndDisabled();
+
+		mSelectionInfo = mOperation == ImGuizmo::ROTATE ? "Rotate" : mOperation == ImGuizmo::SCALE ? "Scale (local)" : "Move";
 		if (selected) {
-			ImGui::TextUnformatted(selected->getName().c_str());
+			mSelectionInfo += "  /  " + (roots.size() > 1 ? std::to_string(roots.size()) + " roots" : selected->getName());
+			if (!canTransform()) {
+				mSelectionInfo = "Select editable objects in the same space";
+			}
 		}
-		if (physicsPicking && !enabled) {
-			ImGui::TextDisabled("Drag a body or use its gizmo.");
+		else if (physicsPicking && !enabled) {
+			mSelectionInfo = "Drag a body or use its gizmo.";
 		}
-		ImGui::End();
-		if (!showPanel) {
+		if (!showPanel(scene)) {
+			cancelComponentGesture();
 			finish(true);
 			enabled = false;
-			selected.reset();
+			SetSelection({});
 			ImGuizmo::Enable(false);
 			return;
 		}
 	}
 
-	const auto begin = [&](const std::shared_ptr<ECS::Object>& object, Gesture type) {
-		mGesture = type;
-		mObject = object;
-		mParent = object->getParent();
+	// The panel can release the free camera. Its cached matrices are borrowed above.
+	if (!camera) {
+		return;
+	}
+	const auto start = [&](const auto& object, Gesture type, const Matrix& handle) {
 		mScene = scene.lifetime;
-		mBefore = read(*object);
+		begin(object, type, roots, handle);
 	};
-
-	bool overGizmo = false;
-	if (selected && selected->isAlive() && selected.get() != &camera->obj.get() && scene.getObjectIndex(*selected) && canEdit(*selected)
+	const auto change = [&](const Matrix& handle) {
+		if (!updateGroup(handle)) {
+			finish(true);
+			mWarning = "Transform cancelled: shear or invalid scale.";
+			mWaitForRelease = down;
+			ImGuizmo::Enable(false);
+		}
+	};
+	auto* game = editorViewport ? ImGui::FindWindowByName("Game") : nullptr;
+	auto* overlay
+		= game && game->Active ? game->DrawList : (editorViewport ? ImGui::GetForegroundDrawList(viewport) : ImGui::GetBackgroundDrawList(viewport));
+	overlay->PushClipRect(view.origin, { view.origin.x + view.size.x, view.origin.y + view.size.y }, true);
+	if (authoring && (enabled || selected)) {
+		const auto cameraPosition = camera->obj->tryGetTransform()->getWorldPosition();
+		const auto drawObject = [&](const auto& object) {
+			if (!object || !object->isAlive() || !object->getIsActive() || !object->getIsVisible() || object.get() == &camera->obj.get()) {
+				return;
+			}
+			const bool gui = screenSpace(*object);
+			const auto world = object->tryGetTransform()->getWorldMatrix();
+			components.draw(*object,
+				{ *overlay, view.origin, view.size, gui ? guiViewProjection : viewProjection, cameraPosition, IsSelected(object->getIDInt()), gui,
+				gui ? GUI::canvasGeometry(*object).correction * world : world },
+				mGesture == Gesture::None && !selecting && canEdit(*object));
+		};
+		if (components.visibility == ComponentGizmos::Visibility::All) {
+			for (const auto& object : scene.getObjects()) {
+				drawObject(object);
+			}
+		}
+		else {
+			for (const int id : EditorRender::GlobalState.mSelection) {
+				drawObject(scene.findObjectByID(ECS::Entity(ECS::Entity::ID(id))));
+			}
+		}
+	}
+	const bool componentWasActive = components.active();
+	const bool overComponent = components.interact(scene, *overlay, dragCursor, clicked, down,
+		authoring && !selecting && !mCamera.navigating() && mGesture == Gesture::None && !mWaitForRelease,
+		focusLost || ImGui::IsKeyPressed(ImGuiKey_Escape, false), onScene);
+	if (componentWasActive && !components.active() && down) {
+		mWaitForRelease = true;
+	}
+	if (overComponent) {
+		ImGuizmo::Enable(false);
+	}
+	bool overGizmo = overComponent;
+	if (!overComponent && !selecting && !mCamera.navigating() && canTransform() && selected->isAlive() && scene.getObjectIndex(*selected)
 		&& mGesture != Gesture::Surface && !mWaitForRelease && (allowScale || mOperation != ImGuizmo::SCALE)) {
 		ImGuizmo::BeginFrame();
+		// ImGuizmo checks the owner of its draw list against the hovered window.
+		// In docked mode the viewport image belongs to Game.
+		if (game && game->Active) {
+			ImGuizmo::SetDrawlist(game->DrawList);
+		}
 		ImGuizmo::Enable(true);
 		ImGuizmo::SetID(selected->getIDInt());
 		const bool gui = screenSpace(*selected);
@@ -579,26 +970,34 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 		ImGuizmo::SetRect(view.origin.x, view.origin.y, view.size.x, view.size.y);
 		auto transposedView = Matrix::Transpose(gui ? guiCamera : cameraView);
 		auto transposedProjection = Matrix::Transpose(gui ? guiProjection : projection);
-		auto matrix = gizmoMatrix(*selected, mOperation);
+		const auto initial = mGesture == Gesture::Gizmo ? mHandle : gizmoMatrix(*selected, roots, pivot, mOperation);
+		auto matrix = Matrix::Transpose(initial);
 		const auto space = mOperation == ImGuizmo::SCALE ? ImGuizmo::LOCAL : mSpace;
-		const auto operation = mOperation == ImGuizmo::ROTATE && planarPhysics(*selected) ? ImGuizmo::ROTATE_Z : mOperation;
-		const bool changed = ImGuizmo::Manipulate(transposedView.getData(), transposedProjection.getData(), operation, space, matrix.getData());
+		const auto operation = mOperation == ImGuizmo::ROTATE && std::ranges::any_of(roots, [](const auto& root) { return planarPhysics(*root); })
+			? ImGuizmo::ROTATE_Z
+			: mOperation;
+		const float step = snapStep();
+		const float snap[] = { step, step, step };
+		const bool changed = ImGuizmo::Manipulate(
+			transposedView.getData(), transposedProjection.getData(), operation, space, matrix.getData(), nullptr, mSnap ? snap : nullptr);
 		const bool usingGizmo = ImGuizmo::IsUsing();
 		overGizmo = ImGuizmo::IsOver();
+
 		if ((usingGizmo || changed) && !active()) {
-			begin(selected, Gesture::Gizmo);
+			start(selected, Gesture::Gizmo, initial);
 		}
 		if (changed && mGesture == Gesture::Gizmo) {
-			applyGizmo(*selected, matrix, mOperation);
+			change(Matrix::Transpose(matrix));
 		}
 	}
 	if (mGesture == Gesture::Gizmo && !down) {
 		finish(false);
 	}
 	const bool pickPressed = clicked && !active() && !overGizmo;
-	auto* markers = showMarkers ? (editorViewport ? ImGui::GetForegroundDrawList(viewport) : ImGui::GetBackgroundDrawList(viewport)) : nullptr;
+	auto* markers = showMarkers ? overlay : nullptr;
 	auto guiHit = pickGui(scene, guiView, pixelExtent, markers, pickPressed, enabled);
 	auto hit = pick(scene, camera->obj.get(), view, markers, pickPressed && !guiHit.object, physicsPicking && !enabled, previewOwnsClick && !enabled);
+	overlay->PopClipRect();
 	if (guiHit.object) {
 		// In preview, interactive widgets keep their click. Screen emitters use their editor markers.
 		if (!enabled && !screenEmitter(*guiHit.object)) {
@@ -606,20 +1005,29 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 		}
 		hit = std::move(guiHit);
 	}
+	if (pickPressed && !hit && authoring && (enabled || !previewOwnsClick) && !ImGui::IsAnyItemActive()) {
+		mScene = scene.lifetime;
+		mMarquee = Marquee { io.MouseClickedPos[ImGuiMouseButton_Left], io.KeyCtrl, io.KeyShift };
+	}
+	else if (pickPressed && !hit && !io.KeyCtrl && !io.KeyShift) {
+		SetSelection({});
+	}
 	if (pickPressed && hit) {
-		selected = hit->object;
-		if (enabled && selected && canEdit(*selected)) {
+		const int id = hit->object->getIDInt();
+		if (io.KeyCtrl || io.KeyShift || !IsSelected(id)) {
+			SelectObject(id, io.KeyCtrl, io.KeyShift);
+		}
+		selected = selectionPivot();
+		roots = SelectionRoots();
+		if (enabled && !io.KeyCtrl && !io.KeyShift && canTransform()) {
 			const bool gui = screenSpace(*selected);
 			mSurfacePress = io.MouseClickedPos[ImGuiMouseButton_Left];
 			mSurfaceMoved = false;
 			const auto ray = (gui ? guiView : view).ray(mSurfacePress);
-			begin(selected, Gesture::Surface);
+			mWorldStart = editPosition(*selected);
+			start(selected, Gesture::Surface, Matrix::Translation(mWorldStart));
 			mAnchor = ray.origin + ray.direction * hit->distance;
 			mPlaneNormal = gui ? Vec3 { 0, 0, -1 } : camera->obj->tryGetTransform()->getWorldForward();
-			mWorldStart = selected->tryGetTransform()->getWorldPosition();
-			if (gui) {
-				mWorldStart = GUI::canvasGeometry(*selected).correction * mWorldStart;
-			}
 		}
 	}
 
@@ -636,9 +1044,13 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 			const float denominator = ray.direction.dot(mPlaneNormal);
 			if (std::abs(denominator) > 1e-6f) {
 				const auto target = ray.origin + ray.direction * ((mAnchor - ray.origin).dot(mPlaneNormal) / denominator);
-				auto value = read(*object);
-				value.position = localPosition(*object, mWorldStart + target - mAnchor);
-				applyTransform(*object, value);
+				auto displacement = target - mAnchor;
+				if (mSnap) {
+					for (int axis = 0; axis < 3; ++axis) {
+						displacement[axis] = std::round(displacement[axis] / mMoveStep) * mMoveStep;
+					}
+				}
+				change(Matrix::Translation(mWorldStart + displacement));
 			}
 		}
 		if (down) {

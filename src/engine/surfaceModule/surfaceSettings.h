@@ -1,6 +1,7 @@
 #pragma once
 #include "surfaceEdits.h"
 #include "utilsModule/serialization/jsonAdapters.h"
+#include <cstddef>
 #include <cstdint>
 #include <serdepp/attribute/default.hpp>
 #include <serdepp/serializer.hpp>
@@ -98,6 +99,7 @@ struct WaterSettings {
 };
 
 struct Settings {
+	static constexpr std::size_t MaxStrokes = 4096;
 	unsigned TilesX = 4;
 	unsigned TilesZ = 4;
 	float TileSize = 32.0f;

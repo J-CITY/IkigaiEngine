@@ -28,6 +28,7 @@ function(ikigai_configure_scripting target)
             "engine/coreModule/scripting/luaComponentBinder.cpp"
             "engine/coreModule/scripting/luaGlobalsBinder.cpp"
             "engine/coreModule/scripting/luaMathsBinder.cpp"
+            "engine/coreModule/scripting/scriptApiLua.cpp"
             "engine/coreModule/scripting/scriptInterpreter.cpp"
             "${CMAKE_BINARY_DIR}/generated/scriptComponent.generated.cpp")
         set_property(TARGET ${target} PROPERTY SOURCES "${sources}")
@@ -35,6 +36,10 @@ function(ikigai_configure_scripting target)
     if(USE_IKIGAI_SCRIPT)
         ikigai_add_script_library("${THIRD_PARTY_DIR}/IkigaiScript")
         target_link_libraries(${target} PRIVATE IkigaiScriptCore)
+        if(USE_EDITOR AND USE_JSON_VIEWS)
+            # Only the headless graph compiler. The engine owns the canvas and window.
+            target_link_libraries(${target} PRIVATE IkigaiVisualCore)
+        endif()
     else()
         get_target_property(sources ${target} SOURCES)
         ikigai_exclude_sources(sources
@@ -42,6 +47,8 @@ function(ikigai_configure_scripting target)
             "engine/generated/ikigaiScriptComponent.generated.cpp"
             "engine/coreModule/scripting/ikigaiScriptBinder.cpp"
             "engine/coreModule/scripting/ikigaiScriptMathsBinder.cpp"
+            "engine/coreModule/scripting/scriptApiIkigai.cpp"
+            "engine/scriptModule/visualScriptDebug.cpp"
             "engine/scriptModule/ikigaiScriptLoader.cpp"
             "engine/scriptModule/ikigaiScriptRuntime.cpp"
             "${CMAKE_BINARY_DIR}/generated/ikigaiScriptComponent.generated.cpp")

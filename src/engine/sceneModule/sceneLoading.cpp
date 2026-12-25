@@ -256,6 +256,7 @@ Task<> SceneManager::buildScene(LoadContext& context, std::shared_ptr<SceneLoadS
 	state->control->check();
 	state->phase = "Creating objects";
 	context.scene = std::make_unique<Scene>(context.world.get(), std::move(simulation));
+	context.scene->mAuthoring = !lightweight && isAuthoring();
 	context.scene->renderPipelineAsset = pipeline;
 	context.scene->mStreaming = std::move(streaming);
 	for (const auto& descriptor : context.descriptors) {

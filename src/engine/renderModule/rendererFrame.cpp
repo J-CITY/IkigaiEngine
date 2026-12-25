@@ -1,5 +1,6 @@
 #include "backends/interface/uniformBufferInterface.h"
 #include "executors/renderThread.h"
+#include "profilerModule/profilerSpy.h"
 #include "render.h"
 #include "traceModule/trace.h"
 #ifdef _WIN32
@@ -108,6 +109,7 @@ void Renderer::flush() {
 				IKIGAI_PROFILE_ZONE_VALUE(mExecutor->pendingCommandCount());
 				mDriver->withReplayAccess([this] { mExecutor->flush(mDriver); });
 			});
+			PROFILER::ProfilerSpy waitZone("Wait for Render Replay", PROFILER::ZoneKind::Wait);
 			ticket.get();
 		}
 	}
@@ -131,6 +133,7 @@ void Renderer::retireFrames(bool wait) {
 		auto& frame = mSubmittedFrames.front();
 		if (wait) {
 			IKIGAI_PROFILE_SCOPE("Wait for Frame Retirement");
+			PROFILER::ProfilerSpy waitZone("Wait for Frame Retirement", PROFILER::ZoneKind::Wait);
 			IKIGAI_PROFILE_ZONE_VALUE(frame->completionToken().Value);
 			mDriver->waitForCompletion(frame->completionToken());
 		}
@@ -223,6 +226,7 @@ void Renderer::waitForReplay() {
 		auto ticket = std::exchange(mPendingReplay, {});
 		try {
 			IKIGAI_PROFILE_SCOPE("Wait for Sealed Render Replay");
+			PROFILER::ProfilerSpy waitZone("Wait for Sealed Render Replay", PROFILER::ZoneKind::Wait);
 			ticket.get();
 		} catch (...) {
 			mReplayFailure = std::current_exception();
@@ -248,6 +252,7 @@ void Renderer::replayWhilePreparing(const std::function<void()>& prepare) {
 		AccessGuard preparing { mPreparingCpuReplay };
 		try {
 			IKIGAI_PROFILE_SCOPE("Prepare Frame CPU State");
+			PROFILER::ProfilerSpy prepareZone("Prepare Frame CPU State");
 			IKIGAI_PROFILE_ZONE_VALUE(mActiveFrame->snapshot()->frameId());
 			prepare();
 		} catch (...) {
@@ -265,6 +270,7 @@ void Renderer::replayWhilePreparing(const std::function<void()>& prepare) {
 
 RenderTicket Renderer::submitAsync(const std::function<void()>& prepare) {
 	IKIGAI_PROFILE_SCOPE("Submit Render Frame");
+	PROFILER::ProfilerSpy submitZone("Submit Render Frame");
 	mOwner.requireCurrentThread();
 	if (mPreparingCpuReplay) {
 		throw std::logic_error("Cannot submit a frame during CPU replay preparation");
@@ -308,6 +314,7 @@ RenderTicket Renderer::submitAsync(const std::function<void()>& prepare) {
 			return ticket;
 		}
 		auto ticket = mRenderThread->post([driver = mDriver] {
+			PROFILER::ProfilerSpy waitZone("Wait for Present GPU Completion", PROFILER::ZoneKind::Wait);
 			IKIGAI_PROFILE_SCOPE("Wait for Present GPU Completion");
 			driver->waitForPresentedFrame();
 		});
@@ -344,6 +351,7 @@ void Renderer::waitOldestPresent() {
 	auto ticket = mPendingPresents.front();
 	{
 		IKIGAI_PROFILE_SCOPE("Wait for Present Ticket");
+		PROFILER::ProfilerSpy waitZone("Wait for Present Ticket", PROFILER::ZoneKind::Wait);
 #ifdef _WIN32
 		// DXGI may send synchronous window messages while the queue drains.
 		while (ticket.wait_for(std::chrono::milliseconds(1)) != std::future_status::ready) {

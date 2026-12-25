@@ -50,6 +50,7 @@ void Settings::validate() const {
 	range(DayDuration, 1, 1e8f, "DayDuration");
 	range(SunAzimuth, -360, 360, "SunAzimuth");
 	range(SunIntensity, 0, 100000, "SunIntensity");
+	range(SunScattering, 0, 4, "SunScattering");
 	range(SunAngularRadius, 0.0001f, 0.1f, "SunAngularRadius");
 	range(Turbidity, 1, 20, "Turbidity");
 	range(AtmosphereDensity, 0.01f, 10, "AtmosphereDensity");
@@ -150,6 +151,7 @@ void Runtime::update(const Settings& settings, double seconds) {
 		}
 	}
 	mGpu.FogCount.x = float(active);
+	mGpu.FogCount.y = settings.SunScattering;
 	mGpu.Snow = { settings.SnowDetail ? 1.f : 0.f, settings.SurfaceTracks.Enabled ? settings.SurfaceTracks.GroundStrength : 0.f, 0.f, 0.f };
 	mGpu.CloudLayer = { settings.CloudBottom, settings.CloudTop, settings.CloudCoverage, settings.CloudDensity };
 	mGpu.CloudShape = { float(settings.Clouds), settings.CloudDarkness, settings.CloudShadowStrength, daylight };

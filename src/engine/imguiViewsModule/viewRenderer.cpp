@@ -187,7 +187,12 @@ void ViewRenderer::draw(ViewInstance& instance, const std::string& error) {
 		ImGui::TextUnformatted("Controller failed. Fix the source and reload (F8).");
 		return;
 	}
-	for (const auto& node : instance.definition.children)
+	drawContents(instance);
+}
+
+void ViewRenderer::drawContents(ViewInstance& instance) {
+	for (const auto& node : instance.definition.children) {
 		drawNode(node, instance);
+	}
 }
 }

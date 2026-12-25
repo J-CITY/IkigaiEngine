@@ -27,6 +27,21 @@ public:
 	}
 	void setLoadingSceneBatchExecutor(ECS::SystemBatchExecutor executor);
 
+	// An editor keeps the original scene and its world alive while a disposable world runs.
+	void enableEditing(std::function<void(ECS::World&)> configureWorld);
+	void startPlay();
+	void stopPlay();
+	void setPlayPaused(bool paused);
+	bool isPlayPaused() const;
+	// The application consumes a pending step at the next frame boundary.
+	void requestPlayStep();
+	bool consumePlayStep();
+	bool isPlaying() const {
+		return mAuthoringScene != nullptr;
+	}
+	bool isAuthoring() const {
+		return mConfigurePlayWorld && !isPlaying();
+	}
 	void update();
 	void loadFromFile(const std::string& sceneFilePath);
 	SceneLoadHandle loadFromFileAsync(std::string path);
@@ -79,6 +94,12 @@ public:
 	EVENT::Event<const std::string&> surrentSceneSourcePathChangedEvent;
 
 private:
+	std::function<void(ECS::World&)> mConfigurePlayWorld;
+	std::unique_ptr<ECS::World> mPlayWorld;
+	std::unique_ptr<Scene> mAuthoringScene;
+	bool mPlayPaused = false;
+	bool mPlayStepRequested = false;
+	std::string mAuthoringPath;
 	PhysicsFactories mPhysicsFactories;
 	bool mProfileLoading = false;
 	SceneSimulationFactory mSimulationFactory = nullptr;

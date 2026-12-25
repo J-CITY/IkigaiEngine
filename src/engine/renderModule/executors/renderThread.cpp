@@ -1,7 +1,10 @@
 #include "renderThread.h"
 #include "coroutineModule/awaitables.h"
+#include "profilerModule/profilerSpy.h"
 #include "traceModule/trace.h"
 #include <chrono>
+#include <new>
+#include <optional>
 #include <stdexcept>
 
 namespace IKIGAI::RENDER {
@@ -21,7 +24,7 @@ RenderThread::RenderThread(size_t capacity, Role role)
 	: mCapacity(capacity ? capacity : throw std::invalid_argument("Render thread capacity must be positive"))
 	, mThread([this, role] {
 		PROFILER::TRACE::setThreadName(role == Role::REPLAY ? "Render Replay" : "GPU Completion Wait");
-		run();
+		run(role);
 	}) { }
 
 RenderThread::~RenderThread() {
@@ -39,7 +42,7 @@ RenderTicket RenderThread::post(std::function<void()> work) {
 	if (mOutstanding == mCapacity || mStopping) {
 		throw std::logic_error("Render thread slot is unavailable");
 	}
-	Job job { std::move(work), {} };
+	Job job { std::move(work), {}, PROFILER::Profiler::CurrentFrameId() };
 	auto ticket = job.Completion.get_future().share();
 	mJobs.push_back(std::move(job));
 	++mOutstanding;
@@ -47,7 +50,7 @@ RenderTicket RenderThread::post(std::function<void()> work) {
 	return ticket;
 }
 
-void RenderThread::run() {
+void RenderThread::run(Role role) {
 	for (;;) {
 		Job job;
 		{
@@ -61,6 +64,15 @@ void RenderThread::run() {
 		}
 		std::exception_ptr failure;
 		try {
+			PROFILER::ProfilerTaskScope taskScope(job.CpuFrameId);
+			const bool waiting = role == Role::GPU_COMPLETION;
+			std::optional<PROFILER::ProfilerSpy> zone;
+			try {
+				zone.emplace(
+					waiting ? "Wait for Present GPU Completion" : "Render Replay", waiting ? PROFILER::ZoneKind::Wait : PROFILER::ZoneKind::Work);
+			} catch (const std::bad_alloc&) {
+				// The render job must still run if its profiling name could not be allocated.
+			}
 #ifdef METAL_BACKEND
 			RunMetalRenderJob(job.Work);
 #else

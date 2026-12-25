@@ -80,7 +80,7 @@ void DestructionSystem::beginFrame(SCENE_SYSTEM::Scene& scene) {
 	}
 }
 void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
-	auto profile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Destruction::beforePhysics") : nullptr;
+	PROFILER::ProfilerSpy profile("Destruction::beforePhysics");
 	auto world = scene.physics3dShared();
 	const auto objects = scene.getObjects();
 	if (objects.empty()) {
@@ -527,7 +527,7 @@ void DestructionSystem::beforePhysics(SCENE_SYSTEM::Scene& scene, float) {
 	statistics.activeJobs = runtime.budget->jobs.load();
 }
 void DestructionSystem::afterPhysics(SCENE_SYSTEM::Scene& scene, float dt) {
-	auto profile = PROFILER::Profiler::IsEnabled() ? std::make_unique<PROFILER::ProfilerSpy>("Destruction::afterPhysics") : nullptr;
+	PROFILER::ProfilerSpy profile("Destruction::afterPhysics");
 	auto world = scene.physics3dShared();
 	const auto& runtime = SceneDestructionRuntime(scene);
 	std::vector<std::uint64_t> debris {};

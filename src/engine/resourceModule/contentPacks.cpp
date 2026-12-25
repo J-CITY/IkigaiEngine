@@ -15,15 +15,6 @@
 
 namespace IKIGAI::RESOURCES {
 namespace {
-	std::filesystem::path PackRoot(const std::string& root) {
-		return std::filesystem::u8path(root + "assets_packs");
-	}
-
-	bool HasPackDescriptor(const std::filesystem::path& directory) {
-		std::error_code error;
-		return std::filesystem::is_regular_file(directory / "pack.json", error);
-	}
-
 	std::vector<std::string> ReadPackagedPacks(FileSystem& files) {
 		if (!files.isFileExist("/content_packs.json")) {
 			return {};
@@ -92,25 +83,6 @@ void MountLooseAssets(FileSystem& files, const std::string& root, android_app* a
 	files.addNativeFileSystem(root + "assets/game/", "/");
 #endif
 #endif
-}
-
-std::vector<std::filesystem::path> ContentPackRoots(const std::string& root) {
-	std::vector<std::filesystem::path> packs;
-	const auto directory = PackRoot(root);
-	std::error_code error;
-	if (!std::filesystem::is_directory(directory, error)) {
-		return packs;
-	}
-	for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
-		if (error || !entry.is_directory()) {
-			continue;
-		}
-		if (HasPackDescriptor(entry.path())) {
-			packs.push_back(entry.path());
-		}
-	}
-	std::sort(packs.begin(), packs.end());
-	return packs;
 }
 
 std::string FindLooseAsset(const std::string& root, const std::string& relative) {

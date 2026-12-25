@@ -5,6 +5,7 @@
 #include "traceModule/trace.h"
 #include <algorithm>
 #include <cstdint>
+#include <mutex>
 #include <span>
 
 #include "coreModule/ecs/components/cameraComponent.h"
@@ -58,8 +59,16 @@ ECS::System& SCENE_SYSTEM::RegisterSceneSystem(ECS::SystemManager& systems, ECS:
 	return *systems.registerSystem<SceneSystem>(phase, name, callback);
 }
 
+// Keep subscriptions and pending work tied to one scene, including across PIE swaps.
+struct Scene::RuntimeState {
+	ComponentChanges changes {};
+	std::mutex commandsMutex {};
+	std::vector<std::function<void(Scene&)>> commands {};
+};
+
 Scene::Scene(ECS::World* world, std::unique_ptr<SceneSimulation> simulation)
 	: mSimulation(std::move(simulation))
+	, mRuntime(std::make_shared<RuntimeState>())
 	, mWorld(world) { }
 
 SceneSimulation& Scene::requireSimulation() {
@@ -130,6 +139,8 @@ void Scene::cancelTasks() {
 		mStreaming->cancelPending();
 	}
 	mCoroutineScope.reset();
+	std::scoped_lock lock(mRuntime->commandsMutex);
+	mRuntime->commands.clear();
 }
 
 Scene::Scene(const Descriptor& _descriptor)
@@ -207,7 +218,29 @@ void Scene::runScheduledPhase(ECS::SystemPhase phase, std::chrono::duration<doub
 	systems.runPhase(phase, dt, &context);
 }
 
+void Scene::enqueueScriptCommand(std::function<void(Scene&)> command) {
+	if (isAuthoring()) {
+		throw std::logic_error("Script commands require a runtime scene");
+	}
+	std::scoped_lock lock(mRuntime->commandsMutex);
+	mRuntime->commands.push_back(std::move(command));
+}
+
 void Scene::beginSimulationFrame() {
+	std::vector<std::function<void(Scene&)>> commands;
+	{
+		std::scoped_lock lock(mRuntime->commandsMutex);
+		commands.swap(mRuntime->commands);
+	}
+	for (const auto& command : commands) {
+		try {
+			command(*this);
+		} catch (const std::exception& error) {
+			LOG_ERROR << ("Deferred script command: " + std::string(error.what()));
+		} catch (...) {
+			LOG_ERROR << "Deferred script command failed";
+		}
+	}
 	if (mSimulation) {
 		runScheduledPhase(ECS::SystemPhase::BeginFrame);
 	}
@@ -286,7 +319,7 @@ std::shared_ptr<IKIGAI::ECS::Object> Scene::createObject(ECS::Entity actorID, co
 }
 
 std::shared_ptr<IKIGAI::ECS::Object> Scene::createObject(const SceneObjectDescriptor& data) {
-	auto instance = MEMORY::MakeShared<ECS::Object, MEMORY::Category::Node>(data, &getWorld());
+	auto instance = MEMORY::MakeShared<ECS::Object, MEMORY::Category::Node>(data, &getWorld(), mAuthoring);
 	for (const auto& component : data.Components) {
 		AddSceneComponent(*instance, component);
 	}
@@ -315,11 +348,11 @@ std::shared_ptr<IKIGAI::ECS::Object> Scene::createObject(const std::string& name
 }
 
 std::weak_ptr<Scene::ComponentChanges> Scene::componentChanges() const {
-	return mComponentChanges;
+	return std::shared_ptr<ComponentChanges>(mRuntime, &mRuntime->changes);
 }
 
 void Scene::notifyComponentChange(ComponentChange change, UTILS::WeakPtr<ECS::ComponentBase> component) {
-	mComponentChanges->run(change, component);
+	mRuntime->changes.run(change, component);
 }
 
 void Scene::observeComponents(ECS::Object& object) {
@@ -568,6 +601,9 @@ std::shared_ptr<ECS::Object> Scene::insertObject(std::shared_ptr<ECS::Object> ob
 	const auto mutation = getWorld().getComponentManager()->beginStructuralChange();
 	objects.insert(objects.begin() + index, object);
 	object->mScene = this;
+	if (mAuthoring) {
+		object->mDeferred = true;
+	}
 	refreshObjectIndices(index);
 	observeComponents(*object);
 	return object;
@@ -730,4 +766,15 @@ IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::CameraComponent> Scene::findMainCamera() {
 		}
 	}
 	return nullptr;
+}
+
+IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::CameraComponent> Scene::findRenderCamera() {
+#ifdef USE_EDITOR
+	if (auto object = editorCamera.lock()) {
+		if (auto camera = object->getComponent<ECS::CameraComponent>()) {
+			return camera;
+		}
+	}
+#endif
+	return findMainCamera();
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <unordered_set>
@@ -39,11 +40,16 @@ public:
 	Scene(const Descriptor& _descriptor);
 	virtual ~Scene();
 
+	bool isAuthoring() const {
+		return mAuthoring;
+	}
 	void init();
 	void go();
 	[[nodiscard]] bool getIsExecute() const;
 
 	void beginSimulationFrame();
+	// Commands submitted by gameplay callbacks run at the next simulation frame boundary.
+	void enqueueScriptCommand(std::function<void(Scene&)> command);
 	void simulateFixedStep(std::chrono::duration<double> dt);
 	void simulateFrame(std::chrono::duration<double> dt, float interpolationAlpha);
 
@@ -112,6 +118,11 @@ public:
 	bool setCameraOverride(ECS::Object& owner, const UTILS::WeakPtr<ECS::CameraComponent>& camera);
 	void clearCameraOverride(ECS::Entity owner);
 	IKIGAI::UTILS::WeakPtr<IKIGAI::ECS::CameraComponent> findMainCamera();
+	UTILS::WeakPtr<ECS::CameraComponent> findRenderCamera();
+#ifdef USE_EDITOR
+	// Transient editor view. The scene never owns or serializes this object.
+	std::weak_ptr<ECS::Object> editorCamera {};
+#endif
 	// Advance once after all views have recorded a game frame.
 	void commitRenderTransforms();
 
@@ -164,9 +175,11 @@ private:
 	UTILS::WeakPtr<ECS::CameraComponent> mMainCamera;
 	UTILS::WeakPtr<ECS::CameraComponent> mCameraOverride;
 	std::weak_ptr<ECS::Object> mCameraOverrideOwner;
-	std::shared_ptr<ComponentChanges> mComponentChanges = std::make_shared<ComponentChanges>();
+	struct RuntimeState;
+	std::shared_ptr<RuntimeState> mRuntime;
 	ECS::World* mWorld = nullptr;
 	std::unique_ptr<COROUTINE::CoroutineScope> mCoroutineScope;
+	bool mAuthoring = false;
 	bool mSystemsRegistered = false;
 	bool mStarting = false;
 	bool isExecute = false;

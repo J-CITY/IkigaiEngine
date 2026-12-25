@@ -141,6 +141,9 @@ public:
 	void pollEvent();
 	void draw(const std::function<void()>& beforeSwap = {}) const;
 	[[nodiscard]] bool isClosed() const;
+	void setCloseRequested(bool requested) {
+		mIsClose = requested;
+	}
 
 	void setCursorVisible(bool isVisible, bool isLock) const;
 

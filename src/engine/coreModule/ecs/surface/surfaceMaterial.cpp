@@ -40,7 +40,8 @@ std::shared_ptr<RENDER::MaterialInterface> buildSurfaceMaterial(
 	RENDER::MaterialResource descriptor;
 	descriptor.path = "/__surface_blended__";
 	descriptor.NeedFileWatch = false;
-	descriptor.ShaderPath = "/shaders/render/portable/vegetation.shader";
+	descriptor.ShaderPath = "/shaders/render/portable/terrain.shader";
+	descriptor.UseSurfaceGeometryShader = true;
 	descriptor.IsDeferred = true;
 	bool baseOrm = false;
 	bool baseHeight = false;

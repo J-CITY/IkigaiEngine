@@ -1,6 +1,6 @@
 #include "computeStage.h"
+#include "pipelinePreparation.h"
 #include "renderModule/backends/interface/driverInterface.h"
-#include "renderModule/gameRenderer.h"
 #include <algorithm>
 #include <iostream>
 #include <optional>
@@ -178,6 +178,11 @@ namespace {
 }
 
 GRAPH::Plan RenderGraphPipeline::compileGraph(const Descriptor& descriptor) {
+	return CompilePipelineGraph(descriptor, DriverInterface::settings.backend);
+}
+
+GRAPH::Plan CompilePipelineGraph(const RenderGraphPipeline::Descriptor& descriptor, RenderSettings::Backend backend) {
+	using BufferType = RenderGraphPipeline::BufferType;
 	std::vector<GRAPH::Pass> passes;
 	passes.reserve(descriptor.Stages.size());
 	if (!descriptor.Graph.Enabled) {
@@ -197,7 +202,6 @@ GRAPH::Plan RenderGraphPipeline::compileGraph(const Descriptor& descriptor) {
 		return GRAPH::Compile({}, passes);
 	}
 
-	const auto backend = DriverInterface::settings.backend;
 	if (backend != RenderSettings::Backend::VULKAN && backend != RenderSettings::Backend::DIRECTX12) {
 		throw std::invalid_argument("Explicit render graphs require Vulkan or DirectX 12");
 	}
