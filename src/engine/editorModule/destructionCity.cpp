@@ -40,7 +40,7 @@ namespace {
 				return;
 			}
 			if (auto object = emitters[sequence % emitters.size()].lock()) {
-				if (auto emitter = object->getComponent<Emitter>()) {
+				if (auto emitter = object->template getComponent<Emitter>()) {
 					object->tryGetTransform()->setLocalPosition(point);
 					emitter->restart(++sequence);
 				}
@@ -49,7 +49,7 @@ namespace {
 		void clear() {
 			for (auto& ref : emitters) {
 				if (auto object = ref.lock()) {
-					if (auto emitter = object->getComponent<Emitter>()) {
+					if (auto emitter = object->template getComponent<Emitter>()) {
 						emitter->stop(true);
 					}
 				}
