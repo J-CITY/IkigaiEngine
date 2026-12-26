@@ -32,24 +32,30 @@ function(ikigai_configure_network target)
         target_compile_definitions(${target} PRIVATE IKIGAI_NETWORK_ASIO)
     endif()
     if(USE_NETWORK AND IKIGAI_NETWORK_TLS)
-        if(WIN32 AND MSVC AND NOT CMAKE_TOOLCHAIN_FILE AND NOT OpenSSL_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
+        if(WIN32 AND MSVC AND NOT CMAKE_TOOLCHAIN_FILE AND NOT OpenSSL_DIR
+                AND NOT OPENSSL_ROOT_DIR AND NOT DEFINED ENV{OPENSSL_ROOT_DIR})
             string(TOLOWER "${CMAKE_VS_PLATFORM_NAME}" openssl_arch)
+            if(NOT openssl_arch)
+                string(TOLOWER "${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}" openssl_arch)
+            endif()
             if(openssl_arch STREQUAL "win32")
                 set(openssl_arch x86)
+            elseif(openssl_arch STREQUAL "amd64")
+                set(openssl_arch x64)
             elseif(NOT openssl_arch AND CMAKE_SIZEOF_VOID_P EQUAL 8)
                 set(openssl_arch x64)
             endif()
+            file(READ "${_IKIGAI_NETWORK_ROOT}/utils/environment/openssl.json" openssl_package)
+            string(JSON openssl_tag GET "${openssl_package}" tag)
             get_filename_component(local_openssl
-                "${_IKIGAI_NETWORK_ROOT}/utils/.pack/vcpkg/installed/${openssl_arch}-windows-static-md" ABSOLUTE)
-            get_filename_component(configured_openssl "${OPENSSL_ROOT_DIR}" ABSOLUTE)
-            if((NOT OPENSSL_ROOT_DIR OR configured_openssl STREQUAL local_openssl)
-                    AND EXISTS "${local_openssl}/include/openssl/ssl.h"
+                "${_IKIGAI_NETWORK_ROOT}/utils/.pack/openssl/${openssl_tag}/${openssl_arch}" ABSOLUTE)
+            if(EXISTS "${local_openssl}/include/openssl/ssl.h"
                     AND EXISTS "${local_openssl}/lib/libcrypto.lib"
                     AND EXISTS "${local_openssl}/lib/libssl.lib"
                     AND EXISTS "${local_openssl}/debug/lib/libcrypto.lib"
                     AND EXISTS "${local_openssl}/debug/lib/libssl.lib")
-                # vcpkg uses the same filenames in lib and debug/lib. Provide
-                # both locations so MSBuild links the matching MSVC runtime.
+                # The static libraries use /MD in Release and /MDd in Debug.
+                set(OPENSSL_USE_STATIC_LIBS TRUE)
                 set(OPENSSL_INCLUDE_DIR "${local_openssl}/include")
                 set(LIB_EAY_RELEASE "${local_openssl}/lib/libcrypto.lib")
                 set(SSL_EAY_RELEASE "${local_openssl}/lib/libssl.lib")

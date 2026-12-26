@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 from utils.setup_env import ensure_mac_brew_packages, ensure_render_sdks, is_environment_ready, main as setup_environment
 from utils.environment.ensure_emsdk import ensure_emsdk, emrun_path
+from utils.environment import openssl
 from utils.environment.render_sdk_options import add_render_sdk_arguments, RenderSdkOptions
 from utils.build.cmake_presets import load_configure_preset
 
@@ -112,40 +113,10 @@ def ensure_environment(platform_arg, skip_setup, render_sdks, graphics_backends,
 
 def ensure_windows_openssl(architecture, values, environment):
     if (cmake_bool(values.get('CMAKE_TOOLCHAIN_FILE', '')) or environment.get('CMAKE_TOOLCHAIN_FILE')
-            or 'OPENSSL_ROOT_DIR' in environment or cmake_bool(values.get('OpenSSL_DIR', ''))):
+            or 'OPENSSL_ROOT_DIR' in environment or cmake_bool(values.get('OPENSSL_ROOT_DIR', ''))
+            or cmake_bool(values.get('OpenSSL_DIR', ''))):
         return
-
-    target = architecture.lower()
-    triplet = f'{target}-windows-static-md'
-    vcpkg = Path(ROOT_DIR) / 'utils' / '.pack' / 'vcpkg'
-    package_dir = vcpkg / 'installed' / triplet
-    configured_dir = values.get('OPENSSL_ROOT_DIR', '')
-    if cmake_bool(configured_dir) and Path(configured_dir).resolve() != package_dir.resolve():
-        return
-    if target not in ('x86', 'x64', 'arm64'):
-        raise ValueError(f'Automatic OpenSSL setup does not support {architecture}. Set OPENSSL_ROOT_DIR for that target.')
-
-    def package_ready():
-        return (package_dir / 'include/openssl/ssl.h').is_file() and all(
-            (package_dir / folder / library).is_file()
-            for folder in ('lib', 'debug/lib') for library in ('libssl.lib', 'libcrypto.lib')
-        )
-
-    if package_ready():
-        return
-    print(f'Preparing OpenSSL for {triplet} with vcpkg...')
-    bootstrap = vcpkg / 'bootstrap-vcpkg.bat'
-    if not bootstrap.is_file():
-        vcpkg.parent.mkdir(parents=True, exist_ok=True)
-        run_logged(['git', 'clone', '--depth', '1', '--branch', '2026.10.16',
-                    'https://github.com/microsoft/vcpkg.git', str(vcpkg)], cwd=ROOT_DIR, env=environment)
-    executable = vcpkg / 'vcpkg.exe'
-    if not executable.is_file():
-        run_logged(['cmd.exe', '/d', '/c', bootstrap.name, '-disableMetrics'], cwd=vcpkg, env=environment)
-    run_logged([str(executable), 'install', f'openssl:{triplet}', '--classic'],
-               cwd=vcpkg, env=environment)
-    if not package_ready():
-        raise RuntimeError(f'vcpkg did not provide both Debug and Release OpenSSL libraries in {package_dir}')
+    openssl.ensure_windows_package(architecture)
 
 
 def format_command(command):
@@ -351,10 +322,10 @@ def configure_and_build(args):
     print('Effective CMake features: ' + ', '.join(f'{key}={cmake_value(value)}' for key, value in resolved.items() if key.startswith('USE_')))
     if application:
         sdk.validate(platform, graphics, architecture)
-        if (platform == 'win' and not args.skip_setup and not preset.get('toolchainFile')
-                and resolved['USE_NETWORK'] and resolved['IKIGAI_NETWORK_TLS']):
-            ensure_windows_openssl(architecture, values, environment)
         with setup_environment_variables(environment):
+            if (platform == 'win' and not args.skip_setup and not preset.get('toolchainFile')
+                    and resolved['USE_NETWORK'] and resolved['IKIGAI_NETWORK_TLS']):
+                ensure_windows_openssl(architecture, values, environment)
             ensure_environment(platform, args.skip_setup, sdk, graphics, generator,
                                resolved['USE_LUA'], resolved['USE_IKIGAI_SCRIPT'])
         if platform == 'web':
