@@ -12,7 +12,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT / "src/engine/editorModule/mcp"
-DEFAULT_EDITOR = ROOT / "out/editor-mcp/Debug/IkigaiEngine.exe"
+DEFAULT_EDITOR = ROOT / "out/windows/Debug/IkigaiEngine.exe"
+LEGACY_EDITOR = ROOT / "out/editor-mcp/Debug/IkigaiEngine.exe"
 
 
 def ready(port, token, access, wait_for_scene, permissions):
@@ -38,7 +39,7 @@ def ready(port, token, access, wait_for_scene, permissions):
         if status.get("capabilities") != [access]:
             raise SystemExit(f"Running editor does not have the requested {access} profile.")
         if sorted(status.get("permissions", [])) != sorted(permissions):
-            raise SystemExit("Running editor permissions do not match --config.")
+            raise SystemExit("Running editor permissions do not match the selected profile or configuration.")
         if wait_for_scene and status["mode"] == "loading":
             return False
         print(f"Ikigai MCP on port {port}, {access}, {status['mode']}, {status['scenePath'] or 'no scene'}", flush=True)
@@ -51,22 +52,27 @@ def ready(port, token, access, wait_for_scene, permissions):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--editor", type=Path, default=DEFAULT_EDITOR)
+    default_editor = next((path for path in (DEFAULT_EDITOR, LEGACY_EDITOR) if path.is_file()), DEFAULT_EDITOR)
+    parser.add_argument("--editor", type=Path, default=default_editor)
     parser.add_argument("--scene", default="scenes/multi-light-demo.json")
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--profile", choices=("readOnly", "editScene", "extended"), help="Match a built-in MCP access profile from the editor")
     parser.add_argument("--edit-scene", action="store_true", help="Allow PointLight.Intensity edits, batches and Undo/Redo of this access token's entries")
     parser.add_argument("--connect-only", action="store_true", help="Use a running editor and its existing token")
     options = parser.parse_args()
     codex = shutil.which("codex")
     if not codex:
         parser.error("Install Codex CLI or add it to PATH.")
-    access = "editScene" if options.edit_scene else "readOnly"
-    config = (options.config or CONFIG_DIR / f"{access}.json").resolve()
+    if options.profile and (options.edit_scene or options.config):
+        parser.error("Use --profile alone or the existing --config and --edit-scene options.")
+    profile = options.profile or ("editScene" if options.edit_scene else "readOnly")
+    access = "readOnly" if profile == "readOnly" else "editScene"
+    config = (options.config or CONFIG_DIR / f"{profile}.json").resolve()
     settings = json.loads(config.read_text(encoding="utf-8-sig"))
     port = settings["port"]
     variable = settings["tokenEnv"]
     if not settings["enabled"] or settings["access"] != access:
-        parser.error(f"Specify an enabled {access} configuration. Editing requires --edit-scene.")
+        parser.error(f"Specify an enabled {access} configuration. For a custom editScene config, include --edit-scene.")
     if type(port) is not int or not 1 <= port <= 65535 or not variable.isascii() or not variable.isidentifier():
         parser.error("Invalid port or tokenEnv.")
     token = os.environ.get(variable)
@@ -93,7 +99,7 @@ def main():
         if editor is not None and editor.poll() is not None:
             raise SystemExit(f"Editor exited with code {editor.returncode}.")
         if time.monotonic() >= deadline:
-            raise SystemExit("MCP unavailable. Check USE_EDITOR_MCP and the editor log.")
+            raise SystemExit("MCP unavailable. Check the desktop editor build (USE_EDITOR=ON), Start MCP and the editor log.")
         time.sleep(0.25)
     # Launch only this CLI session with the server. Keep the token out of argv and config files.
     return subprocess.call([
