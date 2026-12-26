@@ -12,6 +12,7 @@ Run from the repository root (or beside the executable with its content links):
 
 | Scene | Demonstration |
 | --- | --- |
+| `scenes/relay-09.json` | [Relay 09](../../../assets_packs/demo_relay/README.md) is a desktop first-person arena. Press F5, then click to practise against four bots. With the cursor free, press 2 to host or 3 to join a LAN match. |
 | `scenes/rocket-lander.json` | Rocket Lander (Lua). Hold A and D together to lift off. Pulse A to tilt right or D to tilt left. Level the rocket and slow its descent onto the green deck. Each active engine burns fuel. A hard impact, leaving the screen or an empty tank starts a fresh round. |
 | `scenes/ragdoll-demo.json` | Skinned mannequin with articulated rigid bodies. Hold LMB on a limb to lift it, then release to drop it. |
 | `scenes/environment-demo.json` | The opening camera frames the exposed platform and the shelter under the same rain. Compare the surface underneath the roof with the open area, then adjust precipitation and wind in **Environment**. |
