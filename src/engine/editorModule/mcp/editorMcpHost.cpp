@@ -17,6 +17,18 @@
 
 namespace IKIGAI::EDITOR {
 namespace {
+	// Keep Extended explicit. New tools must not silently grant new permissions.
+	const Features extendedFeatures { Feature::Transform, Feature::Create, Feature::Add, Feature::Remove, Feature::Delete, Feature::Logs,
+		Feature::Passes, Feature::Profiler, Feature::Capture };
+
+	EditorMcpHost::Profile identifyProfile(EditorAccess access, const Features& features) {
+		using Profile = EditorMcpHost::Profile;
+		if (features.empty()) {
+			return access == EditorAccess::EditScene ? Profile::EditScene : Profile::ReadOnly;
+		}
+		return access == EditorAccess::EditScene && features == extendedFeatures ? Profile::Extended : Profile::Custom;
+	}
+
 	struct EditorMcpSettings {
 		bool enabled = false;
 		std::vector<std::string> permissions {};
@@ -62,12 +74,29 @@ EditorMcpHost::EditorMcpHost(NETWORK::NetworkRuntime& network, SCENE_SYSTEM::Sce
 	, mHistory(history) {
 	const auto* path = std::getenv("IKIGAI_EDITOR_MCP_CONFIG");
 	if (path && *path) {
+		mConfigPath = path;
 		start();
 	}
 }
 
 EditorMcpHost::~EditorMcpHost() {
 	stop();
+}
+
+EditorMcpHost::Profile EditorMcpHost::profile() const {
+	return mProfile;
+}
+
+bool EditorMcpHost::configured() const {
+	return !mConfigPath.empty();
+}
+
+void EditorMcpHost::selectProfile(Profile profile) {
+	if (mServer || configured() || profile == Profile::Custom) {
+		return;
+	}
+	mProfile = profile;
+	mStatus.error.clear();
 }
 
 bool EditorMcpHost::running() const {
@@ -92,14 +121,12 @@ void EditorMcpHost::start() {
 	if (mServer) {
 		return;
 	}
-	const auto* path = std::getenv("IKIGAI_EDITOR_MCP_CONFIG");
-	const bool configured = path && *path;
 	EditorMcpSettings settings;
 	Features features;
-	if (configured) {
+	if (configured()) {
 		try {
-			std::ifstream file(std::filesystem::path(path), std::ios::binary);
-			if (!file || std::filesystem::file_size(path) > 8192) {
+			std::ifstream file(std::filesystem::path(mConfigPath), std::ios::binary);
+			if (!file || std::filesystem::file_size(mConfigPath) > 8192) {
 				throw std::runtime_error("Invalid MCP settings file");
 			}
 			const auto document = nlohmann::json::parse(file);
@@ -127,12 +154,18 @@ void EditorMcpHost::start() {
 			return fail("Check IKIGAI_EDITOR_MCP_CONFIG and the MCP settings file.");
 		}
 	}
+	else if (mProfile == Profile::EditScene || mProfile == Profile::Extended) {
+		settings.access = "editScene";
+		if (mProfile == Profile::Extended) {
+			features = extendedFeatures;
+		}
+	}
 
 	Status status;
 	status.url = "http://127.0.0.1:" + std::to_string(settings.port) + "/mcp";
 	status.access = settings.access;
 	const char* token = std::getenv(settings.tokenEnv.c_str());
-	if (!configured && (!token || !*token)) {
+	if (!configured() && (!token || !*token)) {
 		try {
 			status.sessionToken = sessionToken();
 		} catch (const std::exception&) {
@@ -150,8 +183,9 @@ void EditorMcpHost::start() {
 	try {
 		// References, history ownership, log subscriptions and pending commands belong to this listener only.
 		auto api = std::make_unique<EditorApi>(mScenes, &mHistory);
-		auto endpoint = std::make_shared<EditorDispatcher>(
-			api->instanceId(), settings.access == "editScene" ? EditorAccess::EditScene : EditorAccess::ReadOnly, features);
+		const auto access = settings.access == "editScene" ? EditorAccess::EditScene : EditorAccess::ReadOnly;
+		auto endpoint = std::make_shared<EditorDispatcher>(api->instanceId(), access, features);
+		status.toolCount = std::ranges::count_if(MCP::tools(), [&](const auto& tool) { return endpoint->allows(tool.feature); });
 		if (features.contains(Feature::Logs)) {
 			api->enableLogTail(token);
 		}
@@ -159,6 +193,7 @@ void EditorMcpHost::start() {
 			= std::make_unique<NETWORK::LocalHttpServer>(mNetwork, static_cast<std::uint16_t>(settings.port), "/mcp", token, mcpHandler(endpoint));
 		mDispatcher = std::move(endpoint);
 		mApi = std::move(api);
+		mProfile = identifyProfile(access, features);
 	} catch (const std::exception&) {
 		return fail("Cannot start " + status.url + ". Check whether the port is in use.");
 	}

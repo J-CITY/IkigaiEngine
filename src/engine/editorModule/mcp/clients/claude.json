@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ikigai": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp",
+      "headers": {
+        "Authorization": "Bearer ${IKIGAI_EDITOR_MCP_TOKEN}"
+      }
+    }
+  }
+}

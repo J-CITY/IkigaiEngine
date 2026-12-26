@@ -1,19 +1,21 @@
-# Подключение Codex к Ikigai Editor
+# MCP в Ikigai Editor
+
+[Пошаговая инструкция для Codex, Claude Code, Ollama и LM Studio](CONNECT.md)
 
 Сервер работает внутри редактора с текущей сценой в памяти. По умолчанию Codex получает шесть инструментов чтения. В профиле `editScene` доступны ещё пять инструментов для изменения `PointLight.Intensity`, проверки результата и работы с историей. Сохранение сцены перед запросом не требуется.
 
 ## Кнопка в редакторе
 
-В [сборке с MCP](#сборка) кнопка **Start MCP** находится в верхней строке меню. Она доступна в редакторе и в Play. Без `IKIGAI_EDITOR_MCP_CONFIG` сервер при открытии редактора выключен. Нажатие запускает профиль `readOnly` на `http://127.0.0.1:8765/mcp`. Кнопка **…** рядом с **Stop MCP** показывает адрес и профиль.
+В верхней строке меню [настольного редактора](#сборка) выберите **Read Only**, **Edit Scene** или **Extended** и нажмите **Start MCP**. Кнопка доступна в редакторе и в Play. При обычном запуске сервер выключен, выбран **Read Only**, адрес — `http://127.0.0.1:8765/mcp`. Кнопка **…** рядом с **Stop MCP** показывает адрес и число инструментов. Для смены профиля сначала остановите сервер. Если указан `IKIGAI_EDITOR_MCP_CONFIG`, настройки из файла имеют приоритет и выбор в меню заблокирован. Нестандартный набор разрешений отображается как **Custom**.
 
 Если переменная `IKIGAI_EDITOR_MCP_TOKEN` не задана, редактор создаёт временный токен. Выберите **… → Copy session token** и в PowerShell из корня проекта выполните
 
 ```powershell
-$env:IKIGAI_EDITOR_MCP_TOKEN = Get-Clipboard -Raw
+$env:IKIGAI_EDITOR_MCP_TOKEN = (Get-Clipboard -Raw).Trim()
 python utils/tools/editor_mcp.py --connect-only
 ```
 
-Токен даёт доступ к сцене. Не вставляйте его в чат или файлы проекта. Если токен задан через окружение, меню показывает только имя переменной. Для подключения из того же терминала достаточно второй команды.
+Команда выше предназначена для **Read Only**. Для **Edit Scene** добавьте `--profile editScene`, для **Extended** — `--profile extended`. Токен даёт доступ к сцене. Не вставляйте его в чат или файлы проекта. Если токен задан через окружение, меню показывает только имя переменной. Для подключения из того же терминала достаточно второй команды с нужным профилем.
 
 **Stop MCP** закрывает доступ и отменяет ожидающие запросы. Сцена и локальная история Undo/Redo сохраняются. После **Start MCP** создаётся новый экземпляр с отдельным журналом операций и владельцем истории. Обновите временный токен и заново запросите статус и ссылки. Правки прежнего сеанса можно отменить в редакторе через Ctrl+Z.
 
@@ -25,7 +27,7 @@ python utils/tools/editor_mcp.py --connect-only
 python utils/tools/editor_mcp.py
 ```
 
-Скрипт открывает `out/editor-mcp/Debug/IkigaiEngine.exe` на сцене `scenes/multi-light-demo.json`, дожидается ответа редактора после загрузки и запускает интерактивную сессию Codex в корне проекта. Другую сборку или сцену можно передать через `--editor` и `--scene`. Если токен отсутствует, скрипт создаёт случайный токен для дочерних процессов. Пользовательский конфиг Codex остаётся прежним. При выходе из Codex редактор остаётся открыт. Чтобы иметь возможность подключиться повторно, заранее задайте токен в родительском терминале по инструкции ниже.
+Скрипт открывает `out/windows/Debug/IkigaiEngine.exe` на сцене `scenes/multi-light-demo.json`, дожидается ответа редактора после загрузки и запускает интерактивную сессию Codex в корне проекта. Если основной сборки нет, скрипт ищет прежнюю `out/editor-mcp/Debug/IkigaiEngine.exe`. Другую сборку или сцену можно передать через `--editor` и `--scene`. Если токен отсутствует, скрипт создаёт случайный токен для дочерних процессов. Пользовательский конфиг Codex остаётся прежним. При выходе из Codex редактор остаётся открыт. Чтобы иметь возможность подключиться повторно, заранее задайте токен в родительском терминале по инструкции ниже.
 
 Пример запроса для Codex
 
@@ -100,7 +102,7 @@ python utils/tools/editor_mcp.py --edit-scene
 Для полного набора из 21 инструмента запустите из корня проекта
 
 ```powershell
-python utils/tools/editor_mcp.py --edit-scene --config src/engine/editorModule/mcp/extended.json
+python utils/tools/editor_mcp.py --profile extended
 ```
 
 [extended.json](extended.json) явно разрешает в том числе удаление, чтение логов и получение изображения. Для повседневной работы скопируйте профиль и оставьте в массиве `permissions` только нужные имена. Каждая из пяти команд записи требует и `editScene`, и своего разрешения. Диагностика доступна также с `readOnly`. Разрешение `render_capture` открывает сразу два инструмента для запроса и получения изображения. Неизвестное или повторное разрешение отключает запуск сервера. При отсутствии массива сохраняется исходный набор инструментов. Сверяйте права через `editor_get_status.permissions`. Скрипт проверяет их и при `--connect-only`.
@@ -137,11 +139,13 @@ python utils/tools/editor_mcp.py --edit-scene --config src/engine/editorModule/m
 ## Сборка
 
 ```powershell
-cmake --preset windows -B build/editor-mcp -DENGINE_RUNTIME_OUTPUT_DIRECTORY="$PWD/out/editor-mcp" -DUSE_EDITOR=ON -DUSE_NETWORK=ON -DUSE_EDITOR_MCP=ON -DIKIGAI_NETWORK_TLS=OFF -DIKIGAI_BUILD_TEST_MODULE=OFF -DUSE_OPENGL=ON -DUSE_VULKAN=OFF -DUSE_DX12=OFF
-cmake --build build/editor-mcp --config Debug --target IkigaiEngine --parallel 2
+cmake --preset windows -DUSE_EDITOR=ON
+cmake --build build/windows --config Debug --target IkigaiEngine --parallel 2
 ```
 
-Для сборки с ограниченной памятью можно задать `$env:_CL_='/MP4'` в терминале перед сборкой MSVC. Опция TLS в примере отключена только для этой конфигурации. Для существующих HTTPS-клиентов оставьте её как в своей сборке. C++ API компилируется с редактором и без сети. Сервер по умолчанию исключён из сборки. Включение требует desktop, `USE_EDITOR` и `USE_NETWORK`.
+На Windows, Linux и macOS CMake включает MCP вместе с `USE_EDITOR=ON`. Значение `USE_EDITOR_MCP` вычисляется при каждой конфигурации. В сборках без редактора, на Web, Android, Quest и iOS сервер исключён.
+
+Для локального HTTP-сервера нужны заголовки Boost из подмодулей `3rd/boost`. При `USE_NETWORK=OFF` MCP работает через loopback, а игровые сетевые клиенты и загрузки остаются отключёнными. В этом режиме OpenSSL для MCP не требуется.
 
 ## Подключение к уже запущенному редактору
 
@@ -150,7 +154,7 @@ cmake --build build/editor-mcp --config Debug --target IkigaiEngine --parallel 2
 ```powershell
 $env:IKIGAI_EDITOR_MCP_CONFIG = (Resolve-Path src/engine/editorModule/mcp/readOnly.json).Path
 $env:IKIGAI_EDITOR_MCP_TOKEN = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-Start-Process -FilePath ./out/editor-mcp/Debug/IkigaiEngine.exe -ArgumentList '--scene=scenes/multi-light-demo.json' -WorkingDirectory $PWD
+Start-Process -FilePath ./out/windows/Debug/IkigaiEngine.exe -ArgumentList '--scene=scenes/multi-light-demo.json' -WorkingDirectory $PWD
 python utils/tools/editor_mcp.py --connect-only
 ```
 

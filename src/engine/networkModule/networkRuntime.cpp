@@ -3,7 +3,7 @@
 #include <deque>
 #include <mutex>
 #include <algorithm>
-#ifdef IKIGAI_NETWORK_ASIO
+#if defined(IKIGAI_NETWORK_ASIO) || USE_EDITOR_MCP
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ip/udp.hpp>
 #include <boost/asio/write.hpp>
@@ -116,6 +116,8 @@ void Watch::check() const {
 	}
 }
 
+// Local editor HTTP only needs the shared Asio runtime, not the public transports.
+#ifdef IKIGAI_NETWORK_ASIO
 namespace {
 	template<class E> Endpoint Address(const E& endpoint) { return {endpoint.address().to_string(), endpoint.port()}; }
 	struct Busy {
@@ -153,6 +155,7 @@ struct UdpSocket::Impl {
 	explicit Impl(std::shared_ptr<AsioState> state) : runtime(std::move(state)), socket(runtime->io) { }
 	void close() { boost::system::error_code ignored; socket.close(ignored); }
 };
+#endif
 NetworkRuntime::NetworkRuntime() : mState(std::make_shared<AsioState>()) { }
 NetworkRuntime::~NetworkRuntime() {
 	if (mState->ioThread == std::this_thread::get_id()) {
@@ -161,6 +164,7 @@ NetworkRuntime::~NetworkRuntime() {
 		std::thread([state = mState] { state->stop(); }).detach();
 	} else stop();
 }
+#ifdef IKIGAI_NETWORK_ASIO
 NetworkCapabilities NetworkRuntime::capabilities() const {
 	return {true, true, true, true,
 #ifdef IKIGAI_NETWORK_TLS
@@ -323,6 +327,7 @@ Operation<std::vector<Datagram>> UdpSocket::exchange(std::vector<OutgoingDatagra
 		[state] { state->close(); });
 }
 void UdpSocket::close() { auto state = mImpl; state->runtime->post([state] { state->close(); }); }
+#endif
 void NetworkRuntime::dispatch(std::function<void()> completion) {
 	std::lock_guard lock(mState->completionsMutex);
 	if (mState->completions.size() >= 1024) throw NetworkError(NetworkErrorCode::io, "Network completion queue is full");
@@ -348,17 +353,21 @@ void NetworkRuntime::trackOperation(const std::shared_ptr<TransferControl>& cont
 	else mState->controls.push_back(control);
 }
 }
-#else
+#endif
+
+#ifndef IKIGAI_NETWORK_ASIO
 #ifdef IKIGAI_NETWORK_WEB
 #include <emscripten.h>
 #endif
 namespace IKIGAI::NETWORK {
+#if !USE_EDITOR_MCP
 namespace DETAIL { struct AsioState {
 	std::mutex mutex;
 	std::deque<std::function<void()>> queue;
 	std::vector<std::weak_ptr<TransferControl>> controls;
 	bool stopped = false;
 }; }
+#endif
 namespace {
 	template<class T> Operation<T> Unavailable() {
 		std::promise<T> promise;
@@ -369,8 +378,10 @@ namespace {
 struct TcpStream::Impl {};
 struct TcpListener::Impl {};
 struct UdpSocket::Impl {};
+#if !USE_EDITOR_MCP
 NetworkRuntime::NetworkRuntime() : mState(std::make_shared<DETAIL::AsioState>()) { }
 NetworkRuntime::~NetworkRuntime() { stop(); }
+#endif
 NetworkCapabilities NetworkRuntime::capabilities() const {
 #ifdef IKIGAI_NETWORK_WEB
 	return {false, false, true, true, true};
@@ -407,6 +418,7 @@ Operation<void> NetworkRuntime::delay(Timeout duration) {
 	return Unavailable<void>();
 #endif
 }
+#if !USE_EDITOR_MCP
 void NetworkRuntime::dispatch(std::function<void()> completion) {
 	std::lock_guard lock(mState->mutex);
 	if (mState->stopped || mState->queue.size() >= 1024) throw NetworkError(NetworkErrorCode::io, "Network completion queue unavailable");
@@ -437,6 +449,7 @@ void NetworkRuntime::stop() {
 	}
 	mState->controls.clear();
 }
+#endif
 TcpStream::~TcpStream() = default;
 Operation<std::vector<uint8_t>> TcpStream::readSome(size_t, Timeout) { return Unavailable<std::vector<uint8_t>>(); }
 Operation<size_t> TcpStream::writeAll(std::vector<uint8_t>, Timeout) { return Unavailable<size_t>(); }

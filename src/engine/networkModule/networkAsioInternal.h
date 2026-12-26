@@ -1,7 +1,7 @@
 #pragma once
 // Private backend header; Boost types never appear in the public engine API.
 #include "networkRuntime.h"
-#ifdef IKIGAI_NETWORK_ASIO
+#if defined(IKIGAI_NETWORK_ASIO) || USE_EDITOR_MCP
 #include <boost/asio/bind_cancellation_slot.hpp>
 #include <boost/asio/cancellation_signal.hpp>
 #include <boost/asio/co_spawn.hpp>

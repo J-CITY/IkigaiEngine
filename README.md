@@ -383,6 +383,19 @@ The ImGui editor provides a scene hierarchy, component inspector, transform gizm
 </details>
 
 <details>
+<summary><strong>Connect an AI agent to the editor with MCP</strong></summary>
+
+Ask an agent for the intensity of a selected point light. Change the value in the Inspector and ask again. The desktop editor exposes the live scene through a local Model Context Protocol (MCP) server, so the agent can see changes before you save.
+
+Choose a profile next to **Start MCP**, then start the server. **Read Only** lets the agent inspect the scene. **Edit Scene** adds point light intensity edits and Undo/Redo for the agent's own commands. **Extended** adds object creation and deletion, transforms, logs, profiling and scene previews. Use **Stop MCP** to disconnect clients before changing profiles.
+
+![MCP access profiles in the Ikigai Editor menu bar](screenshots/readme/editor-mcp.png)
+
+[Connect Codex, Claude Code or a local model (Ollama or LM Studio)](src/engine/editorModule/mcp/CONNECT.md) · [Tool reference](src/engine/editorModule/mcp/README.md) (both in Russian)
+
+</details>
+
+<details>
 <summary><strong>Lua, IkigaiScript, and JSON tool windows</strong></summary>
 
 Attach Lua or IkigaiScript components to scenes. Define editor and debug windows in JSON with C++, Lua, or IkigaiScript controllers. In builds with JSON views enabled, **F8** opens the window manager.

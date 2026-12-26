@@ -856,6 +856,48 @@ struct EditorRender::Internal {
 #if USE_EDITOR_MCP
 	EditorMcpHost mMcp { IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), PREFABS::Manager(), GlobalState.mCommandHistory };
 
+	void drawMcpProfile() {
+		using Profile = EditorMcpHost::Profile;
+		struct Option {
+			Profile profile;
+			const char* label;
+			const char* summary;
+		};
+		static constexpr Option options[] {
+			{ Profile::ReadOnly, "Read Only", "Inspect the scene and selection" },
+			{ Profile::EditScene, "Edit Scene", "Edit point lights and undo MCP edits" },
+			{ Profile::Extended, "Extended", "Create and delete objects, inspect logs and frames" },
+		};
+		const auto profile = mMcp.profile();
+		const char* label = "Custom";
+		for (const auto& option : options) {
+			if (profile == option.profile) {
+				label = option.label;
+			}
+		}
+		if (mMcp.configured() || mMcp.running()) {
+			ImGui::TextUnformatted(mMcp.configured() && !mMcp.running() ? "From file" : label);
+			ImGui::SetItemTooltip("%s", mMcp.configured() ? "Access is managed by IKIGAI_EDITOR_MCP_CONFIG." : "Stop MCP to change access.");
+			return;
+		}
+
+		ImGui::SetNextItemWidth(ImGui::CalcTextSize("Edit Scene").x + ImGui::GetFrameHeight() + 2.f * ImGui::GetStyle().FramePadding.x);
+		if (!ImGui::BeginCombo("##mcp_profile", label)) {
+			ImGui::SetItemTooltip("Choose access for the next MCP session");
+			return;
+		}
+		for (const auto& option : options) {
+			const bool selected = profile == option.profile;
+			if (ImGui::MenuItem(option.label, option.summary, selected)) {
+				mMcp.selectProfile(option.profile);
+			}
+			if (selected) {
+				ImGui::SetItemDefaultFocus();
+			}
+		}
+		ImGui::EndCombo();
+	}
+
 	void drawMcpControls() {
 		constexpr auto popup = "MCP server details";
 		const auto& status = mMcp.status();
@@ -868,7 +910,7 @@ struct EditorRender::Internal {
 				mMcp.stop();
 				return;
 			}
-			ImGui::SetItemTooltip("Stop MCP (%s)\n%s", status.access.c_str(), status.url.c_str());
+			ImGui::SetItemTooltip("Stop MCP (%zu tools)\n%s", status.toolCount, status.url.c_str());
 			ImGui::SameLine(0.f, 2.f);
 			if (ImGui::SmallButton("...##mcp_details")) {
 				ImGui::OpenPopup(popup);
@@ -884,9 +926,10 @@ struct EditorRender::Internal {
 			}
 			ImGui::SetItemTooltip("%s", status.error.empty() ? "Start the local MCP server" : status.error.c_str());
 		}
+		drawMcpProfile();
 		if (ImGui::BeginPopup(popup)) {
 			if (mMcp.running()) {
-				ImGui::Text("MCP running (%s)", status.access.c_str());
+				ImGui::Text("MCP running (%s, %zu tools)", status.access.c_str(), status.toolCount);
 				ImGui::TextUnformatted(status.url.c_str());
 				if (ImGui::MenuItem("Copy URL")) {
 					ImGui::SetClipboardText(status.url.c_str());

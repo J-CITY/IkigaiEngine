@@ -381,6 +381,19 @@ cmake --build --preset windows-release --target IkigaiEngine
 </details>
 
 <details>
+<summary><strong>Подключение ИИ-агента к редактору через MCP</strong></summary>
+
+Попросите агента прочитать интенсивность выделенной лампы, измените значение в инспекторе и повторите запрос. В настольном редакторе есть локальный сервер Model Context Protocol (MCP). Через него агент видит изменения в открытой сцене ещё до сохранения.
+
+Выберите профиль рядом с **Start MCP** и запустите сервер. **Read Only** позволяет исследовать сцену. **Edit Scene** добавляет изменение интенсивности точечных источников света и Undo/Redo для команд агента. **Extended** открывает создание и удаление объектов, правки трансформаций, логи, профилирование и снимки сцены. Перед сменой профиля отключите клиентов кнопкой **Stop MCP**.
+
+![Выбор профиля MCP в верхней строке меню Ikigai Editor](screenshots/readme/editor-mcp.png)
+
+[Подключить Codex, Claude Code или локальную модель через Ollama или LM Studio](src/engine/editorModule/mcp/CONNECT.md) · [Справочник инструментов](src/engine/editorModule/mcp/README.md)
+
+</details>
+
+<details>
 <summary><strong>Lua, IkigaiScript и окна инструментов в JSON</strong></summary>
 
 К сценам можно подключать компоненты на Lua и IkigaiScript. Окна редактора и отладки описываются в JSON, а их контроллеры пишутся на C++, Lua или IkigaiScript. В сборках с поддержкой JSON-окон клавиша **F8** открывает менеджер окон.
