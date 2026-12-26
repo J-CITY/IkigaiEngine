@@ -55,6 +55,7 @@ public:
 
 	static std::vector<ProfilerReport> getReportHistory();
 	static ProfilerReport getReportAt(std::size_t index);
+	static ProfilerReport getCompletedFrame(uint64_t id);
 	static std::vector<float> getReportHistoryDurations();
 #else
 	ProfilerReport GenerateReport() {
@@ -81,6 +82,9 @@ public:
 	static void IncreaseLevel() { }
 	static void DecreaseLevel() { }
 	static std::vector<ProfilerReport> getReportHistory() {
+		return {};
+	}
+	static ProfilerReport getCompletedFrame(uint64_t) {
 		return {};
 	}
 	static ProfilerReport getReportAt(std::size_t) {

@@ -1,6 +1,12 @@
 # Explicit source manifest for editorModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
 set(IKIGAI_EDITOR_API_SOURCES
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/sceneCommands.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/sceneCommands.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorDiagnostics.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorDiagnostics.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/lightEdit.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/lightEdit.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorApi.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorApi.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/api/editorDispatcher.h"
@@ -100,6 +106,8 @@ set(IKIGAI_MANIFEST_editorModule
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/guiAnimationInspector.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/sceneEdits.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/sceneEdits.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/sceneEditPrimitives.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/editorModule/sceneTransform.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/scenePicking.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/scenePicking.h"
     "${IKIGAI_SOURCE_ROOT}/engine/editorModule/componentGizmos.cpp"

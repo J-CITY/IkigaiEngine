@@ -20,6 +20,9 @@
 #include <windows.h>
 #elif !defined(__EMSCRIPTEN__)
 #include <cerrno>
+#ifdef __APPLE__
+#include <crt_externs.h>
+#endif
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -344,7 +347,12 @@ struct BuildPipelineRunner::Process {
 			argv.push_back(argument.data());
 		}
 		argv.push_back(nullptr);
-		checkPosix(posix_spawn(&child, python.c_str(), &actions.value, nullptr, argv.data(), environ), "Launch asset pipeline");
+#ifdef __APPLE__
+		auto* environment = *_NSGetEnviron();
+#else
+		auto* environment = environ;
+#endif
+		checkPosix(posix_spawn(&child, python.c_str(), &actions.value, nullptr, argv.data(), environment), "Launch asset pipeline");
 	}
 
 	~Process() {

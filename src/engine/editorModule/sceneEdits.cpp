@@ -1,4 +1,5 @@
 #include "sceneEdits.h"
+#include "sceneEditPrimitives.h"
 #ifdef USE_EDITOR
 #include "coreModule/ecs/componentCatalog.h"
 #include "coreModule/ecs/components/transform.h"
@@ -25,16 +26,16 @@ namespace {
 						 T value) { return [id, setter, value](SCENE_SYSTEM::Scene& scene) { std::invoke(setter, *Find(scene, id), value); }; };
 		EditorRender::GlobalState.mCommandHistory.addCommand(std::make_unique<PREFABS::Command>(label, apply(after), apply(before)));
 	}
-	void CheckEditable(const ECS::Object& object, const ECS::ComponentCatalog::Record* record) {
-		if (!record) {
-			throw std::runtime_error("Choose a registered component");
-		}
-		if (record->type == typeid(ECS::TransformComponent)) {
-			throw std::runtime_error("Transform is required");
-		}
-		if (PREFABS::Member(object)) {
-			throw std::runtime_error("Unpack the prefab to change its components");
-		}
+}
+void CheckEditable(const ECS::Object& object, const ECS::ComponentCatalog::Record* record) {
+	if (!record) {
+		throw std::runtime_error("Choose a registered component");
+	}
+	if (record->type == typeid(ECS::TransformComponent)) {
+		throw std::runtime_error("Transform is required");
+	}
+	if (PREFABS::Member(object)) {
+		throw std::runtime_error("Unpack the prefab to change its components");
 	}
 }
 void SetSelection(std::vector<int> ids) {
@@ -64,6 +65,14 @@ void SetSelection(std::vector<int> ids) {
 	state.mSelection = std::move(ids);
 }
 
+SceneSelection CaptureSceneSelection() {
+	const auto& state = EditorRender::GlobalState;
+	return { state.mSelection, state.mSelectionAnchor };
+}
+void SceneSelection::restore() const {
+	SetSelection(ids);
+	EditorRender::GlobalState.mSelectionAnchor = anchor;
+}
 void SyncSelection() {
 	auto& state = EditorRender::GlobalState;
 	auto& scene = PREFABS::Manager().getCurrentScene();
@@ -154,60 +163,58 @@ std::vector<std::shared_ptr<ECS::Object>> SelectionRoots() {
 	return roots;
 }
 
-namespace {
-	namespace Doc = SCENE_SYSTEM::DOCUMENT;
-	struct RangeSnapshot {
-		Doc::Expanded document;
-		std::vector<int> roots;
-		std::unordered_set<int> members;
-		std::weak_ptr<void> source;
-		std::vector<int> selected;
-	};
-	RangeSnapshot CaptureSelection(SCENE_SYSTEM::Scene& scene, bool deleting) {
-		RangeSnapshot result;
-		result.source = scene.lifetime;
-		result.selected = EditorRender::GlobalState.mSelection;
-		for (const auto& root : SelectionRoots()) {
-			if (PREFABS::Locked(*root)) {
-				throw std::runtime_error("Select the prefab root or unpack it first");
-			}
-			result.roots.push_back(root->getIDInt());
+namespace Doc = SCENE_SYSTEM::DOCUMENT;
+RangeSnapshot CaptureRoots(SCENE_SYSTEM::Scene& scene, const std::vector<std::shared_ptr<ECS::Object>>& roots, bool deleting) {
+	RangeSnapshot result;
+	result.source = scene.lifetime;
+
+	for (const auto& root : roots) {
+		if (PREFABS::Locked(*root)) {
+			throw std::runtime_error("Select the prefab root or unpack it first");
 		}
-		if (result.roots.empty()) {
-			throw std::runtime_error("Select an object first");
+		result.roots.push_back(root->getIDInt());
+	}
+	if (result.roots.empty()) {
+		throw std::runtime_error("Select an object first");
+	}
+	// Scene serialization is parent-first. A shared ID set handles overlapping subtrees.
+	result.members.insert(result.roots.begin(), result.roots.end());
+	auto objects = scene.serializeObjects();
+	for (auto& object : objects) {
+		const int id = Doc::Id(object.at("Id"));
+		if (!result.members.contains(id) && !result.members.contains(object.value("ParentId", -1))) {
+			continue;
 		}
-		// Scene serialization is parent-first. A shared ID set handles overlapping subtrees.
-		result.members.insert(result.roots.begin(), result.roots.end());
-		auto objects = scene.serializeObjects();
+		if (const auto* streaming = scene.streaming(); streaming && streaming->owns(*Find(scene, id))) {
+			throw std::runtime_error("Streamed objects must be edited in their source prefab");
+		}
+		result.members.insert(id);
+		result.document.objects.push_back(std::move(object));
+	}
+	if (deleting) {
 		for (auto& object : objects) {
-			const int id = Doc::Id(object.at("Id"));
-			if (!result.members.contains(id) && !result.members.contains(object.value("ParentId", -1))) {
+			if (object.is_null()) {
 				continue;
 			}
-			if (const auto* streaming = scene.streaming(); streaming && streaming->owns(*Find(scene, id))) {
-				throw std::runtime_error("Streamed objects must be edited in their source prefab");
-			}
-			result.members.insert(id);
-			result.document.objects.push_back(std::move(object));
-		}
-		if (deleting) {
-			for (auto& object : objects) {
-				if (object.is_null()) {
-					continue;
+			Doc::References(object, [&](const auto& value, const char* field) {
+				if (value != 0 && value != -1 && result.members.contains(Doc::Id(value))) {
+					throw std::runtime_error("Cannot delete: " + object.at("Name").get<std::string>() + " refers to the selection via " + field);
 				}
-				Doc::References(object, [&](const auto& value, const char* field) {
-					if (value != 0 && value != -1 && result.members.contains(Doc::Id(value))) {
-						throw std::runtime_error("Cannot delete: " + object.at("Name").get<std::string>() + " refers to the selection via " + field);
-					}
-				});
-			}
+			});
 		}
-		for (const auto& instance : scene.prefabInstances) {
-			if (result.members.contains(Doc::Id(instance.entry.at("Id")))) {
-				result.document.instances.push_back(instance);
-			}
+	}
+	for (const auto& instance : scene.prefabInstances) {
+		if (result.members.contains(Doc::Id(instance.entry.at("Id")))) {
+			result.document.instances.push_back(instance);
 		}
-		return result;
+	}
+	return result;
+}
+namespace {
+	RangeSnapshot CaptureSelection(SCENE_SYSTEM::Scene& scene, bool deleting) {
+		auto snapshot = CaptureRoots(scene, SelectionRoots(), deleting);
+		snapshot.selected = EditorRender::GlobalState.mSelection;
+		return snapshot;
 	}
 	std::optional<RangeSnapshot> clipboard;
 
@@ -279,15 +286,9 @@ void DuplicateSelection() {
 	InsertSnapshot(CaptureSelection(PREFABS::Manager().getCurrentScene(), false), "Duplicate selection");
 }
 
-void DeleteSelection() {
-	auto& scene = PREFABS::Manager().getCurrentScene();
-	auto snapshot = CaptureSelection(scene, true);
-	struct Position {
-		int id;
-		std::size_t index;
-		int sibling;
-	};
-	std::vector<Position> positions;
+std::vector<ObjectPosition> CapturePositions(SCENE_SYSTEM::Scene& scene, const RangeSnapshot& snapshot) {
+
+	std::vector<ObjectPosition> positions;
 	for (const auto& object : scene.getObjects()) {
 		if (!snapshot.members.contains(object->getIDInt())) {
 			continue;
@@ -299,6 +300,12 @@ void DeleteSelection() {
 		}
 		positions.push_back({ object->getIDInt(), scene.getObjectIndex(*object).value(), sibling });
 	}
+	return positions;
+}
+void DeleteSelection() {
+	auto& scene = PREFABS::Manager().getCurrentScene();
+	auto snapshot = CaptureSelection(scene, true);
+	auto positions = CapturePositions(scene, snapshot);
 	auto& state = EditorRender::GlobalState;
 	state.mCommandHistory.addCommand(std::make_unique<PREFABS::Command>(
 		"Delete selection",
@@ -363,13 +370,31 @@ void SetObjectVisible(ECS::Object& object, bool visible) {
 	Change(object, "Change visibility", object.getIsSelfVisible(), visible, &ECS::Object::setVisible);
 }
 
+std::shared_ptr<ECS::Object> InsertObjectAt(SCENE_SYSTEM::Scene& scene, const std::shared_ptr<ECS::Object>& parent, int sibling,
+	const std::string& name, const std::shared_ptr<ECS::Object>& reference, bool after, const ECS::ComponentCatalog::Record* script) {
+	if (parent && PREFABS::Member(*parent)) {
+		throw std::runtime_error("Cannot insert into a prefab");
+	}
+	auto object = reference ? (after ? scene.createObjectAfter(reference->getID(), name) : scene.createObjectBefore(reference->getID(), name))
+		: script			? scene.createObject(name, "SceneScript")
+							: scene.createObject(name);
+	try {
+		if (script) {
+			script->create(*object);
+		}
+		if (parent) {
+			object->setParentInPos(parent, sibling);
+		}
+	} catch (...) {
+		scene.destroySubtree(object->getIDInt());
+		throw;
+	}
+	return object;
+}
 static void InsertSceneObject(InsertObject placement, int anchor, const ECS::ComponentCatalog::Record* script) {
 	auto& scene = PREFABS::Manager().getCurrentScene();
 	auto reference = placement == InsertObject::Root ? nullptr : Find(scene, anchor);
 	auto parent = placement == InsertObject::Child ? reference : reference ? reference->getParent() : nullptr;
-	if (parent && PREFABS::Member(*parent)) {
-		throw std::runtime_error("Cannot insert into a prefab");
-	}
 	int sibling = 0;
 	if (parent) {
 		auto children = parent->getChildren();
@@ -378,21 +403,8 @@ static void InsertSceneObject(InsertObject placement, int anchor, const ECS::Com
 			++sibling;
 		}
 	}
-	auto object = placement == InsertObject::Before ? scene.createObjectBefore(reference->getID(), "New Object")
-		: placement == InsertObject::After			? scene.createObjectAfter(reference->getID(), "New Object")
-		: script									? scene.createObject("Scene Script", "SceneScript")
-													: scene.createObject("New Object");
-	if (script) {
-		try {
-			script->create(*object);
-		} catch (...) {
-			scene.destroySubtree(object->getIDInt());
-			throw;
-		}
-	}
-	if (parent) {
-		object->setParentInPos(parent, sibling);
-	}
+	auto object = InsertObjectAt(scene, parent, sibling, script ? "Scene Script" : "New Object",
+		placement == InsertObject::Child ? nullptr : reference, placement == InsertObject::After, script);
 	const int id = object->getIDInt();
 	const auto index = scene.getObjectIndex(*object).value();
 	auto& state = EditorRender::GlobalState;

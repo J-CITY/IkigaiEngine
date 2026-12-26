@@ -176,6 +176,10 @@ public:
 		std::lock_guard<std::mutex> lock(mMutex);
 		mDefaultLevel = aLevel;
 	}
+	inline static void RemoveOutput(const Output::Ptr& output) {
+		std::lock_guard<std::mutex> lock(mMutex);
+		std::erase(mOutputList, output);
+	}
 	inline static void AddOutput(Output::Ptr out) {
 		std::lock_guard<std::mutex> lock(mMutex);
 		mOutputList.push_back(std::move(out));

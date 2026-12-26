@@ -131,4 +131,18 @@ jobs:
           -D${{ matrix.backend_option }}=ON -DUSE_OPENGL=OFF
           -DUSE_NETWORK=OFF -DUSE_IKIGAI_SCRIPT=OFF -DIKIGAI_BUILD_TEST_MODULE=OFF
       - name: Build the engine
-        run: cmake --build --preset ${{ matrix.preset }} --target IkigaiEngine --parallel 2
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build --preset ${{ matrix.preset }} --target IkigaiEngine --parallel 2 2>&1 |
+            tee "$RUNNER_TEMP/build.log" |
+            awk '/^\[[ 0-9]+[%\/]|error:|FAILED:|undefined reference|Undefined symbols|^ld:/ { print; fflush() }'
+      - name: Show final build output
+        if: failure() && steps.build.outcome == 'failure'
+        run: tail -n 60 "$RUNNER_TEMP/build.log"
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.build.outcome == 'failure'
+        with:
+          name: build-log-${{ matrix.preset }}
+          path: ${{ runner.temp }}/build.log

@@ -3,5 +3,7 @@
 
 namespace IKIGAI::EDITOR {
 class EditorDispatcher;
-std::unique_ptr<NETWORK::LocalHttpServer> startEditorMcp(NETWORK::NetworkRuntime& network, std::shared_ptr<EditorDispatcher> dispatcher);
+class EditorApi;
+std::unique_ptr<NETWORK::LocalHttpServer> startEditorMcp(
+	NETWORK::NetworkRuntime& network, const EditorApi& api, std::shared_ptr<EditorDispatcher>& dispatcher);
 }

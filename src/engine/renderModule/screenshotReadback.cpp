@@ -32,6 +32,17 @@ namespace {
 	}
 }
 
+void ScreenshotReadback::capturePreview(DriverInterface& driver, const std::shared_ptr<TextureInterface>& source, std::uint64_t frame) {
+#if USE_CAPTURE
+	auto& service = CAPTURE::ScreenshotService::Get();
+	try {
+		service.finishPreview(frame, source ? readSource(driver, source, {}) : CAPTURE::ScreenshotImage {});
+	} catch (...) {
+		service.finishPreview(frame, {});
+	}
+#endif
+}
+
 bool ScreenshotReadback::hasSource() const {
 	return static_cast<bool>(mSource);
 }

@@ -854,7 +854,7 @@ void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& con
 }
 
 struct EditorRender::Internal {
-	EditorApi mEditorApi { PREFABS::Manager() };
+	EditorApi mEditorApi { PREFABS::Manager(), &GlobalState.mCommandHistory };
 	std::shared_ptr<EditorDispatcher> mDispatcher = std::make_shared<EditorDispatcher>();
 #if USE_EDITOR_MCP
 	std::unique_ptr<IKIGAI::NETWORK::LocalHttpServer> mMcpServer {};
@@ -863,7 +863,8 @@ struct EditorRender::Internal {
 		const auto& history = GlobalState.mCommandHistory;
 		const bool transient = mSceneTransform.active() || mSurfaceBrushes.isPainting() || mTimelineAnimation.isPreviewing()
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)
-			|| mMenu->hasPendingAction() || static_cast<bool>(PREFABS::pending);
+			|| mMenu->hasPendingAction() || static_cast<bool>(PREFABS::pending) || mPlayRequested
+			|| (PREFABS::Manager().isAuthoring() && !canStartPlay());
 		mDispatcher->pump(mEditorApi, { GlobalState.mSelection, history.revision(), history.dirty(), transient });
 	}
 	std::unique_ptr<MenuBar> mMenu;
@@ -956,7 +957,7 @@ struct EditorRender::Internal {
 		: mMenu(std::make_unique<MenuBar>())
 		, mSurfaceBrushes(*mMenu) {
 #if USE_EDITOR_MCP
-		mMcpServer = startEditorMcp(IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), mDispatcher);
+		mMcpServer = startEditorMcp(IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), mEditorApi, mDispatcher);
 #endif
 		mProfiler.setOpen(false);
 

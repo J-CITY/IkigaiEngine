@@ -2,6 +2,7 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #endif
 #include "componentInspectorWindow.h"
+#include "api/lightEdit.h"
 #include "audioModule/audioSource.h"
 #include "coreModule/ecs/components/audioComponent.h"
 #include "coreModule/ecs/components/decalComponent.h"
@@ -11,6 +12,7 @@
 #include "coreModule/ecs/components/gpuParticleSystem3DComponent.h"
 #include "coreModule/ecs/components/modelRenderer.h"
 #include "coreModule/ecs/components/particleSystemComponent.h"
+#include "coreModule/ecs/components/pointLight.h"
 #include "coreModule/ecs/components/postProcessVolumeComponent.h"
 #include "coreModule/ecs/components/surfaceComponent.h"
 #include "coreModule/ecs/components/transform.h"
@@ -605,6 +607,30 @@ void ComponentInspectorWindow::drawComponent(std::shared_ptr<ECS::Object> select
 						changed = ImGui::DragFloat(fieldName.c_str(), &val, step, min, max);
 						activated = ImGui::IsItemActivated();
 						deactivated = ImGui::IsItemDeactivatedAfterEdit();
+						if (fieldName == "Intensity" && dynamic_cast<ECS::PointLight*>(component.get())) {
+							auto& history = EditorRender::GlobalState.mCommandHistory;
+							if (activated) {
+								mEditingField = 0;
+							}
+							if (changed && field.setter) {
+								const bool merge = mEditingField == fieldId && mLastRevision == history.revision();
+								if (auto failure
+									= changeIntensity(PREFABS::Manager(), history, selectObject, UTILS::any_cast<float>(before), val, merge)) {
+									mEditingField = 0;
+									mError = *failure == EditorError::RollbackFailed
+										? "Cannot verify light intensity. Check the scene and reload before editing."
+										: "Unable to apply light intensity.";
+								}
+								else {
+									mEditingField = fieldId;
+									mLastRevision = history.revision();
+								}
+							}
+							if (ImGui::IsItemDeactivated() && mEditingField == fieldId) {
+								mEditingField = 0;
+							}
+							continue;
+						}
 						if (changed) {
 							field.set<float>(component.get(), val);
 						}

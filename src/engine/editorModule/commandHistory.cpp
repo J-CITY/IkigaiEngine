@@ -4,12 +4,15 @@
 namespace IKIGAI::EDITOR {
 
 void CommandHistory::addCommand(std::unique_ptr<ICommand> cmd) {
+	prepareRecord();
 	cmd->execute();
 	recordApplied(std::move(cmd));
 }
 
 void CommandHistory::clear() {
 	mCommands.clear();
+	mBindings.clear();
+	mWritesBlocked = false;
 	mCurrentIndex = -1;
 	markSaved();
 }
@@ -19,7 +22,15 @@ void CommandHistory::markSaved() {
 	++mRevision;
 }
 
+void CommandHistory::prepareRecord() {
+	// Reserve before a setter can mutate the world. Keep Redo intact until commit.
+	if (static_cast<std::size_t>(mCurrentIndex + 1) == mCommands.capacity()) {
+		mCommands.reserve(mCommands.capacity() * 2 + 1);
+	}
+}
+
 void CommandHistory::recordApplied(std::unique_ptr<ICommand> cmd) {
+	prepareRecord();
 	if (mSavedIndex && *mSavedIndex > mCurrentIndex) {
 		mSavedIndex.reset();
 	}

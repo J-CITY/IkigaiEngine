@@ -29,9 +29,31 @@ namespace {
 		}
 		return { status, dump({ { "jsonrpc", "2.0" }, { "id", id }, { "error", std::move(error) } }) };
 	}
-	Response toolResult(const Json& id, bool direct, Json content) {
+	std::string base64(const std::vector<std::uint8_t>& bytes) {
+		constexpr auto alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+		std::string data;
+		data.reserve((bytes.size() + 2) / 3 * 4);
+		for (std::size_t i = 0; i < bytes.size(); i += 3) {
+			std::uint32_t value = bytes[i] << 16;
+			if (i + 1 < bytes.size()) {
+				value |= bytes[i + 1] << 8;
+			}
+			if (i + 2 < bytes.size()) {
+				value |= bytes[i + 2];
+			}
+			data += alphabet[value >> 18];
+			data += alphabet[(value >> 12) & 63];
+			data += i + 1 < bytes.size() ? alphabet[(value >> 6) & 63] : '=';
+			data += i + 2 < bytes.size() ? alphabet[value & 63] : '=';
+		}
+		return data;
+	}
+	Response toolResult(const Json& id, bool direct, Json content, const std::vector<std::uint8_t>* png = nullptr) {
 		Json result = { { "isError", content.contains("error") },
 			{ "content", Json::array({ Json { { "type", "text" }, { "text", dump(content) } } }) }, { "structuredContent", std::move(content) } };
+		if (png) {
+			result["content"].push_back(Json { { "type", "image" }, { "mimeType", "image/png" }, { "data", base64(*png) } });
+		}
 		if (direct) {
 			result["resultType"] = "complete";
 		}
@@ -68,7 +90,7 @@ namespace {
 				return;
 			}
 			if (auto ticket = mRequests.find(key)->second.lock()) {
-				ticket->cancelled = true;
+				ticket->cancel();
 			}
 		}
 
@@ -83,6 +105,9 @@ namespace {
 			if (spec == catalog.end()) {
 				return send(failure(id, -32602, "Unknown tool"));
 			}
+			if (!mDispatcher->allows(spec->feature)) {
+				return send(toolResult(id, direct, MCP::errorContent(EditorError::Forbidden)));
+			}
 			const auto args = params.value("arguments", Json::object());
 			const auto invalid = MCP::invalidArgument(*spec, args);
 			if (!invalid.empty()) {
@@ -95,8 +120,16 @@ namespace {
 					reply([id, direct, start, sequence, name, result = std::move(result)] {
 						auto content = MCP::encodeReply(result);
 						const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(EditorDispatcher::Clock::now() - start);
-						LOG_INFO << "MCP #" << sequence << " " << name << " " << elapsed.count() << " ms "
-								 << (result.isErr() ? content.at("error").at("code").get<std::string>() : "ok");
+						if (name != "logs_tail") {
+							LOG_INFO << "MCP #" << sequence << " " << name << " " << elapsed.count() << " ms "
+									 << (content.contains("error") ? content.at("error").at("code").get<std::string>() : "ok");
+						}
+						if (name == "capture_get_result" && !result.isErr()) {
+							auto value = result.unwrap();
+							if (auto* diag = std::get_if<DiagnosticSnapshot>(&value.snapshot); diag && diag->png) {
+								return toolResult(id, direct, std::move(content), diag->png.get());
+							}
+						}
 						return toolResult(id, direct, std::move(content));
 					});
 				});
@@ -182,7 +215,9 @@ namespace {
 			if (method == "tools/list") {
 				Json entries = Json::array();
 				for (const auto& spec : MCP::tools()) {
-					entries.push_back(spec.definition);
+					if (mDispatcher->allows(spec.feature)) {
+						entries.push_back(spec.definition);
+					}
 				}
 				return send(success(id, { { "tools", std::move(entries) } }));
 			}

@@ -27,6 +27,7 @@
 #include "physics/deformableRenderer.h"
 #endif
 #include "captureModule/screenshot.h"
+#include "profilerModule/profiler.h"
 
 #include "backends/interface/frameBufferInterface.h"
 #include "resourceModule/serviceManager.h"
@@ -1382,6 +1383,8 @@ void GameRenderer::renderScene(
 	std::unique_ptr<RenderFrameRecorder> frameRecorder;
 	if (mInspectionRequested || mFrameCaptureRequested) {
 		frameRecorder = std::make_unique<RenderFrameRecorder>(*mRenderPipeline, mFrameCount, mPipelineRevision, sceneSourcePath, mPresentationMode);
+		frameRecorder->Snapshot->CpuFrameId = PROFILER::Profiler::CurrentFrameId();
+		frameRecorder->Snapshot->SceneLifetime = scene.lifetime;
 	}
 	std::function<void(PipelineStage*, bool)> runStage;
 	runStage = [&](PipelineStage* stage, bool graphManaged) {
@@ -1977,6 +1980,31 @@ void GameRenderer::renderScene(
 	}
 	submitCpuProfile.reset();
 	auto& screenshot = CAPTURE::ScreenshotService::Get();
+#if USE_CAPTURE
+	// Resolve only the scene input of Present. No backbuffer, editor overlay or client-selected attachment.
+	if (screenshot.previewPending(scene.lifetime)) {
+		const auto& desc = mRenderPipeline->mDescriptor;
+		std::shared_ptr<TextureInterface> color;
+		const auto hasUI = [](const auto& stage) { return stage.IncludeEditorUI; };
+		if (DriverInterface::settings.backend == RenderSettings::Backend::OPENGL && !std::ranges::any_of(desc.Stages, hasUI)
+			&& !std::ranges::any_of(desc.StartStages, hasUI)) {
+			for (const auto& stage : mRenderPipeline->mStages) {
+				if (stage->mName != "Present" || stage->mDrawContent != DrawContent::QUAD || !stage->mExecuted) {
+					continue;
+				}
+				const auto& uniforms = stage->mDescriptor.Uniforms;
+				auto it = uniforms.find("Scene");
+				auto* name = it == uniforms.end() ? nullptr : std::get_if<std::string>(&it->second);
+				if (name && mRenderPipeline->mTextures.contains(*name)
+					&& (!desc.Graph.Enabled || std::ranges::find(desc.Graph.Exports, *name) != desc.Graph.Exports.end())) {
+					color = mRenderPipeline->mTextures.at(*name);
+				}
+			}
+		}
+		mContext.render->flush();
+		ScreenshotReadback::capturePreview(*mContext.render->getDriver(), color, mFrameCount);
+	}
+#endif
 	if (screenshot.pending() && !screenshot.textureName().empty()) {
 		auto& readback = mContext.render->getDriver()->screenshotReadback();
 		const auto& name = screenshot.textureName();

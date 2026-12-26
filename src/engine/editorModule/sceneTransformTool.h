@@ -3,6 +3,7 @@
 #ifdef USE_EDITOR
 #include "componentGizmos.h"
 #include "imgui.h"
+#include "sceneTransform.h"
 #include "sceneViewCamera.h"
 
 #include "editorModule/imguiHelper/ImGuizmo.h"
@@ -21,13 +22,6 @@ namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
 }
 namespace IKIGAI::EDITOR {
-struct SceneLocalTransform {
-	MATH::Vector3f position {};
-	MATH::QuaternionF rotation {};
-	MATH::Vector3f scale { 1, 1, 1 };
-	bool operator==(const SceneLocalTransform&) const = default;
-};
-
 class SceneTransformTool {
 public:
 	struct Viewport {

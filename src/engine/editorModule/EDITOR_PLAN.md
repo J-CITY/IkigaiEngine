@@ -2,6 +2,8 @@
 
 [План доработок Gizmos, материалов, шейдеров, анимации, частиц и Render Graph](EDITOR_TOOLS_PLAN.md)
 
+[Окно агента, подключение Codex, чтение сцены и подтверждение правок](AGENT_WINDOW_PLAN.md)
+
 [Общий план Terrain Editor и PCG](TERRAIN_PCG_PLAN.md)
 
 [План импорта, валидации, подготовки ресурсов и сборки поставки](../resourceModule/ASSET_PIPELINE_PLAN.md)

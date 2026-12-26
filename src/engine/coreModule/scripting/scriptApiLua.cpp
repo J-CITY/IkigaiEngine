@@ -32,7 +32,7 @@ namespace {
 			}
 			break;
 		case ScriptApiType::Object:
-			if (type == sol::type::nil) {
+			if (type == sol::type::lua_nil) {
 				return std::shared_ptr<ECS::Object> {};
 			}
 			if (argument.is<ECS::Object*>()) {
@@ -69,10 +69,10 @@ void BindLuaScriptApi(sol::state& state) {
 				[luaState](const auto& result) -> sol::object {
 					using T = std::decay_t<decltype(result)>;
 					if constexpr (std::is_same_v<T, std::monostate>) {
-						return sol::make_object(luaState, sol::nil);
+						return sol::make_object(luaState, sol::lua_nil);
 					}
 					else if constexpr (std::is_same_v<T, std::shared_ptr<ECS::Object>>) {
-						return result ? sol::make_object(luaState, result) : sol::make_object(luaState, sol::nil);
+						return result ? sol::make_object(luaState, result) : sol::make_object(luaState, sol::lua_nil);
 					}
 					else {
 						return sol::make_object(luaState, result);

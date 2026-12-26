@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <future>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,12 @@ struct ScreenshotImage {
 
 // Request, capture, status and wait are called on the main/render thread.
 // The writer owns only CPU pixels and a filesystem path, never GPU objects.
+struct ScenePreview {
+	std::weak_ptr<void> scene {};
+	std::uint64_t frame = 0;
+	std::shared_ptr<const std::vector<uint8_t>> png {};
+	bool failed = false;
+};
 class ScreenshotService {
 public:
 	enum class State { IDLE, PENDING, SAVING, SAVED, FAILED };
@@ -42,6 +49,10 @@ public:
 #if USE_CAPTURE
 	static ScreenshotService& Get();
 	~ScreenshotService();
+	// Independent one-slot queue. Dropping the ticket cancels a pending request.
+	bool requestPreview(const std::shared_ptr<ScenePreview>& ticket);
+	bool previewPending(const std::shared_ptr<void>& scene) const;
+	void finishPreview(std::uint64_t frame, ScreenshotImage image);
 	bool request(const std::filesystem::path& path = {}, const std::string& texture = {});
 	bool pending() const {
 		return mResult.state == State::PENDING;
@@ -61,6 +72,7 @@ private:
 	Result mResult;
 	std::string mTextureName;
 	std::future<Result> mWriter;
+	std::weak_ptr<ScenePreview> mPreview {};
 #else
 	static ScreenshotService& Get() {
 		static ScreenshotService service;

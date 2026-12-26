@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -16,6 +17,7 @@ class TextureInterface;
 class ScreenshotReadback {
 public:
 	bool hasSource() const;
+	static void capturePreview(DriverInterface& driver, const std::shared_ptr<TextureInterface>& source, std::uint64_t frame);
 	void setSource(std::shared_ptr<TextureInterface> scene, std::shared_ptr<TextureInterface> overlay = {});
 	void reset();
 	void fail(const std::string& error);

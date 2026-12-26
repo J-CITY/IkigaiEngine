@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "port": 8765,
+  "access": "editScene",
+  "tokenEnv": "IKIGAI_EDITOR_MCP_TOKEN",
+  "permissions": [
+    "transform_set_local",
+    "scene_create_object",
+    "component_add",
+    "component_remove",
+    "scene_delete_subtree",
+    "logs_tail",
+    "render_list_passes",
+    "profiler_get_frame",
+    "render_capture"
+  ]
+}

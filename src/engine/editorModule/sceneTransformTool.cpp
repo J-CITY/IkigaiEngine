@@ -49,63 +49,6 @@ namespace {
 	using Matrix = MATH::Matrix4f;
 	using Quaternion = MATH::QuaternionF;
 
-	SceneLocalTransform read(const ECS::Object& object) {
-		const auto transform = object.tryGetTransform();
-		return { transform->getLocalPosition(), transform->getLocalRotation(), transform->getLocalScale() };
-	}
-
-	bool planarPhysics(const ECS::Object& object) {
-#if USE_PHYSICS_2D
-		return object.getComponent<ECS::Physics2DComponent>() || object.getComponent<ECS::SoftBody2DComponent>()
-			|| object.getComponent<ECS::Cloth2DComponent>() || object.getComponent<ECS::Fluid2DComponent>();
-#else
-		(void)object;
-		return false;
-#endif
-	}
-
-#if USE_PHYSICS_3D
-	bool hasRagdoll(ECS::Object& object) {
-		return object.getComponent<ECS::RagdollComponent>()
-			|| std::ranges::any_of(object.getChildren(), [](const auto& child) { return child && hasRagdoll(*child); });
-	}
-#endif
-
-	bool canScale(ECS::Object& object) {
-#if USE_PHYSICS_3D
-		if (object.getComponent<ECS::Physics3DComponent>() || object.getComponent<ECS::SoftBody3DComponent>()
-			|| object.getComponent<ECS::Cloth3DComponent>() || object.getComponent<ECS::Fluid3DComponent>()
-			|| object.getComponent<ECS::DestructibleMeshComponent>() || hasRagdoll(object)) {
-			return false;
-		}
-#endif
-		return !planarPhysics(object);
-	}
-
-	void applyTransform(ECS::Object& object, const SceneLocalTransform& value) {
-		auto transform = object.tryGetTransform();
-		const bool moved = value.position != transform->getLocalPosition() || value.rotation != transform->getLocalRotation();
-		transform->setLocalPosition(value.position);
-		transform->setLocalRotation(value.rotation);
-		if (value.scale != transform->getLocalScale() && canScale(object)) {
-			transform->setLocalScale(value.scale);
-		}
-#if USE_PHYSICS_3D
-		if (moved) {
-			if (auto rigid = object.getComponent<ECS::Physics3DComponent>(); rigid && rigid->runtime) {
-				if (auto world = rigid->runtime->world.lock()) {
-					world->teleport(rigid->runtime->id, value.position, value.rotation);
-				}
-			}
-			if (auto ragdoll = object.getComponent<ECS::RagdollComponent>()) {
-				ragdoll->relocate(transform->getWorldPosition(), transform->getWorldRotation());
-			}
-		}
-#else
-		(void)moved;
-#endif
-	}
-
 	using Transforms = std::vector<std::pair<int, SceneLocalTransform>>;
 
 	auto restoreTransforms(Transforms values) {
@@ -113,7 +56,7 @@ namespace {
 			for (const auto& [id, value] : values) {
 				auto object = scene.findObjectByID(ECS::Entity(ECS::Entity::ID(id)));
 				if (object && object->isAlive() && !PREFABS::Locked(*object)) {
-					applyTransform(*object, value);
+					ApplyTransform(*object, value);
 				}
 			}
 		};
@@ -489,12 +432,12 @@ void SceneTransformTool::finish(bool cancel) {
 		if (!object || !object->isAlive() || mScene.expired() || object->getParent() != target.parent.lock()) {
 			continue;
 		}
-		const auto current = read(*object);
+		const auto current = ReadLocalTransform(*object);
 		if (current == target.before) {
 			continue;
 		}
 		if (cancel) {
-			applyTransform(*object, target.before);
+			ApplyTransform(*object, target.before);
 		}
 		else {
 			before.emplace_back(object->getIDInt(), target.before);
@@ -522,7 +465,7 @@ void SceneTransformTool::begin(const std::shared_ptr<ECS::Object>& object, Gestu
 	mGroup.clear();
 	for (const auto& node : roots) {
 		const auto parent = parentSpace(*node);
-		mGroup.push_back({ node, node->getParent(), read(*node), parent * node->tryGetTransform()->getLocalMatrix(), parent });
+		mGroup.push_back({ node, node->getParent(), ReadLocalTransform(*node), parent * node->tryGetTransform()->getLocalMatrix(), parent });
 	}
 }
 
@@ -536,7 +479,7 @@ bool SceneTransformTool::updateGroup(const Matrix& handle) {
 	for (const auto& initial : mGroup) {
 		auto object = initial.object.lock();
 		if (!object || !object->isAlive() || object->getParent() != initial.parent.lock() || !canEdit(*object)
-			|| (operation == ImGuizmo::SCALE && !canScale(*object))) {
+			|| (operation == ImGuizmo::SCALE && !CanScale(*object))) {
 			return false;
 		}
 		auto value = initial.before;
@@ -572,8 +515,8 @@ bool SceneTransformTool::updateGroup(const Matrix& handle) {
 		pending.emplace_back(std::move(object), value);
 	}
 	for (const auto& [object, value] : pending) {
-		if (read(*object) != value) {
-			applyTransform(*object, value);
+		if (ReadLocalTransform(*object) != value) {
+			ApplyTransform(*object, value);
 		}
 	}
 	mHandle = handle;
@@ -847,7 +790,7 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 				&& screenSpace(*root) == screenSpace(*selected);
 		});
 	};
-	const bool allowScale = std::ranges::all_of(roots, [](const auto& root) { return canScale(*root); });
+	const bool allowScale = std::ranges::all_of(roots, [](const auto& root) { return CanScale(*root); });
 	mAllowScale = allowScale;
 	if (mGesture != Gesture::None
 		&& (!canTransform() || roots.size() != mGroup.size() || (mGesture == Gesture::Gizmo && mOperation == ImGuizmo::SCALE && !allowScale)
@@ -973,7 +916,7 @@ void SceneTransformTool::draw(SCENE_SYSTEM::Scene& scene, bool previewOwnsClick,
 		const auto initial = mGesture == Gesture::Gizmo ? mHandle : gizmoMatrix(*selected, roots, pivot, mOperation);
 		auto matrix = Matrix::Transpose(initial);
 		const auto space = mOperation == ImGuizmo::SCALE ? ImGuizmo::LOCAL : mSpace;
-		const auto operation = mOperation == ImGuizmo::ROTATE && std::ranges::any_of(roots, [](const auto& root) { return planarPhysics(*root); })
+		const auto operation = mOperation == ImGuizmo::ROTATE && std::ranges::any_of(roots, [](const auto& root) { return PlanarPhysics(*root); })
 			? ImGuizmo::ROTATE_Z
 			: mOperation;
 		const float step = snapStep();

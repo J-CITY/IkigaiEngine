@@ -317,6 +317,19 @@ std::vector<ProfilerReport> Profiler::getReportHistory() {
 	return copyHistory(history);
 }
 
+ProfilerReport Profiler::getCompletedFrame(uint64_t id) {
+	std::lock_guard lock(profilerMutex);
+	const ProfilerReport* latest = nullptr;
+	for (const auto& report : history) {
+		if (id && report.mFrameId == id) {
+			return report;
+		}
+		if (!id && (!latest || latest->mFrameId < report.mFrameId)) {
+			latest = &report;
+		}
+	}
+	return latest ? *latest : ProfilerReport {};
+}
 ProfilerReport Profiler::getReportAt(std::size_t index) {
 	std::lock_guard lock(profilerMutex);
 	if (index >= history.size()) {

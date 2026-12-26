@@ -1,6 +1,7 @@
 #pragma once
 #include "renderModule/renderGraph/renderGraphCompiler.h"
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -35,6 +36,8 @@ struct RenderPassEvent {
 
 struct RenderPassInspectionSnapshot {
 	uint64_t Frame = 0;
+	uint64_t CpuFrameId = 0;
+	std::weak_ptr<void> SceneLifetime {};
 	uint64_t PipelineRevision = 0;
 	std::string Pipeline;
 	std::string Scene;

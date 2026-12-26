@@ -136,6 +136,51 @@ ScreenshotImage ScreenshotImage::fromFloats(int width, int height, const std::ve
 		}
 	return image;
 }
+bool ScreenshotService::requestPreview(const std::shared_ptr<ScenePreview>& ticket) {
+	if (busy() || !mPreview.expired()) {
+		return false;
+	}
+	mPreview = ticket;
+	return true;
+}
+bool ScreenshotService::previewPending(const std::shared_ptr<void>& scene) const {
+	auto ticket = mPreview.lock();
+	return ticket && ticket->scene.lock() == scene && !pending();
+}
+void ScreenshotService::finishPreview(std::uint64_t frame, ScreenshotImage image) {
+	auto ticket = mPreview.lock();
+	mPreview.reset();
+	if (!ticket) {
+		return;
+	}
+	ticket->frame = frame;
+	ticket->failed = true;
+	if (image.width <= 0 || image.height <= 0 || image.rgba.size() != ScreenshotImage::rgbaSize(image.width, image.height)) {
+		return;
+	}
+	// Bound both the encoder workspace and the wire representation.
+	const double scale = std::min({ 1.0, 192.0 / image.width, 128.0 / image.height });
+	const int width = std::max(1, int(image.width * scale));
+	const int height = std::max(1, int(image.height * scale));
+	std::vector<uint8_t> pixels(width * height * 3);
+	for (int y = 0; y < height; ++y) {
+		for (int x = 0; x < width; ++x) {
+			auto src = (size_t(y) * image.height / height * image.width + size_t(x) * image.width / width) * 4;
+			std::copy_n(image.rgba.data() + src, 3, pixels.data() + (y * width + x) * 3);
+		}
+	}
+	auto bytes = std::make_shared<std::vector<uint8_t>>();
+	auto append = [](void* opaque, void* data, int length) {
+		auto& buffer = *static_cast<std::vector<uint8_t>*>(opaque);
+		auto* begin = static_cast<uint8_t*>(data);
+		buffer.insert(buffer.end(), begin, begin + length);
+	};
+	if (stbi_write_png_to_func(append, bytes.get(), width, height, 3, pixels.data(), width * 3) && bytes->size() <= 96 * 1024) {
+		ticket->png = std::move(bytes);
+		ticket->failed = false;
+	}
+}
+
 ScreenshotService& ScreenshotService::Get() {
 	static ScreenshotService service;
 	return service;

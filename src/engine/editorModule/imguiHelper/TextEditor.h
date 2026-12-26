@@ -1,14 +1,15 @@
 #pragma once
 
-#include <string>
-#include <vector>
 #include <array>
-#include <memory>
-#include <unordered_set>
-#include <unordered_map>
-#include <map>
-#include <regex>
 #include <cstdint>
+#include <list>
+#include <map>
+#include <memory>
+#include <regex>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 #include "imgui.h"
 #include "utilsModule/log/logger.h"

@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "port": 8765,
+  "access": "editScene",
+  "tokenEnv": "IKIGAI_EDITOR_MCP_TOKEN"
+}
