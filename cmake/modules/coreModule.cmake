@@ -294,6 +294,7 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/ikigaiScriptBinder.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/ikigaiScriptBinder.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/ikigaiScriptMathsBinder.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/ikigaiScriptProfileBinder.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/luaActorBinder.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/luaActorBinder.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/luaBinder.cpp"

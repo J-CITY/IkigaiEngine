@@ -293,7 +293,9 @@ The 3D physics module solves rigid-body contacts and constraints and includes so
 <details>
 <summary><strong>Vehicles, waves and buoyancy</strong></summary>
 
-Open `/scenes/riviera-rush.json` from **Menu → Open Scene…** and press **F5**. Race downhill through six gates and beat your best ghost in this [coastal time trial](assets_packs/demo_riviera/README.md). Hold **RT** or **W** to start. Press **Y** or **R** to retry.
+Choose **Menu → Scenes → Riviera Rush** and press **F5**. Race downhill through six gates in this [coastal time trial](assets_packs/demo_riviera/README.md). Hold **RT** or **W** to start. Press **Y** or **R** to retry. Your best time, splits and ghost carry over between launches for the selected player profile.
+
+The editor reads the [demo catalog](assets_packs/editor_ui/ui/demo-scenes.json) when you open **Menu → Scenes**. Add an entry with a unique `Label` and a virtual `Scene` path. Optional fields `RequiredAsset`, `Feature` and `RtPipeline` specify availability checks. Reopen the menu to see your changes.
 
 ![A yellow car drifts around a coastal bend in Riviera Rush](screenshots/readme/riviera-rush.gif)
 

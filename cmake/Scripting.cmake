@@ -47,6 +47,7 @@ function(ikigai_configure_scripting target)
             "engine/generated/ikigaiScriptComponent.generated.cpp"
             "engine/coreModule/scripting/ikigaiScriptBinder.cpp"
             "engine/coreModule/scripting/ikigaiScriptMathsBinder.cpp"
+            "engine/coreModule/scripting/ikigaiScriptProfileBinder.cpp"
             "engine/coreModule/scripting/scriptApiIkigai.cpp"
             "engine/scriptModule/visualScriptDebug.cpp"
             "engine/scriptModule/ikigaiScriptLoader.cpp"

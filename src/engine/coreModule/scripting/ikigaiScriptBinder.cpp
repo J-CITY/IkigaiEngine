@@ -44,6 +44,7 @@ IkigaiScriptBinder::IkigaiScriptBinder(IkigaiScriptInterpreter& interpreter, boo
 	bindComponents();
 	bindActor();
 	bindGlobals(cameraControlAllowed);
+	bindPlayerProfile();
 	bindScriptApi();
 }
 IkigaiScriptBinder::V IkigaiScriptBinder::object(Object& owner) {

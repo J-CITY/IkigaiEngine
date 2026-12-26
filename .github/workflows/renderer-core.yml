@@ -55,7 +55,7 @@ jobs:
       - name: Initialize Vulkan and DX12 build dependencies
         run: >-
           git submodule update --init --recursive --depth 1 --
-          3rd/ArgParse 3rd/assimp 3rd/fmt 3rd/freetype 3rd/glslang
+          3rd/ArgParse 3rd/assimp 3rd/boost 3rd/fmt 3rd/freetype 3rd/glslang
           3rd/imgui/IconFont 3rd/imgui/imgui 3rd/json 3rd/lua
           3rd/magic_enum 3rd/nameof 3rd/serdepp 3rd/sol 3rd/soloud 3rd/stb 3rd/vfspp
           3rd/SDL3 3rd/SPIRV-Cross 3rd/SPIRV-Reflect 3rd/volk 3rd/Vulkan-Headers 3rd/VMA 3rd/D3D12MA
@@ -100,7 +100,7 @@ jobs:
       - name: Initialize desktop renderer dependencies
         run: >-
           git submodule update --init --recursive --depth 1 --
-          3rd/ArgParse 3rd/assimp 3rd/fmt 3rd/freetype 3rd/glslang
+          3rd/ArgParse 3rd/assimp 3rd/boost 3rd/fmt 3rd/freetype 3rd/glslang
           3rd/imgui/IconFont 3rd/imgui/imgui 3rd/json 3rd/lua
           3rd/magic_enum 3rd/nameof 3rd/serdepp 3rd/sol 3rd/soloud 3rd/stb 3rd/vfspp
           3rd/SDL3 3rd/SPIRV-Cross 3rd/SPIRV-Reflect 3rd/volk 3rd/Vulkan-Headers

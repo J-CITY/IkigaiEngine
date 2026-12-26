@@ -28,6 +28,7 @@ class IkigaiScriptBinder {
 		std::function<bool()> alive = [] { return true; };
 	};
 	std::vector<Handle> handles;
+	void bindPlayerProfile();
 	void bindScriptApi();
 
 public:
