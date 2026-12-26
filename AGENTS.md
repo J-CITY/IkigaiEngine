@@ -1,5 +1,7 @@
 # Project rules
 
+- Build gameplay, demos and prototypes with scenes, prefabs, existing components and Lua or IkigaiScript. Check the script bindings and enabled modules before choosing an implementation. Apply this constraint to delegated work too.
+- If gameplay needs a capability the engine does not expose, explain the missing operation and propose a reusable engine API. Wait for the owner's decision before adding or changing C++, native bindings, the executable entry point or build targets for that purpose. A request for a playable demo alone does not authorize those changes.
 - Keep reusable examples `src/EcsDemo.h` and `src/ReflectionDemo.h`.
 - Put test, smoke, benchmark scenario drivers and test-only debug implementations in the optional root `testModule/`. Put test scripts in `utils/tests/`. Production targets must build without either directory and must not link the test module.
 - Keep the organized testModule sources in version control. Keep temporary build checks and local test scripts out of version control; add permanent tests as separate tasks. Never move production APIs such as logging, profiling, screenshots or primitive drawing into the test module merely because tests use them.

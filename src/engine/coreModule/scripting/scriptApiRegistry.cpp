@@ -241,6 +241,7 @@ namespace {
 			RegisterComponentScriptApi(reflection);
 			RegisterSceneScriptApi(reflection);
 			RegisterInputScriptApi(reflection);
+			RegisterNetworkScriptApi(reflection);
 			RegisterPhysicsScriptApi(reflection);
 			std::map<std::string, Call> discovered;
 			const auto collect = [&](const UTILS::TypeInfo& type) {

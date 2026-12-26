@@ -13,6 +13,8 @@ set(IKIGAI_MANIFEST_networkModule
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/httpClientBeast.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/httpClientWeb.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/httpUrl.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/networkModule/messageSession.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/networkModule/messageSession.h"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/networkAsioInternal.h"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/networkRuntime.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/networkModule/networkRuntime.h"

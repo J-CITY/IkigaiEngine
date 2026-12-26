@@ -8,6 +8,7 @@
 #include "coreModule/ecs/systems/scriptSystem.h"
 #endif
 #include "coreModule/ecs/components/transform.h"
+#include "coreModule/gui/components/vectorComponents.h"
 #include "sceneModule/scene.h"
 
 namespace IKIGAI::SCRIPTING {
@@ -17,6 +18,17 @@ namespace {
 
 	bool registered(const std::string& component) {
 		return Catalog::instance().findByName(component) != nullptr;
+	}
+
+	bool setText(Target target, const std::string& text) {
+		auto label = RequireScriptTarget(target).getComponent<ECS::SdfTextComponent>();
+		if (!label) {
+			return false;
+		}
+		if (label->displayText() != text) {
+			label->setRuntimeText(text);
+		}
+		return true;
 	}
 
 	bool hasComponent(Target target, const std::string& component) {
@@ -54,6 +66,7 @@ namespace {
 }
 
 void RegisterComponentScriptApi(UTILS::ReflectionManager& reflection) {
+	RegisterScriptFunction(reflection, "TextSet", &setText, { "target", "text" });
 	RegisterScriptFunction(reflection, "ComponentIsRegistered", &registered, { "component" }, true);
 	RegisterScriptFunction(reflection, "ObjectHasComponent", &hasComponent, { "target", "component" }, true);
 	RegisterScriptFunction(reflection, "ObjectAddComponent", &changeComponent<true>, { "target", "component" });

@@ -24,6 +24,7 @@ void RegisterTransformScriptApi(UTILS::ReflectionManager& reflection);
 void RegisterComponentScriptApi(UTILS::ReflectionManager& reflection);
 void RegisterSceneScriptApi(UTILS::ReflectionManager& reflection);
 void RegisterInputScriptApi(UTILS::ReflectionManager& reflection);
+void RegisterNetworkScriptApi(UTILS::ReflectionManager& reflection);
 void RegisterPhysicsScriptApi(UTILS::ReflectionManager& reflection);
 void DispatchPrefabSpawned(ECS::Object& requester, int id);
 }

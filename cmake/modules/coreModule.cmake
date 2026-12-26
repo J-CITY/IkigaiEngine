@@ -314,6 +314,7 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiTransform.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiScene.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiInput.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiNetwork.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiPhysics.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiIkigai.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/scripting/scriptApiLua.cpp"
