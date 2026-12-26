@@ -1,6 +1,5 @@
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "editorRender.h"
-#include "api/editorDispatcher.h"
 #if USE_EDITOR_MCP
 #include "mcp/editorMcpHost.h"
 #include "networkModule/networkRuntime.h"
@@ -854,18 +853,74 @@ void drawFacialExpressions(IKIGAI::SCENE_SYSTEM::Scene& scene, FaceControls& con
 }
 
 struct EditorRender::Internal {
-	EditorApi mEditorApi { PREFABS::Manager(), &GlobalState.mCommandHistory };
-	std::shared_ptr<EditorDispatcher> mDispatcher = std::make_shared<EditorDispatcher>();
 #if USE_EDITOR_MCP
-	std::unique_ptr<IKIGAI::NETWORK::LocalHttpServer> mMcpServer {};
+	EditorMcpHost mMcp { IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), PREFABS::Manager(), GlobalState.mCommandHistory };
+
+	void drawMcpControls() {
+		constexpr auto popup = "MCP server details";
+		const auto& status = mMcp.status();
+		if (mMcp.stopping()) {
+			ImGui::TextDisabled("Stopping MCP...");
+			return;
+		}
+		if (mMcp.running()) {
+			if (ImGui::SmallButton(ICON_FA_STOP " Stop MCP###mcp_toggle")) {
+				mMcp.stop();
+				return;
+			}
+			ImGui::SetItemTooltip("Stop MCP (%s)\n%s", status.access.c_str(), status.url.c_str());
+			ImGui::SameLine(0.f, 2.f);
+			if (ImGui::SmallButton("...##mcp_details")) {
+				ImGui::OpenPopup(popup);
+			}
+			ImGui::SetItemTooltip("MCP connection details");
+		}
+		else {
+			if (ImGui::SmallButton(ICON_FA_PLAY " Start MCP###mcp_toggle")) {
+				mMcp.start();
+				if (!status.error.empty()) {
+					ImGui::OpenPopup(popup);
+				}
+			}
+			ImGui::SetItemTooltip("%s", status.error.empty() ? "Start the local MCP server" : status.error.c_str());
+		}
+		if (ImGui::BeginPopup(popup)) {
+			if (mMcp.running()) {
+				ImGui::Text("MCP running (%s)", status.access.c_str());
+				ImGui::TextUnformatted(status.url.c_str());
+				if (ImGui::MenuItem("Copy URL")) {
+					ImGui::SetClipboardText(status.url.c_str());
+				}
+				if (!status.sessionToken.empty()) {
+					if (ImGui::MenuItem("Copy session token")) {
+						ImGui::SetClipboardText(status.sessionToken.c_str());
+					}
+					ImGui::SetItemTooltip("Copies a secret to the clipboard. Valid until MCP stops.");
+				}
+				else {
+					ImGui::TextDisabled("Token from %s", status.tokenEnv.c_str());
+				}
+			}
+			else {
+				ImGui::TextUnformatted("MCP stopped");
+				ImGui::TextUnformatted(status.error.c_str());
+			}
+			ImGui::EndPopup();
+		}
+	}
 #endif
 	void pumpEditorRequests() {
+#if USE_EDITOR_MCP
+		if (!mMcp.running()) {
+			return;
+		}
 		const auto& history = GlobalState.mCommandHistory;
 		const bool transient = mSceneTransform.active() || mSurfaceBrushes.isPainting() || mTimelineAnimation.isPreviewing()
 			|| ImGui::IsAnyItemActive() || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)
 			|| mMenu->hasPendingAction() || static_cast<bool>(PREFABS::pending) || mPlayRequested
 			|| (PREFABS::Manager().isAuthoring() && !canStartPlay());
-		mDispatcher->pump(mEditorApi, { GlobalState.mSelection, history.revision(), history.dirty(), transient });
+		mMcp.pump({ GlobalState.mSelection, history.revision(), history.dirty(), transient });
+#endif
 	}
 	std::unique_ptr<MenuBar> mMenu;
 	ProfillerWindow mProfiler;
@@ -956,9 +1011,6 @@ struct EditorRender::Internal {
 	Internal()
 		: mMenu(std::make_unique<MenuBar>())
 		, mSurfaceBrushes(*mMenu) {
-#if USE_EDITOR_MCP
-		mMcpServer = startEditorMcp(IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::NETWORK::NetworkRuntime>(), mEditorApi, mDispatcher);
-#endif
 		mProfiler.setOpen(false);
 
 		mWindows.push_back(std::make_unique<CameraControlWindow>());
@@ -994,9 +1046,8 @@ struct EditorRender::Internal {
 
 void EditorRender::beginShutdown() noexcept {
 #if USE_EDITOR_MCP
-	mData->mMcpServer.reset();
+	mData->mMcp.stop();
 #endif
-	mData->mDispatcher->shutdown();
 }
 
 EditorRender::~EditorRender() {
@@ -1265,7 +1316,9 @@ bool EditorRender::deferClose() {
 }
 
 void EditorRender::beginFrame(bool viewportMode) {
-	mData->mEditorApi.beginFrame();
+#if USE_EDITOR_MCP
+	mData->mMcp.beginFrame();
+#endif
 	mData->mMaterial.beginFrame();
 	mData->mShaderGraph.beginFrame();
 #if USE_JSON_VIEWS && !defined(OCULUS)
@@ -1473,6 +1526,9 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 			drawPlayControls();
 			ImGui::SameLine();
 			ImGui::TextDisabled("%s   Changes are temporary", manager.isPlayPaused() ? "Paused" : "Playing");
+#if USE_EDITOR_MCP
+			mData->drawMcpControls();
+#endif
 			if (ImGui::MenuItem("Script Editor")) {
 				mData->mScripts.show();
 			}
@@ -1731,6 +1787,9 @@ IKIGAI::CORE::EditorFrameResult EditorRender::draw(const IKIGAI::CORE::EditorFra
 	}
 	mData->mMenu->draw();
 	if (ImGui::BeginMainMenuBar()) {
+#if USE_EDITOR_MCP
+		mData->drawMcpControls();
+#endif
 		if (manager.hasCurrentScene() && ImGui::BeginMenu("Cheats")) {
 			mData->mSpineInspector.menu();
 			if (weatheredCar && ImGui::BeginMenu("Car layers")) {

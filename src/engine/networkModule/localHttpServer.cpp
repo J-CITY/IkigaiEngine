@@ -220,6 +220,12 @@ LocalHttpServer::LocalHttpServer(NetworkRuntime& runtime, std::uint16_t port, st
 		= DETAIL::Start<void>(mImpl->runtime, Timeout::max(), [server = mImpl] { return server->accept(); }, [server = mImpl] { server->close(); });
 }
 LocalHttpServer::~LocalHttpServer() {
+	requestStop();
+}
+void LocalHttpServer::requestStop() {
 	mImpl->listening.cancel();
+}
+bool LocalHttpServer::finished() const {
+	return mImpl->listening.result.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
 }
 }

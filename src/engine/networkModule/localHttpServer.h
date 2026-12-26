@@ -26,6 +26,8 @@ public:
 	~LocalHttpServer();
 	LocalHttpServer(const LocalHttpServer&) = delete;
 	LocalHttpServer& operator=(const LocalHttpServer&) = delete;
+	void requestStop();
+	[[nodiscard]] bool finished() const;
 
 private:
 	struct Impl;
