@@ -1,8 +1,66 @@
 # Игровая сеть IkigaiEngine
 
-Для нативной сборки с UDP включите `USE_NETWORK`. Сессия запускается из кода игры. Сервер принимает команды движения, а клиенты получают от него положение, поворот и скорость каждого объекта.
+Для нативной сборки с UDP включите `USE_NETWORK`. В модуле есть два независимых способа обмена данными. [MessageSession](messageSession.h) передаёт сообщения между хостом и клиентами. [ReplicationChannel](replication.h) синхронизирует положение, поворот и скорость объектов по протоколу репликации.
 
-## Подключение
+## Сообщения из Lua и IkigaiScript
+
+Оба языка используют [общую регистрацию функций](../coreModule/scripting/scriptApiNetwork.cpp). Первым аргументом передавайте объект сцены, который владеет сессией. В IkigaiScript это обычно `owner`, в методе Lua — `self.owner`. У объекта может быть одна сессия. Её закрывает `NetClose` или удаление объекта. При отключении поведения вызовите `NetClose` в `OnDisable`.
+
+| Вызов | Действие |
+| --- | --- |
+| `NetHost(owner, port, capacity)` | Запускает хост с номером 0 на порту 1–65535. Вместимость от 1 до 24 включает хост. |
+| `NetJoin(owner, address, port)` | Начинает подключение по числовому IPv4. Успешный возврат означает, что запрос принят. |
+| `NetPoll(owner)` | Продвигает подключение, отправку и получение без ожидания ответа. Вызывайте регулярно, в том числе во время игрового меню. |
+| `NetStatus(owner)` | Возвращает `CLOSED`, `CONNECTING`, `HOST`, `CONNECTED`, `SERVER FULL`, `TIMEOUT`, `INVALID ADDRESS`, `BIND FAILED`, `UDP UNAVAILABLE` или `UDP ERROR`. После таймаута повторите `NetJoin`. |
+| `NetLocalId(owner)`, `NetPeerActive(owner, id)` | До подключения местный номер равен −1. Хост видит всех, клиент видит себя и хост. |
+| `NetWriteNumber(owner, value)`, `NetWriteString(owner, text)` | Добавляют поле к исходящему сообщению. Конечное число float32 занимает 5 байт, строка — 3 байта плюс её содержимое. |
+| `NetSend(owner, peer)` | Ставит сообщение в очередь и очищает буфер. Клиент отправляет хосту по номеру 0. Хост отправляет одному клиенту или всем по номеру −1. При переполнении буфера отбрасывается всё сообщение. |
+| `NetReceive(owner)` | Извлекает следующее сообщение и возвращает номер отправителя или −1, если очередь пуста. Прочитайте поля до следующего вызова. |
+| `NetNumberCount(owner)`, `NetStringCount(owner)` | Число полей каждого типа. Проверьте схему до чтения. |
+| `NetReadNumber(owner, index)`, `NetReadString(owner, index)` | У чисел и строк отдельные индексы с нуля. За пределами сообщения возвращается 0 или пустая строка. |
+
+Сообщение занимает до 1100 байт. Очередь в каждом направлении ограничена 64 пакетами. UDP допускает потери. Сессия отсеивает старые пакеты и повторы, проверяет адрес и номер сессии. Хост должен проверять диапазоны значений и права отправителя в самой игре. Используйте доверенную локальную сеть. Идентификатор клиента может быть выдан заново после отключения.
+
+Пример ответа из IkigaiScript
+
+```text
+fun OnStart() { NetHost(owner, 27950, 2); }
+fun OnUpdate(dt) {
+    NetPoll(owner);
+    var peer = NetReceive(owner);
+    while (peer >= 0) {
+        if (NetStringCount(owner) == 1 && NetReadString(owner, 0) == "ping") {
+            NetWriteString(owner, "pong");
+            NetSend(owner, peer);
+        }
+        peer = NetReceive(owner);
+    }
+}
+fun OnDisable() { NetClose(owner); }
+```
+
+Пример клиента Lua для другого экземпляра игры
+
+```lua
+local client = { pending = true }
+function client:OnStart()
+    NetJoin(self.owner, "127.0.0.1", 27950)
+end
+function client:OnUpdate(dt)
+    NetPoll(self.owner)
+    if self.pending and NetStatus(self.owner) == "CONNECTED" then
+        NetWriteString(self.owner, "ping")
+        self.pending = not NetSend(self.owner, 0)
+    end
+    if NetReceive(self.owner) == 0 then
+        print(NetReadString(self.owner, 0))
+    end
+end
+function client:OnDisable() NetClose(self.owner) end
+return client
+```
+
+## Подключение репликации движения из C++
 
 Публичный API находится в [replication.h](replication.h). Для локального запуска нужны два сокета. Ниже обе стороны используют один `NetworkRuntime`. В отдельных процессах у каждой стороны свой рантайм, а клиенту передают числовой адрес и порт сервера.
 
