@@ -1,8 +1,5 @@
 .vs/
 build/
-!/utils/build/
-/utils/build/*
-!/utils/build/reflection_*.py
 out/
 CMakeFiles/
 *.dll
@@ -23,13 +20,19 @@ CMakeFiles/
 3rd/emsdk/.emscripten_sanity
 3rd/emsdk/.emscripten_cache.lock
 CMakeCache.txt
-# Local art sources and exports, independent of file format.
-/art/
+art/
+local/
+src/engine/generated
 
 *.obj
 *.fbx
 *.gltf
 *.png
+*.jpeg
+*.jpg
+*.ppm
+*.mtl
+*.hdr
 !/screenshots/logo.png
 !/screenshots/1.png
 !/screenshots/2.png
@@ -37,18 +40,11 @@ CMakeCache.txt
 !/screenshots/8.png
 !/screenshots/alpine-river.png
 !/screenshots/knockdown-combat.png
-*.jpeg
-*.jpg
 !/screenshots/readme/*.png
 !/screenshots/readme/*.jpg
-*.ppm
-*.mtl
-*.hdr
 !/assets/engine/models/render-smoke/cube.obj
 !/assets/engine/textures/Debug/Editor/*-white.png
-/utils/assets.remote.json
-local/
-src/engine/generated
+
 .DS_Store
 run_vs.log
 run_vs-*.log
@@ -60,17 +56,18 @@ utils/__pycache__
 utils/tests
 imgui.ini
 nodeEditor.json
+utils/tools/graphify.ps1
+.venv/
+.python/
+/CMakeUserPresets.json
+/utils/tools/out
+
+# !!! move skills to new submodule
 .claude/
 .agents/
+skill-lock.json
 
+# !!! move docs/ to new submodule
 docs/
-utils/tools/graphify.ps1
 
-# Recreated by run.cmd / run.sh; only manifests and uv.lock belong in Git.
-/.venv/
-/.python/
 
-# Machine-specific CMake overrides are not shared project configuration.
-/CMakeUserPresets.json
-
-/utils/tools/out
