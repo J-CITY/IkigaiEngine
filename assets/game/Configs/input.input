@@ -47,6 +47,50 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Downhill",
+      "enabled": false,
+      "actions": [
+        {
+          "name": "DownhillSteer",
+          "type": "Value",
+          "valueType": "Vector2",
+          "bindings": [{ "path": "<Gamepad>/leftStick" }]
+        },
+        {
+          "name": "DownhillGas",
+          "type": "Value",
+          "valueType": "Float",
+          "bindings": [{ "path": "<Gamepad>/rightTrigger" }]
+        },
+        {
+          "name": "DownhillBrake",
+          "type": "Value",
+          "valueType": "Float",
+          "bindings": [{ "path": "<Gamepad>/leftTrigger" }]
+        },
+        {
+          "name": "DownhillDrift",
+          "type": "Button",
+          "bindings": [{ "path": "<Gamepad>/buttonSouth" }]
+        },
+        {
+          "name": "DownhillRetry",
+          "type": "Button",
+          "bindings": [{ "path": "<Gamepad>/buttonNorth" }, { "path": "<Keyboard>/r" }]
+        },
+        {
+          "name": "DownhillPause",
+          "type": "Button",
+          "bindings": [{ "path": "<Gamepad>/start" }]
+        },
+        {
+          "name": "DownhillMusic",
+          "type": "Button",
+          "bindings": [{ "path": "<Gamepad>/buttonWest" }]
+        }
+      ]
     }
   ]
 }

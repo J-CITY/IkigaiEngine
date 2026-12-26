@@ -291,7 +291,7 @@ cmake --build --preset windows-release --target IkigaiEngine
 <details>
 <summary><strong>Автомобили, волны и плавучесть</strong></summary>
 
-[Riviera Rush](src/riviera/README.md) — отдельная гонка на время вдоль побережья. За [физику автомобиля](src/engine/physicsModule/vehicle.h) отвечает Ikigai.
+Откройте `/scenes/riviera-rush.json` через **Menu → Open Scene…** и нажмите **F5**. В [гонке на время](assets_packs/demo_riviera/README.md) спуститесь к морю через шесть ворот и попробуйте обогнать призрака своего лучшего заезда. Зажмите **RT** или **W** для старта. Нажмите **Y** или **R**, чтобы начать заново.
 
 ![Жёлтый автомобиль в заносе на прибрежной трассе Riviera Rush](screenshots/readme/riviera-rush.gif)
 

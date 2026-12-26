@@ -293,7 +293,7 @@ The 3D physics module solves rigid-body contacts and constraints and includes so
 <details>
 <summary><strong>Vehicles, waves and buoyancy</strong></summary>
 
-[Riviera Rush](src/riviera/README.md) is a standalone coastal time trial that uses Ikigai’s [vehicle physics](src/engine/physicsModule/vehicle.h).
+Open `/scenes/riviera-rush.json` from **Menu → Open Scene…** and press **F5**. Race downhill through six gates and beat your best ghost in this [coastal time trial](assets_packs/demo_riviera/README.md). Hold **RT** or **W** to start. Press **Y** or **R** to retry.
 
 ![A yellow car drifts around a coastal bend in Riviera Rush](screenshots/readme/riviera-rush.gif)
 
