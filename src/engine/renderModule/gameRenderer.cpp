@@ -411,10 +411,10 @@ void GameRenderer::Init() {
 		|| DriverInterface::settings.backend == RenderSettings::Backend::OPENGL) {
 		mDrawFrameUbo = render->createUniformBuffer<FrameUBO>({});
 	}
-	mShadowUbo = render->createUniformBuffer<ShadowUBO>({});
+	mShadowUbo = render->createUniformBuffer(ShadowUBO {});
 	mShadowPassUbo = render->createUniformBuffer<MATH::Matrix4f>({});
 	mPointShadowPassUbo = render->createUniformBuffer<PointShadowPassUBO>({});
-	mCurrentShadowUbo = render->createUniformBuffer<CurrentShadowUBO>({});
+	mCurrentShadowUbo = render->createUniformBuffer(CurrentShadowUBO {});
 	mFullscreenMesh = CreateMesh({ Vertex({ -1, -1, 0 }, { 0, 0 }), Vertex({ 3, -1, 0 }, { 2, 0 }), Vertex({ -1, 3, 0 }, { 0, 2 }) }, { 0, 1, 2 });
 
 	RenderGraphPipeline::Descriptor desc;
@@ -1591,7 +1591,7 @@ void GameRenderer::renderScene(
 				if (shadowAvailable) {
 					++shadowed;
 				}
-				mCurrentShadow = {};
+				mCurrentShadow = CurrentShadowUBO {};
 				for (int c = 0; c < 4; ++c) {
 					mCurrentShadow.Matrices[c] = mShadowData.Matrices[light.type == 2 ? 4 : c];
 				}
