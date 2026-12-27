@@ -495,19 +495,24 @@ python run_vs.py -p quest -g vulkan -t Debug -D USE_NETWORK=OFF -o out/quest-vul
 
 ## Платформы
 
-| Платформа | Графические API | Значение для скрипта сборки |
-| --- | --- | --- |
-| Windows | OpenGL, Vulkan, DirectX 12 | `win` |
-| Linux | OpenGL, Vulkan | `linux` |
-| macOS | Metal, Vulkan через MoltenVK, OpenGL | `mac` |
-| iOS | Metal, OpenGL ES | `ios` |
-| Android | OpenGL ES 3.0 / 3.1 / 3.2 | `android` |
-| Meta Quest | OpenGL ES 3.2 или Vulkan 1.3+ с OpenXR | `quest` |
-| Web | WebGL 2 через Emscripten / WebAssembly | `web` |
+| Платформа | OpenGL | Vulkan | DirectX 12 | Metal | OpenGL ES | WebGL 2 | `-p` |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| Windows | ✅ | ✅ | ✅ | — | — | — | `win` |
+| Linux | ✅ | ✅ | — | — | — | — | `linux` |
+| macOS | ✅ | ✅ | — | ✅ | — | — | `mac` |
+| iOS | — | — | — | ✅ | ✅ | — | `ios` |
+| Android | — | — | — | — | ✅ | — | `android` |
+| Meta Quest | — | ✅ | — | — | ✅ | — | `quest` |
+| Web | — | — | — | — | — | ✅ | `web` |
+
+- **macOS** поддерживает Vulkan через MoltenVK.
+- **Android** поддерживает OpenGL ES 3.0, 3.1 и 3.2. Для выбора версии передайте в `--esVer` значение `3`, `3.1` или `3.2`.
+- **Meta Quest** использует OpenXR с OpenGL ES 3.2 или Vulkan 1.3+.
+- Для **Web** Emscripten компилирует движок в WebAssembly. За отрисовку отвечает WebGL 2.
 
 Vulkan, DirectX 12 и Metal по умолчанию используют `--render-executor=pipelined` с двумя кадрами в работе. Для OpenGL выбран `immediate`. Явный выбор режима в CLI или `render.json` имеет приоритет. Конвейер позволяет CPU готовить кадр, пока GPU выполняет предыдущий. За подготовку отрисовки сцены на GPU в Windows отвечает отдельная опция `USE_GPU_DRIVEN` для Vulkan и DirectX 12.
 
-Параметр `-p` задаёт платформу сборки, а `-g` выбирает графические бэкенды, которые войдут в неё. При запуске `--render-backend=<backend>` выбирает один из собранных бэкендов и переопределяет настройку из `/Configs/render.json`. Для Android и Quest можно задать `--abi`. Версия `--esVer` выбирается для Android. Для Web параметр `--run` открывает готовую сборку через локальный инструмент Emscripten.
+Параметр `-p` задаёт платформу сборки, а `-g` выбирает графические бэкенды, которые войдут в неё. При запуске `--render-backend=<backend>` выбирает один из собранных бэкендов и переопределяет настройку из `/Configs/render.json`. Для Android и Quest можно задать `--abi`. Для Web параметр `--run` открывает готовую сборку через локальный инструмент Emscripten.
 
 ## Структура репозитория
 

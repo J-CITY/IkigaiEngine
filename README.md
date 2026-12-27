@@ -498,19 +498,24 @@ Inspect frame timings and logs in the editor. Capture a PNG from the frame or a 
 
 ## Platforms
 
-| Target | Graphics APIs | Launcher platform |
-| --- | --- | --- |
-| Windows | OpenGL, Vulkan, DirectX 12 | `win` |
-| Linux | OpenGL, Vulkan | `linux` |
-| macOS | Metal, Vulkan via MoltenVK, OpenGL | `mac` |
-| iOS | Metal, OpenGL ES | `ios` |
-| Android | OpenGL ES 3.0 / 3.1 / 3.2 | `android` |
-| Meta Quest | OpenGL ES 3.2 or Vulkan 1.3+ with OpenXR | `quest` |
-| Web | WebGL 2 via Emscripten / WebAssembly | `web` |
+| Platform | OpenGL | Vulkan | DirectX 12 | Metal | OpenGL ES | WebGL 2 | `-p` |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| Windows | ✅ | ✅ | ✅ | — | — | — | `win` |
+| Linux | ✅ | ✅ | — | — | — | — | `linux` |
+| macOS | ✅ | ✅ | — | ✅ | — | — | `mac` |
+| iOS | — | — | — | ✅ | ✅ | — | `ios` |
+| Android | — | — | — | — | ✅ | — | `android` |
+| Meta Quest | — | ✅ | — | — | ✅ | — | `quest` |
+| Web | — | — | — | — | — | ✅ | `web` |
+
+- **macOS** runs Vulkan through MoltenVK.
+- **Android** supports OpenGL ES 3.0, 3.1 and 3.2. Set `--esVer` to `3`, `3.1` or `3.2`.
+- **Meta Quest** uses OpenXR with either OpenGL ES 3.2 or Vulkan 1.3+.
+- **Web** builds use Emscripten to compile the engine to WebAssembly and render with WebGL 2.
 
 Vulkan, DirectX 12 and Metal default to `--render-executor=pipelined` with two frames in flight. OpenGL defaults to `immediate`. Explicit executor settings in the CLI or `render.json` take priority. Pipelining overlaps CPU and GPU work. The separate Windows option `USE_GPU_DRIVEN` enables GPU scene submission on Vulkan and DirectX 12.
 
-Pass `-p` to select a launcher platform and `-g` to include graphics backends. At runtime, `--render-backend=<backend>` selects a compiled backend and overrides the setting in `/Configs/render.json`. Android and Quest accept `--abi`. Use `--esVer` for Android. For Web, use `--run` to open the built version with Emscripten’s local runner.
+Pass `-p` to select a launcher platform and `-g` to include graphics backends. At runtime, `--render-backend=<backend>` selects a compiled backend and overrides the setting in `/Configs/render.json`. Android and Quest accept `--abi`. For Web, use `--run` to open the built version with Emscripten’s local runner.
 
 ## Source guide
 
