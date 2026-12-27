@@ -13,12 +13,18 @@
 #include <string_view>
 #include <system_error>
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-#elif !defined(__EMSCRIPTEN__)
+#elif !defined(__EMSCRIPTEN__) && !defined(__ANDROID__) && !(defined(__APPLE__) && TARGET_OS_IPHONE)
+// Only desktop editors can launch the project's Python tools. Android also defines __linux__.
+#define IKIGAI_BUILD_MANAGER_POSIX
 #include <cerrno>
 #ifdef __APPLE__
 #include <crt_externs.h>
@@ -161,7 +167,7 @@ namespace {
 	private:
 		std::unique_ptr<std::byte[]> mStorage {};
 	};
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(IKIGAI_BUILD_MANAGER_POSIX)
 	void checkPosix(int error, const char* action) {
 		if (error != 0) {
 			throw std::system_error(error, std::generic_category(), action);
@@ -313,7 +319,7 @@ struct BuildPipelineRunner::Process {
 			windowsError("Poll asset pipeline");
 		}
 	}
-#elif !defined(__EMSCRIPTEN__)
+#elif defined(IKIGAI_BUILD_MANAGER_POSIX)
 	Descriptor reader {};
 	pid_t child = -1;
 
