@@ -17,14 +17,14 @@ Ikigai — кроссплатформенный игровой движок на
     <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Огонь, дым, взрыв и ветвящаяся молния" width="100%"><br><strong>Система частиц</strong></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/ue-motion-matching.jpg" alt="Белый манекен бежит к трём красным охранникам на тренировочной площадке" width="100%"></a><br><strong>Motion Matching</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.jpg" alt="После толчка манекен переворачивается в воздухе" width="100%"></a><br><strong>Active Ragdoll</strong></td>
-    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/knockdown-combat.png" alt="Удар битой по фиолетовому Ростку от первого лица" width="100%"></a><br><strong>Knockdown</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/motion-matching.gif" alt="Манекен разгоняется, разворачивается и бежит обратно по тренировочной площадке" width="100%"></a><br><strong>Motion Matching</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.gif" alt="Толчок в прыжке сбивает манекен с ног. Он падает и снова встаёт" width="100%"></a><br><strong>Active Ragdoll</strong></td>
+    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/readme/knockdown.gif" alt="Игрок поднимает биту и одним ударом сбивает с ног фиолетового Ростка" width="100%"></a><br><strong>Knockdown</strong></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.jpg" alt="ADAM проходит между двумя охранниками в металлическом шлюзе" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.jpg" alt="Путник смотрит через сухое поле на опоры ЛЭП и горы вдали" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.jpg" alt="Солдаты идут по горящему полю между столбами дыма" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.gif" alt="Шлюз открывается, и ADAM проходит между двумя охранниками" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.gif" alt="Путник идёт по полю под линиями электропередачи. Камера приближается к его маске" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.gif" alt="Рядом с солдатами, идущими по задымлённому полю, разрывается снаряд" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
   </tr>
 </table>
 
@@ -63,7 +63,7 @@ cd IkigaiEngine
 
 ### Как открыть сцены из галереи
 
-После установки нужных паков передайте путь к сцене при запуске. Например, добавьте `--scene=scenes/lantern-terrace.json` к команде запуска выше. Галерея снята в Windows. Для главного кадра редактора использован OpenGL, для трёх анимаций под ним — Vulkan.
+После установки нужных паков передайте путь к сцене при запуске. Например, добавьте `--scene=scenes/lantern-terrace.json` к команде запуска выше. Галерея снята в Windows. Для главного кадра редактора использован OpenGL, для первого ряда GIF-анимаций — Vulkan.
 
 | Сцена | Пак для настольных платформ | Что попробовать |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ cd IkigaiEngine
 | `drifting-boat.json` | `demo_boat` | Посмотрите, как меняется наклон лодки на гребне волны. Нужна 3D-физика. |
 | `vfx-demo.json` | `demo_vfx` | Откройте **Window → Render Graph Editor → Active** и найдите проход частиц. |
 
-Для шести сцен под GIF-анимациями нужны локальные ассеты, которые команда `install --all` пропускает.
+Для двух нижних рядов галереи нужны локальные ассеты, которые команда `install --all` пропускает. Нажмите на любую из этих GIF-анимаций, чтобы открыть скриншот в полном разрешении.
 
 - **UE Motion Matching**, **Active Ragdoll** и **Knockdown** используют пак `demo_third_person`. Передайте `--scene=third-person/game-animation-sample/mannequin/preview.json` или замените `preview.json` на `active-ragdoll.json` или `knockdown.json`.
 - **ADAM** (`demo_adam`) и **Time Ghost** (`demo_time_ghost`) сняты с Vulkan. Укажите `--render-backend=vulkan` и передайте в `--scene` путь `scenes/adam-airlock.json`, `scenes/time-ghost-journey.json` или `scenes/time-ghost-battle.json`.

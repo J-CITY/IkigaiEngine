@@ -17,14 +17,14 @@ Ikigai is a cross-platform C++20 game engine. Build 2D and 3D scenes, script gam
     <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Fire, smoke, an explosion and branching lightning" width="100%"><br><strong>Particle effects</strong></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/ue-motion-matching.jpg" alt="A white mannequin runs toward three red guards on a training mat" width="100%"></a><br><strong>Motion Matching</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.jpg" alt="The mannequin tumbles sideways in midair after a shove" width="100%"></a><br><strong>Active Ragdoll</strong></td>
-    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/knockdown-combat.png" alt="First-person view of a bat striking a purple Sprout" width="100%"></a><br><strong>Knockdown</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/motion-matching.gif" alt="A mannequin accelerates, turns and runs back across the training ground" width="100%"></a><br><strong>Motion Matching</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.gif" alt="A shove sends the mannequin tumbling mid-jump before it lands and gets back up" width="100%"></a><br><strong>Active Ragdoll</strong></td>
+    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/readme/knockdown.gif" alt="The player picks up a bat and knocks a purple Sprout down with one swing" width="100%"></a><br><strong>Knockdown</strong></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.jpg" alt="ADAM walks between two guards through a metal airlock" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.jpg" alt="A lone figure looks across a dry field toward power lines and distant mountains" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
-    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.jpg" alt="Soldiers advance between columns of smoke and burning grass" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.gif" alt="The airlock opens and ADAM walks between two guards" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.gif" alt="A masked traveler crosses a field beneath power lines as the camera moves in for a close-up" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.gif" alt="A shell explodes beside soldiers crossing a smoky field" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
   </tr>
 </table>
 
@@ -63,7 +63,7 @@ Open **Menu → Scenes** in the editor to switch between demos. Run the executab
 
 ### Open a showcase scene
 
-With the required packs installed, pass a scene path to the executable. For example, add `--scene=scenes/lantern-terrace.json` to the launch command above. The editor screenshot was captured on Windows with OpenGL and the three animations with Vulkan.
+With the required packs installed, pass a scene path to the executable. For example, add `--scene=scenes/lantern-terrace.json` to the launch command above. The editor screenshot was captured on Windows with OpenGL and the first row of GIFs with Vulkan.
 
 | Scene | Desktop pack | What to try |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ With the required packs installed, pass a scene path to the executable. For exam
 | `drifting-boat.json` | `demo_boat` | Compare the boat’s pitch with the passing waves. Requires 3D physics. |
 | `vfx-demo.json` | `demo_vfx` | Open **Window → Render Graph Editor → Active** to see the particle pass. |
 
-The six scenes shown below the GIFs require local assets that `install --all` skips.
+The last two rows of the gallery use local assets that `install --all` skips. Select any of these GIFs to open a full-resolution screenshot.
 
 - **UE Motion Matching**, **Active Ragdoll** and **Knockdown** use `demo_third_person`. Pass `--scene=third-person/game-animation-sample/mannequin/preview.json` or replace `preview.json` with `active-ragdoll.json` or `knockdown.json`.
 - **ADAM** (`demo_adam`) and **Time Ghost** (`demo_time_ghost`) were captured with Vulkan. Use `--render-backend=vulkan` and pass `scenes/adam-airlock.json`, `scenes/time-ghost-journey.json` or `scenes/time-ghost-battle.json` to `--scene`.
