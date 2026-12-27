@@ -48,7 +48,7 @@ run.cmd utils/setup_env.py win -g vulkan dx12 --dlss-sr --fsr-sr --dlss-fg --fsr
 2. Платформенные пакеты: GLEW на Windows, Homebrew на macOS, apt или pacman на Linux, Android OpenXR loader на Quest.
 3. Spine Runtime 4.2 в `3rd/spine/spine`.
 4. Выбранные SR/FG SDK, если переданы флаги.
-5. `ensure` для игровых ассетов.
+5. С флагом `--with-packs` подключается сабмодуль ресурсов, с `--with-binaries` устанавливаются и его бинарные пакеты. Для [публикации на Google Диск](#публикация-бинарных-ресурсов) подключите `rclone` отдельно.
 
 Общий `submodule update` инициализирует базовые сабмодули. Пути `3rd/DLSS`, `3rd/FidelityFX-Vulkan`, `3rd/FSR-DX12` и `3rd/Streamline` из этого списка исключены: их инициализируют отдельно, когда нужны SR/FG. `environment/sdks.py` после этого только проверяет, что checkout стоит на записанном pin и что нужные заголовки и DLL на месте. Обычная сборка OpenGL поэтому не тянет гигабайты NVIDIA/AMD SDK.
 
@@ -71,6 +71,7 @@ run.cmd utils/setup_env.py win -g vulkan dx12 --dlss-sr --fsr-sr --dlss-fg --fsr
 | --- | --- |
 | `python_env.ps1`, `python_env.py` | Точка входа лаунчера. `run.cmd` вызывает ps1. `ensure_project_python()` перезапускает скрипт, если `IKIGAI_PROJECT_PYTHON` ещё не выставлен. |
 | `http_download.py` | Скачивание по URL. Сначала `urllib` с CA из `certifi`, на Windows при ошибке сертификата — `curl.exe`. |
+| [`ensure_rclone.py`](environment/ensure_rclone.py) | Для `config` и публикации ищет `rclone` в `PATH`, затем в `utils/.pack/rclone/`. При первом скачивании проверяет SHA-256 официального архива. Поддерживает Windows, Linux и macOS на x64 и ARM64. |
 | `update_glew.py` | GLEW 2.3.1, zip с GitHub, распаковка в `3rd/glew`. Каталог в `.gitignore`: это бинарный Windows-пакет, а не исходники, которые имеет смысл диффить. Повторный запуск сверяет `version.txt`. |
 | `update_spine.py` | Ветка `4.2` spine-runtimes. Кладёт рантайм в `3rd/spine/spine` и пишет `version.txt`. Вызывается на каждой платформе. |
 | `ensure_emsdk.py` | Активирует Emscripten из сабмодуля `3rd/emsdk`. Версия читается из `platform/web/emsdk.version`. `run_vs.py -p web` вызывает `ensure_emsdk()` и потом `emrun_path()`. Прямой запуск: `run.cmd utils/environment/ensure_emsdk.py`. |
@@ -110,29 +111,86 @@ run.cmd utils/assets/sync_packs.py verify --all
 
 ### Публикация бинарных ресурсов
 
-Один раз подключите Google Drive. Команда откроет интерактивную настройку `rclone`. На Linux и macOS замените `run.cmd` на `sh run.sh`.
+Запускайте команды из корня движка. Примеры даны для PowerShell. На Linux и macOS замените `.\run.cmd` на `sh run.sh`. Для скачивания паков и проверки архивов вход в Google не требуется.
 
-```bat
-run.cmd utils/assets/sync_assets.py config
+#### 1. Подключите Google Диск один раз
+
+Если у вас уже настроено подключение `rclone` с правом записи в папку проекта, используйте его. Иначе запустите мастер. Скрипт автоматически установит недостающий `rclone` в `utils/.pack/rclone/`.
+
+```powershell
+.\run.cmd utils/assets/sync_assets.py config
 ```
 
-Команды `config` и `push` ищут `rclone` в `PATH`. Если его нет, скрипт скачивает официальную сборку для Windows, Linux или macOS (x64 и ARM64), проверяет SHA-256 и устанавливает её в `utils/.pack/rclone/`. Версия и контрольные суммы зафиксированы в [ensure_rclone.py](environment/ensure_rclone.py). Обычная сборка, упаковка и скачивание паков не требуют `rclone`. При нескольких подключениях задайте имя в локальном `utils/assets.remote.json`, например `{"rcloneRemote":"gdrive"}`.
+1. Выберите `n` (New remote), задайте имя `gdrive` и выберите хранилище `drive` (Google Drive).
+2. Введите `client_id` и `client_secret` своего [OAuth-клиента Google для rclone](https://rclone.org/drive/#making-your-own-client-id). Храните секрет и токены только в локальной конфигурации `rclone`.
+3. Для существующей папки проекта выберите [область доступа](https://rclone.org/drive/#scopes) `drive`. Она разрешает читать и изменять файлы на всём Диске, включая файлы за пределами папки проекта. Режим `drive.file` видит только файлы и папки, созданные этим OAuth-клиентом.
+4. При обычном входе через браузер оставьте `service_account_file` пустым, пропустите расширенные настройки и подтвердите вход в браузере. Выберите аккаунт с правом записи в папку проекта.
+5. Для папки в «Моём диске» ответьте `n` на вопрос о Shared Drive. Если проект находится на общем диске организации, выберите `y` и укажите нужный диск. Подтвердите сохранение подключения и выйдите из мастера клавишей `q`.
 
-```bat
-run.cmd utils/assets/sync_packs.py pack --all
-run.cmd utils/assets/sync_packs.py push --all --dry-run
-run.cmd utils/assets/sync_packs.py push --all
+Если подключение одно, скрипт выберет его сам. Если их несколько, создайте локальный файл `utils/assets.remote.json` с именем выбранного подключения. Переменная окружения `IKIGAI_RCLONE_REMOTE` имеет приоритет над файлом.
+
+```json
+{ "rcloneRemote": "gdrive" }
 ```
 
-Вместо `--all` можно передать один или несколько идентификаторов паков. Команда `pack` обходит каталоги с `pack.json`, собирает ZIP для каждого пака с бинарными данными и обновляет `assets_packs/binaries.lock.json`. В архив входят также файлы геометрии OBJ, glTF и DAE. Список форматов задан в `assets_packs/tools/sync.py`. При добавлении формата обновите также `assets_packs/.gitignore`.
+По умолчанию архивы попадут в `pack-binaries` внутри папки с `driveFolderId` из [assets.source.json](assets.source.json). Если в `utils/assets.remote.json` задан непустой `rclonePath`, скрипт создаст `pack-binaries` по этому пути.
 
-Каталоги `demo_adam`, `demo_time_ghost` и `game-animation-sample` остаются локальными. Скрипт исключает их при упаковке и публикации, включая вложенные каталоги. Список задан в `DRIVE_EXCLUDED_DIRS` в [content_packs.py](assets/content_packs.py). Эти правила не меняют состав локальной сборки.
+#### 2. Подготовьте и проверьте ZIP
 
-`push` берёт только готовые ZIP из `binaries.lock.json` с пустым `driveFileId`. Для готового комплекта пропустите `pack` и укажите папку с отдельными ZIP через `--cache PATH` в обеих командах `push`. До первой отправки скрипт проверяет размер, состав и SHA-256 архивов и файлов внутри них. Если архив отсутствует, повреждён или содержит исключённые ресурсы, публикация останавливается. Флаг `--dry-run` выполняет эту проверку офлайн без авторизации и изменения манифеста.
+**Если бинарные файлы изменились**, соберите архивы заново. Команда `pack` обновит `assets_packs/binaries.lock.json` и положит ZIP в `utils/.pack/binaries/`. Для одного пака замените `--all` на его идентификатор, например `demo_relay`, во всех командах. Скрипт также обработает зависимости из `requires`.
 
-Скрипт отправляет архивы в подкаталог `pack-binaries` папки `driveFolderId` из `utils/assets.source.json` и сохраняет ID в манифесте после каждого успешного копирования. Повторный вызов пропускает уже опубликованные версии. Поле `rclonePath` позволяет выбрать другую папку в этом подключении. Для скачивания через `gdown` файлы должны быть доступны по ссылке.
+```powershell
+.\run.cmd utils/assets/sync_packs.py pack --all
+.\run.cmd utils/assets/sync_packs.py push --all --dry-run
+```
 
-После публикации закоммитьте обновлённый манифест в сабмодуле, отправьте его в GitHub и обновите ссылку на сабмодуль в движке. Старые ZIP нужны при переключении на предыдущие коммиты.
+**Если ZIP уже готовы**, пропустите `pack`. Передайте через `--cache` папку, в которой лежат отдельные ZIP. Если у вас только общий архив, распакуйте его один раз. Сами ZIP паков оставьте упакованными. Подставьте путь к своему комплекту.
+
+```powershell
+.\run.cmd utils/assets/sync_packs.py push --all --dry-run --cache "out/IkigaiEngine-Assets-ec26f31/pack-binaries"
+```
+
+Сверьте строки `Checked` и итоговое количество архивов. Например, для полного комплекта до первой публикации вывод заканчивается строкой `19 archive(s) pending, 510 files. Nothing uploaded.` Флаг `--dry-run` проверяет локальные файлы без обращения к Диску и изменения манифеста. Права на запись он не проверяет.
+
+Скрипт пропускает каталоги `demo_adam`, `demo_time_ghost` и `game-animation-sample` при упаковке. Если в готовом ZIP обнаружатся исключённые файлы, публикация остановится до первой отправки. То же произойдёт при отсутствии ZIP, расхождении размера, состава или SHA-256. Проверьте путь `--cache` и версию манифеста. При необходимости пересоберите пакет из исходных файлов.
+
+Исключения заданы в `DRIVE_EXCLUDED_DIRS` в [content_packs.py](assets/content_packs.py) и не влияют на локальную сборку. В архивы входят и файлы геометрии OBJ, glTF и DAE. При добавлении формата обновите `SUFFIXES` в `assets_packs/tools/sync.py` и `assets_packs/.gitignore`.
+
+#### 3. Опубликуйте проверенный комплект
+
+Повторите проверенную команду без `--dry-run`. Выберите один из двух вариантов.
+
+**Стандартный кэш** (`utils/.pack/binaries/`)
+
+```powershell
+.\run.cmd utils/assets/sync_packs.py push --all
+```
+
+**Готовый комплект** с тем же путём к ZIP, что и при проверке
+
+```powershell
+.\run.cmd utils/assets/sync_packs.py push --all --cache "out/IkigaiEngine-Assets-ec26f31/pack-binaries"
+```
+
+`push` повторно проверяет архивы и отправляет только версии с пустым `driveFileId`. После каждого успешного копирования скрипт сохраняет ID файла в манифесте. Если связь оборвалась, повторите ту же команду. Уже записанные ID позволят продолжить с оставшихся паков.
+
+#### 4. Проверьте результат и сохраните манифест
+
+```powershell
+.\run.cmd utils/assets/sync_packs.py status
+git -C assets_packs diff -- binaries.lock.json
+```
+
+У опубликованных паков статус сменится с `local` на `Drive`. Это означает, что ID записан. Для скачивания через `gdown` архивы должны быть доступны по ссылке. Скрипт не меняет права доступа.
+
+Проверьте скачивание на чистой копии с обновлённым манифестом и пустым кэшем. Подставьте имя опубликованного пака. Если файлы уже есть на машине, `install` может пропустить загрузку.
+
+```powershell
+.\run.cmd utils/assets/sync_packs.py install demo_relay
+.\run.cmd utils/assets/sync_packs.py verify demo_relay
+```
+
+Сначала закоммитьте `binaries.lock.json` в сабмодуле и отправьте этот коммит на GitHub. Затем обновите ссылку `assets_packs` в репозитории движка. Так CI сможет получить указанный коммит. Сохраните старые ZIP для предыдущих версий движка.
 
 ### Прежний источник игровых ресурсов
 
