@@ -1,7 +1,7 @@
 """Sync local ./assets with the public Google Drive source.
 
 Pull needs no Google account: the Drive folder/file must be readable by link.
-Push needs rclone on this machine (OAuth stays in the local rclone config).
+Push uses rclone from PATH or the project cache. OAuth stays in the local rclone config.
 """
 
 from __future__ import annotations
@@ -23,6 +23,9 @@ import sys
 import tempfile
 import time
 import zipfile
+
+from utils.assets import content_packs
+from utils.environment.ensure_rclone import ensure_rclone
 
 STAMP_NAME = ".ikigai-assets-stamp.json"
 SKIP_NAMES = {STAMP_NAME, "desktop.ini", ".DS_Store", "Thumbs.db"}
@@ -366,14 +369,8 @@ def merge_tree(src, dst, mirror=False):
         remove_extras(src, dst)
 
 
-def rclone_exe():
-    path = shutil.which("rclone")
-    if not path:
-        raise RuntimeError(
-            "rclone is required for Push. Install it and run 'rclone config' once on this machine.\n"
-            "Config stays local (~/.config/rclone/rclone.conf or %APPDATA%\\rclone\\rclone.conf) and is not committed."
-        )
-    return path
+def rclone_exe(root_dir=None, *, install=True):
+    return ensure_rclone(pack_dir(repo_root(root_dir)), install=install)
 
 
 def read_remote_config(root_dir):
@@ -398,7 +395,7 @@ def resolve_rclone_remote(exe, remote_cfg):
     if len(names) == 1:
         return names[0]
     if not names:
-        raise RuntimeError("No rclone remotes. Run 'rclone config' (Google Drive) on this machine.")
+        raise RuntimeError("No rclone remotes. Run 'utils/assets/sync_assets.py config' to connect Google Drive.")
     raise RuntimeError(
         "Several rclone remotes: "
         + ", ".join(names)
@@ -485,11 +482,7 @@ def pull(root_dir=None, source=None, mirror=False, dry_run=False):
 
         print(("Mirroring" if mirror else "Merging") + f" {payload} -> {dest}")
         # Engine sources live in git. Drive owns game content and the heavy demo packs.
-        if __package__:
-            from .content_packs import merge_drive_payload
-        else:
-            from content_packs import merge_drive_payload
-        merge_drive_payload(payload, root_dir, mirror=mirror)
+        content_packs.merge_drive_payload(payload, root_dir, mirror=mirror)
         write_stamp(dest, source)
         print(f"Assets ready: {dest}")
         return dest
@@ -517,11 +510,7 @@ def pack(root_dir=None, source=None, use_zip_pull=False, dry_run=False):
     if os.path.isfile(zip_file):
         os.remove(zip_file)
     with zipfile.ZipFile(zip_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        if __package__:
-            from .content_packs import iter_drive_archive
-        else:
-            from content_packs import iter_drive_archive
-        for file_path, archived in iter_drive_archive(root_dir):
+        for file_path, archived in content_packs.iter_drive_archive(root_dir):
             # Geometry pages and audio decoders need random access inside the archive.
             seekable = str(file_path).lower().endswith((".vmesh", ".wav", ".ogg", ".flac", ".mp3"))
             compression = zipfile.ZIP_STORED if seekable else zipfile.ZIP_DEFLATED
@@ -544,24 +533,28 @@ def push(root_dir=None, source=None, mirror=False, dry_run=False):
     root_dir = repo_root(root_dir)
     source = source if source is not None else load_source(root_dir)
     mode = assert_mode(source)
-    exe = rclone_exe()
-    remote_cfg = read_remote_config(root_dir)
-    remote_name = resolve_rclone_remote(exe, remote_cfg)
-    spec, extra = rclone_target(source, remote_cfg, remote_name)
     verb = "sync" if mirror else "copy"
 
-    args = [verb]
     if mode == "zip":
-        zip_file = os.path.join(pack_dir(root_dir), zip_name(source))
-        if not os.path.isfile(zip_file):
-            raise FileNotFoundError(f"No packed zip at {zip_file}. Run pack first.")
-        args.extend([zip_file, spec])
+        local = os.path.join(pack_dir(root_dir), zip_name(source))
+        if not os.path.isfile(local):
+            raise FileNotFoundError(f"No packed zip at {local}. Run pack first.")
+        with zipfile.ZipFile(local) as archive:
+            if any(content_packs.excluded_from_drive(name) for name in archive.namelist()):
+                raise ValueError("ZIP contains local-only resources. Run pack again before publishing.")
     else:
         local = local_assets_dir(root_dir, source)
         if not has_asset_files(local):
             raise FileNotFoundError(f"Nothing to push: {local} is missing.")
-        args.extend([local, spec])
-    args.extend(extra)
+    exe = rclone_exe(root_dir, install=not dry_run)
+    remote_cfg = read_remote_config(root_dir)
+    remote_name = resolve_rclone_remote(exe, remote_cfg)
+    spec, extra = rclone_target(source, remote_cfg, remote_name)
+    args = [verb, local, spec, *extra]
+    if mode == "folder":
+        args.append("--ignore-case")
+        for directory in content_packs.DRIVE_EXCLUDED_DIRS:
+            args.extend(["--exclude", f"{directory}/**"])
     if dry_run:
         args.append("--dry-run")
     if mirror and not dry_run:
@@ -619,7 +612,7 @@ def build_parser():
         "action",
         nargs="?",
         default="pull",
-        choices=["pull", "pull-mirror", "pack", "push", "push-mirror", "ensure"],
+        choices=["pull", "pull-mirror", "pack", "push", "push-mirror", "ensure", "config"],
         help="pull is the default. ensure pulls only when the local copy is stale or missing.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Print the plan; do not write files.")
@@ -640,6 +633,11 @@ def main(argv=None):
         push(root, dry_run=args.dry_run)
     elif args.action == "push-mirror":
         push(root, mirror=True, dry_run=args.dry_run)
+    elif args.action == "config":
+        if args.dry_run:
+            print("[dry-run] would configure rclone")
+        else:
+            run_rclone(rclone_exe(root), ["config"])
     else:
         ensure_assets(root, dry_run=args.dry_run)
 

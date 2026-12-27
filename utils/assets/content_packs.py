@@ -15,6 +15,12 @@ import tempfile
 PLATFORMS = ("windows", "linux", "macos", "ios", "web", "android", "quest")
 STAGE_MARKER = ".ikigai-content-stage"
 IGNORED = {".git", ".gitignore", ".gitattributes", ".ikigai-assets-stamp.json", "desktop.ini", ".DS_Store", "Thumbs.db"}
+# Local demos and the nested Epic sample can be used locally but never published.
+DRIVE_EXCLUDED_DIRS = ("demo_adam", "demo_time_ghost", "game-animation-sample")
+
+
+def excluded_from_drive(path: str) -> bool:
+    return any(part.casefold() in DRIVE_EXCLUDED_DIRS for part in path.replace("\\", "/").split("/"))
 
 
 def is_link(path: Path) -> bool:
@@ -28,7 +34,7 @@ def is_link(path: Path) -> bool:
     )
 
 
-def asset_files(directory: Path):
+def asset_files(directory: Path, *, for_drive=False):
     if is_link(directory):
         raise ValueError(f"Content directory must not be a link: {directory}")
     if not directory.exists():
@@ -36,6 +42,8 @@ def asset_files(directory: Path):
     for current, dirs, files in os.walk(directory):
         at = Path(current)
         dirs[:] = sorted(set(dirs) - IGNORED)
+        if for_drive:
+            dirs[:] = [name for name in dirs if not excluded_from_drive(name)]
         for name in dirs:
             if is_link(at / name):
                 raise ValueError(f"Content directory must not be a link: {at / name}")
@@ -46,7 +54,7 @@ def asset_files(directory: Path):
             yield file
 
 
-def read_packs(root: Path) -> dict:
+def read_packs(root: Path, *, for_drive=False) -> dict:
     packs = {}
     pack_root = root / "assets_packs"
     if is_link(pack_root):
@@ -54,6 +62,8 @@ def read_packs(root: Path) -> dict:
     if not pack_root.is_dir():
         return packs
     for directory in sorted(pack_root.iterdir()):
+        if for_drive and excluded_from_drive(directory.name):
+            continue
         descriptor = directory / "pack.json"
         if not descriptor.is_file():
             continue
@@ -180,15 +190,15 @@ def iter_drive_archive(root_dir):
     """Archive Drive-owned bytes, keeping tracked pack descriptors in the repo."""
     root = Path(root_dir)
     game = root / "assets" / "game"
-    for file in asset_files(game):
+    for file in asset_files(game, for_drive=True):
         yield file, (Path("game") / file.relative_to(game)).as_posix()
     if (root / "assets_packs" / "binaries.lock.json").is_file():
         return
-    for pack_id in read_packs(root):
+    for pack_id in read_packs(root, for_drive=True):
         if not pack_id.startswith("demo_"):
             continue
         pack = root / "assets_packs" / pack_id
-        for file in asset_files(pack):
+        for file in asset_files(pack, for_drive=True):
             if file != pack / "pack.json":
                 yield file, file.relative_to(root).as_posix()
 

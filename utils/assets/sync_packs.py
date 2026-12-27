@@ -10,7 +10,9 @@ def prepare_packs(args):
     script = root / "assets_packs" / "tools" / "sync.py"
     if not args or args in (["--help"], ["-h"]):
         print("sync_packs.py init                         Check out the pinned assets_packs submodule")
-        print("sync_packs.py pack|push|install|status|verify [PACK ... | --all] [--cache PATH]")
+        print("sync_packs.py pack|install|status|verify [PACK ... | --all] [--cache PATH]")
+        print("sync_packs.py push (PACK ... | --all) [--cache PATH] [--dry-run]")
+        print("Push uses only ZIPs matching binaries.lock.json. Use --dry-run to verify them offline.")
         return
     if args == ["init"] or (args and args[0] == "install" and not script.exists()):
         subprocess.run(["git", "submodule", "update", "--init", "--checkout", "--", "assets_packs"],

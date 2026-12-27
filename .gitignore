@@ -49,6 +49,7 @@ src/engine/generated
 run_vs.log
 run_vs-*.log
 utils/.pack/
+utils/assets.remote.json
 *.pyc
 graphify-out/
 __pycache__/

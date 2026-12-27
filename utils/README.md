@@ -110,14 +110,27 @@ run.cmd utils/assets/sync_packs.py verify --all
 
 ### Публикация бинарных ресурсов
 
+Один раз подключите Google Drive. Команда откроет интерактивную настройку `rclone`. На Linux и macOS замените `run.cmd` на `sh run.sh`.
+
+```bat
+run.cmd utils/assets/sync_assets.py config
+```
+
+Команды `config` и `push` ищут `rclone` в `PATH`. Если его нет, скрипт скачивает официальную сборку для Windows, Linux или macOS (x64 и ARM64), проверяет SHA-256 и устанавливает её в `utils/.pack/rclone/`. Версия и контрольные суммы зафиксированы в [ensure_rclone.py](environment/ensure_rclone.py). Обычная сборка, упаковка и скачивание паков не требуют `rclone`. При нескольких подключениях задайте имя в локальном `utils/assets.remote.json`, например `{"rcloneRemote":"gdrive"}`.
+
 ```bat
 run.cmd utils/assets/sync_packs.py pack --all
+run.cmd utils/assets/sync_packs.py push --all --dry-run
 run.cmd utils/assets/sync_packs.py push --all
 ```
 
 Вместо `--all` можно передать один или несколько идентификаторов паков. Команда `pack` обходит каталоги с `pack.json`, собирает ZIP для каждого пака с бинарными данными и обновляет `assets_packs/binaries.lock.json`. В архив входят также файлы геометрии OBJ, glTF и DAE. Список форматов задан в `assets_packs/tools/sync.py`. При добавлении формата обновите также `assets_packs/.gitignore`.
 
-Установите `rclone`, выполните `rclone config` и подключите Google Drive. Если подключений несколько, запишите имя в локальный `utils/assets.remote.json`, например `{"rcloneRemote":"gdrive"}`. Команда `push` сама выполняет упаковку, отправляет новые ZIP в подкаталог `pack-binaries` папки `driveFolderId` из `utils/assets.source.json` и записывает ID файлов в манифест. Поле `rclonePath` позволяет выбрать другую папку в этом подключении. Для скачивания через `gdown` файлы должны быть доступны по ссылке.
+Каталоги `demo_adam`, `demo_time_ghost` и `game-animation-sample` остаются локальными. Скрипт исключает их при упаковке и публикации, включая вложенные каталоги. Список задан в `DRIVE_EXCLUDED_DIRS` в [content_packs.py](assets/content_packs.py). Эти правила не меняют состав локальной сборки.
+
+`push` берёт только готовые ZIP из `binaries.lock.json` с пустым `driveFileId`. Для готового комплекта пропустите `pack` и укажите папку с отдельными ZIP через `--cache PATH` в обеих командах `push`. До первой отправки скрипт проверяет размер, состав и SHA-256 архивов и файлов внутри них. Если архив отсутствует, повреждён или содержит исключённые ресурсы, публикация останавливается. Флаг `--dry-run` выполняет эту проверку офлайн без авторизации и изменения манифеста.
+
+Скрипт отправляет архивы в подкаталог `pack-binaries` папки `driveFolderId` из `utils/assets.source.json` и сохраняет ID в манифесте после каждого успешного копирования. Повторный вызов пропускает уже опубликованные версии. Поле `rclonePath` позволяет выбрать другую папку в этом подключении. Для скачивания через `gdown` файлы должны быть доступны по ссылке.
 
 После публикации закоммитьте обновлённый манифест в сабмодуле, отправьте его в GitHub и обновите ссылку на сабмодуль в движке. Старые ZIP нужны при переключении на предыдущие коммиты.
 
@@ -151,7 +164,7 @@ run.cmd utils/assets/sync_assets.py push-mirror
 - `pull-mirror`. То же, но удаляет локальные файлы, которых нет в источнике.
 - `ensure`. Тянет только `missing` и `stale`.
 - `pack`. Собирает zip в `utils/.pack/` из `assets/game`. Версия в `assets.source.json` увеличивается на 1, туда же пишется sha256. Файлы `.vmesh` кладутся без сжатия, чтобы страницы геометрии оставались адресуемыми внутри архива. `--use-zip-pull` переключает `mode` на `zip`.
-- `push` / `push-mirror`. Нужен `rclone` и один раз `rclone config` на этой машине. OAuth остаётся в локальном конфиге rclone. Имя remote берётся из переменной `IKIGAI_RCLONE_REMOTE` или из `utils/assets.remote.json`:
+- `push` / `push-mirror`. Для подключения Диска выполните `run.cmd utils/assets/sync_assets.py config`. OAuth остаётся в локальном конфиге rclone. Имя подключения берётся из переменной `IKIGAI_RCLONE_REMOTE` или из `utils/assets.remote.json`.
 
 ```json
 { "rcloneRemote": "gdrive", "rclonePath": "" }
