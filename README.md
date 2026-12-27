@@ -4,7 +4,7 @@
   <img src="screenshots/logo.png" width="512" alt="Ikigai Engine">
 </p>
 
-Ikigai is a cross-platform C++20 game engine.
+Ikigai is a cross-platform C++20 game engine. Build 2D and 3D scenes, script gameplay in Lua or IkigaiScript, and playtest directly in the editor. Use the render graph and frame debugger to see how each pass contributes to the final image.
 
 [Quick start](#quick-start) · [Demo scenes](#open-a-showcase-scene) · [Features](#features) · [Platforms](#platforms) · [Source guide](#source-guide) · [Русский](README.ru.md)
 
@@ -28,7 +28,7 @@ Ikigai is a cross-platform C++20 game engine.
   </tr>
 </table>
 
-All scenes were captured in Ikigai. **UE Motion Matching** and **Active Ragdoll** use the mannequin from Unreal Engine’s Game Animation Sample. **Knockdown** uses the same skeleton for Sprout. The **ADAM** and **Time Ghost** cutscenes use assets from Unity’s demos.
+All scenes were captured in Ikigai. **Motion Matching** and **Active Ragdoll** use the mannequin from Unreal Engine’s Game Animation Sample. **Knockdown** uses the same skeleton for Sprout. The **ADAM** and **Time Ghost** cutscenes use assets from Unity’s demos.
 
 **F10** toggles the docked viewport. **F5** plays a temporary copy of the scene.
 
