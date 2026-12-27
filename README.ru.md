@@ -16,7 +16,19 @@ Ikigai — кроссплатформенный игровой движок на
     <td width="33%" align="center"><img src="screenshots/readme/drifting-boat.gif" alt="Лодка покачивается на волнах" width="100%"><br><strong>Drifting Boat</strong></td>
     <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Огонь, дым, взрыв и ветвящаяся молния" width="100%"><br><strong>Система частиц</strong></td>
   </tr>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/ue-motion-matching.jpg" alt="Белый манекен бежит к трём красным охранникам на тренировочной площадке" width="100%"></a><br><strong>Motion Matching</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.jpg" alt="После толчка манекен переворачивается в воздухе" width="100%"></a><br><strong>Active Ragdoll</strong></td>
+    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/knockdown-combat.png" alt="Удар битой по фиолетовому Ростку от первого лица" width="100%"></a><br><strong>Knockdown</strong></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.jpg" alt="ADAM проходит между двумя охранниками в металлическом шлюзе" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.jpg" alt="Путник смотрит через сухое поле на опоры ЛЭП и горы вдали" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.jpg" alt="Солдаты идут по горящему полю между столбами дыма" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
+  </tr>
 </table>
+
+Все кадры сняты в Ikigai. Манекен в **UE Motion Matching** и **Active Ragdoll** взят из набора Game Animation Sample для Unreal Engine. На том же скелете анимирован Росток из **Knockdown**. Для кат-сцен **ADAM** и **Time Ghost** использованы ассеты из демо Unity.
 
 **F10** переключает режим отображения сцены, а **F5** запускает её временную копию.
 
@@ -60,7 +72,12 @@ cd IkigaiEngine
 | `drifting-boat.json` | `demo_boat` | Посмотрите, как меняется наклон лодки на гребне волны. Нужна 3D-физика. |
 | `vfx-demo.json` | `demo_vfx` | Откройте **Window → Render Graph Editor → Active** и найдите проход частиц. |
 
-Проверьте доступность паков командой `run.cmd utils/assets/sync_packs.py status`. Для паков со статусом `local` нужен отдельный ZIP-архив. Галерея снята с локальными ресурсами для ПК. Для Alpine River нужны обновлённые файлы сцен `demo_meadow` и архив версии 7. См. [каталог сцен](assets/game/scenes/README.md) и [подготовку контента](utils/README.md#контент).
+Для шести сцен под GIF-анимациями нужны локальные ассеты, которые команда `install --all` пропускает.
+
+- **UE Motion Matching**, **Active Ragdoll** и **Knockdown** используют пак `demo_third_person`. Передайте `--scene=third-person/game-animation-sample/mannequin/preview.json` или замените `preview.json` на `active-ragdoll.json` или `knockdown.json`.
+- **ADAM** (`demo_adam`) и **Time Ghost** (`demo_time_ghost`) сняты с Vulkan. Укажите `--render-backend=vulkan` и передайте в `--scene` путь `scenes/adam-airlock.json`, `scenes/time-ghost-journey.json` или `scenes/time-ghost-battle.json`.
+
+Проверьте доступность паков командой `run.cmd utils/assets/sync_packs.py status`. Для паков со статусом `local` нужен отдельный ZIP-архив. Для Alpine River нужны обновлённые файлы сцен `demo_meadow` и архив версии 7. См. [каталог сцен](assets/game/scenes/README.md) и [подготовку контента](utils/README.md#контент).
 
 <details>
 <summary><strong>Параметры сборки и пресеты CMake</strong></summary>

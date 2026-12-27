@@ -16,7 +16,19 @@ Ikigai is a cross-platform C++20 game engine.
     <td width="33%" align="center"><img src="screenshots/readme/drifting-boat.gif" alt="A rowboat rising and falling on ocean waves" width="100%"><br><strong>Drifting Boat</strong></td>
     <td width="33%" align="center"><img src="screenshots/readme/particles.gif" alt="Fire, smoke, an explosion and branching lightning" width="100%"><br><strong>Particle effects</strong></td>
   </tr>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-motion-matching.jpg"><img src="screenshots/readme/ue-motion-matching.jpg" alt="A white mannequin runs toward three red guards on a training mat" width="100%"></a><br><strong>Motion Matching</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/ue-active-ragdoll.jpg"><img src="screenshots/readme/ue-active-ragdoll.jpg" alt="The mannequin tumbles sideways in midair after a shove" width="100%"></a><br><strong>Active Ragdoll</strong></td>
+    <td width="33%" align="center"><a href="screenshots/knockdown-combat.png"><img src="screenshots/knockdown-combat.png" alt="First-person view of a bat striking a purple Sprout" width="100%"></a><br><strong>Knockdown</strong></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/readme/adam-airlock.jpg"><img src="screenshots/readme/adam-airlock.jpg" alt="ADAM walks between two guards through a metal airlock" width="100%"></a><br><strong>ADAM · Airlock</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-journey.jpg"><img src="screenshots/readme/time-ghost-journey.jpg" alt="A lone figure looks across a dry field toward power lines and distant mountains" width="100%"></a><br><strong>Time Ghost · Journey</strong></td>
+    <td width="33%" align="center"><a href="screenshots/readme/time-ghost-battle.jpg"><img src="screenshots/readme/time-ghost-battle.jpg" alt="Soldiers advance between columns of smoke and burning grass" width="100%"></a><br><strong>Time Ghost · Battle</strong></td>
+  </tr>
 </table>
+
+All scenes were captured in Ikigai. **UE Motion Matching** and **Active Ragdoll** use the mannequin from Unreal Engine’s Game Animation Sample. **Knockdown** uses the same skeleton for Sprout. The **ADAM** and **Time Ghost** cutscenes use assets from Unity’s demos.
 
 **F10** toggles the docked viewport. **F5** plays a temporary copy of the scene.
 
@@ -60,7 +72,12 @@ With the required packs installed, pass a scene path to the executable. For exam
 | `drifting-boat.json` | `demo_boat` | Compare the boat’s pitch with the passing waves. Requires 3D physics. |
 | `vfx-demo.json` | `demo_vfx` | Open **Window → Render Graph Editor → Active** to see the particle pass. |
 
-Run `run.cmd utils/assets/sync_packs.py status` to check availability. Packs marked `local` need a separately supplied ZIP. The gallery uses local desktop assets. Alpine River requires the newer `demo_meadow` scene files and archive v7. See the [scene catalogue](assets/game/scenes/README.md) and [pack setup](utils/README.md#контент).
+The six scenes shown below the GIFs require local assets that `install --all` skips.
+
+- **UE Motion Matching**, **Active Ragdoll** and **Knockdown** use `demo_third_person`. Pass `--scene=third-person/game-animation-sample/mannequin/preview.json` or replace `preview.json` with `active-ragdoll.json` or `knockdown.json`.
+- **ADAM** (`demo_adam`) and **Time Ghost** (`demo_time_ghost`) were captured with Vulkan. Use `--render-backend=vulkan` and pass `scenes/adam-airlock.json`, `scenes/time-ghost-journey.json` or `scenes/time-ghost-battle.json` to `--scene`.
+
+Run `run.cmd utils/assets/sync_packs.py status` to check availability. Packs marked `local` need a separately supplied ZIP. Alpine River requires the newer `demo_meadow` scene files and archive v7. See the [scene catalogue](assets/game/scenes/README.md) and [pack setup](utils/README.md#контент).
 
 <details>
 <summary><strong>Build options and CMake presets</strong></summary>
