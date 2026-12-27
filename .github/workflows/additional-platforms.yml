@@ -83,7 +83,8 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          sdkmanager --install 'platforms;android-35' 'build-tools;34.0.0' 'cmake;3.22.1' 'ndk;27.0.12077973'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-35' 'build-tools;34.0.0' 'cmake;3.22.1' 'ndk;27.0.12077973'
           printf '%s/bin\n' "$JAVA_HOME" >> "$GITHUB_PATH"
           printf 'JAVA_HOME=%s\nANDROID_NDK_ROOT=%s/ndk/27.0.12077973\n' "$JAVA_HOME" "$ANDROID_HOME" >> "$GITHUB_ENV"
       - name: Generate the Gradle project
