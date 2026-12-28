@@ -1,6 +1,7 @@
 #include "physicsDebugWindow.h"
 
 #ifdef USE_EDITOR
+#include "cheatModule/cheatRender.h"
 #include "sceneModule/scene.h"
 #include <algorithm>
 #include <cmath>
@@ -96,7 +97,8 @@ namespace {
 		ImGui::TreePop();
 	}
 
-	void drawPhysics3D(SCENE_SYSTEM::Scene& scene, SCENE_SYSTEM::PhysicsDebugState<PHYSICS::PhysicWorld> state) {
+	void drawPhysics3D(
+		SCENE_SYSTEM::Scene& scene, SCENE_SYSTEM::PhysicsDebugState<PHYSICS::PhysicWorld> state, [[maybe_unused]] CHEATS::CheatRender* cheats) {
 		using namespace PHYSICS;
 		auto& [world, paused, singleStep] = state;
 		if (world.bodies().empty() && world.softBodies().empty() && world.fluids().empty() && world.forces.fields().empty()) {
@@ -213,6 +215,11 @@ namespace {
 		ImGui::Text("Bodies: %zu  Soft/cloth: %zu  Fluids: %zu  Fields: %zu", world.bodies().size(), world.softBodies().size(), world.fluids().size(),
 			world.forces.fields().size());
 #if USE_AI
+#if USE_CHEATS
+		if (cheats) {
+			cheats->drawCategory("Arena");
+		}
+#endif
 		for (const auto& object : scene.getObjects()) {
 			auto arena = object->getComponent<ECS::ArenaCombatComponent>();
 			if (!arena || arena->guard() || !object->getIsActive()) {
@@ -226,7 +233,6 @@ namespace {
 					: arena->inside ? "Under attack"
 									: "Safe",
 				arena->health, arena->settings.Health, arena->hits);
-			ImGui::Checkbox("Cheat: disable guard attacks (F7)", &arena->pacifist);
 			if (arena->worldEnabled) {
 				ImGui::Checkbox("Lethal knockouts (F8)", &arena->activity.lethal);
 				if (std::ranges::any_of(arena->settings.Clips, [](const auto& clip) { return clip.Layer == ECS::ArenaLayer::Agree; })) {
@@ -704,14 +710,14 @@ void DrawArenaPrompt([[maybe_unused]] SCENE_SYSTEM::Scene& scene) {
 
 #endif
 }
-void DrawPhysicsDebug(SCENE_SYSTEM::Scene& scene, [[maybe_unused]] bool clothPreview) {
+void DrawPhysicsDebug(SCENE_SYSTEM::Scene& scene, [[maybe_unused]] bool clothPreview, [[maybe_unused]] CHEATS::CheatRender* cheats) {
 	auto* simulation = scene.simulation();
 	if (!simulation) {
 		return;
 	}
 #if USE_PHYSICS_3D
 	if (auto state = simulation->physics3dDebug()) {
-		drawPhysics3D(scene, *state);
+		drawPhysics3D(scene, *state, cheats);
 	}
 #endif
 #if USE_PHYSICS_2D

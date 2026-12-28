@@ -1,6 +1,8 @@
 # Explicit source manifest for imguiViewsModule.
 # Add new production files here; generated reflection files are owned by Codegen.cmake.
 set(IKIGAI_MANIFEST_imguiViewsModule
+    "${IKIGAI_SOURCE_ROOT}/engine/imguiViewsModule/scriptUi.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/imguiViewsModule/scriptUi.h"
     "${IKIGAI_SOURCE_ROOT}/engine/imguiViewsModule/scriptViewController.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/imguiViewsModule/view.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/imguiViewsModule/view.h"

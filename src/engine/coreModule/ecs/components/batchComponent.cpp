@@ -87,6 +87,10 @@ bool BatchComponent::gather(Object& owner, const MATH::Matrix4f& relative) {
 		return !mProxy;
 	}
 	if (const auto renderer = owner.getComponent<ModelRenderer>()) {
+		// Merging meshes or substituting a proxy would discard the per-instance atlas rectangle.
+		if (renderer->getLightmapScaleOffset().x != 0.f) {
+			return false;
+		}
 		const auto model = renderer->getModel();
 		const auto materials = owner.getComponent<MaterialRenderer>();
 		if (!model || !materials || model->getMeshes().empty() || model->getBoneCounter() || owner.getName() == "Skybox"

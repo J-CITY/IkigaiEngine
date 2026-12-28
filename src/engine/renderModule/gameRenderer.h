@@ -237,6 +237,9 @@ struct PipelineStage {
 	PipelineStage() = default;
 	Descriptor mDescriptor;
 	bool mExecuted = false;
+#ifdef USE_EDITOR
+	bool mRefreshAfterShaderReload = false;
+#endif
 	std::shared_ptr<RayTracingProgram> mRayTracingProgram;
 	std::shared_ptr<ComputeStageState> mCompute;
 
@@ -772,6 +775,9 @@ public:
 	[[nodiscard]] const VG::VirtualGeometryShadowStatistics& virtualGeometryShadowStatistics() const;
 	void Init();
 	void renderScene() override;
+#ifdef USE_EDITOR
+	void shadersReloaded(const std::vector<const ShaderInterface*>& shaders) noexcept override;
+#endif
 	void setPresentationMode(PresentationMode mode, MATH::Vector2i viewportSize) override;
 	std::shared_ptr<TextureInterface> getEditorViewportTexture() const override;
 	void renderLoadingScene(SCENE_SYSTEM::Scene* scene);

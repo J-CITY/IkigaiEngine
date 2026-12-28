@@ -1,20 +1,22 @@
 #include "spineInspector.h"
-#ifdef USE_EDITOR
+#if USE_IMGUI
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/components/spineDirectionalComponent.h"
 #include "coreModule/ecs/components/transform.h"
 #include "coreModule/gui/components/spriteComponent.h"
 #include "guiModule/guiGeometry.h"
 #include "imgui.h"
+#if USE_CHEATS
 #include "renderModule/backends/interface/textureInterface.h"
+#include <unordered_set>
+#endif
 #include "sceneModule/scene.h"
 #include <algorithm>
 #include <cmath>
 #include <optional>
-#include <unordered_set>
 #include <vector>
 
-namespace IKIGAI::EDITOR {
+namespace IKIGAI::UI {
 namespace {
 	constexpr ImU32 cyan = IM_COL32(66, 231, 248, 255);
 	constexpr ImU32 gold = IM_COL32(255, 192, 79, 255);
@@ -178,6 +180,10 @@ namespace {
 			}
 		}
 	}
+#if USE_CHEATS
+	bool isVisibleActor(const std::shared_ptr<ECS::Object>& actor) {
+		return actor && actor->isAlive() && actor->getIsActive() && actor->getIsVisible() && actor->getComponent<ECS::SpineComponent>();
+	}
 	void atlasPanel(spine::Atlas& atlas, const std::vector<Active>& active, int& pageIndex) {
 		auto& pages = atlas.getPages();
 		if (!pages.size()) {
@@ -245,6 +251,7 @@ namespace {
 			ImGui::EndTooltip();
 		}
 	}
+#endif
 }
 void drawSpineBones(SCENE_SYSTEM::Scene& scene, ECS::Object& actor, bool names, bool bounds) {
 	auto pose = currentPose(scene, actor);
@@ -252,8 +259,9 @@ void drawSpineBones(SCENE_SYSTEM::Scene& scene, ECS::Object& actor, bool names, 
 		overlay(pose, true, names, bounds, activeImages(pose));
 	}
 }
-void SpineInspector::menu() {
-	ImGui::MenuItem("Spine", nullptr, &open);
+#if USE_CHEATS
+bool SpineInspector::available(SCENE_SYSTEM::Scene& scene) {
+	return std::ranges::any_of(scene.getObjects(), isVisibleActor);
 }
 void SpineInspector::draw(SCENE_SYSTEM::Scene& scene) {
 	if (!open) {
@@ -261,7 +269,7 @@ void SpineInspector::draw(SCENE_SYSTEM::Scene& scene) {
 	}
 	std::vector<std::shared_ptr<ECS::Object>> actors;
 	for (auto& actor : scene.getObjects()) {
-		if (actor->isAlive() && actor->getIsActive() && actor->getIsVisible() && actor->getComponent<ECS::SpineComponent>()) {
+		if (isVisibleActor(actor)) {
 			actors.push_back(actor);
 		}
 	}
@@ -333,5 +341,6 @@ void SpineInspector::draw(SCENE_SYSTEM::Scene& scene) {
 	overlay(pose, mBones, mNames, mBounds, images);
 	ImGui::End();
 }
+#endif
 }
 #endif

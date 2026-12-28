@@ -7,25 +7,37 @@
   "properties": {
     "$schema": {"type": "string"},
     "version": {"const": 1},
-    "id": {"type": "string", "minLength": 1},
-    "title": {"type": "string"},
+    "scope": {"enum": ["editor", "cheats", "shared"], "default": "shared"},
+    "placement": {"const": "cheats"},
+    "id": {"$ref": "#/$defs/id"},
+    "title": {"type": "string", "not": {"pattern": "###|\\u0000"}},
     "initiallyOpen": {"type": "boolean"},
     "initialSize": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 64}},
     "initialPosition": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
     "controller": {"$ref": "#/$defs/controller"},
     "children": {"type": "array", "items": {"$ref": "#/$defs/node"}}
   },
+  "if": {"required": ["placement"]},
+  "then": {
+    "required": ["scope"],
+    "properties": {
+      "scope": {"const": "cheats"},
+      "controller": {"properties": {"backend": {"enum": ["lua", "ikigai"]}}}
+    }
+  },
   "$defs": {
+    "name": {"type": "string", "minLength": 1, "not": {"pattern": "\\u0000"}},
+    "id": {"$ref": "#/$defs/name", "not": {"pattern": "###"}},
     "type": {"enum": ["boolean", "integer", "number", "string"]},
     "binding": {
       "type": "object", "additionalProperties": false, "required": ["bind"],
-      "properties": {"bind": {"type": "string", "minLength": 1}}
+      "properties": {"bind": {"$ref": "#/$defs/name"}}
     },
     "booleanRef": {"oneOf": [{"type": "boolean"}, {"$ref": "#/$defs/binding"}]},
     "action": {
       "type": "object", "additionalProperties": false, "required": ["command"],
       "properties": {
-        "command": {"type": "string", "minLength": 1},
+        "command": {"$ref": "#/$defs/name"},
         "args": {"type": "object", "additionalProperties": {"type": ["boolean", "integer", "number", "string"]}}
       }
     },
@@ -33,28 +45,33 @@
       "oneOf": [
         {
           "type": "object", "additionalProperties": false, "required": ["backend", "name"],
-          "properties": {"backend": {"const": "native"}, "name": {"type": "string", "minLength": 1}}
+          "properties": {"backend": {"const": "native"}, "name": {"$ref": "#/$defs/name"}}
         },
         {
           "type": "object", "additionalProperties": false, "required": ["backend", "path"],
           "properties": {
             "backend": {"enum": ["lua", "ikigai"]},
-            "path": {"type": "string", "pattern": "^/"},
-            "host": {"type": "string"},
+            "path": {"$ref": "#/$defs/name", "pattern": "^/"},
+            "host": {"$ref": "#/$defs/name"},
+            "widgets": {
+              "type": "object",
+              "propertyNames": {"$ref": "#/$defs/name"},
+              "additionalProperties": {"$ref": "#/$defs/name"}
+            },
             "properties": {
-              "type": "object", "additionalProperties": {
+              "type": "object", "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {
                 "type": "object", "additionalProperties": false, "required": ["type", "get"],
                 "properties": {
-                  "type": {"$ref": "#/$defs/type"}, "get": {"type": "string", "minLength": 1},
-                  "set": {"type": "string"}, "commit": {"type": "string"}
+                  "type": {"$ref": "#/$defs/type"}, "get": {"$ref": "#/$defs/name"},
+                  "set": {"type": "string", "not": {"pattern": "\\u0000"}}, "commit": {"type": "string", "not": {"pattern": "\\u0000"}}
                 }
               }
             },
             "commands": {
-              "type": "object", "additionalProperties": {
+              "type": "object", "propertyNames": {"$ref": "#/$defs/name"}, "additionalProperties": {
                 "type": "object", "additionalProperties": false, "required": ["call"],
                 "properties": {
-                  "call": {"type": "string", "minLength": 1},
+                  "call": {"$ref": "#/$defs/name"},
                   "args": {"type": "object", "additionalProperties": {"$ref": "#/$defs/type"}}
                 }
               }
@@ -67,8 +84,8 @@
       "type": "object", "additionalProperties": false, "required": ["type", "id"],
       "properties": {
         "type": {"enum": ["text", "button", "checkbox", "inputText", "sliderFloat", "sliderInt", "combo", "column", "row", "group", "split", "separator", "custom"]},
-        "id": {"type": "string", "minLength": 1}, "label": {"type": "string"},
-        "widget": {"type": "string", "minLength": 1},
+        "id": {"$ref": "#/$defs/id"}, "label": {"type": "string"},
+        "widget": {"$ref": "#/$defs/name"},
         "direction": {"enum": ["horizontal", "vertical"]},
         "ratio": {"type": "number", "exclusiveMinimum": 0.05, "exclusiveMaximum": 0.95},
         "value": {"oneOf": [{"type": ["boolean", "number", "string"]}, {"$ref": "#/$defs/binding"}]},

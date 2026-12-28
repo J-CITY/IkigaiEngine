@@ -19,6 +19,7 @@
 #include "resourceModule/contentPacks.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
+#include "shaderCompiler.h"
 #include "utilsModule/stringUtils.h"
 
 using namespace IKIGAI::EDITOR;
@@ -54,10 +55,10 @@ std::string ToVirtualPath(const std::string& realPath) {
 void AssetActions(File::FileType extType, const std::string& assetPath, const std::string& fileName) {
 	if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0)) {
 		if (extType == File::FileType::SCENE || extType == File::FileType::MATERIAL || extType == File::FileType::TEXTURE_RES
-			|| extType == File::FileType::SHADER_RES || extType == File::FileType::AUDIO_RES || extType == File::FileType::MODEL_RES
-			|| extType == File::FileType::INPUT_RES || extType == File::FileType::TRACK_ANIM || extType == File::FileType::STATE_GRAPH
-			|| extType == File::FileType::PARTICLE || extType == File::FileType::SPINE_GRAPH || extType == File::FileType::RENDER_PIPELINE
-			|| extType == File::FileType::SHADER_GRAPH || extType == File::FileType::PREFAB
+			|| extType == File::FileType::SHADER_RES || extType == File::FileType::SHADER_SOURCE || extType == File::FileType::AUDIO_RES
+			|| extType == File::FileType::MODEL_RES || extType == File::FileType::INPUT_RES || extType == File::FileType::TRACK_ANIM
+			|| extType == File::FileType::STATE_GRAPH || extType == File::FileType::PARTICLE || extType == File::FileType::SPINE_GRAPH
+			|| extType == File::FileType::RENDER_PIPELINE || extType == File::FileType::SHADER_GRAPH || extType == File::FileType::PREFAB
 			|| (extType == File::FileType::SCRIPT && !assetPath.ends_with(".ikbc"))
 #if USE_JSON_VIEWS && !defined(OCULUS)
 			|| extType == File::FileType::PCG_GRAPH
@@ -164,6 +165,9 @@ File::FileType File::GetFileType(const std::filesystem::path& path) {
 	if (shaderResExt.contains(ext)) {
 		return FileType::SHADER_RES;
 	}
+	if (IsShaderSource(ext)) {
+		return FileType::SHADER_SOURCE;
+	}
 	if (audioResExt.contains(ext)) {
 		return FileType::AUDIO_RES;
 	}
@@ -235,7 +239,7 @@ void FileBrowserWindow::drawContents() {
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(130);
 	const char* types[] = { "All types", "Scenes", "Prefabs", "Models", "Materials", "Textures", "Audio", "Particles", "Shader Graphs",
-		"Render Graphs", "Behavior Trees", "Timelines", "PCG Graphs", "Scripts", "Visual Scripts" };
+		"Render Graphs", "Behavior Trees", "Timelines", "PCG Graphs", "Scripts", "Visual Scripts", "GLSL and Shaders" };
 	ImGui::Combo("##type", &mTypeFilter, types, IM_ARRAYSIZE(types));
 	if (createRenderGraph) {
 		ImGui::SameLine();
@@ -420,7 +424,8 @@ void FileBrowserWindow::drawFolder(std::string_view path) {
 			extType == File::FileType::IMAGE || extType == File::FileType::TEXTURE_RES, extType == File::FileType::AUDIO_RES,
 			extType == File::FileType::PARTICLE, extType == File::FileType::SHADER_GRAPH, extType == File::FileType::RENDER_PIPELINE,
 			extType == File::FileType::BEHAVIOR_TREE, extType == File::FileType::TRACK_ANIM, extType == File::FileType::PCG_GRAPH,
-			extType == File::FileType::SCRIPT, extType == File::FileType::VISUAL_SCRIPT };
+			extType == File::FileType::SCRIPT, extType == File::FileType::VISUAL_SCRIPT,
+			extType == File::FileType::SHADER_RES || extType == File::FileType::SHADER_SOURCE };
 		if (!isDirectory && !matches[mTypeFilter]) {
 			continue;
 		}

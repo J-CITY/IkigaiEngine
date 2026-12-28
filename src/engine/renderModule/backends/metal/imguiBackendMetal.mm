@@ -28,9 +28,15 @@ namespace {
 		}
 
 		void shutdown() override {
-			ImGui_ImplMetal_Shutdown();
-			ImGui_ImplSDL3_Shutdown();
-			ImGui::DestroyContext();
+			if (ImGui::GetCurrentContext()) {
+				if (ImGui::GetIO().BackendRendererUserData) {
+					ImGui_ImplMetal_Shutdown();
+				}
+				if (ImGui::GetIO().BackendPlatformUserData) {
+					ImGui_ImplSDL3_Shutdown();
+				}
+				ImGui::DestroyContext();
+			}
 			mPassDescriptor = nil;
 			mDevice = nil;
 		}

@@ -47,7 +47,7 @@ def read_image(path):
     return np.where(srgb <= 0.04045, srgb / 12.92, ((srgb + 0.055) / 1.055) ** 2.4)
 
 
-def capture_cube(position, size, samples):
+def capture_cube(position, size, samples, work_dir=None):
     if "bpy" not in sys.modules:
         raise ValueError("--position requires running the script inside background Blender")
     import bpy
@@ -79,7 +79,7 @@ def capture_cube(position, size, samples):
     render.image_settings.color_mode = "RGB"
     render.image_settings.color_depth = "32"
     faces = []
-    with TemporaryDirectory(prefix="ikigai-reflection-") as folder:
+    with TemporaryDirectory(prefix="ikigai-reflection-", dir=work_dir) as folder:
         path = Path(folder) / "face.exr"
         for forward, right, down in zip(FORWARD, RIGHT, DOWN):
             # A camera looks down local -Z. Its horizontal axis is opposite to
@@ -169,7 +169,7 @@ def encode(rgb):
     return np.pad(rgba, ((0, 0), (1, 1), (0, 0)), mode="wrap")
 
 
-def bake(args):
+def validate(args):
     if args.output.suffix != ".texture":
         raise ValueError("Expected a .texture output")
     if not 2 <= args.height <= 256 or not 8 <= args.samples <= 4096 or not 1 <= args.render_samples <= 4096:
@@ -179,7 +179,7 @@ def bake(args):
     if args.position is not None:
         if not np.isfinite(args.position).all():
             raise ValueError("Expected a finite engine-space position")
-        source = capture_cube(args.position, max(32, args.height), args.render_samples)
+        return None
     elif args.cube:
         source = np.stack([read_image(face) for face in args.cube])
     else:
@@ -191,6 +191,14 @@ def bake(args):
         raise ValueError("Expected a 2:1 panorama or six equal square faces")
     if not np.isfinite(source).all():
         raise ValueError("Non-finite source radiance")
+    return source
+
+
+def bake(args, source=None):
+    if source is None:
+        source = validate(args)
+    if source is None:
+        source = capture_cube(args.position, max(32, args.height), args.render_samples, getattr(args, "work_dir", None))
     rgb = prefilter(np.maximum(source, 0), args.height, args.samples) * (2.0 ** args.exposure)
     if not np.isfinite(rgb).all():
         raise ValueError("Radiance overflow")
@@ -204,7 +212,8 @@ def bake(args):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(resource, separators=(",", ":")), encoding="utf-8")
     clipped = np.count_nonzero(rgb.max(axis=-1) > RGBM_RANGE)
-    print(f"{args.output}: {atlas.shape[1]}x{atlas.shape[0]} RGBA8, {clipped} texels above RGBM range")
+    print(f"{args.output}: {atlas.shape[1]}x{atlas.shape[0]} RGBA8, {clipped} texels above RGBM range", flush=True)
+    return int(clipped)
 
 
 def main():

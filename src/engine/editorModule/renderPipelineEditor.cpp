@@ -68,13 +68,17 @@ std::shared_ptr<RenderPipelineEditor> RenderPipelineEditor::registerView(UI::Vie
 	auto pipelineController = std::make_shared<RenderPipelineEditor>();
 	host.store.factories["render_pipeline_editor"] = [pipelineController] { return pipelineController; };
 	host.registerWidget(
-		"pipeline.sections", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSections(); });
+		"pipeline.sections", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSections(); },
+		"render_pipeline_editor");
 	host.registerWidget(
-		"pipeline.details", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawDetails(); });
+		"pipeline.details", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawDetails(); },
+		"render_pipeline_editor");
 	host.registerWidget(
-		"pipeline.schedule", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSchedule(); });
+		"pipeline.schedule", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawSchedule(); },
+		"render_pipeline_editor");
 	host.registerWidget(
-		"pipeline.canvas", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawCanvas(); });
+		"pipeline.canvas", [](const UI::Node&, UI::Controller& binding) { static_cast<RenderPipelineEditor&>(binding).drawCanvas(); },
+		"render_pipeline_editor");
 	host.manageWindow(viewPath);
 	return pipelineController;
 }

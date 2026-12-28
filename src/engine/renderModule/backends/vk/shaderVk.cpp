@@ -290,19 +290,19 @@ void IKIGAI::RENDER::ShaderVk::create(const ShaderResource& res) {
 	// SPIRV compilation
 	if (!res.spirvSources.empty()) {
 		for (auto& [type, spirv] : res.spirvSources) {
-			GetReflection(mReflection, spirv, type);
+			CaptureReflection(spirv, type);
 		}
 	}
 	else {
 		for (auto& [type, source] : res.sources) {
 			if (auto spirv = TryDecodeSpirv(source)) {
 				res.spirvSources[type] = std::move(*spirv);
-				GetReflection(mReflection, res.spirvSources[type], type);
+				CaptureReflection(res.spirvSources[type], type);
 			}
 			else {
 				res.spirvSources[type] = CompileGlslToSpirv(type, source, defines);
 				if (!res.spirvSources[type].empty()) {
-					GetReflection(mReflection, res.spirvSources[type], type);
+					CaptureReflection(res.spirvSources[type], type);
 				}
 			}
 		}

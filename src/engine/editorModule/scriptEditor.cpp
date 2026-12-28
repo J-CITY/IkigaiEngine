@@ -6,6 +6,7 @@
 #include "misc/cpp/imgui_stdlib.h"
 #include "resourceModule/fileSystem/fileSystem.h"
 #include "resourceModule/serviceManager.h"
+#include "scriptModule/scriptVfsPath.h"
 #include "utilsModule/stringUtils.h"
 #if USE_IKIGAI_SCRIPT
 #include "scriptModule/scriptBreakpoint.h"
@@ -90,6 +91,12 @@ struct ScriptEditor::State {
 	bool bom = false;
 	bool crlf = false;
 	std::string directory = "/scripts";
+#if USE_JSON_VIEWS && (USE_LUA || USE_IKIGAI_SCRIPT)
+	std::string windowId = "MyTools";
+	std::string windowPath;
+	int windowScope = 0;
+	bool inCheatPanel = false;
+#endif
 #if USE_IKIGAI_SCRIPT
 	DebugSession session {};
 	TextEditor::Breakpoints points {};
@@ -170,6 +177,9 @@ void ScriptEditor::create(bool lua) {
 
 void ScriptEditor::replace(std::string path, std::string text, std::optional<std::string> original) {
 	auto& s = *mState;
+#if USE_JSON_VIEWS && (USE_LUA || USE_IKIGAI_SCRIPT)
+	s.windowPath.clear();
+#endif
 	if (!path.empty()) {
 		s.lua = path.ends_with(".lua");
 	}
@@ -197,6 +207,11 @@ void ScriptEditor::restored() {
 }
 
 std::string ScriptEditor::suggestedPath() const {
+#if USE_JSON_VIEWS && (USE_LUA || USE_IKIGAI_SCRIPT)
+	if (mDocument.path().empty() && !mState->windowPath.empty()) {
+		return mState->windowPath;
+	}
+#endif
 	return mDocument.path().empty() ? (mState->lua ? "/scripts/NewScript.lua" : "/scripts/NewScript.ik") : mDocument.path();
 }
 
@@ -285,6 +300,60 @@ void ScriptEditor::drawToolbar() {
 	if (ImGui::Button("New Lua")) {
 		create(true);
 	}
+#if USE_JSON_VIEWS && (USE_LUA || USE_IKIGAI_SCRIPT)
+	ImGui::SameLine();
+	if (ImGui::Button("New UI")) {
+		ImGui::OpenPopup("New UI window");
+	}
+	if (ImGui::BeginPopup("New UI window")) {
+		static constexpr const char* scopes[] = { "editor", "cheats", "shared" };
+		ImGui::InputText("Window ID", &s.windowId);
+		ImGui::Combo("Scope", &s.windowScope, scopes, IM_ARRAYSIZE(scopes));
+		const bool cheats = std::string_view(scopes[s.windowScope]) == "cheats";
+		if (cheats) {
+			ImGui::Checkbox("Embed in Cheats panel (F2)", &s.inCheatPanel);
+		}
+		const bool valid = !s.windowId.empty() && s.windowId.size() <= 64
+			&& s.windowId.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == std::string::npos;
+		if (!valid) {
+			ImGui::TextDisabled("Use 1 to 64 letters (A-Z, a-z), digits, underscores or hyphens.");
+		}
+#if !USE_CHEATS
+		if (cheats) {
+			ImGui::TextDisabled("Enable USE_CHEATS to display this window.");
+		}
+#endif
+		ImGui::BeginDisabled(!valid);
+		auto newWindow = [&](bool lua) {
+			const auto path = std::string(SCRIPTING::WindowScriptRoot) + scopes[s.windowScope] + "/" + s.windowId + (lua ? ".lua" : ".ik");
+			const auto registration = (cheats && s.inCheatPanel ? "UI.RegisterCheat(\"" : "UI.RegisterWindow(\"") + s.windowId + "\", \"" + s.windowId
+				+ "\", \"Draw\", \"camera\")";
+			requestReplace([this, lua, path, registration] {
+				mState->lua = lua;
+				const auto body = lua ? "function Draw()\n    UI.Text(Host.Get(\"camera.status\"))\nend\n\n"
+									  : "fun Draw() {\n    UI.Text(Host.Get(\"camera.status\"));\n}\n\n";
+				replace({}, body + registration + (lua ? "\n" : ";\n"), {});
+				mState->windowPath = path;
+			});
+			ImGui::CloseCurrentPopup();
+		};
+#if USE_LUA
+		if (ImGui::Button("Lua")) {
+			newWindow(true);
+		}
+#endif
+#if USE_LUA && USE_IKIGAI_SCRIPT
+		ImGui::SameLine();
+#endif
+#if USE_IKIGAI_SCRIPT
+		if (ImGui::Button("IkigaiScript")) {
+			newWindow(false);
+		}
+#endif
+		ImGui::EndDisabled();
+		ImGui::EndPopup();
+	}
+#endif
 	ImGui::EndDisabled();
 	ImGui::SameLine();
 	ImGui::BeginDisabled(busy() || debugging());
@@ -348,6 +417,10 @@ void ScriptEditor::drawToolbar() {
 void ScriptEditor::drawDebugger() {
 #if USE_IKIGAI_SCRIPT
 	auto& s = *mState;
+	if (suggestedPath().starts_with(SCRIPTING::WindowScriptRoot)) {
+		ImGui::TextDisabled("Save to reload the UI script.");
+		return;
+	}
 	auto& session = s.session;
 	const auto status = session.status();
 	const bool paused = status.state == DebugState::Paused;

@@ -289,18 +289,18 @@ void ShaderDx12::create(const ShaderResource& res) {
 
 	if (!local.spirvSources.empty()) {
 		for (auto& [type, spirv] : local.spirvSources) {
-			GetReflection(mReflection, spirv, type);
+			CaptureReflection(spirv, type);
 		}
 	} else {
 		for (auto& [type, source] : local.sources) {
 			if (auto spirv = TryDecodeSpirv(source)) {
 				local.spirvSources[type] = std::move(*spirv);
-				GetReflection(mReflection, local.spirvSources[type], type);
+				CaptureReflection(local.spirvSources[type], type);
 			}
 			else {
 				local.spirvSources[type] = CompileGlslToSpirv(type, source, defines);
 				if (!local.spirvSources[type].empty()) {
-					GetReflection(mReflection, local.spirvSources[type], type);
+					CaptureReflection(local.spirvSources[type], type);
 				}
 			}
 		}

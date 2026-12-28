@@ -77,6 +77,7 @@
 #include <set>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 #ifdef OCULUS
 #include "coreModule/ecs/components/cameraComponent.h"
@@ -268,9 +269,11 @@ namespace {
 		};
 		std::map<std::pair<const MeshInterface*, const MaterialInterface*>, Group> groups {};
 		const auto eligible = [](const Drawable& d) {
-			return d.mesh && d.material && !d.instances && !d.skeleton && !d.animationPlayable && !d.facialAnimation && !d.mAnimOffset
-				&& !d.mAnimLocalTransform && !d.mAnimGlobalTransform && !d.material->isBlendable() && d.material->getGPUInstances() == 1
-				&& d.material->deformation().Mode == DeformationMode::None && d.mesh->morphTargets().empty() && !d.mesh->vertexLayout();
+			// A shared draw has a single material UBO, so each atlas region needs its own draw.
+			return d.lightmapScaleOffset.x == 0.f && d.mesh && d.material && !d.instances && !d.skeleton && !d.animationPlayable && !d.facialAnimation
+				&& !d.mAnimOffset && !d.mAnimLocalTransform && !d.mAnimGlobalTransform && !d.material->isBlendable()
+				&& d.material->getGPUInstances() == 1 && d.material->deformation().Mode == DeformationMode::None && d.mesh->morphTargets().empty()
+				&& !d.mesh->vertexLayout();
 		};
 		for (const auto& [distance, d] : queue) {
 			if (!eligible(d)) {
@@ -758,6 +761,13 @@ void GameRenderer::drawDrawable(const Drawable& drawable, const GpuSceneDraw* in
 					}
 				}
 			}
+		}
+	}
+	if (overrideShader && !gpuMaterialDraw) {
+		// Override materials are shared across drawables. Always reset the region for unbaked objects.
+		static const std::string lightmap = "data_UBOu_LightmapScaleOffset";
+		if (material->findUniform(lightmap)) {
+			material->set(lightmap, drawable.lightmapScaleOffset);
 		}
 	}
 	if (drawable.instances
@@ -1425,11 +1435,15 @@ void GameRenderer::renderScene(
 			skip("Cloud shadow map unchanged");
 			return;
 		}
-		if (stage->mDescriptor.UpdateInterval > 1 && mFrameCount == 0 && !cloudShadowUpdate) {
+		bool forceUpdate = cloudShadowUpdate;
+#ifdef USE_EDITOR
+		forceUpdate |= std::exchange(stage->mRefreshAfterShaderReload, false);
+#endif
+		if (stage->mDescriptor.UpdateInterval > 1 && mFrameCount == 0 && !forceUpdate) {
 			skip("Update interval excludes first frame");
 			return;
 		}
-		if (mFrameCount % stage->mDescriptor.UpdateInterval != 0 && !cloudShadowUpdate) {
+		if (mFrameCount % stage->mDescriptor.UpdateInterval != 0 && !forceUpdate) {
 			skip("Update interval");
 			return;
 		}
@@ -1829,10 +1843,12 @@ void GameRenderer::renderScene(
 		}
 		else if (stage->mDrawContent == DrawContent::GUI) {
 			renderGui(scene);
+#if USE_IMGUI
 			if (stage->mDescriptor.IncludeEditorUI && mPresentationMode == PresentationMode::Window) {
 				render.flush();
 				presentationDriver->renderPresentationUI(stage->mFrameBuffer);
 			}
+#endif
 		}
 		else if (stage->mDrawContent == DrawContent::PRIMITIVES_WORLD || stage->mDrawContent == DrawContent::PRIMITIVES_SCREEN) {
 			mPrimitives.render(render, MATH::Matrix4f::Transpose(uboData.View * uboData.Projection), size,
@@ -2378,6 +2394,123 @@ const RenderGraphPipeline& GameRenderer::getCurrentPipeline() const {
 	}
 	return *mRenderPipeline;
 }
+
+#ifdef USE_EDITOR
+void GameRenderer::shadersReloaded(const std::vector<const ShaderInterface*>& shaders) noexcept {
+	if (!mRenderPipeline || shaders.empty()) {
+		return;
+	}
+	auto& pipeline = *mRenderPipeline;
+	const auto updated = [&](const ShaderInterface* shader) { return shader && std::ranges::find(shaders, shader) != shaders.end(); };
+	const auto refresh = [&](PipelineStage& stage) {
+		stage.mExecuted = false;
+		stage.mRefreshAfterShaderReload = true;
+		if (stage.mName == "CloudShadowMap") {
+			mCloudShadowNeedsUpdate = true;
+		}
+	};
+	const auto refreshVariants = [&](const PipelineStage& stage, const ShaderInterface& shader, bool baseChanged) {
+		const auto id = reinterpret_cast<ShaderInterface::Id>(stage.mMaterial.get());
+		auto it = mPbrPassMaterials.lower_bound({ id, 0, 0 });
+		bool changed = false;
+		while (it != mPbrPassMaterials.end() && std::get<0>(it->first) == id) {
+			auto current = it++;
+			if (!baseChanged) {
+				changed |= current->second && updated(current->second->getShader().get());
+				continue;
+			}
+			if (std::get<1>(current->first) == shader.generation()) {
+				continue;
+			}
+			// Preserve a live layered shader even if its draft exists only in memory.
+			// Reuse only the variants belonging to the resolved pass.
+			auto entry = mPbrPassMaterials.extract(current);
+			if (stage.mResolved.Shader.get() == &shader && std::get<1>(entry.key()) == stage.mResolved.Generation) {
+				std::get<1>(entry.key()) = shader.generation();
+				mPbrPassMaterials.insert(std::move(entry));
+			}
+		}
+		return changed;
+	};
+	const auto visit = [&](RenderGraphPipeline::StagesArr& stages) {
+		bool changed = false;
+		for (auto& stage : stages) {
+			const auto shader = stage->mMaterial ? stage->mMaterial->getShader() : nullptr;
+			const bool baseChanged = updated(shader.get());
+			const bool variantChanged = shader && stage->mDescriptor.OverrideMaterial && refreshVariants(*stage, *shader, baseChanged);
+			if (baseChanged && stage->mResolved.Shader == shader) {
+				// Apply validates fixed slots and buffer layouts. Keep the resolved resources and overrides.
+				if (stage->mCompute) {
+					for (auto* dispatch : { &stage->mCompute->BufferShader, &stage->mCompute->TextureWrite }) {
+						if (*dispatch && (*dispatch)->Shader.lock() == shader && (*dispatch)->Generation == stage->mResolved.Generation) {
+							(*dispatch)->Generation = shader->generation();
+						}
+					}
+				}
+				stage->mResolved.Generation = shader->generation();
+			}
+			if (baseChanged || variantChanged || updated(stage->mVgShadowShader.get())
+				|| (stage->mDrawContent == DrawContent::VIRTUAL_GEOMETRY_VISIBILITY && updated(pipeline.mVgVisibilityShader.get()))) {
+				refresh(*stage);
+				changed = true;
+			}
+		}
+		return changed;
+	};
+	const auto readsUpdatedOutput = [](const PipelineStage& consumer, const RenderGraphPipeline::StagesArr& producers) {
+		return std::ranges::any_of(producers, [&](const auto& source) {
+			if (!source->mRefreshAfterShaderReload || !source->mFrameBuffer) {
+				return false;
+			}
+			const auto& targets = source->mFrameBuffer->getTextures();
+			return std::ranges::any_of(consumer.mResolved.Textures, [&](const auto& input) {
+				return *input.Slot && (*input.Slot == source->mFrameBuffer->getDepth() || std::ranges::find(targets, *input.Slot) != targets.end());
+			});
+		});
+	};
+	const bool startupChanged = visit(pipeline.mStartStages);
+	if (startupChanged) {
+		pipeline.mIsInitialized = false;
+		// Startup passes run in declaration order. A changed bake can feed another Once pass.
+		for (auto& stage : pipeline.mStartStages) {
+			if (!stage->mRefreshAfterShaderReload && readsUpdatedOutput(*stage, pipeline.mStartStages)) {
+				refresh(*stage);
+			}
+		}
+	}
+	bool stagesChanged = visit(pipeline.mStages);
+	for (auto& [name, pass] : pipeline.mLightPasses) {
+		bool changed = visit(pass.InitStages);
+		changed |= visit(pass.CaptureStages);
+		changed |= visit(pass.PrepareStages);
+		changed |= visit(pass.ResolveStages);
+		if (changed) {
+			for (auto& stage : pipeline.mStages) {
+				if (stage->mDrawContent == DrawContent::LIGHT_ACCUMULATION && stage->mDescriptor.LightPass == name) {
+					refresh(*stage);
+					stagesChanged = true;
+				}
+			}
+		}
+	}
+	if (startupChanged || stagesChanged) {
+		for (const auto& pass : pipeline.mGraphPlan.Schedule) {
+			auto& stage = *pipeline.mStageIndex[pass.Id];
+			if (stage.mRefreshAfterShaderReload) {
+				continue;
+			}
+			const bool dependencyChanged = std::ranges::any_of(pass.Barriers,
+				[&](const auto& barrier) { return barrier.Before && pipeline.mStageIndex[barrier.Before->Pass]->mRefreshAfterShaderReload; });
+			if (dependencyChanged || (startupChanged && readsUpdatedOutput(stage, pipeline.mStartStages))
+				|| (stagesChanged && readsUpdatedOutput(stage, pipeline.mStages))) {
+				refresh(stage);
+			}
+		}
+	}
+	// Scene materials can contribute to temporal history without being stage materials.
+	resetTemporalHistory(HistoryReason::ResourceUpdate);
+}
+#endif
 
 void GameRenderer::setPipeline(std::unique_ptr<RenderGraphPipeline>&& renderPipeline) {
 #if defined(IKIGAI_USE_GPU_DRIVEN)

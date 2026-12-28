@@ -91,6 +91,10 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 The default build and output directories are `build/<platform>/` and `out/<platform>/<configuration>/`. Use `--list-presets` to list the launcher presets, `-DNAME=VALUE` to override CMake options, and `--skip-setup` to use an environment you prepared yourself. The `core-windows`, `core-linux`, and `core-mac` presets build standalone libraries without a graphics SDK.
 
+Set `--use-editor` and `--use-cheats` independently. For a Release build with cheats and no editor, pass `--use-editor off --use-cheats on` or use `-DUSE_EDITOR=OFF -DUSE_CHEATS=ON` in CMake. The default `USE_CHEATS=AUTO` enables cheats in Debug on supported platforms. CMake derives `USE_IMGUI` from these [two switches](src/engine/editorModule/EDITOR_EXTENSIONS_PLAN.md). Set both to `OFF` to build without ImGui. Quest supports neither feature.
+
+Press **F2** to open the [Cheats panel](src/engine/cheatModule/CHEATS.md) in Edit, Play or a standalone game. **F7** toggles guard attacks in the arena. Add Lua and IkigaiScript widgets with **Script Editor → New UI → cheats → Embed in Cheats panel**. Native commands also work with both scripting languages disabled.
+
 [CMake presets](CMakePresets.json) · [Feature defaults](cmake/EngineOptions.cmake)
 
 </details>
@@ -402,6 +406,41 @@ The ImGui editor provides a scene hierarchy, component inspector, transform gizm
 </details>
 
 <details>
+<summary><strong>Shader Editor · Edit GLSL and apply it to a running scene</strong></summary>
+
+Open **Window → Shader Editor** or choose **Edit GLSL** in the Material Editor. Try opening `/shaders/render/portable/startup.shader` in `scenes/scene.json`. Select **FRAGMENT** and add `Color.rgb = Color.bgr;` at the end of `main`.
+
+| Shortcut | What changes |
+| --- | --- |
+| **Ctrl+Enter** · Compile | Checks the program with unsaved edits, including nested `#include` files. Compatible programs get a sphere or plane preview. |
+| **Ctrl+Shift+Enter** · Compile & Apply | Updates loaded variants and the materials that use them in Edit or Play. Every object sharing the material changes together. |
+| **Ctrl+S** · Save | Writes the active tab to disk. Save each changed file to keep the edits after restart. |
+
+If a stage fails to compile or a uniform layout changes, the scene keeps its working shaders. Click a diagnostic to jump to the source line. To revert a live change, undo the edit and apply again.
+
+![A custom fragment shader in Shader Editor with a striped sphere preview and the successful Compile & Apply result](screenshots/readme/shader-editor.png)
+
+[GLSL editing and live updates](src/engine/editorModule/SHADER_EDITOR.md)
+
+</details>
+
+<details>
+<summary><strong>Lighting Bake · Bake the current scene with Blender Cycles</strong></summary>
+
+1. In Edit, open **Window → Lighting Bake**. Select Blender and a writable pack. The editor includes unsaved scene changes in the bake.
+2. Select static geometry in **Scene**. Use **Probes → Fit selected geometry** for moving objects, **Lightmaps** for static surfaces and **Reflections** for local probes. **Generate UV2 in derived models** preserves the source meshes.
+3. Run **Validate**. If the render graph needs a different profile, enable **Use compatible deferred profile** and validate again. Start **Bake**.
+4. Compare **Original** and **Baked** from the same camera. **Indirect only** isolates the diffuse contribution on the standard profile. **Apply to scene** creates one undoable edit. Save the scene separately.
+
+![Lighting Bake shows the bounds of a 6 × 3 × 6 probe grid in a courtyard and the baked preview](screenshots/readme/lighting-probes.png)
+
+Ship the generated version directory and its dependencies, including the `baked_lighting` pack. The game reads the results without Blender or the editor.
+
+[Bake settings, previews and delivery](src/engine/editorModule/LIGHTING_BAKE.md)
+
+</details>
+
+<details>
 <summary><strong>Connect an AI agent to the editor with MCP</strong></summary>
 
 Ask an agent for the intensity of a selected point light. Change the value in the Inspector and ask again. The desktop editor exposes the live scene through a local Model Context Protocol (MCP) server, so the agent can see changes before you save.
@@ -415,9 +454,28 @@ Choose a profile next to **Start MCP**, then start the server. **Read Only** let
 </details>
 
 <details>
+<summary><strong>Cheats · A standalone menu with Lua and IkigaiScript widgets</strong></summary>
+
+Press **F2** to see commands for the current scene. The game keeps running while the panel takes keyboard and mouse input. Search by name, category or ID, or type `Scripts` to see just the embedded widgets. **F2** closes the panel.
+
+The panel, hotkeys and scripts share one command registry. In this example, Lua buttons change the car's finish and IkigaiScript reads the same values to draw the three bars. The native controls work even when both languages and `USE_JSON_VIEWS` are off.
+
+![Standalone game with the F2 panel, native car controls, Lua finish presets and IkigaiScript indicators](screenshots/readme/cheats.png)
+
+[Cheat commands and script examples](src/engine/cheatModule/CHEATS.md)
+
+</details>
+
+<details>
 <summary><strong>Lua, IkigaiScript, and JSON tool windows</strong></summary>
 
-Attach Lua or IkigaiScript components to scenes. Define editor and debug windows in JSON with C++, Lua, or IkigaiScript controllers. In builds with JSON views enabled, **F8** opens the window manager.
+Enable `USE_JSON_VIEWS` and at least one of `USE_LUA` or `USE_IKIGAI_SCRIPT`. Open **Window → Script Editor → New UI**, give the window a unique ID and choose its scope. The `editor` scope runs in Edit, `cheats` requires cheats and `shared` runs in Edit and in games with cheats.
+
+Choose `cheats` and **Embed in Cheats panel (F2)** to generate a `UI.RegisterCheat` callback. Save with **Ctrl+S** under `/scripts/ui/windows/cheats/`. Pass `"cheats"` as the fourth argument to access the registry. You can also create a separate window with `UI.RegisterWindow` or [embed a custom widget in JSON](src/engine/imguiViewsModule/SCRIPT_WIDGETS.md).
+
+![Script Editor showing the Lua callback that drives the Finish presets section of the adjacent Cheats panel](screenshots/readme/script-widgets.png)
+
+Open **UI Views** with **F8** in Edit or **F6** in Play and standalone games with cheats to reopen windows and inspect script errors. **F8** remains available for the arena during gameplay.
 
 [Scripting module](src/engine/scriptModule) · [JSON view runtime](src/engine/imguiViewsModule)
 

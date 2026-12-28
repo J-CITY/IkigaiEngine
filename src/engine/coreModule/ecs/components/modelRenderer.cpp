@@ -12,6 +12,23 @@
 using namespace IKIGAI;
 using namespace IKIGAI::ECS;
 
+namespace {
+MATH::Vector4f checkedLightmapScaleOffset(const MATH::Vector4f& value) {
+	if (!std::isfinite(value.x) || !std::isfinite(value.y) || !std::isfinite(value.z) || !std::isfinite(value.w)) {
+		throw std::invalid_argument("ModelRenderer LightmapScaleOffset must be finite");
+	}
+	if (value.x == 0.f || value.y == 0.f) {
+		return {};
+	}
+	// A negative scale can flip an axis. Both endpoints must stay in the atlas.
+	const auto inAtlas = [](float coordinate) { return coordinate >= 0.f && coordinate <= 1.f; };
+	if (!inAtlas(value.z) || !inAtlas(value.w) || !inAtlas(value.z + value.x) || !inAtlas(value.w + value.y)) {
+		throw std::invalid_argument("ModelRenderer LightmapScaleOffset exceeds atlas bounds");
+	}
+	return value;
+}
+}
+
 ModelRenderer::ModelRenderer(UTILS::Ref<ECS::Object> p_owner)
 	: ComponentBase(p_owner) {
 	__NAME__ = "ModelRenderer";
@@ -21,16 +38,58 @@ ModelRenderer::ModelRenderer(UTILS::Ref<ECS::Object> _obj, const Descriptor& _de
 	: ComponentBase(_obj) {
 	__NAME__ = "ModelRenderer";
 	setModelByPath(_descriptor.Path);
+	mLightmapScaleOffset = checkedLightmapScaleOffset(_descriptor.LightmapScaleOffset);
 }
 
 void ModelRenderer::setModel(std::shared_ptr<RENDER::ModelInterface> model) {
+	if (model != m_model) {
+		mLightmapScaleOffset = {};
+	}
 	this->m_model = model;
 	obj->setModelEvent.run();
 	obj->componentChangedEvent.run(this);
 }
 
 std::shared_ptr<RENDER::ModelInterface> ModelRenderer::getModel() const {
+#ifdef USE_EDITOR
+	if (mPreviewModel) {
+		return mPreviewModel;
+	}
+#endif
 	return m_model;
+}
+
+const MATH::Vector4f& ModelRenderer::getLightmapScaleOffset() const {
+#ifdef USE_EDITOR
+	if (mPreviewModel) {
+		return mPreviewLightmapScaleOffset;
+	}
+#endif
+	return mLightmapScaleOffset;
+}
+
+#ifdef USE_EDITOR
+void ModelRenderer::setLightingPreview(std::shared_ptr<RENDER::ModelInterface> model, const MATH::Vector4f& scaleOffset) noexcept {
+	mPreviewModel = std::move(model);
+	mPreviewLightmapScaleOffset = scaleOffset;
+}
+
+void ModelRenderer::clearLightingPreview() noexcept {
+	mPreviewModel.reset();
+	mPreviewLightmapScaleOffset = {};
+}
+
+bool ModelRenderer::hasLightingPreview() const noexcept {
+	return static_cast<bool>(mPreviewModel);
+}
+#endif
+
+void ModelRenderer::setLightmapScaleOffset(const MATH::Vector4f& scaleOffset) {
+	const auto checked = checkedLightmapScaleOffset(scaleOffset);
+	if (checked != mLightmapScaleOffset) {
+		mLightmapScaleOffset = checked;
+		obj->componentChangedEvent.run(this);
+	}
 }
 
 void ModelRenderer::setFrustumBehaviour(EFrustumBehaviour mode) {
@@ -52,9 +111,13 @@ void ModelRenderer::setCustomBoundingSphere(const RENDER::BoundingSphere& boundi
 }
 
 void ModelRenderer::setModelByPath(std::string path) {
-	m_model = path.empty() ? nullptr
-						   : RESOURCES::ServiceManager::Get<RESOURCES::ModelLoader>().loadResource(
-								 path, path.ends_with(".model") ? RESOURCES::ELoadingType::RESOURCE : RESOURCES::ELoadingType::FILE);
+	auto model = path.empty() ? nullptr
+							  : RESOURCES::ServiceManager::Get<RESOURCES::ModelLoader>().loadResource(
+									path, path.ends_with(".model") ? RESOURCES::ELoadingType::RESOURCE : RESOURCES::ELoadingType::FILE);
+	if (model != m_model) {
+		mLightmapScaleOffset = {};
+	}
+	m_model = std::move(model);
 	m_frustumBehaviour = EFrustumBehaviour::CULL_MODEL;
 	m_customBoundingSphere = RENDER::BoundingSphere { { 0.0f, 0.0f, 0.0f }, 1.0f };
 	// obj->setModelEvent.run();
@@ -79,6 +142,7 @@ ModelRenderer::Descriptor ModelRenderer::getDescriptor() const {
 	Descriptor descriptor;
 	descriptor.Type = GetType<ModelRenderer>();
 	descriptor.Path = getModelPath();
+	descriptor.LightmapScaleOffset = mLightmapScaleOffset;
 	return descriptor;
 }
 //---------------------------------------

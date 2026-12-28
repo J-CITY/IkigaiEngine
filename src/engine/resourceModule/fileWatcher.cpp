@@ -30,6 +30,8 @@ void FileWatcher::_remove(const std::string&, EVENT::Event<FileStatus>::ID) { }
 
 void FileWatcher::remove(const Path&, EVENT::Event<FileStatus>::ID) { }
 
+void FileWatcher::expectEditorWrite(const std::string&, const std::string&) { }
+
 void FileWatcher::removeDeferred(const Path&, EVENT::Event<FileStatus>::ID) { }
 
 std::vector<std::string> FileWatcher::resourceDependencies(const std::string&) {
@@ -62,6 +64,7 @@ IKIGAI::IdGenerator<IKIGAI::EVENT::Event<>>::ID FileWatcher::_add(const std::str
 	const std::lock_guard lock(m_mutex);
 	const auto current = m_filesLastModifications.find(path);
 	if (current == m_filesLastModifications.end() || current->second.mNativePath != info.mNativePath) {
+		mEditorWrites.erase(path);
 		info.mRegistration = ++mNextRegistration;
 		m_filesLastModifications.insert_or_assign(path, std::move(info));
 	}
@@ -96,6 +99,7 @@ void FileWatcher::_remove(const std::string& path, EVENT::Event<FileStatus>::ID 
 	if (m_filesCallbacks.at(path).empty()) {
 		m_filesCallbacks.erase(path);
 		m_filesLastModifications.erase(path);
+		mEditorWrites.erase(path);
 		m_events.erase(path);
 	}
 }
@@ -103,6 +107,26 @@ void FileWatcher::_remove(const std::string& path, EVENT::Event<FileStatus>::ID 
 void FileWatcher::remove(const Path& path, EVENT::Event<FileStatus>::ID id) {
 	const std::lock_guard lock(m_mutex);
 	_remove(FileSystem::normalizePath(path.string()), id);
+}
+
+void FileWatcher::expectEditorWrite(const std::string& path, const std::string& bytes) {
+	const auto key = FileSystem::normalizePath(path);
+	const std::lock_guard lock(m_mutex);
+	const auto listeners = m_filesCallbacks.find(key);
+	if (listeners == m_filesCallbacks.end() || std::none_of(listeners->second.begin(), listeners->second.end(), [](const auto& entry) {
+			return entry.second.group && !entry.second.resource.expired();
+		})) {
+		return;
+	}
+	// A failed write or an unchanged timestamp may never yield a change.
+	auto expected = std::make_shared<const std::string>(bytes);
+	mEditorWrites.insert_or_assign(key, EditorWrite { expected, std::chrono::steady_clock::now() + std::chrono::minutes(1) });
+	++m_filesLastModifications.at(key).mWriteVersion;
+	// A second save can arrive between the worker's scan and dispatch. The
+	// pending event will see the latest file, and the next scan may also see it.
+	if (const auto pending = m_events.find(key); pending != m_events.end()) {
+		pending->second.expectedBytes = std::move(expected);
+	}
 }
 
 void FileWatcher::removeDeferred(const Path& path, EVENT::Event<FileStatus>::ID id) {
@@ -130,6 +154,8 @@ void FileWatcher::stop() {
 	if (worker.joinable()) {
 		worker.join();
 	}
+	const std::lock_guard lock(m_mutex);
+	mEditorWrites.clear();
 }
 
 void FileWatcher::requestUpdate() {
@@ -188,12 +214,33 @@ void FileWatcher::applyUpdate() {
 			});
 			if (it->second.empty()) {
 				m_filesLastModifications.erase(it->first);
+				mEditorWrites.erase(it->first);
 				it = m_filesCallbacks.erase(it);
 			}
 			else {
 				++it;
 			}
 		}
+		if (!mEditorWrites.empty()) {
+			const auto now = std::chrono::steady_clock::now();
+			std::erase_if(mEditorWrites, [now](const auto& entry) { return entry.second.expires <= now; });
+		}
+	}
+	// Read live bytes outside the watcher lock. A later external edit may have
+	// replaced the editor's save before this batch reached the main thread.
+	for (auto& [path, change] : events) {
+		if (!change.expectedBytes || change.status == FileStatus::DEL) {
+			continue;
+		}
+		try {
+			auto file = ServiceManager::Get<FileSystem>().getLiveFile(path);
+			if (file && file->getSize() == change.expectedBytes->size() && file->readStr() == *change.expectedBytes) {
+				continue;
+			}
+		} catch (const std::exception& error) {
+			std::cerr << "Cannot verify editor write " << path << ": " << error.what() << '\n';
+		}
+		change.expectedBytes.reset();
 	}
 	// A single edit can reach the same group through several files. Freeze this
 	// batch before any reload replaces its subscriptions, then run producers first.
@@ -215,7 +262,7 @@ void FileWatcher::applyUpdate() {
 			}
 			for (const auto& [id, listener] : m_filesCallbacks.at(path)) {
 				if (listener.group
-					&& (change.status == FileStatus::DEL || listener.resource.expired()
+					&& (change.expectedBytes || change.status == FileStatus::DEL || listener.resource.expired()
 						|| !groups.emplace(listener.group.get(), batch.size()).second)) {
 					continue;
 				}
@@ -344,7 +391,15 @@ void FileWatcher::update() {
 		current->second.mLastModifyTime = modified;
 		current->second.mFileSize = size;
 		current->second.mExists = exists;
-		m_events.insert_or_assign(path, PendingChange { exists ? FileStatus::MODIFIED : FileStatus::DEL, previous.mRegistration });
+		PendingChange change { exists ? FileStatus::MODIFIED : FileStatus::DEL, previous.mRegistration };
+		if (const auto write = mEditorWrites.find(path); write != mEditorWrites.end()) {
+			change.expectedBytes = write->second.bytes;
+			// A scan already in progress may have sampled the file before the save.
+			if (previous.mWriteVersion == current->second.mWriteVersion) {
+				mEditorWrites.erase(write);
+			}
+		}
+		m_events.insert_or_assign(path, std::move(change));
 	}
 }
 

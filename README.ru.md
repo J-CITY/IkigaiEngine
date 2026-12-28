@@ -91,6 +91,10 @@ cmake --build --preset windows-release --target IkigaiEngine
 
 По умолчанию файлы сборки находятся в `build/<platform>/`, а её результаты — в `out/<platform>/<configuration>/`. Используйте `--list-presets` для просмотра доступных пресетов, `-DNAME=VALUE` для изменения параметров CMake и `--skip-setup` для работы с уже подготовленным окружением. Пресеты `core-windows`, `core-linux` и `core-mac` собирают самостоятельные библиотеки без графического SDK.
 
+Редактор и читы включаются независимо. Для сборки Release с читами без редактора передайте лаунчеру `--use-editor off --use-cheats on` или задайте в CMake `-DUSE_EDITOR=OFF -DUSE_CHEATS=ON`. По умолчанию `USE_CHEATS=AUTO` включает читы в Debug на поддерживаемых платформах. CMake вычисляет `USE_IMGUI` по [этим двум флагам](src/engine/editorModule/EDITOR_EXTENSIONS_PLAN.md). Чтобы собрать игру без ImGui, отключите обе функции. На Quest редактор и читы недоступны.
+
+**F2** открывает [панель читов](src/engine/cheatModule/CHEATS.md) в Edit, Play и самостоятельной игре. **F7** переключает атаки охраны на арене. Виджеты Lua и IkigaiScript добавляются через **Script Editor → New UI → cheats → Embed in Cheats panel**. Нативные команды работают и при отключённых скриптовых языках.
+
 [Пресеты CMake](CMakePresets.json) · [Параметры по умолчанию](cmake/EngineOptions.cmake)
 
 </details>
@@ -400,6 +404,41 @@ cmake --build --preset windows-release --target IkigaiEngine
 </details>
 
 <details>
+<summary><strong>Shader Editor · Правка GLSL в работающей сцене</strong></summary>
+
+Откройте **Window → Shader Editor** или нажмите **Edit GLSL** в редакторе материалов. Для первой пробы в сцене `scenes/scene.json` откройте `/shaders/render/portable/startup.shader`. Выберите **FRAGMENT** и добавьте `Color.rgb = Color.bgr;` в конце `main`.
+
+| Сочетание клавиш | Что изменится |
+| --- | --- |
+| **Ctrl+Enter** · Compile | Редактор проверит программу с несохранёнными правками, включая вложенные `#include`. Для совместимых программ доступен предпросмотр на сфере или плоскости. |
+| **Ctrl+Shift+Enter** · Compile & Apply | В Edit и Play обновятся загруженные варианты программы и зависящие от них материалы. Цвет поменяется сразу у всех объектов с общим материалом. |
+| **Ctrl+S** · Save | Редактор запишет активную вкладку на диск. Сохраните каждый изменённый файл, чтобы правки остались после перезапуска. |
+
+Если компиляция завершится ошибкой или изменится структура uniform-буфера, сцена продолжит работать с прежними шейдерами. Нажмите на сообщение компилятора, чтобы перейти к строке с ошибкой. Чтобы вернуть прежний вид сцены, отмените правку в тексте и примените код повторно.
+
+![Shader Editor с примером фрагментного шейдера, предпросмотром полосатой сферы и результатом Compile & Apply](screenshots/readme/shader-editor.png)
+
+[Редактирование GLSL и применение к сцене](src/engine/editorModule/SHADER_EDITOR.md)
+
+</details>
+
+<details>
+<summary><strong>Lighting Bake · Запекание освещения текущей сцены в Blender Cycles</strong></summary>
+
+1. В режиме Edit откройте **Window → Lighting Bake**. Укажите Blender и доступный для записи пак. В расчёт попадут и несохранённые изменения сцены.
+2. На вкладке **Scene** выберите статическую геометрию. Для движущихся объектов настройте сетку через **Probes → Fit selected geometry**, для статических поверхностей включите **Lightmaps**, для локальных отражений выберите пробы в **Reflections**. Параметр **Generate UV2 in derived models** создаёт развёртку в копиях моделей.
+3. Нажмите **Validate**. Если граф рендеринга несовместим, включите **Use compatible deferred profile** и повторите проверку. Запустите **Bake**.
+4. Сравните **Original** и **Baked** с одной камеры. В стандартном профиле режим **Indirect only** показывает отдельно непрямой диффузный свет. **Apply to scene** добавит одну команду в историю отмены. Сохраните сцену отдельно.
+
+![Предпросмотр запечённого освещения двора и границы сетки из 6 × 3 × 6 проб в Lighting Bake](screenshots/readme/lighting-probes.png)
+
+Включите в поставку весь каталог созданной версии и её зависимости, в том числе пак `baked_lighting`. Игра загружает результат без Blender и редактора.
+
+[Настройки запекания, предпросмотр и поставка](src/engine/editorModule/LIGHTING_BAKE.md)
+
+</details>
+
+<details>
 <summary><strong>Подключение ИИ-агента к редактору через MCP</strong></summary>
 
 Попросите агента прочитать интенсивность выделенной лампы, измените значение в инспекторе и повторите запрос. В настольном редакторе есть локальный сервер Model Context Protocol (MCP). Через него агент видит изменения в открытой сцене ещё до сохранения.
@@ -413,9 +452,28 @@ cmake --build --preset windows-release --target IkigaiEngine
 </details>
 
 <details>
+<summary><strong>Cheats · Самостоятельное меню с виджетами на Lua и IkigaiScript</strong></summary>
+
+Нажмите **F2**, чтобы увидеть команды текущей сцены. Пока панель принимает ввод с клавиатуры и мыши, игра продолжается. Ищите команды по имени, категории или ID. Запрос `Scripts` оставит только встроенные виджеты. Повторное нажатие **F2** закроет панель.
+
+Панель, горячие клавиши и скрипты используют общий реестр команд. В примере кнопки на Lua меняют покрытие автомобиля, а IkigaiScript читает те же значения и рисует три индикатора. Штатные элементы управления работают и при отключённых языках и `USE_JSON_VIEWS`.
+
+![Самостоятельная игра с панелью F2, штатными настройками покрытия автомобиля, кнопками на Lua и индикаторами на IkigaiScript](screenshots/readme/cheats.png)
+
+[Команды читов и примеры скриптов](src/engine/cheatModule/CHEATS.md)
+
+</details>
+
+<details>
 <summary><strong>Lua, IkigaiScript и окна инструментов в JSON</strong></summary>
 
-К сценам можно подключать компоненты на Lua и IkigaiScript. Окна редактора и отладки описываются в JSON, а их контроллеры пишутся на C++, Lua или IkigaiScript. В сборках с поддержкой JSON-окон клавиша **F8** открывает менеджер окон.
+Включите `USE_JSON_VIEWS` и хотя бы один язык через `USE_LUA` или `USE_IKIGAI_SCRIPT`. Откройте **Window → Script Editor → New UI**, задайте уникальный ID и выберите область действия. Окна `editor` работают в Edit, для `cheats` нужны читы, а `shared` доступны в Edit и в игре с читами.
+
+Выберите `cheats` и **Embed in Cheats panel (F2)**, чтобы создать шаблон с `UI.RegisterCheat`. Сохраните его по **Ctrl+S** в `/scripts/ui/windows/cheats/`. Для доступа к реестру передайте `"cheats"` четвёртым аргументом. Можно также открыть отдельное окно через `UI.RegisterWindow` или [встроить свой виджет в JSON](src/engine/imguiViewsModule/SCRIPT_WIDGETS.md).
+
+![В Script Editor открыт код на Lua, который рисует кнопки раздела Finish presets на соседней панели читов](screenshots/readme/script-widgets.png)
+
+Чтобы вернуть закрытое окно или посмотреть ошибки скрипта, откройте **UI Views** по **F8** в Edit или **F6** в Play и самостоятельной игре с читами. В игре **F8** остаётся доступной для управления ареной.
 
 [Модуль скриптов](src/engine/scriptModule) · [Модуль JSON-окон](src/engine/imguiViewsModule)
 

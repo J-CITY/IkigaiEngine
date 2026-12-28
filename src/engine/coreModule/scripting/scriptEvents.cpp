@@ -36,6 +36,7 @@ void DispatchScriptEvent(ECS::Object& owner, ScriptEvent event, const std::strin
 
 #if USE_JSON_VIEWS && !defined(OCULUS)
 void RegisterScriptUiBindings(UI::ViewStore& store, SCENE_SYSTEM::SceneManager& manager) {
+	store.scriptHosts["script_events"] = UI::ViewScope::Shared;
 	store.factories["script_events"] = [&manager] {
 		auto controller = std::make_shared<UI::Controller>();
 		controller->commands["script.send"]

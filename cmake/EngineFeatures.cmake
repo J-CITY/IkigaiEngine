@@ -16,9 +16,6 @@ endif()
 
 # Select explicit implementation alternatives in the application source lists.
 foreach(ikigai_source_list PROJECT_ABSOLUTE_SOURCES PROJECT_SOURCES)
-    if(NOT USE_EDITOR)
-        ikigai_exclude_sources(${ikigai_source_list} ${IKIGAI_EDITOR_API_SOURCES})
-    endif()
     if(NOT USE_EDITOR_MCP)
         ikigai_exclude_sources(${ikigai_source_list} ${IKIGAI_EDITOR_MCP_SOURCES} ${IKIGAI_LOCAL_HTTP_SOURCES})
     endif()
@@ -63,9 +60,17 @@ foreach(ikigai_source_list PROJECT_ABSOLUTE_SOURCES PROJECT_SOURCES)
 endforeach()
 
 function(ikigai_apply_feature_definitions target)
+    ikigai_configure_imgui(${target})
+    if(USE_EDITOR)
+        target_compile_definitions(${target} PRIVATE USE_EDITOR)
+        if(USE_FILE_WATCHER)
+            target_compile_definitions(${target} PRIVATE USE_FILE_WATCHER)
+        endif()
+    endif()
     target_compile_definitions(${target} PRIVATE
         USE_EDITOR_MCP=$<BOOL:${USE_EDITOR_MCP}>
-        USE_CHEATS=$<IF:$<CONFIG:Debug>,1,0>
+        USE_CHEATS=${USE_CHEATS}
+        USE_IMGUI=${USE_IMGUI}
         USE_RAY_TRACING=$<BOOL:${USE_RAY_TRACING}>
         USE_AI=$<BOOL:${USE_AI}>
         USE_CAPTURE=$<BOOL:${USE_CAPTURE}>

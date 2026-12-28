@@ -75,41 +75,6 @@ add_library(spirv-reflect STATIC ${SPIRV_REFLECT_SRC})
 target_include_directories(spirv-reflect PUBLIC "${THIRD_PARTY_DIR}/SPIRV-Reflect")
 set_property(TARGET spirv-reflect PROPERTY FOLDER "3rd/SPIRV-Reflect")
 
-# 6. ImGUI
-set(IMGUI_DIR "${THIRD_PARTY_DIR}/imgui")
-file(GLOB IMGUI_SOURCES
-    "${IMGUI_DIR}/imgui/*.cpp"
-    "${IMGUI_DIR}/imgui/*.h"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.cpp"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.h"
-    "${IMGUI_DIR}/IconFont/*.h"
-    "${IMGUI_DIR}/imgui/GraphEditor.cpp" "${IMGUI_DIR}/imgui/GraphEditor.h"
-    "${IMGUI_DIR}/imgui/ImCurveEdit.cpp" "${IMGUI_DIR}/imgui/ImCurveEdit.h"
-    "${IMGUI_DIR}/imgui/ImGradient.cpp" "${IMGUI_DIR}/imgui/ImGradient.h"
-    "${IMGUI_DIR}/imgui/ImZoomSlider.h"
-)
-
-if(USE_SDL)
-    list(APPEND IMGUI_SOURCES
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.cpp"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.h"
-    )
-endif()
-
-if(USE_OPENGL)
-    list(APPEND IMGUI_SOURCES
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.cpp"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.h"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3_loader.h"
-    )
-endif()
-
-add_library(imgui STATIC ${IMGUI_SOURCES})
-target_include_directories(imgui PUBLIC
-    "${IMGUI_DIR}/imgui"
-    "${IMGUI_DIR}/IconFont"
-)
-
 # 7. Spine
 file(GLOB_RECURSE SPINE_FILES "${THIRD_PARTY_DIR}/spine/spine/*.cpp" "${THIRD_PARTY_DIR}/spine/spine/*.h")
 add_library(spine STATIC ${SPINE_FILES})
@@ -177,12 +142,6 @@ if(USE_OPENGL)
 endif()
 
 ikigai_apply_feature_definitions(${APP_NAME})
-if(USE_EDITOR)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_EDITOR)
-endif()
-if(USE_EDITOR AND USE_FILE_WATCHER)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_FILE_WATCHER)
-endif()
 
 target_include_directories(${APP_NAME} PRIVATE
     ${MAIN_SOURCE_DIR}/engine
@@ -200,7 +159,6 @@ target_include_directories(${APP_NAME} PRIVATE
 )
 
 set(LIBS_TO_LINK
-    imgui
     spine
 
     assimp
@@ -259,7 +217,9 @@ set(EMSCRIPTEN_LINK_OPTIONS
     $<$<CONFIG:Release>:-O2>
 )
 
-target_compile_options(imgui PRIVATE ${EMSCRIPTEN_COMPILE_OPTIONS})
+if(TARGET imgui)
+    target_compile_options(imgui PRIVATE ${EMSCRIPTEN_COMPILE_OPTIONS})
+endif()
 target_compile_options(${APP_NAME} PRIVATE ${EMSCRIPTEN_COMPILE_OPTIONS})
 target_link_options(${APP_NAME} PRIVATE ${EMSCRIPTEN_LINK_OPTIONS})
 

@@ -8,7 +8,9 @@
 #include "utilsModule/log/loggerDefine.h"
 #include "utilsModule/stdLoader.h"
 
+#if USE_IMGUI
 #include "renderModule/backends/imgui/imguiBackend.h"
+#endif
 #include <renderModule/backends/interface/atlasInterface.h>
 
 #include "renderModule/backends/interface/integerColorAttachment.h"
@@ -358,14 +360,17 @@ vk::Sampler IKIGAI::RENDER::TextureVk::samplerForDraw(unsigned anisotropy) {
 }
 
 void IKIGAI::RENDER::TextureVk::releaseResources() {
+#if USE_IMGUI
 	if (auto* imgui = IKIGAI::IMGUI::Get()) {
 		imgui->unregisterGpuTexture(*this);
 	}
+#endif
 	for (auto& [key, view] : mAttachmentViews) {
 		UtilityVk::GetDriver()->destroyDeferred(std::move(view));
 	}
 	mAttachmentViews.clear();
 	auto* driver = UtilityVk::GetDriver();
+#if USE_IMGUI
 	// Editor draw data can still reference a texture replaced during resize.
 	// Keep its descriptors, views and sampler alive until the frame fence.
 	if (mDescriptorSet && driver->mImguiPool) {
@@ -377,6 +382,7 @@ void IKIGAI::RENDER::TextureVk::releaseResources() {
 		driver->destroyDeferred(std::move(descriptor));
 	}
 	mDescriptorSet = nullptr;
+#endif
 	if (*mBaseMipStorageView) {
 		driver->destroyDeferred(std::move(mBaseMipStorageView));
 	}
@@ -405,7 +411,9 @@ bool IKIGAI::RENDER::TextureVk::adoptReloadedTexture(TextureInterface& texture) 
 	swap(mSampler, replacement->mSampler);
 	swap(mMaterialSamplerInfo, replacement->mMaterialSamplerInfo);
 	swap(mMaterialSamplers, replacement->mMaterialSamplers);
+#if USE_IMGUI
 	swap(mDescriptorSet, replacement->mDescriptorSet);
+#endif
 	swap(mAttachmentViews, replacement->mAttachmentViews);
 	swap(mViewType, replacement->mViewType);
 	swap(mImageUsage, replacement->mImageUsage);
@@ -463,12 +471,16 @@ void IKIGAI::RENDER::TextureVk::recreate(const TextureResource& descriptor, cons
 }
 
 void* IKIGAI::RENDER::TextureVk::getImguiId() {
+#if USE_IMGUI
 	if (auto* imgui = IKIGAI::IMGUI::Get()) {
 		imgui->registerGpuTexture(*this);
 	}
 	// ImGui records widgets before the render frame begins. The backend
 	// transitions sampled textures when it consumes the draw data.
 	return (void*)mDescriptorSet;
+#else
+	return nullptr;
+#endif
 }
 
 std::shared_ptr<IKIGAI::RENDER::TextureVk> IKIGAI::RENDER::TextureVk::Create(

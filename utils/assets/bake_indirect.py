@@ -24,15 +24,15 @@ def write_json(path, data):
 def pipeline_for_bake(args):
     pipeline = json.loads(args.pipeline.read_text(encoding="utf-8-sig"))
     stages = {stage["Name"]: stage for stage in pipeline["Stages"]}
-    geometry = stages["Geometry"]
-    lighting = stages["Lighting"]
-    velocity = next(texture for texture in pipeline["Textures"] if texture["Name"] == "Velocity")
+    geometry = stages.get("Geometry", {})
+    lighting = stages.get("Lighting", {})
+    velocity = next((texture for texture in pipeline["Textures"] if texture["Name"] == "Velocity"), {})
     if (geometry.get("Material") != "/materials/render/portable/gbuffer.mat"
             or not geometry.get("OverrideMaterial")
             or lighting.get("Material") != "/materials/render/portable/streamedIndirect.mat"
             or pipeline.get("Graph", {}).get("Enabled")
             or any(t["Name"] in ("BakedLightmap", "ProbeAtlas") for t in pipeline["Textures"])
-            or velocity["Resource"]["PixelType"] != "RGBA_FLOAT"):
+            or velocity.get("Resource", {}).get("PixelType") != "RGBA_FLOAT"):
         raise ValueError("Expected a linear pipeline with stock deferred geometry, streamed lighting and RGBA_FLOAT velocity")
     pipeline["Name"] = args.name
     settings = pipeline.get("Settings", {}).get("Materials", {})
@@ -78,7 +78,7 @@ def unwrap_static(objects, args):
         raise RuntimeError("Failed to export UV2 mesh")
 
 
-def bake(objects, width, height, uv_layer, margin, direct):
+def bake(objects, width, height, uv_layer, margin, direct, environment=False):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = objects[0]
     image = bpy.data.images.new("Baked diffuse", width, height, float_buffer=True, is_data=True)
@@ -99,13 +99,29 @@ def bake(objects, width, height, uv_layer, margin, direct):
         target.image = image
         tree.nodes.active = target
     passes = {"INDIRECT", "DIRECT"} if direct else {"INDIRECT"}
-    result = bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, uv_layer=uv_layer,
-                                 use_clear=True, margin=margin, margin_type="EXTEND")
-    if "FINISHED" not in result:
-        raise RuntimeError(f"Cycles bake failed: {result}")
-    pixels = np.empty(width * height * 4, dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    return pixels.reshape(height, width, 4)[:, :, :3]
+
+    def render(pass_filter):
+        result = bpy.ops.object.bake(type="DIFFUSE", pass_filter=pass_filter, uv_layer=uv_layer,
+                                     use_clear=True, margin=margin, margin_type="EXTEND")
+        if "FINISHED" not in result:
+            raise RuntimeError(f"Cycles bake failed: {result}")
+        pixels = np.empty(width * height * 4, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        return pixels.reshape(height, width, 4)[:, :, :3]
+
+    rgb = render(passes)
+    if environment and not direct:
+        # Cycles classifies sky visibility as direct. Restore it since the baked
+        # diffuse term replaces runtime irradiance, keeping explicit lights live.
+        lights = [obj for obj in bpy.context.scene.objects if obj.type == "LIGHT" and not obj.hide_render]
+        for light in lights:
+            light.hide_render = True
+        try:
+            rgb += render({"DIRECT"})
+        finally:
+            for light in lights:
+                light.hide_render = False
+    return rgb
 
 
 def probe_mesh(args):
@@ -144,6 +160,7 @@ def save_texture(args, pipeline, uniforms, binding, rgb):
         raise ValueError(f"Non-finite {binding} result")
     height, width = rgb.shape[:2]
     prefix = f"textures/{args.name}/{binding}"
+    virtual = f"{getattr(args, 'virtual_root', '')}/{prefix}"
     path = args.output / f"{prefix}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     scale = max(float(rgb.max()), 1e-6)
@@ -158,14 +175,14 @@ def save_texture(args, pipeline, uniforms, binding, rgb):
     resource = {"TexType": "TEXTURE_2D", "Width": width, "Height": height, "Channels": 4,
                 "PixelType": "RGBA_INT", "MinFilter": "LINEAR", "MagFilter": "LINEAR",
                 "UseMipmap": False, "WrapS": "CLAMP_TO_EDGE", "WrapT": "CLAMP_TO_EDGE"}
-    write_json(args.output / f"{prefix}.texture", {**resource, "PathTexture": [f"/{prefix}.png"]})
-    pipeline["Textures"].append({"Name": binding, "Size": "FIXED", "Path": f"/{prefix}.texture",
+    write_json(args.output / f"{prefix}.texture", {**resource, "PathTexture": [f"{virtual}.png"]})
+    pipeline["Textures"].append({"Name": binding, "Size": "FIXED", "Path": f"{virtual}.texture",
                                  "Scale": 1, "Resource": resource})
     uniforms[binding] = binding
     return scale
 
 
-def run(args):
+def validate(args):
     if not bpy.app.background:
         raise RuntimeError("Use a separate Blender background process")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.name):
@@ -176,19 +193,52 @@ def run(args):
         raise ValueError("Specify --objects and/or --grid")
     if not 16 <= args.size <= 8192 or args.samples < 1 or not 0 <= args.margin < args.size // 2:
         raise ValueError("Invalid atlas dimensions, sample count or margin")
-    if args.grid and (min(args.grid) < 1 or math.prod(args.grid) > 32768 or
+    if args.grid and (len(args.grid) != 3 or min(args.grid) < 1 or math.prod(args.grid) > 32768 or
                       args.grid[0] > 4096 or 6 * args.grid[1] * args.grid[2] > 4096 or
-                      min(args.spacing) <= 0 or not all(map(math.isfinite, args.spacing + args.origin))):
+                      min(args.spacing) <= 0 or not all(map(math.isfinite, args.spacing + args.origin)) or
+                      not all(math.isfinite(o + s * n) for o, s, n in zip(args.origin, args.spacing, args.grid))):
         raise ValueError("Invalid probe grid or dimensions exceed the texture budget")
     destination = args.output / "renderPipeline" / f"{args.name}.json"
     if destination.resolve() == args.pipeline.resolve():
         raise ValueError("Choose a different destination from the source pipeline")
-    pipeline, uniforms = pipeline_for_bake(args)
+    return pipeline_for_bake(args)
+
+
+def configure_cycles(samples):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = args.samples
+    scene.cycles.samples = samples
     scene.cycles.use_denoising = False
     scene.render.bake.use_selected_to_active = False
+
+
+def bake_maps(args, pipeline, uniforms, objects, uv_layer):
+    environment = getattr(args, 'environment', False)
+    if objects:
+        print("[Stage] Baking lightmaps", flush=True)
+        rgb = bake(objects, args.size, args.size, uv_layer, args.margin, args.direct, environment)
+        scale = save_texture(args, pipeline, uniforms, "BakedLightmap", rgb)
+        uniforms["data_UBOLightmapSettings"] = vec4(scale, 0, 0, 0)
+    if args.grid:
+        print("[Stage] Baking irradiance probes", flush=True)
+        nx, ny, nz = args.grid
+        rgb = bake([probe_mesh(args)], nx, 6 * ny * nz, "ProbeUV", 0, args.direct, environment)
+        scale = save_texture(args, pipeline, uniforms, "ProbeAtlas", rgb)
+        uniforms["data_UBOProbeCount"] = vec4(nx, ny, nz, scale)
+        uniforms["data_UBOProbeOrigin"] = vec4(*args.origin, 0.15)
+        uniforms["data_UBOProbeSpacing"] = vec4(*args.spacing, 0.0)
+    # Bind a valid image even when the corresponding contribution is disabled by a zero scale.
+    uniforms.setdefault("ProbeAtlas", "BakedLightmap")
+    uniforms.setdefault("BakedLightmap", "ProbeAtlas")
+    write_json(args.output / "renderPipeline" / f"{args.name}.json", pipeline)
+
+
+def run(args):
+    pipeline, uniforms = validate(args)
+    configure_cycles(args.samples)
+    scene = bpy.context.scene
+    objects = []
+    uv_layer = None
     if args.objects:
         objects = [scene.objects[name] for name in args.objects]
         if len(set(objects)) != len(objects) or any(obj.type != "MESH" or obj.find_armature() for obj in objects):
@@ -200,20 +250,8 @@ def run(args):
         layers = {obj.data.uv_layers[1].name for obj in objects}
         if len(layers) != 1:
             raise ValueError("Use the same name for the second UV layer of each baked mesh")
-        rgb = bake(objects, args.size, args.size, layers.pop(), args.margin, args.direct)
-        scale = save_texture(args, pipeline, uniforms, "BakedLightmap", rgb)
-        uniforms["data_UBOLightmapSettings"] = vec4(scale, 0, 0, 0)
-    if args.grid:
-        nx, ny, nz = args.grid
-        rgb = bake([probe_mesh(args)], nx, 6 * ny * nz, "ProbeUV", 0, args.direct)
-        scale = save_texture(args, pipeline, uniforms, "ProbeAtlas", rgb)
-        uniforms["data_UBOProbeCount"] = vec4(nx, ny, nz, scale)
-        uniforms["data_UBOProbeOrigin"] = vec4(*args.origin, 0.15)
-        uniforms["data_UBOProbeSpacing"] = vec4(*args.spacing, 0.0)
-    # Bind a valid image even when the corresponding contribution is disabled by a zero scale.
-    uniforms.setdefault("ProbeAtlas", "BakedLightmap")
-    uniforms.setdefault("BakedLightmap", "ProbeAtlas")
-    write_json(destination, pipeline)
+        uv_layer = layers.pop()
+    bake_maps(args, pipeline, uniforms, objects, uv_layer)
 
 
 if __name__ == "__main__":

@@ -26,6 +26,8 @@ public:
 		std::string Type;
 		IKI_PROPERTY(SEREALIZE(name = "Path"))
 		std::string Path;
+		IKI_PROPERTY(SEREALIZE(name = "LightmapScaleOffset", default = MATH::Vector4f {}))
+		MATH::Vector4f LightmapScaleOffset {};
 	};
 	ModelRenderer(UTILS::Ref<ECS::Object> obj);
 	ModelRenderer(UTILS::Ref<ECS::Object> obj, const Descriptor& _descriptor);
@@ -33,6 +35,13 @@ public:
 		: ModelRenderer(obj, static_cast<const Descriptor&>(descriptor)) { };
 	void setModel(std::shared_ptr<RENDER::ModelInterface> model);
 	std::shared_ptr<RENDER::ModelInterface> getModel() const;
+	const MATH::Vector4f& getLightmapScaleOffset() const;
+	void setLightmapScaleOffset(const MATH::Vector4f& scaleOffset);
+#ifdef USE_EDITOR
+	void setLightingPreview(std::shared_ptr<RENDER::ModelInterface> model, const MATH::Vector4f& scaleOffset) noexcept;
+	void clearLightingPreview() noexcept;
+	bool hasLightingPreview() const noexcept;
+#endif
 	void setFrustumBehaviour(EFrustumBehaviour boundingMode);
 	EFrustumBehaviour getFrustumBehaviour() const;
 	const RENDER::BoundingSphere& getCustomBoundingSphere() const;
@@ -44,6 +53,11 @@ private:
 	std::string getModelPath() const;
 
 	std::shared_ptr<RENDER::ModelInterface> m_model = nullptr;
+	MATH::Vector4f mLightmapScaleOffset {};
+#ifdef USE_EDITOR
+	std::shared_ptr<RENDER::ModelInterface> mPreviewModel {};
+	MATH::Vector4f mPreviewLightmapScaleOffset {};
+#endif
 	RENDER::BoundingSphere m_customBoundingSphere = { {}, 1.0f };
 	EFrustumBehaviour m_frustumBehaviour = EFrustumBehaviour::CULL_MODEL;
 

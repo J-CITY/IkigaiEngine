@@ -47,8 +47,15 @@ public:
 	}
 
 	void shutdown() override {
-		ImGui_ImplDX12_Shutdown();
-		ImGui_ImplSDL3_Shutdown();
+		if (!ImGui::GetCurrentContext()) {
+			return;
+		}
+		if (ImGui::GetIO().BackendRendererUserData) {
+			ImGui_ImplDX12_Shutdown();
+		}
+		if (ImGui::GetIO().BackendPlatformUserData) {
+			ImGui_ImplSDL3_Shutdown();
+		}
 		ImGui::DestroyContext();
 	}
 

@@ -61,6 +61,10 @@ namespace {
 	}
 }
 
+const RENDER::MaterialResource& MaterialEditor::draft() const {
+	return mDraft;
+}
+
 std::string MaterialEditor::title() const {
 	if (mDocument.empty()) {
 		return "Open a .mat or create a material";
@@ -311,12 +315,19 @@ void MaterialEditor::drawProperties() {
 	if (!mShaderError.empty()) {
 		ImGui::TextWrapped("%s", mShaderError.c_str());
 	}
+	ImGui::BeginDisabled(!openShader || !mDraft.ShaderPath.ends_with(".shader"));
+	if (ImGui::SmallButton("Edit GLSL")) {
+		openShader(mDraft.ShaderPath);
+	}
+	ImGui::EndDisabled();
+	if (mDraft.parentPath.empty()) {
+		ImGui::SameLine();
+	}
 	if (mDraft.parentPath.empty() && ImGui::SmallButton("PBR shader")) {
 		mDraft.ShaderPath = "/shaders/render/portable/gbufferLayered.shader";
 		checkShader();
 	}
 	if (mDraft.parentPath.empty()) {
-		ImGui::SameLine();
 		ImGui::TextDisabled("Drop a .shader on the field above");
 	}
 	run([this] { DrawMaterialFields(mDraft, mParent, mLayers); });

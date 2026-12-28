@@ -1,7 +1,9 @@
 #include "driverDx12.h"
 #ifdef DX12_BACKEND
 #include "textureDx12.h"
+#if USE_IMGUI
 #include <renderModule/backends/imgui/imguiBackend.h>
+#endif
 #ifdef IKIGAI_USE_STREAMLINE
 #include "../streamlineRuntime.h"
 #endif
@@ -339,6 +341,7 @@ std::unique_ptr<IKIGAI::RENDER::FrameGenerationInterface> IKIGAI::RENDER::Driver
 	throw UnsupportedFrameGeneration("Requested Frame Generation SDK is not compiled for DX12");
 }
 void IKIGAI::RENDER::DriverDx12::renderPresentationUI(std::shared_ptr<FrameBufferInterface> target) {
+#if USE_IMGUI
 	invalidateCommandState();
 	for (auto& texture : mImGuiTextures) {
 		texture->setState(mCommandList.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
@@ -350,5 +353,6 @@ void IKIGAI::RENDER::DriverDx12::renderPresentationUI(std::shared_ptr<FrameBuffe
 		imgui->renderDrawDataTo(std::move(target));
 	}
 	mPresentationUIRendered = true;
+#endif
 }
 #endif

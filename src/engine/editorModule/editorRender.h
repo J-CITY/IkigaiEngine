@@ -68,7 +68,9 @@ public:
 	void beginShutdown() noexcept override;
 	bool deferClose() override;
 	void beginFrame(bool viewportMode) override;
+	void applyShaderEdits(RENDER::Renderer& renderer, RENDER::GameRendererInterface& game) override;
 	void renderPreviews(RENDER::Renderer& renderer) override;
+	void endScenePreview() noexcept override;
 	void registerViews(UI::ViewHost& host) override;
 	CORE::EditorFrameResult draw(const CORE::EditorFrame& frame) override;
 	void drawGameViewport(const CORE::EditorFrame& frame, CORE::EditorFrameResult& result);

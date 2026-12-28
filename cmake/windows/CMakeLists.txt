@@ -70,67 +70,6 @@ if(IKIGAI_ENABLE_VG_COOKER)
     include("${CMAKE_CURRENT_LIST_DIR}/../VMeshCooker.cmake")
 endif()
 
-# 6. ImGUI
-set(IMGUI_DIR "${THIRD_PARTY_DIR}/imgui")
-file(GLOB IMGUI_SOURCES 
-    "${IMGUI_DIR}/imgui/*.cpp"
-    "${IMGUI_DIR}/imgui/*.h"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.cpp"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.h"
-    "${IMGUI_DIR}/IconFont/*.h"
-    # Widgets
-    "${IMGUI_DIR}/imgui/GraphEditor.cpp" "${IMGUI_DIR}/imgui/GraphEditor.h" 
-    "${IMGUI_DIR}/imgui/ImCurveEdit.cpp" "${IMGUI_DIR}/imgui/ImCurveEdit.h"
-    "${IMGUI_DIR}/imgui/ImGradient.cpp" "${IMGUI_DIR}/imgui/ImGradient.h"
-    "${IMGUI_DIR}/imgui/ImZoomSlider.h"
-)
-
-if(USE_SDL)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.cpp" 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.h"
-    )
-endif()
-
-if(USE_OPENGL)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.cpp" 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.h"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3_loader.h"
-    )
-endif()
-
-if(USE_VULKAN)
-    include("${CMAKE_CURRENT_LIST_DIR}/../ImGuiVulkan.cmake")
-    ikigai_prepare_imgui_vulkan("${IMGUI_DIR}/imgui/backends" imgui_vulkan_source)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_vulkan.h"
-        "${imgui_vulkan_source}"
-    )
-endif()
-
-if(USE_DX12)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_dx12.h"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_dx12.cpp"
-    )
-endif()
-
-add_library(imgui STATIC ${IMGUI_SOURCES})
-target_include_directories(imgui PUBLIC 
-    "${IMGUI_DIR}/imgui" 
-    "${IMGUI_DIR}/IconFont"
-)
-
-if(USE_SDL)
-    target_include_directories(imgui PRIVATE "${THIRD_PARTY_DIR}/SDL3/include")
-endif()
-
-if(USE_VULKAN)
-    target_include_directories(imgui PRIVATE "${THIRD_PARTY_DIR}/Vulkan-Headers/include")
-    target_compile_definitions(imgui PRIVATE VK_NO_PROTOTYPES)
-endif()
-
 # 7. Spine
 file(GLOB_RECURSE SPINE_FILES "${THIRD_PARTY_DIR}/spine/spine/*.cpp" "${THIRD_PARTY_DIR}/spine/spine/*.h")
 add_library(spine STATIC ${SPINE_FILES})
@@ -252,12 +191,6 @@ if(IKIGAI_ENABLE_VG_COOKER)
     target_compile_definitions(${APP_NAME} PRIVATE IKIGAI_VG_COOKER)
     target_link_libraries(${APP_NAME} PRIVATE ikigai_vmesh_cooker)
 endif()
-if(USE_EDITOR)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_EDITOR)
-endif()
-if(USE_EDITOR AND USE_FILE_WATCHER)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_FILE_WATCHER)
-endif()
 
 # --- Includes and Linking ---
 
@@ -280,7 +213,6 @@ target_include_directories(${APP_NAME} PRIVATE
 )
 
 set(LIBS_TO_LINK
-    imgui
     spine
 
     assimp

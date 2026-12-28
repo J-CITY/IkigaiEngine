@@ -1,6 +1,7 @@
 #pragma once
 #include "renderResourceOwner.h"
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -39,6 +40,7 @@ protected:
 	bool mSupportsPbrLayers = false;
 	unsigned mCompiledPbrLayerCount = 0;
 	std::string mPbrLayerVariant;
+	void CaptureReflection(const std::vector<uint32_t>& shaderCode, ShaderType type);
 	void swapCompiledInterface(ShaderInterface& replacement) noexcept;
 	virtual void prepareRetirement(const std::shared_ptr<ShaderInterface>&) { }
 
@@ -93,6 +95,8 @@ public:
 	virtual void unbind() = 0;
 
 	virtual void recompile(const ShaderResource& res) = 0;
+	// Side-effect-free check for a batch of replacements with fixed live bindings.
+	void validateReloadedShader(const std::shared_ptr<ShaderInterface>& replacement) const;
 	// Validate and retain the owner-side replacement before touching live shader state.
 	void prepareReloadedShader(const std::shared_ptr<ShaderInterface>& replacement);
 	virtual bool adoptReloadedShader(ShaderInterface&) noexcept {
@@ -100,6 +104,14 @@ public:
 	}
 
 	static void GetReflection(ShaderReflection& reflection, const std::vector<uint32_t>& shaderCode, ShaderType type);
+
+private:
+	void validateReloadContract(const std::shared_ptr<ShaderInterface>& replacement, bool fixedBindings) const;
+#ifdef USE_EDITOR
+	// The material reflection flattens some SPIR-V types. Preserve the full
+	// interface per stage for validation without retaining the module itself.
+	std::map<ShaderType, std::map<std::string, std::string>> mStageContracts {};
+#endif
 };
 
 std::vector<uint32_t> CompileGlslToSpirv(IKIGAI::RENDER::ShaderType stage, const std::string& code, const std::vector<std::string>& defines);

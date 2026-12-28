@@ -39,8 +39,9 @@ public:
 	ViewStore store;
 	// Optional worker for periodic IO. The host owns the lifetime of the readers.
 	ViewHost(ListViews listViews, ViewStore::Reader read, ScanExecutor submit = {});
-	void draw();
-	// Managed windows participate in scanning, reload and F8, but their owner
+	enum class Mode { Default, Runtime };
+	void draw(Mode mode = Mode::Default);
+	// Managed windows participate in scanning, reload and UI Views, but their owner
 	// chooses when to draw them (after scene selection and docking are ready).
 	void manageWindow(const std::string& path);
 	void manageInlineView(const std::string& path);
@@ -52,7 +53,7 @@ public:
 		reloadRequested = true;
 	}
 	bool open(const std::string& path);
-	void registerWidget(const std::string& name, std::function<void(const Node&, Controller&)> draw);
+	void registerWidget(const std::string& name, std::function<void(const Node&, Controller&)> draw, std::string controller = {});
 };
 }
 #endif

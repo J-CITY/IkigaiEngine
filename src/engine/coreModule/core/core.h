@@ -4,7 +4,7 @@
 #endif
 #include <memory>
 #include <string>
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 #include <utilsModule/event.h>
 #endif
 
@@ -127,7 +127,7 @@ namespace WINDOW {
 namespace IKIGAI {
 namespace CORE {
 	class Core final {
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 		struct ImGuiBackendDeleter {
 			WINDOW::Window* window = nullptr;
 			EVENT::EventListener eventListener {};
@@ -159,11 +159,11 @@ namespace CORE {
 		std::unique_ptr<COROUTINE::Scheduler> coroutineScheduler;
 		std::unique_ptr<EVENT::EventBroadcaster> eventBroadcaster;
 		std::unique_ptr<ECS::World> world;
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 		// Destroy the backend while the SDL window and render driver are still alive.
 		std::unique_ptr<IMGUI::IImGuiBackend, ImGuiBackendDeleter> imguiBackend { nullptr, ImGuiBackendDeleter {} };
 #endif
-#if USE_JSON_VIEWS && !defined(OCULUS)
+#if USE_JSON_VIEWS && USE_IMGUI
 		std::unique_ptr<UI::ViewHost> viewHost;
 #endif
 

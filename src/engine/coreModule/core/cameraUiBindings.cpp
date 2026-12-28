@@ -99,6 +99,7 @@ namespace {
 	}
 }
 void RegisterCameraUiBindings(UI::ViewStore& store, SCENE_SYSTEM::SceneManager& manager, CameraEditing editing) {
+	store.scriptHosts["camera"] = UI::ViewScope::Shared;
 	store.factories["camera"] = [&manager, editing] { return cameraController(manager, editing); };
 }
 }

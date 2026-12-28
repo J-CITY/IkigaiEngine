@@ -26,6 +26,7 @@ class DriverMetal : public DriverInterface {
 public:
 	DriverMetal();
 	~DriverMetal() override;
+	void retireShaderPipelines(const ShaderMetal& shader);
 
 	void init() override;
 	void begin() override;

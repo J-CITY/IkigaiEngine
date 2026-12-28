@@ -20,6 +20,8 @@ set(IKIGAI_MANIFEST_coreModule
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/core/inputActionStorage.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/core/sceneResourcePreparation.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/core/sceneResourcePreparation.h"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/core/spineInspector.cpp"
+    "${IKIGAI_SOURCE_ROOT}/engine/coreModule/core/spineInspector.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/animationTimelineBind.cpp"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/animationTimelineBind.h"
     "${IKIGAI_SOURCE_ROOT}/engine/coreModule/ecs/timelineAudioPlayback.cpp"

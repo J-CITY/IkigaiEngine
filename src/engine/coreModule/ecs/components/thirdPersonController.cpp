@@ -51,13 +51,10 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 				state.gripHeld = false;
 				state.throwHeld = false;
 			}
-			if (window.hasFocus() && input.wasKeyPressedThisFrame(K::KEY_F8)) {
+			if (window.hasFocus() && !input.getUiCapture().keyboard && input.wasKeyPressedThisFrame(K::KEY_F8)) {
 				state.lethal = !state.lethal;
 			}
 		}
-	}
-	if (arena && window.hasFocus() && input.wasKeyPressedThisFrame(K::KEY_F7)) {
-		arena->pacifist = !arena->pacifist;
 	}
 #endif
 	bool justCaptured = false;
@@ -67,7 +64,11 @@ void ThirdPersonController::readInput(SCENE_SYSTEM::Scene& scene) {
 	if (melee && melee->settingsOpen) {
 		heading = motor->desiredHeading;
 	}
-	if ((melee && melee->settingsOpen) || !window.hasFocus() || input.wasKeyPressedThisFrame(K::KEY_ESCAPE)) {
+	bool releaseCamera = (melee && melee->settingsOpen) || !window.hasFocus() || input.wasKeyPressedThisFrame(K::KEY_ESCAPE);
+#if USE_IMGUI
+	releaseCamera |= input.overlayCaptured();
+#endif
+	if (releaseCamera) {
 		camera->onDisable();
 	}
 	else if (input.wasMouseButtonPressedThisFrame(INPUT_SYSTEM::EMouseButton::MOUSE_BUTTON_LEFT) && !input.getUiCapture().mouse) {

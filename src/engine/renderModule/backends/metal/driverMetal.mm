@@ -21,7 +21,9 @@
 #include "materialMetal.h"
 #include "metalVertexLayout.h"
 #include "modelMetal.h"
+#if USE_IMGUI
 #include "renderModule/backends/imgui/imguiBackend.h"
+#endif
 #include "resourceModule/materialManager.h"
 #include "resourceModule/modelManager.h"
 #include "resourceModule/serviceManager.h"
@@ -352,12 +354,14 @@ namespace IKIGAI::RENDER {
 	}
 
 	void DriverMetal::presentFrame() {
+#if USE_IMGUI
 		if (auto* imgui = IKIGAI::IMGUI::Get()) {
 			ensurePass();
 			if (mCurrentEncoder) {
 				imgui->renderDrawData();
 			}
 		}
+#endif
 		auto& screenshot = CAPTURE::ScreenshotService::Get();
 		auto& readback = screenshotReadback();
 		// A named source becomes available after asynchronous scene loading finishes.
@@ -573,6 +577,18 @@ namespace IKIGAI::RENDER {
 		}
 		if (!mCurrentEncoder) {
 			beginPass();
+		}
+	}
+
+	void DriverMetal::retireShaderPipelines(const ShaderMetal& shader) {
+		const auto prefix = std::to_string(shader.getId()) + ":";
+		std::erase_if(mPipelines, [&](const auto& entry) { return entry.first.starts_with(prefix); });
+		// Emulated geometry and tessellation use compute PSOs keyed by the function pointer.
+		for (auto function : { shader.getGeometryFunction(), shader.getTessellationControlFunction(), shader.getTessellationVertexFunction(false),
+			 shader.getTessellationVertexFunction(true), shader.getComputeFunction() }) {
+			if (function) {
+				mComputePipelines.erase(std::to_string(reinterpret_cast<uintptr_t>((__bridge void*)function)));
+			}
 		}
 	}
 

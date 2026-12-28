@@ -2,6 +2,7 @@
 #ifdef USE_EDITOR
 #include "renderModule/backends/interface/resourceStruct.h"
 #include "resourceDocument.h"
+#include <functional>
 #include <memory>
 
 namespace IKIGAI::UI {
@@ -14,6 +15,8 @@ class Renderer;
 namespace IKIGAI::EDITOR {
 class MaterialEditor final : public ResourceEditor {
 public:
+	std::function<void(std::string)> openShader {};
+	const RENDER::MaterialResource& draft() const;
 	void registerView(UI::ViewHost& host);
 	void draw();
 	void show();
@@ -31,6 +34,7 @@ public:
 	void drawToolbar();
 
 private:
+	friend class ShaderPreview;
 	void save(const std::string& path, SaveMode mode) override;
 	std::string suggestedPath() const override;
 	void restored() override;

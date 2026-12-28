@@ -159,6 +159,12 @@ def _optional_bool(value):
     raise argparse.ArgumentTypeError(f'expected a boolean value, got {value!r}')
 
 
+def _cheats_mode(value):
+    if value.lower() == 'auto':
+        return 'AUTO'
+    return _optional_bool(value)
+
+
 def normalize_platform(name):
     name = (name or '').lower()
     return {'windows': 'win', 'macos': 'mac', 'osx': 'mac', 'darwin': 'mac',
@@ -205,7 +211,7 @@ def resolve_options(platform, values, environment):
     # CMake owns defaults and capability validation, including pre-setup queries.
     command = ['cmake', '-DIKIGAI_PLATFORM=' + platform]
     command += [f'-D{key}={cmake_value(value)}' for key, value in values.items()
-                if key.startswith('USE_') or key in ('IKIGAI_BUILD_APPLICATION', 'IKIGAI_NETWORK_TLS')]
+                if key.startswith('USE_') or key in ('CMAKE_BUILD_TYPE', 'IKIGAI_BUILD_APPLICATION', 'IKIGAI_NETWORK_TLS')]
     command += ['-P', os.path.join(ROOT_DIR, 'cmake', 'ResolveBuildOptions.cmake')]
     result = subprocess.run(command, cwd=ROOT_DIR, env=environment, capture_output=True, text=True)
     if result.returncode:
@@ -255,7 +261,8 @@ def configure_and_build(args):
 
     overrides = {}
     for argument, key in ((args.use_lua, 'USE_LUA'), (args.use_ikigai_script, 'USE_IKIGAI_SCRIPT'),
-                          (args.use_editor, 'USE_EDITOR'), (args.use_file_watcher, 'USE_FILE_WATCHER')):
+                          (args.use_editor, 'USE_EDITOR'), (args.use_cheats, 'USE_CHEATS'),
+                          (args.use_file_watcher, 'USE_FILE_WATCHER')):
         if argument is not None:
             overrides[key] = cmake_value(argument)
     if args.g is not None:
@@ -297,7 +304,7 @@ def configure_and_build(args):
     if args.build_type is not None or not args.preset:
         overrides['CMAKE_BUILD_TYPE'] = build_type
     application = cmake_bool(values.get('IKIGAI_BUILD_APPLICATION', 'ON'))
-    resolved = resolve_options(platform, values, environment)
+    resolved = resolve_options(platform, {**values, 'CMAKE_BUILD_TYPE': build_type}, environment)
     graphics = {key[4:].lower() for key in ('USE_OPENGL', 'USE_VULKAN', 'USE_DX12', 'USE_METAL') if resolved[key]}
     sdk = RenderSdkOptions(*(resolved[key] for key in
                            ('USE_DLSS', 'USE_FSR', 'USE_DLSS_FRAME_GENERATION', 'USE_FSR_FRAME_GENERATION')),
@@ -431,6 +438,14 @@ def main():
         type=_optional_bool,
         metavar='BOOL',
         help='Editor UI (default: on). --use-editor or --use-editor 1; --use-editor 0 / false to disable.',
+    )
+    parser.add_argument(
+        '--use-cheats',
+        nargs='?',
+        const=True,
+        type=_cheats_mode,
+        metavar='ON|OFF|AUTO',
+        help='Cheats independently of the editor. Bare flag means ON. AUTO enables cheats in Debug on supported platforms.',
     )
     parser.add_argument(
         '--use_file_watcher',

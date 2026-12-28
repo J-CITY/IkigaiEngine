@@ -57,60 +57,6 @@ add_library(spirv-reflect STATIC ${SPIRV_REFLECT_SRC})
 target_include_directories(spirv-reflect PUBLIC "${THIRD_PARTY_DIR}/SPIRV-Reflect")
 set_property(TARGET spirv-reflect PROPERTY FOLDER "3rd/SPIRV-Reflect")
 
-# 6. ImGUI
-set(IMGUI_DIR "${THIRD_PARTY_DIR}/imgui")
-file(GLOB IMGUI_SOURCES 
-    "${IMGUI_DIR}/imgui/*.cpp"
-    "${IMGUI_DIR}/imgui/*.h"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.cpp"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.h"
-    "${IMGUI_DIR}/IconFont/*.h"
-    # Widgets
-    "${IMGUI_DIR}/imgui/GraphEditor.cpp" "${IMGUI_DIR}/imgui/GraphEditor.h" 
-    "${IMGUI_DIR}/imgui/ImCurveEdit.cpp" "${IMGUI_DIR}/imgui/ImCurveEdit.h"
-    "${IMGUI_DIR}/imgui/ImGradient.cpp" "${IMGUI_DIR}/imgui/ImGradient.h"
-    "${IMGUI_DIR}/imgui/ImZoomSlider.h"
-)
-
-if(USE_SDL)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.cpp" 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.h"
-    )
-endif()
-
-if(USE_OPENGL)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.cpp" 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.h"
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3_loader.h"
-    )
-endif()
-
-if(USE_VULKAN)
-    include("${CMAKE_CURRENT_LIST_DIR}/../ImGuiVulkan.cmake")
-    ikigai_prepare_imgui_vulkan("${IMGUI_DIR}/imgui/backends" imgui_vulkan_source)
-    list(APPEND IMGUI_SOURCES 
-        "${IMGUI_DIR}/imgui/backends/imgui_impl_vulkan.h"
-        "${imgui_vulkan_source}"
-    )
-endif()
-
-add_library(imgui STATIC ${IMGUI_SOURCES})
-target_include_directories(imgui PUBLIC 
-    "${IMGUI_DIR}/imgui" 
-    "${IMGUI_DIR}/IconFont"
-)
-
-if(USE_SDL)
-    target_include_directories(imgui PRIVATE "${THIRD_PARTY_DIR}/SDL3/include")
-endif()
-
-if(USE_VULKAN)
-    target_include_directories(imgui PRIVATE "${THIRD_PARTY_DIR}/Vulkan-Headers/include")
-    target_compile_definitions(imgui PRIVATE VK_NO_PROTOTYPES)
-endif()
-
 # 7. Spine
 file(GLOB_RECURSE SPINE_FILES "${THIRD_PARTY_DIR}/spine/spine/*.cpp" "${THIRD_PARTY_DIR}/spine/spine/*.h")
 add_library(spine STATIC ${SPINE_FILES})
@@ -201,12 +147,6 @@ endif()
 
 # Additional definitions
 ikigai_apply_feature_definitions(${APP_NAME})
-if(USE_EDITOR)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_EDITOR)
-endif()
-if(USE_EDITOR AND USE_FILE_WATCHER)
-    target_compile_definitions(${APP_NAME} PRIVATE USE_FILE_WATCHER)
-endif()
 
 # --- Includes and Linking ---
 
@@ -228,7 +168,6 @@ target_include_directories(${APP_NAME} PRIVATE
 )
 
 set(LIBS_TO_LINK
-    imgui
     spine
 
     assimp
@@ -249,7 +188,6 @@ if(USE_SDL)
         target_link_libraries(${APP_NAME} PRIVATE SDL3::SDL3main)
     endif()
     target_link_libraries(${APP_NAME} PRIVATE SDL3::SDL3-static)
-    target_include_directories(imgui PRIVATE "${THIRD_PARTY_DIR}/SDL3/include")
     target_include_directories(${APP_NAME} PRIVATE "${THIRD_PARTY_DIR}/SDL3/include")
 endif()
 

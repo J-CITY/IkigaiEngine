@@ -305,7 +305,9 @@ public:
 	std::map<std::uint64_t, PROFILER::GpuAllocationToken> mGpuPipelines;
 #endif
 
-	VkDescriptorPool mImguiPool;
+#if USE_IMGUI
+	VkDescriptorPool mImguiPool = VK_NULL_HANDLE;
+#endif
 
 	// Frame& getCurrentFrame() { return frames.at(frame_index); }
 

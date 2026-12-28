@@ -9,6 +9,7 @@
     "backend": "lua",
     "path": "/scripts/ui/tools.lua",
     "host": "camera",
+    "widgets": { "counter": "DrawCounter" },
     "properties": {
       "count": { "type": "integer", "get": "GetCount", "set": "SetCount" },
       "message": { "type": "string", "get": "GetMessage", "set": "SetMessage" },
@@ -21,6 +22,7 @@
     }
   },
   "children": [
+    { "type": "custom", "id": "counter_bar", "widget": "counter" },
     { "type": "sliderInt", "id": "count", "label": "Count", "min": 0, "max": 100, "value": { "bind": "count" } },
     { "type": "button", "id": "increment", "label": "+1", "onClick": { "command": "increment", "args": { "amount": 1 } } },
     { "type": "inputText", "id": "message", "label": "Message", "value": { "bind": "message" } },

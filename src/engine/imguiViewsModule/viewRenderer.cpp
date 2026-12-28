@@ -12,6 +12,11 @@ namespace {
 			ImGui::End();
 		}
 	};
+	struct ChildScope {
+		~ChildScope() {
+			ImGui::EndChild();
+		}
+	};
 	struct IdScope {
 		explicit IdScope(const char* id) {
 			ImGui::PushID(id);
@@ -66,10 +71,10 @@ void ViewRenderer::drawNode(const Node& n, ViewInstance& instance) {
 														  : ImVec2 { available.x, i == 0 ? firstExtent : secondExtent };
 			const std::string childId = "##split_" + std::to_string(i);
 			const bool visible = ImGui::BeginChild(childId.c_str(), size, true);
+			ChildScope child;
 			if (visible) {
 				drawNode(n.children[i], instance);
 			}
-			ImGui::EndChild();
 		}
 		return;
 	}
@@ -105,7 +110,12 @@ void ViewRenderer::drawNode(const Node& n, ViewInstance& instance) {
 		return;
 	}
 	if (n.type == "custom") {
-		custom.at(n.widget)(n, c);
+		if (n.drawScript) {
+			n.drawScript(n.id);
+		}
+		else {
+			custom.at(n.widget)(n, c);
+		}
 		return;
 	}
 	auto before = n.value.read(c);
@@ -184,7 +194,7 @@ void ViewRenderer::draw(ViewInstance& instance, const std::string& error) {
 	if (!error.empty())
 		ImGui::TextWrapped("%s", error.c_str());
 	if (instance.faulted) {
-		ImGui::TextUnformatted("Controller failed. Fix the source and reload (F8).");
+		ImGui::TextUnformatted("Controller failed. Fix the source and reload in UI Views.");
 		return;
 	}
 	drawContents(instance);
@@ -194,5 +204,6 @@ void ViewRenderer::drawContents(ViewInstance& instance) {
 	for (const auto& node : instance.definition.children) {
 		drawNode(node, instance);
 	}
+	instance.rendered = true;
 }
 }

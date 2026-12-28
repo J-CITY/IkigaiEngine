@@ -10,48 +10,104 @@
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <tuple>
 
+void IKIGAI::RENDER::ShaderInterface::validateReloadedShader(const std::shared_ptr<ShaderInterface>& prepared) const {
+	validateReloadContract(prepared, true);
+}
+
 void IKIGAI::RENDER::ShaderInterface::prepareReloadedShader(const std::shared_ptr<ShaderInterface>& prepared) {
+	validateReloadContract(prepared, false);
+	prepareRetirement(prepared);
+}
+
+void IKIGAI::RENDER::ShaderInterface::validateReloadContract(const std::shared_ptr<ShaderInterface>& prepared, bool fixedBindings) const {
 	requireOwnerThread();
 	if (!prepared || typeid(*this) != typeid(*prepared) || this == prepared.get()) {
 		throw std::invalid_argument("Invalid shader replacement: " + mPath);
 	}
+	prepared->requireOwnerThread();
 	const auto& replacement = *prepared;
-	// Materials own storage laid out by the original reflection. A reload may
-	// move descriptor slots, while changing their data layout needs a rebuild.
-	const auto compatible = [&] {
-		if (mBindingMode != replacement.mBindingMode || mVertexFetchMode != replacement.mVertexFetchMode
-			|| mBindlessCapacity != replacement.mBindlessCapacity || mReflection.mUniforms.size() != replacement.mReflection.mUniforms.size()) {
-			return false;
-		}
-		const auto& next = replacement.mReflection;
-		for (const auto& uniform : mReflection.mUniforms) {
-			if (!next.mNameToUniforms.contains(uniform.mName)) {
-				return false;
-			}
-			const auto& other = next.mUniforms.at(next.mNameToUniforms.at(uniform.mName));
-			if (uniform.mType != other.mType || uniform.mSize != other.mSize || uniform.mDescriptorCount != other.mDescriptorCount
-				|| uniform.mRuntimeArray != other.mRuntimeArray || uniform.mReadOnly != other.mReadOnly || uniform.mWriteOnly != other.mWriteOnly
-				|| !std::ranges::equal(uniform.mMembers, other.mMembers, [](const auto& a, const auto& b) {
-					   return std::tie(a.mName, a.mType, a.mOffset, a.mSize, a.mArraySize)
-						   == std::tie(b.mName, b.mType, b.mOffset, b.mSize, b.mArraySize);
-				   })) {
-				return false;
-			}
-		}
-		return true;
+	const auto reject = [&](const std::string& reason) {
+		throw std::invalid_argument("Shader interface changed during hot reload: " + mPath + " (" + reason + ")");
 	};
-	if (!compatible()) {
-		throw std::invalid_argument("Shader interface changed during hot reload: " + mPath);
+	if (mBindingMode != replacement.mBindingMode || mVertexFetchMode != replacement.mVertexFetchMode
+		|| mBindlessCapacity != replacement.mBindlessCapacity) {
+		reject("binding or vertex fetch mode");
 	}
-	prepareRetirement(prepared);
+	const auto& next = replacement.mReflection;
+	if (mReflection.mUniforms.size() != next.mUniforms.size()) {
+		reject("uniform count");
+	}
+	for (const auto& uniform : mReflection.mUniforms) {
+		if (!next.mNameToUniforms.contains(uniform.mName)) {
+			reject("missing uniform " + uniform.mName);
+		}
+		const auto& other = next.mUniforms.at(next.mNameToUniforms.at(uniform.mName));
+		if (uniform.mType != other.mType || uniform.mSize != other.mSize || uniform.mDescriptorCount != other.mDescriptorCount
+			|| uniform.mRuntimeArray != other.mRuntimeArray || uniform.mReadOnly != other.mReadOnly || uniform.mWriteOnly != other.mWriteOnly
+			|| !std::ranges::equal(uniform.mMembers, other.mMembers, [](const auto& a, const auto& b) {
+				   return std::tie(a.mName, a.mType, a.mOffset, a.mSize, a.mArraySize)
+					   == std::tie(b.mName, b.mType, b.mOffset, b.mSize, b.mArraySize);
+			   })) {
+			reject("uniform layout " + uniform.mName);
+		}
+		// GPU scene tables and bindless handles keep the original slot across frames.
+		if (fixedBindings && (uniform.mBind != other.mBind || uniform.mSet != other.mSet || uniform.mShaderMask != other.mShaderMask)) {
+			reject("binding or stage visibility of " + uniform.mName);
+		}
+	}
+	if (!fixedBindings) {
+		return;
+	}
+	if (mSupportsPbrLayers != replacement.mSupportsPbrLayers || mCompiledPbrLayerCount != replacement.mCompiledPbrLayerCount
+		|| mPbrLayerVariant != replacement.mPbrLayerVariant) {
+		reject("PBR variant");
+	}
+	if (!std::ranges::equal(mShaderPaths, replacement.mShaderPaths, [](const auto& a, const auto& b) { return a.first == b.first; })) {
+		reject("shader stages");
+	}
+	if (!std::ranges::equal(mReflection.mInputParams, next.mInputParams, [](const auto& a, const auto& b) {
+			return std::tie(a.mLocation, a.mScalarType, a.mComponents, a.mBitWidth, a.mFormat, a.mOffset, a.mSize)
+				== std::tie(b.mLocation, b.mScalarType, b.mComponents, b.mBitWidth, b.mFormat, b.mOffset, b.mSize);
+		})) {
+		reject("vertex inputs");
+	}
+	if (!std::ranges::equal(
+			mReflection.mOutputParam, next.mOutputParam, {}, &ShaderReflection::OutputParam::mFormat, &ShaderReflection::OutputParam::mFormat)) {
+		reject("fragment outputs");
+	}
+	if (!std::ranges::equal(mReflection.mLocalSize, next.mLocalSize)) {
+		reject("compute local size");
+	}
+#ifdef USE_EDITOR
+	if (mStageContracts.size() != replacement.mStageContracts.size()) {
+		reject("compiled stages");
+	}
+	for (const auto& [stage, contract] : mStageContracts) {
+		const auto candidate = replacement.mStageContracts.find(stage);
+		const auto& name = ShaderResource::toStr.at(stage);
+		if (candidate == replacement.mStageContracts.end() || contract.size() != candidate->second.size()) {
+			reject(name + " interface");
+		}
+		for (const auto& [slot, layout] : contract) {
+			const auto entry = candidate->second.find(slot);
+			if (entry == candidate->second.end() || entry->second != layout) {
+				reject(name + " " + slot);
+			}
+		}
+	}
+#endif
 }
 
 void IKIGAI::RENDER::ShaderInterface::swapCompiledInterface(ShaderInterface& replacement) noexcept {
 	using std::swap;
 	swap(mReflection, replacement.mReflection);
+#ifdef USE_EDITOR
+	swap(mStageContracts, replacement.mStageContracts);
+#endif
 	swap(mBindingMode, replacement.mBindingMode);
 	swap(mVertexFetchMode, replacement.mVertexFetchMode);
 	swap(mBindlessCapacity, replacement.mBindlessCapacity);
@@ -64,6 +120,9 @@ void IKIGAI::RENDER::ShaderInterface::swapCompiledInterface(ShaderInterface& rep
 }
 
 void IKIGAI::RENDER::ShaderInterface::configureResourceInterface(const ShaderResource& res) {
+#ifdef USE_EDITOR
+	mStageContracts.clear();
+#endif
 	mSupportsPbrLayers = res.supportsPbrLayers;
 	mCompiledPbrLayerCount = res.compiledPbrLayerCount;
 	mPbrLayerVariant = res.pbrLayerVariant;
@@ -108,7 +167,128 @@ std::optional<std::vector<uint32_t>> IKIGAI::RENDER::TryDecodeSpirv(std::string_
 	return words;
 }
 
-void IKIGAI::RENDER::ShaderInterface::GetReflection(ShaderReflection& reflection, const std::vector<uint32_t>& shaderCode, ShaderType type) {
+namespace {
+using namespace IKIGAI::RENDER;
+using StageContract = std::map<std::string, std::string>;
+
+#ifdef USE_EDITOR
+void describeType(std::ostream& out, const SpvReflectTypeDescription* type) {
+	if (!type) {
+		out << "none ";
+		return;
+	}
+	const auto& numeric = type->traits.numeric;
+	const auto& array = type->traits.array;
+	out << type->op << ' ' << type->type_flags << ' ' << type->decoration_flags << ' ' << numeric.scalar.width << ' ' << numeric.scalar.signedness
+		<< ' ' << numeric.vector.component_count << ' ' << numeric.matrix.row_count << ' ' << numeric.matrix.column_count << ' '
+		<< numeric.matrix.stride << ' ' << array.stride << ' ' << array.dims_count << ' ';
+	for (uint32_t i = 0; i < array.dims_count; ++i) {
+		out << array.dims[i] << ' ';
+	}
+}
+
+void describeBlock(std::ostream& out, const SpvReflectBlockVariable& block) {
+	out << (block.name ? block.name : "") << ' ' << block.offset << ' ' << block.size << ' ' << block.padded_size << ' ' << block.decoration_flags
+		<< ' ' << block.member_count << ' ';
+	describeType(out, block.type_description);
+	for (uint32_t i = 0; i < block.member_count; ++i) {
+		describeBlock(out, block.members[i]);
+	}
+}
+
+// SPIRV-Reflect exposes Flat and NoPerspective, but not Centroid, Sample or
+// dual-source output Index. Resolve those decorations before discarding IDs.
+using Decorations = std::map<std::pair<uint32_t, uint32_t>, std::map<uint32_t, uint32_t>>;
+Decorations extraDecorations(const std::vector<uint32_t>& words) {
+	Decorations result;
+	for (size_t offset = 5; offset < words.size(); offset += words[offset] >> 16) {
+		const auto count = words[offset] >> 16;
+		const auto op = words[offset] & 0xffff;
+		const bool member = op == SpvOpMemberDecorate;
+		if ((op != SpvOpDecorate && !member) || count < (member ? 4u : 3u)) {
+			continue;
+		}
+		const auto index = member ? 3u : 2u;
+		const auto decoration = words[offset + index];
+		if (decoration == SpvDecorationCentroid || decoration == SpvDecorationSample || decoration == SpvDecorationIndex) {
+			const auto target = std::pair { words[offset + 1], member ? words[offset + 2] : UINT32_MAX };
+			result[target][decoration] = count > index + 1 ? words[offset + index + 1] : 0;
+		}
+	}
+	return result;
+}
+
+void describeVariable(
+	std::ostream& out, const SpvReflectInterfaceVariable& variable, const Decorations& decorations, std::pair<uint32_t, uint32_t> target) {
+	out << variable.location << ' ' << variable.component << ' ' << variable.built_in << ' ' << variable.format << ' ' << variable.decoration_flags
+		<< ' ' << variable.member_count << ' ';
+	describeType(out, variable.type_description);
+	if (const auto it = decorations.find(target); it != decorations.end()) {
+		for (const auto& [decoration, value] : it->second) {
+			out << decoration << '=' << value << ' ';
+		}
+	}
+	const auto* type = variable.type_description;
+	if (type && type->struct_type_description) {
+		type = type->struct_type_description;
+	}
+	for (uint32_t i = 0; i < variable.member_count; ++i) {
+		describeVariable(out, variable.members[i], decorations, { type ? type->id : 0, i });
+	}
+}
+
+void captureContract(StageContract& contract, const SpvReflectShaderModule& module, const std::vector<uint32_t>& words) {
+	const auto decorations = extraDecorations(words);
+	const auto variables = [&](const char* direction, SpvReflectInterfaceVariable** items, uint32_t count) {
+		for (uint32_t i = 0; i < count; ++i) {
+			const auto& variable = *items[i];
+			std::ostringstream layout;
+			describeVariable(layout, variable, decorations, { variable.spirv_id, UINT32_MAX });
+			auto key = std::string(direction);
+			if (variable.built_in != -1 || variable.location == UINT32_MAX) {
+				key += " " + std::string(variable.name ? variable.name : "");
+			}
+			else {
+				key += " at location " + std::to_string(variable.location);
+				if (variable.component != UINT32_MAX) {
+					key += " component " + std::to_string(variable.component);
+				}
+			}
+			contract[key] += layout.str();
+		}
+	};
+	variables("input", module.input_variables, module.input_variable_count);
+	variables("output", module.output_variables, module.output_variable_count);
+	for (uint32_t i = 0; i < module.descriptor_binding_count; ++i) {
+		const auto& binding = module.descriptor_bindings[i];
+		const auto& image = binding.image;
+		std::ostringstream layout;
+		layout << binding.descriptor_type << ' ' << binding.count << ' ' << binding.decoration_flags << ' ' << image.dim << ' ' << image.depth << ' '
+			   << image.arrayed << ' ' << image.ms << ' ' << image.sampled << ' ' << image.image_format << ' ';
+		describeType(layout, binding.type_description);
+		describeBlock(layout, binding.block);
+		const auto key = "descriptor " + std::string(binding.name ? binding.name : "") + " at " + std::to_string(binding.set) + "."
+			+ std::to_string(binding.binding);
+		contract[key] = layout.str();
+	}
+	for (uint32_t i = 0; i < module.push_constant_block_count; ++i) {
+		std::ostringstream layout;
+		describeBlock(layout, module.push_constant_blocks[i]);
+		contract["push constants"] += layout.str();
+	}
+	if (module.entry_point_count) {
+		const auto& entry = module.entry_points[0];
+		std::ostringstream layout;
+		layout << module.spirv_execution_model << ' ' << entry.invocations << ' ' << entry.output_vertices << ' ';
+		for (uint32_t i = 0; i < entry.execution_mode_count; ++i) {
+			layout << entry.execution_modes[i] << ' ';
+		}
+		contract["execution modes"] = layout.str();
+	}
+}
+#endif
+
+void reflectStage(ShaderReflection& reflection, const std::vector<uint32_t>& shaderCode, ShaderType type, [[maybe_unused]] StageContract* contract) {
 	constexpr size_t headerWords = 5;
 	if (shaderCode.size() < headerWords || shaderCode.front() != SpvMagicNumber) {
 		throw SpirvError("Invalid SPIR-V header");
@@ -127,6 +307,11 @@ void IKIGAI::RENDER::ShaderInterface::GetReflection(ShaderReflection& reflection
 		throw SpirvError("SPIR-V reflection failed with code " + std::to_string(result));
 	}
 	const std::unique_ptr<SpvReflectShaderModule, decltype(&spvReflectDestroyShaderModule)> moduleLifetime(&module, spvReflectDestroyShaderModule);
+#ifdef USE_EDITOR
+	if (contract) {
+		captureContract(*contract, module, shaderCode);
+	}
+#endif
 
 	if (type == ShaderType::FRAGMENT) {
 		// Attachment indices are shader locations. Built-ins such as gl_FragDepth have no color slot.
@@ -433,6 +618,19 @@ void IKIGAI::RENDER::ShaderInterface::GetReflection(ShaderReflection& reflection
 		}
 	}
 }
+} // namespace
+
+void IKIGAI::RENDER::ShaderInterface::GetReflection(ShaderReflection& reflection, const std::vector<uint32_t>& shaderCode, ShaderType type) {
+	reflectStage(reflection, shaderCode, type, nullptr);
+}
+
+void IKIGAI::RENDER::ShaderInterface::CaptureReflection(const std::vector<uint32_t>& shaderCode, ShaderType type) {
+#ifdef USE_EDITOR
+	reflectStage(mReflection, shaderCode, type, &mStageContracts[type]);
+#else
+	reflectStage(mReflection, shaderCode, type, nullptr);
+#endif
+}
 
 const TBuiltInResource DefaultTBuiltInResource = {
 	/* .maxLights = */ 128,
@@ -654,7 +852,7 @@ std::vector<uint32_t> IKIGAI::RENDER::CompileGlslToSpirv(IKIGAI::RENDER::ShaderT
 	program.addShader(&shader);
 
 	if (!program.link(messages)) {
-		auto info_log = shader.getInfoLog();
+		auto info_log = program.getInfoLog();
 		throw std::runtime_error(info_log);
 	}
 

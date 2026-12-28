@@ -22,6 +22,7 @@
 #include "coroutineModule/scheduler.h"
 #include "imguiViewsModule/viewHost.h"
 #include "resourceModule/particleManager.h"
+#include "scriptModule/scriptVfsPath.h"
 #include "utilsModule/assertion.h"
 #include "utilsModule/log/loggerDefine.h"
 
@@ -84,7 +85,8 @@
 #include "coreModule/ecs/components/renderTargetComponent.h"
 #include "ecsModule/world.h"
 #include "renderModule/backends/driverFactory.h"
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
+#include "imgui.h"
 #include "renderModule/backends/imgui/imguiBackend.h"
 #endif
 #include "renderModule/gameRenderer.h"
@@ -119,7 +121,7 @@
 using namespace IKIGAI;
 using namespace IKIGAI::CORE;
 
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 void Core::ImGuiBackendDeleter::operator()(IMGUI::IImGuiBackend* backend) const {
 	if (eventListener.valid()) {
 		window->sdlEvent.removeListener(eventListener);
@@ -550,52 +552,94 @@ Core::Core(const PlatformStartup& platform, const std::string& initialScene)
 	IKIGAI_VERIFY(renderer, "Core startup requires an active game renderer");
 
 	std::cout << "Create render\n";
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 	imguiBackend.reset(IMGUI::CreateImGuiBackend(RENDER::DriverInterface::settings.backend).release());
-	if (imguiBackend) {
-		if (imguiBackend->init(*window, *driver)) {
-			IMGUI::SetActive(imguiBackend.get());
-		}
+	if (imguiBackend && imguiBackend->init(*window, *driver) && ImGui::GetCurrentContext()) {
+		IMGUI::SetActive(imguiBackend.get());
 		auto& deleter = imguiBackend.get_deleter();
 		deleter.window = window.get();
 		deleter.eventListener = window->sdlEvent.add([backend = imguiBackend.get()](const SDL_Event& event) { backend->processEvent(&event); });
+		// The editor replaces this provider with its viewport-specific focus rules.
+		inputManager->setUiCaptureProvider([] {
+			if (!ImGui::GetCurrentContext()) {
+				return INPUT_SYSTEM::InputManager::UiCapture {};
+			}
+			const auto& io = ImGui::GetIO();
+			return INPUT_SYSTEM::InputManager::UiCapture { io.WantCaptureKeyboard, io.WantCaptureMouse };
+		});
+	}
+	else {
+		imguiBackend.reset();
+		LOG_ERROR << "ImGui initialization failed. Editor and debug windows are unavailable.";
 	}
 #endif
 
 	RESOURCES::ServiceManager::Set<RENDER::GameRendererInterface>(static_cast<RENDER::GameRendererInterface*>(renderer.get()));
-	if (platform.createEditor) {
+#if USE_IMGUI && defined(USE_EDITOR)
+	if (imguiBackend && platform.createEditor) {
 		editorFrontend = platform.createEditor();
 	}
-#if USE_JSON_VIEWS && !defined(OCULUS)
-	UI::ViewHost::ScanExecutor scanViews {};
+#endif
+#if USE_JSON_VIEWS && USE_IMGUI
+	if (imguiBackend) {
+		UI::ViewHost::ScanExecutor scanViews {};
 #if defined(USE_FILE_WATCHER) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
-	// Core joins the task system before destroying the VFS or the view host.
-	scanViews = [tasks = taskManger](std::function<void()> work) { return tasks->dispatch("UI::ScanViews", std::move(work)).accepted(); };
+		// Core joins the task system before destroying the VFS or the view host.
+		scanViews = [tasks = taskManger](std::function<void()> work) { return tasks->dispatch("UI::ScanViews", std::move(work)).accepted(); };
 #endif
-	viewHost = std::make_unique<UI::ViewHost>(
-		[&files = *fileSystem] {
-			std::vector<std::string> paths;
-			for (auto& entry : files.listLiveDirectory("/ui/windows")) {
-				if (!entry.isDirectory && entry.path.ends_with(".json")) {
-					paths.push_back(std::move(entry.path));
-				}
-			}
-			return paths;
-		},
-		[&files = *fileSystem](const std::string& path) {
-			auto file = files.getLiveFile(path);
-			if (!file || !file->isValid()) {
-				throw std::runtime_error("Cannot read " + path);
-			}
-			return file->readStr();
-		},
-		std::move(scanViews));
-	RegisterCameraUiBindings(viewHost->store, *sceneManager, platform.cameraEditing);
+		// Direct scripts declare their scope by directory, before any VM code is evaluated.
+		std::vector<std::string> scriptFolders;
 #if USE_LUA || USE_IKIGAI_SCRIPT
-	SCRIPTING::RegisterScriptUiBindings(viewHost->store, *sceneManager);
+		if (editorFrontend) {
+			scriptFolders.emplace_back(std::string(SCRIPTING::WindowScriptRoot) + "editor");
+		}
+#if USE_CHEATS
+		scriptFolders.emplace_back(std::string(SCRIPTING::WindowScriptRoot) + "cheats");
 #endif
-	if (editorFrontend) {
-		editorFrontend->registerViews(*viewHost);
+		if (!scriptFolders.empty()) {
+			scriptFolders.emplace_back(std::string(SCRIPTING::WindowScriptRoot) + "shared");
+		}
+#endif
+		viewHost = std::make_unique<UI::ViewHost>(
+			[&files = *fileSystem, scriptFolders = std::move(scriptFolders)] {
+				std::vector<std::string> paths;
+				for (auto& entry : files.listLiveDirectory("/ui/windows")) {
+					if (!entry.isDirectory && entry.path.ends_with(".json")) {
+						paths.push_back(std::move(entry.path));
+					}
+				}
+				for (const auto& folder : scriptFolders) {
+					for (auto& entry : files.listLiveDirectory(folder)) {
+						if (!entry.isDirectory && UI::ViewStore::isWindowScript(entry.path)) {
+							paths.push_back(std::move(entry.path));
+						}
+					}
+				}
+				return paths;
+			},
+			[&files = *fileSystem](const std::string& path) {
+				auto file = files.getLiveFile(path);
+				if (!file || !file->isValid()) {
+					throw std::runtime_error("Cannot read " + path);
+				}
+				return file->readStr();
+			},
+			std::move(scanViews));
+		viewHost->store.editorAvailable = static_cast<bool>(editorFrontend);
+		if (editorFrontend) {
+			editorFrontend->registerViews(*viewHost);
+			// Restrict the frontend's registrations before installing shared game APIs.
+			for (const auto& [name, factory] : viewHost->store.factories) {
+				viewHost->store.nativeScopes[name] = UI::ViewScope::Editor;
+			}
+			for (auto& [name, widget] : viewHost->store.customWidgets) {
+				widget.scope = UI::ViewScope::Editor;
+			}
+		}
+		RegisterCameraUiBindings(viewHost->store, *sceneManager, platform.cameraEditing);
+#if USE_LUA || USE_IKIGAI_SCRIPT
+		SCRIPTING::RegisterScriptUiBindings(viewHost->store, *sceneManager);
+#endif
 	}
 #endif
 
@@ -648,10 +692,11 @@ Core::~Core() {
 	if (driver) {
 		driver->stopPresentation();
 	}
-#if USE_JSON_VIEWS && !defined(OCULUS)
+#if USE_JSON_VIEWS && USE_IMGUI
 	viewHost.reset();
 #endif
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
+	inputManager->setUiCaptureProvider(nullptr);
 	imguiBackend.reset();
 #endif
 	// GPU resources and their loader callbacks must be released while both

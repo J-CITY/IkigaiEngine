@@ -4,6 +4,8 @@
 #include <string_view>
 
 namespace IKIGAI::SCRIPTING {
+inline constexpr std::string_view WindowScriptRoot = "/scripts/ui/windows/";
+
 inline std::string NormalizeScriptVfsPath(std::string path, std::string_view extension, std::string_view rootPrefix) {
 	std::replace(path.begin(), path.end(), '\\', '/');
 	while (!path.empty() && path.front() == '/') {

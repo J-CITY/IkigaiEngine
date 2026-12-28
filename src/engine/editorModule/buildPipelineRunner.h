@@ -1,12 +1,38 @@
 #pragma once
 
-#if defined(USE_EDITOR) && USE_JSON_VIEWS && !defined(OCULUS)
+#ifdef USE_EDITOR
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace IKIGAI::EDITOR {
+// Native arguments and a shared, bounded stdout/stderr stream for desktop editor tools.
+class EditorProcess {
+public:
+	EditorProcess();
+	~EditorProcess();
+	EditorProcess(const EditorProcess&) = delete;
+	EditorProcess& operator=(const EditorProcess&) = delete;
+
+	void start(const std::filesystem::path& executable, const std::filesystem::path& directory, const std::vector<std::filesystem::path>& arguments);
+	void cancel();
+	void stop() noexcept;
+	void poll();
+	bool running() const;
+	int exitCode() const;
+	const std::string& output() const;
+
+private:
+	struct Process;
+	std::unique_ptr<Process> mProcess {};
+	std::string mOutput {};
+	int mExitCode = 0;
+	bool mCancelled = false;
+};
+
+#if USE_JSON_VIEWS && !defined(OCULUS)
 class BuildPipelineRunner {
 public:
 	BuildPipelineRunner();
@@ -22,11 +48,10 @@ public:
 	const std::string& output() const;
 
 private:
-	struct Process;
-	std::unique_ptr<Process> mProcess {};
-	std::string mOutput {};
-	int mExitCode = 0;
+	EditorProcess mProcess {};
+	std::string mError {};
 };
+#endif
 }
 
 #endif

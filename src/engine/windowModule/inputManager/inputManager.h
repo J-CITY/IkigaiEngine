@@ -338,6 +338,12 @@ public:
 	[[nodiscard]] MATH::Vector2i getGamePixelSize() const;
 	[[nodiscard]] bool hasGameViewport() const;
 	[[nodiscard]] UiCapture getUiCapture() const;
+#if USE_IMGUI
+	void setOverlayCapture(bool active);
+	[[nodiscard]] bool overlayCaptured() const;
+	[[nodiscard]] bool isCapturedByUi(EKey key) const;
+	[[nodiscard]] bool isCapturedByUi(EMouseButton button) const;
+#endif
 	[[nodiscard]] bool hasWindowFocus() const;
 	void setTextInputEnabled(bool enabled);
 	[[nodiscard]] const std::vector<TextInputEvent>& textInputEventsThisFrame() const;
@@ -410,6 +416,11 @@ private:
 	WINDOW::Window& mWindow;
 	std::optional<int> mSelectedGamepad;
 	UiCaptureProvider mUiCaptureProvider = nullptr;
+#if USE_IMGUI
+	bool mOverlayCapture = false;
+	std::unordered_set<EKey> mUiHeldKeys;
+	std::unordered_set<EMouseButton> mUiHeldButtons;
+#endif
 	MousePositionTransform mMousePositionTransform {};
 	MATH::Vector2f mGameViewportLogicalSize {};
 	MATH::Vector2i mGameViewportPixelSize {};

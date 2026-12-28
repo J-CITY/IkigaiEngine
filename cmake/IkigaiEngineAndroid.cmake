@@ -81,31 +81,6 @@ file(GLOB SPIRV_REFLECT_SRC
 add_library(spirv-reflect STATIC ${SPIRV_REFLECT_SRC})
 target_include_directories(spirv-reflect PUBLIC "${THIRD_PARTY_DIR}/SPIRV-Reflect")
 
-set(IMGUI_DIR "${THIRD_PARTY_DIR}/imgui")
-file(GLOB IMGUI_SOURCES
-    "${IMGUI_DIR}/imgui/*.cpp"
-    "${IMGUI_DIR}/imgui/*.h"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.cpp"
-    "${IMGUI_DIR}/imgui/misc/cpp/*.h"
-    "${IMGUI_DIR}/IconFont/*.h"
-    "${IMGUI_DIR}/imgui/GraphEditor.cpp" "${IMGUI_DIR}/imgui/GraphEditor.h"
-    "${IMGUI_DIR}/imgui/ImCurveEdit.cpp" "${IMGUI_DIR}/imgui/ImCurveEdit.h"
-    "${IMGUI_DIR}/imgui/ImGradient.cpp" "${IMGUI_DIR}/imgui/ImGradient.h"
-    "${IMGUI_DIR}/imgui/ImZoomSlider.h"
-    "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.cpp"
-    "${IMGUI_DIR}/imgui/backends/imgui_impl_sdl3.h"
-    "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.cpp"
-    "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3.h"
-    "${IMGUI_DIR}/imgui/backends/imgui_impl_opengl3_loader.h"
-)
-add_library(imgui STATIC ${IMGUI_SOURCES})
-target_include_directories(imgui PUBLIC
-    "${IMGUI_DIR}/imgui"
-    "${IMGUI_DIR}/IconFont"
-    "${THIRD_PARTY_DIR}/SDL3/include"
-)
-target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_ES3 IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION})
-
 file(GLOB_RECURSE SPINE_FILES "${THIRD_PARTY_DIR}/spine/spine/*.cpp" "${THIRD_PARTY_DIR}/spine/spine/*.h")
 add_library(spine STATIC ${SPINE_FILES})
 target_include_directories(spine PUBLIC "${THIRD_PARTY_DIR}/spine")
@@ -171,17 +146,10 @@ target_compile_definitions(main PRIVATE
     IKIGAI_HAS_OPENGL
     OPENGL_BACKEND
     USING_GLES
-    IMGUI_IMPL_OPENGL_ES3
     IKIGAI_GLES_VERSION=${IKIGAI_GLES_VERSION}
     SOL_EXCEPTIONS_SAFE_PROPAGATION=1
     $<$<CONFIG:Debug>:SOL_ALL_SAFETIES_ON=1>
 )
-if(USE_EDITOR)
-    target_compile_definitions(main PRIVATE USE_EDITOR)
-endif()
-if(USE_EDITOR AND USE_FILE_WATCHER)
-    target_compile_definitions(main PRIVATE USE_FILE_WATCHER)
-endif()
 
 target_include_directories(main PRIVATE
     "${MAIN_SOURCE_DIR}/engine"
@@ -208,7 +176,6 @@ target_link_libraries(main PRIVATE
     EGL
     ${ANDROID_LOG_LIB}
     ${ANDROID_LIB}
-    imgui
     spine
 
     assimp

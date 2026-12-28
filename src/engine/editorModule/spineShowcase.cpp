@@ -1,5 +1,6 @@
 #include "spineShowcase.h"
 #ifdef USE_EDITOR
+#include "coreModule/core/spineInspector.h"
 #include "coreModule/ecs/components/cameraComponent.h"
 #include "coreModule/ecs/components/spineDirectionalComponent.h"
 #include "coreModule/ecs/components/transform.h"
@@ -7,7 +8,6 @@
 #include "editorTheme.h"
 #include "imgui.h"
 #include "sceneModule/scene.h"
-#include "spineInspector.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -273,7 +273,7 @@ bool SpineShowcase::draw(SCENE_SYSTEM::Scene& scene, bool inspectorOpen) {
 			}
 		}
 		if (breakdown && i == 2) {
-			drawSpineBones(scene, *object, false, true);
+			UI::drawSpineBones(scene, *object, false, true);
 		}
 		if (mLabels) {
 			constexpr const char* stages[] { "Spine animation", "Projected parts", "Bones and bounds" };

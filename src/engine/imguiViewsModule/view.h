@@ -10,6 +10,15 @@
 
 namespace IKIGAI::UI {
 using Json = nlohmann::json;
+enum class ViewScope { Editor, Cheats, Shared };
+ViewScope ParseViewScope(const std::string& name);
+struct ScriptWindow {
+	std::string id;
+	std::string title;
+	std::string draw;
+	std::string host;
+	bool cheatPanel = false;
+};
 enum class ValueType { Boolean, Integer, Number, String };
 ValueType ParseValueType(const std::string& name);
 void CheckValue(ValueType type, const Json& value);
@@ -79,6 +88,9 @@ public:
 	virtual ~Controller() = default;
 	std::map<std::string, Property> properties;
 	std::map<std::string, Command> commands;
+	std::map<std::string, std::function<void(const std::string&)>> widgets;
+	std::optional<ScriptWindow> window;
+	virtual void bindHost(std::shared_ptr<Controller> api);
 	Json get(const std::string& name) const;
 	void set(const std::string& name, const Json& value);
 	void invoke(const std::string& name, const Json& args);
@@ -99,6 +111,7 @@ struct Action {
 };
 struct Node {
 	std::string type, id, label, widget;
+	std::function<void(const std::string&)> drawScript;
 	std::string direction;
 	ValueRef value, visible { true, {} }, enabled { true, {} };
 	double min = 0, max = 1;
@@ -109,6 +122,8 @@ struct Node {
 };
 struct ViewDefinition {
 	std::string id, title;
+	ViewScope scope = ViewScope::Shared;
+	bool cheatPanel = false;
 	bool initiallyOpen = true;
 	std::array<float, 2> initialSize { 420.f, 300.f };
 	std::optional<std::array<float, 2>> initialPosition;

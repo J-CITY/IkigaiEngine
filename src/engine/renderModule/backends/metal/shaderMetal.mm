@@ -9,6 +9,7 @@
 #include <TargetConditionals.h>
 
 #include "deviceMetal.h"
+#include "driverMetal.h"
 #include "spirv_msl.hpp"
 
 #include "resourceModule/fileSystem/fileSystem.h"
@@ -147,6 +148,12 @@ namespace IKIGAI::RENDER {
 		return encoder;
 	}
 
+	void ShaderMetal::prepareRetirement(const std::shared_ptr<ShaderInterface>&) {
+		if (auto* driver = dynamic_cast<DriverMetal*>(DriverInterface::Get())) {
+			driver->retireShaderPipelines(*this);
+		}
+	}
+
 	bool ShaderMetal::adoptReloadedShader(ShaderInterface& prepared) noexcept {
 		auto* replacement = dynamic_cast<ShaderMetal*>(&prepared);
 		if (!replacement) {
@@ -232,7 +239,7 @@ namespace IKIGAI::RENDER {
 
 		for (const auto& [type, words] : spirv) {
 			if (!words.empty()) {
-				GetReflection(mReflection, words, type);
+				CaptureReflection(words, type);
 			}
 		}
 

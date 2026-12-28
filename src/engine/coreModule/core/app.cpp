@@ -8,6 +8,7 @@
 #endif
 #endif
 #include "captureModule/screenshot.h"
+#include "cheatModule/cheatRender.h"
 #include "coreModule/config.h"
 #include "coreModule/ecs/componentTypes.h"
 #include "coreModule/ecs/systems/surfaceSystem.h"
@@ -47,7 +48,7 @@
 #if defined(USE_SDL) && defined(OPENGL_BACKEND)
 #include "renderModule/backends/gl/driverGl.h"
 #endif
-#if defined(USE_SDL) && !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 #include "renderModule/backends/imgui/imguiBackend.h"
 #endif
 #include "renderModule/backends/interface/driverInterface.h"
@@ -130,6 +131,15 @@ struct App::RenderTransformStaging {
 App::App(const PlatformStartup& platform, const std::string& initialScene)
 	: core(platform, initialScene)
 	, mGame(platform.game) {
+#if USE_CHEATS
+	if (core.imguiBackend && core.inputManager) {
+		UI::ViewHost* views = nullptr;
+#if USE_JSON_VIEWS
+		views = core.viewHost.get();
+#endif
+		mCheats = std::make_unique<CHEATS::CheatRender>(*core.sceneManager, *core.inputManager, views);
+	}
+#endif
 	const bool supportsOverlap = core.render->supportsCpuReplayOverlap();
 	if (Config::RENDER_CPU_OVERLAP.value_or(supportsOverlap)) {
 		if (!supportsOverlap) {
@@ -191,7 +201,7 @@ bool App::runMainLoop() {
 #endif
 	core.haptics->update(timer.getDeltaTimeUnscaled());
 #ifdef USE_EDITOR
-	if (core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F10)) {
+	if (core.editorFrontend && core.inputManager && core.inputManager->wasKeyPressedThisFrame(INPUT_SYSTEM::EKey::KEY_F10)) {
 		mToggleEditorViewportMode = true;
 	}
 #endif
@@ -233,7 +243,7 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 	PROFILER::ProfilerSpy zone("App Pre-Update");
 #ifdef OCULUS
 	core.window->preUpdate();
-#elif defined(USE_SDL) && (defined(USE_EDITOR) || USE_CHEATS)
+#elif USE_IMGUI
 	if (core.imguiBackend) {
 		core.imguiBackend->newFrame();
 	}
@@ -246,10 +256,17 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 		}
 		core.editorFrontend->beginFrame(mEditorViewportMode);
 	}
-#if USE_JSON_VIEWS && !defined(OCULUS)
-	if (((mGame.showDefaultViews && !mGame.update) || core.editorFrontend) && core.viewHost && !core.sceneManager->isPlaying()
-		&& !core.sceneManager->isEditingLocked()) {
-		core.viewHost->draw();
+#if USE_JSON_VIEWS && USE_IMGUI
+	if (core.viewHost && !core.sceneManager->isEditingLocked()) {
+		const bool defaults = !core.sceneManager->isPlaying() && (core.editorFrontend || (mGame.showDefaultViews && !mGame.update));
+		if (defaults || USE_CHEATS) {
+			core.viewHost->draw(defaults ? UI::ViewHost::Mode::Default : UI::ViewHost::Mode::Runtime);
+		}
+	}
+#endif
+#if USE_CHEATS
+	if (mCheats) {
+		mCheats->draw();
 	}
 #endif
 	if (mGame.update && !core.sceneManager->isPlaying() && !core.sceneManager->isAuthoring() && core.sceneManager->hasCurrentScene()
@@ -257,7 +274,10 @@ void App::preUpdate(std::chrono::duration<double> dt) {
 		mGame.update(core.sceneManager->getCurrentScene(), dt.count());
 	}
 	if (core.editorFrontend) {
-		const EditorFrame frame { mEditorViewportMode, mEditorViewportMode ? core.renderer->getEditorViewportTexture() : nullptr };
+		EditorFrame frame { mEditorViewportMode, mEditorViewportMode ? core.renderer->getEditorViewportTexture() : nullptr };
+#if USE_CHEATS
+		frame.cheats = mCheats.get();
+#endif
 		const auto result = core.editorFrontend->draw(frame);
 		if (mEditorViewportMode && result.viewportSize.x > 0 && result.viewportSize.y > 0) {
 			mEditorViewportSize = result.viewportSize;
@@ -291,6 +311,12 @@ void App::update(std::chrono::duration<double> dt) {
 	}
 #endif
 
+#ifdef USE_EDITOR
+	// Resolve watcher events first, then publish shader edits before recording any draws for this frame.
+	if (core.editorFrontend) {
+		core.editorFrontend->applyShaderEdits(*core.render, *core.renderer);
+	}
+#endif
 	const bool paused = core.sceneManager->isPlayPaused();
 	const bool step = std::exchange(mPlayStepThisFrame, false) && core.sceneManager->isPlaying();
 	const auto simulationAvailable
@@ -372,7 +398,7 @@ void App::update(std::chrono::duration<double> dt) {
 		frameDriver->latencySimulationEnd();
 		frameDriver->latencySubmitBegin();
 	}
-#if defined(USE_SDL) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 	if (core.imguiBackend) {
 		core.imguiBackend->endFrame();
 	}
@@ -399,7 +425,17 @@ void App::update(std::chrono::duration<double> dt) {
 		if (core.editorFrontend) {
 			core.editorFrontend->renderPreviews(*core.render);
 		}
-		core.renderer->renderScene();
+		{
+			struct RestoreScene {
+				EditorFrontend* editor;
+				~RestoreScene() {
+					if (editor) {
+						editor->endScenePreview();
+					}
+				}
+			} restore { core.editorFrontend.get() };
+			core.renderer->renderScene();
+		}
 		if (mEditorViewportMode) {
 			core.render->setFrameBuffer(nullptr);
 			core.render->resetViewport();
@@ -429,12 +465,6 @@ void App::update(std::chrono::duration<double> dt) {
 			core.render->submitAsync();
 		}
 	}
-#endif
-
-	// EDITOR
-#ifdef USE_EDITOR
-#ifndef OCULUS
-#endif
 #endif
 
 #ifdef OCULUS
@@ -474,7 +504,7 @@ void App::postUpdate(std::chrono::duration<double> dt) {
 	PROFILER::ProfilerSpy zone("App Post-Update");
 #if defined(USE_SDL) && defined(OPENGL_BACKEND)
 	core.window->draw([this] {
-#if !defined(OCULUS) && (defined(USE_EDITOR) || USE_CHEATS)
+#if USE_IMGUI
 		if (core.imguiBackend) {
 			core.imguiBackend->renderDrawData();
 		}

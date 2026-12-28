@@ -3,7 +3,9 @@
 #include "frameBufferVk.h"
 #include "textureVk.h"
 #include <iostream>
+#if USE_IMGUI
 #include <renderModule/backends/imgui/imguiBackend.h>
+#endif
 #ifdef IKIGAI_USE_STREAMLINE
 #include "../streamlineRuntime.h"
 #endif
@@ -251,8 +253,12 @@ std::unique_ptr<IKIGAI::RENDER::FrameGenerationInterface> IKIGAI::RENDER::Driver
 #endif
     throw UnsupportedFrameGeneration("Requested Frame Generation SDK is not compiled for Vulkan");
 }
-void IKIGAI::RENDER::DriverVk::renderPresentationUI(std::shared_ptr<FrameBufferInterface> target){
-    if(auto* imgui=IKIGAI::IMGUI::Get())imgui->renderDrawDataTo(std::move(target));
+void IKIGAI::RENDER::DriverVk::renderPresentationUI(std::shared_ptr<FrameBufferInterface> target) {
+#if USE_IMGUI
+	if (auto* imgui = IKIGAI::IMGUI::Get()) {
+		imgui->renderDrawDataTo(std::move(target));
+	}
 	mPresentationUIRendered = true;
+#endif
 }
 #endif

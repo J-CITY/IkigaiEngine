@@ -57,8 +57,6 @@ private:
 #if IKIGAI_ENABLE_MEMORY_TRACKING
   mutable PROFILER::GpuAllocationToken mGpuProgram;
 #endif
-  static void CheckCompileErrors(GLuint shader, const std::string &type);
-
   // void readReflection();
 
   void compile(const std::map<ShaderType, std::string> &source);

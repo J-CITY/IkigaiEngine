@@ -1,8 +1,10 @@
 #include "buildPipelineRunner.h"
 
-#if defined(USE_EDITOR) && USE_JSON_VIEWS && !defined(OCULUS)
+#ifdef USE_EDITOR
 
+#if USE_JSON_VIEWS && !defined(OCULUS)
 #include "coreModule/config.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -26,6 +28,7 @@
 // Only desktop editors can launch the project's Python tools. Android also defines __linux__.
 #define IKIGAI_BUILD_MANAGER_POSIX
 #include <cerrno>
+#include <csignal>
 #ifdef __APPLE__
 #include <crt_externs.h>
 #endif
@@ -39,10 +42,11 @@
 namespace IKIGAI::EDITOR {
 namespace {
 	namespace fs = std::filesystem;
-	constexpr auto PipelineScript = "utils/assets/asset_pipeline.py";
 	constexpr size_t OutputLimit = 256 * 1024;
 	constexpr size_t ReadLimitPerFrame = 64 * 1024;
 
+#if USE_JSON_VIEWS && !defined(OCULUS)
+	constexpr auto PipelineScript = "utils/assets/asset_pipeline.py";
 	fs::path utf8Path(std::string_view text) {
 		return fs::path(std::u8string(text.begin(), text.end()));
 	}
@@ -86,6 +90,8 @@ namespace {
 		}
 		return path;
 	}
+
+#endif
 
 	void discardOldOutput(std::string& output) {
 		if (output.size() <= OutputLimit) {
@@ -227,20 +233,16 @@ namespace {
 #endif
 }
 
-struct BuildPipelineRunner::Process {
+struct EditorProcess::Process {
 #if defined(_WIN32)
 	Handle reader {};
 	Handle child {};
 
-	Process(const fs::path& root, const fs::path& python, const std::vector<std::string>& arguments) {
+	Process(const fs::path& root, const fs::path& executable, const std::vector<fs::path>& arguments) {
 		std::wstring command;
-		appendArgument(command, python.native());
-		for (const auto* argument : { L"-E", L"-s", L"-X", L"utf8", L"-u" }) {
-			appendArgument(command, argument);
-		}
-		appendArgument(command, (root / PipelineScript).native());
+		appendArgument(command, executable.native());
 		for (const auto& argument : arguments) {
-			appendArgument(command, utf8Path(argument).native());
+			appendArgument(command, argument.native());
 		}
 
 		SECURITY_ATTRIBUTES inherited { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
@@ -274,12 +276,22 @@ struct BuildPipelineRunner::Process {
 		startup.StartupInfo.hStdError = writer.get();
 		startup.lpAttributeList = attributes.get();
 		PROCESS_INFORMATION process {};
-		if (!CreateProcessW(python.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr,
+		if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr,
 				root.c_str(), &startup.StartupInfo, &process)) {
-			windowsError("Launch asset pipeline");
+			windowsError("Launch editor process");
 		}
 		const Handle mainThread(process.hThread);
 		child.reset(process.hProcess);
+	}
+
+	void terminate() const {
+		if (!TerminateProcess(child.get(), 130) && WaitForSingleObject(child.get(), 0) != WAIT_OBJECT_0) {
+			windowsError("Cancel editor process");
+		}
+	}
+
+	void wait() noexcept {
+		WaitForSingleObject(child.get(), INFINITE);
 	}
 
 	size_t read(char* destination, size_t maximum) {
@@ -323,7 +335,7 @@ struct BuildPipelineRunner::Process {
 	Descriptor reader {};
 	pid_t child = -1;
 
-	Process(const fs::path& root, const fs::path& python, const std::vector<std::string>& arguments) {
+	Process(const fs::path& root, const fs::path& executable, const std::vector<fs::path>& arguments) {
 		int pipes[2] {};
 #if defined(__linux__)
 		checkPosix(pipe2(pipes, O_CLOEXEC) == -1 ? errno : 0, "Create Build Manager output pipe");
@@ -341,13 +353,11 @@ struct BuildPipelineRunner::Process {
 		checkPosix(posix_spawn_file_actions_adddup2(&actions.value, writer.get(), STDOUT_FILENO), "Redirect Build Manager output");
 		checkPosix(posix_spawn_file_actions_adddup2(&actions.value, writer.get(), STDERR_FILENO), "Redirect Build Manager errors");
 
-		// POSIX spawn has no standard working-directory action. The fixed Python
-		// bootstrap sets cwd and executes the script with its usual argv and import path.
-		std::vector<std::string> command { python.native(), "-E", "-s", "-X", "utf8", "-u", "-c",
-			"import os, runpy, sys; os.chdir(sys.argv[1]); del sys.argv[:2]; "
-			"sys.path[0] = os.path.dirname(sys.argv[0]); runpy.run_path(sys.argv[0], run_name='__main__')",
-			root.native(), (root / PipelineScript).native() };
-		command.insert(command.end(), arguments.begin(), arguments.end());
+		checkPosix(posix_spawn_file_actions_addchdir_np(&actions.value, root.c_str()), "Set editor process directory");
+		std::vector<std::string> command { executable.native() };
+		for (const auto& argument : arguments) {
+			command.push_back(argument.native());
+		}
 		std::vector<char*> argv;
 		for (auto& argument : command) {
 			argv.push_back(argument.data());
@@ -358,7 +368,20 @@ struct BuildPipelineRunner::Process {
 #else
 		auto* environment = environ;
 #endif
-		checkPosix(posix_spawn(&child, python.c_str(), &actions.value, nullptr, argv.data(), environment), "Launch asset pipeline");
+		checkPosix(posix_spawn(&child, executable.c_str(), &actions.value, nullptr, argv.data(), environment), "Launch editor process");
+	}
+
+	void terminate() const {
+		if (child != -1 && kill(child, SIGKILL) == -1 && errno != ESRCH) {
+			checkPosix(errno, "Cancel editor process");
+		}
+	}
+
+	void wait() noexcept {
+		if (child != -1) {
+			while (waitpid(child, nullptr, 0) == -1 && errno == EINTR) { }
+			child = -1;
+		}
 	}
 
 	~Process() {
@@ -402,9 +425,12 @@ struct BuildPipelineRunner::Process {
 		return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
 	}
 #else
-	Process(const fs::path&, const fs::path&, const std::vector<std::string>&) {
-		throw std::runtime_error("Build Manager requires a desktop editor to launch project tools.");
+	Process(const fs::path&, const fs::path&, const std::vector<fs::path>&) {
+		throw std::runtime_error("Launching project tools requires a desktop editor.");
 	}
+
+	void terminate() { }
+	void wait() noexcept { }
 
 	size_t read(char*, size_t) {
 		return 0;
@@ -417,32 +443,54 @@ struct BuildPipelineRunner::Process {
 	std::optional<int> completed {};
 };
 
-BuildPipelineRunner::BuildPipelineRunner() = default;
-BuildPipelineRunner::~BuildPipelineRunner() = default;
+EditorProcess::EditorProcess() = default;
+EditorProcess::~EditorProcess() = default;
 
-bool BuildPipelineRunner::start(const std::vector<std::string>& arguments) {
+void EditorProcess::start(const fs::path& executable, const fs::path& directory, const std::vector<fs::path>& arguments) {
 	if (mProcess) {
-		return false;
+		throw std::logic_error("An editor process is already running.");
 	}
 	mOutput.clear();
-	mExitCode = 0;
-	try {
-		for (const auto& argument : arguments) {
-			if (argument.find('\0') != std::string::npos) {
-				throw std::invalid_argument("Build Manager arguments cannot contain null bytes.");
-			}
+	mExitCode = 1;
+	mCancelled = false;
+	const auto check = [](const fs::path& argument) {
+		if (argument.native().find(fs::path::value_type {}) != fs::path::string_type::npos) {
+			throw std::invalid_argument("Process arguments cannot contain null bytes.");
 		}
-		const auto root = projectRoot();
-		mProcess = std::make_unique<Process>(root, projectPython(root), arguments);
-		return true;
-	} catch (const std::exception& error) {
-		mExitCode = 1;
-		mOutput = std::string("[error] ") + error.what() + '\n';
-		return false;
+	};
+	check(executable);
+	check(directory);
+	for (const auto& argument : arguments) {
+		check(argument);
+	}
+	mProcess = std::make_unique<Process>(directory, executable, arguments);
+	mExitCode = 0;
+}
+
+void EditorProcess::cancel() {
+	if (mProcess && !mCancelled) {
+		if (!mProcess->completed) {
+			mProcess->terminate();
+		}
+		mCancelled = true;
 	}
 }
 
-void BuildPipelineRunner::poll() {
+void EditorProcess::stop() noexcept {
+	if (!mProcess) {
+		return;
+	}
+	try {
+		cancel();
+	} catch (const std::system_error&) {
+		// A failed termination still requires reaping the child before releasing its job directory.
+	}
+	mProcess->wait();
+	mExitCode = mCancelled ? 130 : 1;
+	mProcess.reset();
+}
+
+void EditorProcess::poll() {
 	if (!mProcess) {
 		return;
 	}
@@ -462,28 +510,68 @@ void BuildPipelineRunner::poll() {
 		}
 		discardOldOutput(mOutput);
 		if (mProcess->completed && remaining) {
-			mExitCode = *mProcess->completed;
+			mExitCode = mCancelled ? 130 : *mProcess->completed;
 			mProcess.reset();
 		}
 	} catch (const std::exception& error) {
 		mOutput += std::string("\n[error] ") + error.what() + '\n';
 		discardOldOutput(mOutput);
+		stop();
 		mExitCode = 1;
-		mProcess.reset();
 	}
 }
 
-bool BuildPipelineRunner::running() const {
+bool EditorProcess::running() const {
 	return static_cast<bool>(mProcess);
 }
 
-int BuildPipelineRunner::exitCode() const {
+int EditorProcess::exitCode() const {
 	return mExitCode;
 }
 
-const std::string& BuildPipelineRunner::output() const {
+const std::string& EditorProcess::output() const {
 	return mOutput;
 }
+
+#if USE_JSON_VIEWS && !defined(OCULUS)
+BuildPipelineRunner::BuildPipelineRunner() = default;
+BuildPipelineRunner::~BuildPipelineRunner() = default;
+
+bool BuildPipelineRunner::start(const std::vector<std::string>& arguments) {
+	if (running()) {
+		return false;
+	}
+	mError.clear();
+	try {
+		const auto root = projectRoot();
+		std::vector<fs::path> command { "-E", "-s", "-X", "utf8", "-u", root / PipelineScript };
+		for (const auto& argument : arguments) {
+			command.push_back(utf8Path(argument));
+		}
+		mProcess.start(projectPython(root), root, command);
+		return true;
+	} catch (const std::exception& error) {
+		mError = std::string("[error] ") + error.what() + '\n';
+		return false;
+	}
+}
+
+void BuildPipelineRunner::poll() {
+	mProcess.poll();
+}
+
+bool BuildPipelineRunner::running() const {
+	return mProcess.running();
+}
+
+int BuildPipelineRunner::exitCode() const {
+	return mError.empty() ? mProcess.exitCode() : 1;
+}
+
+const std::string& BuildPipelineRunner::output() const {
+	return mError.empty() ? mProcess.output() : mError;
+}
+#endif
 }
 
 #endif

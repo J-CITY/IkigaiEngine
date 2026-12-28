@@ -1,4 +1,7 @@
 #include "view.h"
+#include "scriptModule/scriptVfsPath.h"
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <limits>
 #include <set>
@@ -8,6 +11,17 @@ namespace IKIGAI::UI {
 namespace {
 	[[noreturn]] void fail(const std::string& message) {
 		throw std::runtime_error(message);
+	}
+	void checkName(const std::string& name, const char* field) {
+		if (name.empty() || name.find('\0') != std::string::npos) {
+			fail(std::string(field) + " must be nonempty and contain no NUL bytes");
+		}
+	}
+	void checkId(const std::string& id) {
+		checkName(id, "id");
+		if (id.find("###") != std::string::npos) {
+			fail("id must not contain ###");
+		}
 	}
 	void keys(const Json& object, std::initializer_list<const char*> allowed) {
 		if (!object.is_object())
@@ -27,8 +41,7 @@ namespace {
 		if (value.is_object()) {
 			keys(value, { "bind" });
 			auto name = value.at("bind").get<std::string>();
-			if (name.empty())
-				fail(std::string(key) + ": empty binding");
+			checkName(name, "Binding");
 			return { nullptr, name };
 		}
 		return { value, { } };
@@ -39,8 +52,10 @@ namespace {
 		const auto& a = node.at(key);
 		keys(a, { "command", "args" });
 		Action result { a.at("command").get<std::string>(), a.value("args", Json::object()) };
-		if (result.command.empty() || !result.args.is_object())
+		checkName(result.command, "Command");
+		if (!result.args.is_object()) {
 			fail(std::string(key) + ": expected command and argument object");
+		}
 		for (const auto& [name, value] : result.args.items())
 			if (!(value.is_boolean() || value.is_number() || value.is_string()))
 				fail(std::string(key) + ": arguments must be scalar values");
@@ -55,8 +70,9 @@ namespace {
 				"onChange", "onCommit" });
 			Node n;
 			n.id = j.at("id").get<std::string>();
-			if (n.id.empty() || !ids.insert(n.id).second) {
-				fail("Empty or duplicate id '" + n.id + "'");
+			checkId(n.id);
+			if (!ids.insert(n.id).second) {
+				fail("Duplicate id '" + n.id + "'");
 			}
 			n.type = j.at("type").get<std::string>();
 			static const std::set<std::string> types { "text", "button", "checkbox", "inputText", "sliderFloat", "sliderInt", "combo", "column",
@@ -72,8 +88,8 @@ namespace {
 				&& (n.direction != "horizontal" && n.direction != "vertical" || !std::isfinite(n.ratio) || n.ratio <= 0.05 || n.ratio >= 0.95)) {
 				fail("split requires horizontal/vertical direction and ratio between 0.05 and 0.95");
 			}
-			if (n.type == "custom" && n.widget.empty()) {
-				fail("custom requires widget");
+			if (n.type == "custom" || j.contains("widget")) {
+				checkName(n.widget, "Widget name");
 			}
 			n.value = ref(j, "value", n.type == "text" ? Json(n.label) : Json());
 			n.visible = ref(j, "visible", true);
@@ -84,10 +100,15 @@ namespace {
 				|| std::abs(n.max) > std::numeric_limits<float>::max()) {
 				fail("Invalid min/max");
 			}
+			// ImGui computes differences between endpoints in the slider's scalar type.
 			if (n.type == "sliderInt"
-				&& (std::trunc(n.min) != n.min || std::trunc(n.max) != n.max || n.min < std::numeric_limits<int>::min()
-					|| n.max > std::numeric_limits<int>::max())) {
-				fail("sliderInt bounds must fit int");
+				&& (std::trunc(n.min) != n.min || std::trunc(n.max) != n.max || n.min < std::numeric_limits<int>::min() / 2
+					|| n.max > std::numeric_limits<int>::max() / 2)) {
+				fail("sliderInt bounds must fit half the signed int range");
+			}
+			if (n.type == "sliderFloat"
+				&& (std::abs(n.min) > std::numeric_limits<float>::max() / 2 || std::abs(n.max) > std::numeric_limits<float>::max() / 2)) {
+				fail("sliderFloat bounds must fit half the float range");
 			}
 			if (j.contains("items")) {
 				n.items = j.at("items").get<std::vector<std::string>>();
@@ -165,6 +186,19 @@ namespace {
 		}
 	}
 }
+ViewScope ParseViewScope(const std::string& name) {
+	if (name == "editor") {
+		return ViewScope::Editor;
+	}
+	if (name == "cheats") {
+		return ViewScope::Cheats;
+	}
+	if (name == "shared") {
+		return ViewScope::Shared;
+	}
+	fail("Unknown view scope '" + name + "'");
+}
+
 ValueType ParseValueType(const std::string& name) {
 	if (name == "boolean")
 		return ValueType::Boolean;
@@ -188,6 +222,10 @@ void CheckValue(ValueType type, const Json& v) {
 	if (!ok)
 		fail("Value does not match its declared type");
 }
+void Controller::bindHost(std::shared_ptr<Controller>) {
+	throw std::logic_error("Only script controllers accept a host");
+}
+
 Json Controller::get(const std::string& name) const {
 	if (!properties.contains(name))
 		fail("Unknown property '" + name + "'");
@@ -242,15 +280,17 @@ void Action::invoke(Controller& controller) const {
 }
 ViewDefinition ViewDefinition::parse(const std::string& source) {
 	auto j = Json::parse(source);
-	keys(j, { "$schema", "version", "id", "title", "controller", "children", "initialSize", "initialPosition", "initiallyOpen" });
+	keys(j,
+		{ "$schema", "version", "scope", "placement", "id", "title", "controller", "children", "initialSize", "initialPosition", "initiallyOpen" });
 	if (j.at("version") != 1) {
 		fail("Unsupported view version");
 	}
 	ViewDefinition view;
-	view.id = j.at("id").get<std::string>();
-	if (view.id.empty() || view.id.find("###") != std::string::npos) {
-		fail("Invalid view id");
+	if (j.contains("scope")) {
+		view.scope = ParseViewScope(j.at("scope").get<std::string>());
 	}
+	view.id = j.at("id").get<std::string>();
+	checkId(view.id);
 	view.title = j.at("title").get<std::string>();
 	view.initiallyOpen = j.value("initiallyOpen", true);
 	if (j.contains("initialSize")) {
@@ -272,40 +312,71 @@ ViewDefinition ViewDefinition::parse(const std::string& source) {
 			if (!std::isfinite(value))
 				fail("initialPosition must contain two finite coordinates");
 	}
-	if (view.title.find("###") != std::string::npos)
-		fail("Window title must not contain ###");
+	if (view.title.find('\0') != std::string::npos || view.title.find("###") != std::string::npos) {
+		fail("Window title must not contain NUL or ###");
+	}
 	view.controller = j.at("controller");
-	keys(view.controller, { "backend", "name", "path", "host", "properties", "commands" });
+	keys(view.controller, { "backend", "name", "path", "host", "properties", "commands", "widgets" });
 	const auto backend = view.controller.at("backend").get<std::string>();
+	if (j.contains("placement")) {
+		if (j.at("placement") != "cheats" || view.scope != ViewScope::Cheats || (backend != "lua" && backend != "ikigai")) {
+			fail("placement must be 'cheats' and requires scope 'cheats' with a Lua or IkigaiScript controller");
+		}
+		view.cheatPanel = true;
+	}
 	if (backend == "native") {
-		if (view.controller.at("name").get<std::string>().empty())
-			fail("Native controller requires name");
+		checkName(view.controller.at("name").get<std::string>(), "Native controller name");
 		if (view.controller.contains("path") || view.controller.contains("host") || view.controller.contains("properties")
-			|| view.controller.contains("commands"))
+			|| view.controller.contains("commands") || view.controller.contains("widgets")) {
 			fail("Native controller only accepts backend/name");
+		}
 	}
 	else if (backend == "lua" || backend == "ikigai") {
 		auto path = view.controller.at("path").get<std::string>();
-		if (!path.starts_with("/") || path.find("..") != std::string::npos || path.find(':') != std::string::npos)
+		checkName(path, "Script path");
+		if (!path.starts_with("/") || path.find("..") != std::string::npos || path.find(':') != std::string::npos
+			|| path.find('\\') != std::string::npos || path.find("//") != std::string::npos || path.find("/./") != std::string::npos) {
 			fail("Script path must be an absolute virtual path without ..");
+		}
+		auto prefix = path.substr(0, SCRIPTING::WindowScriptRoot.size());
+		std::transform(prefix.begin(), prefix.end(), prefix.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+		if (prefix == SCRIPTING::WindowScriptRoot) {
+			fail("Use a separate controller script outside the standalone window directory");
+		}
 		if (view.controller.contains("name"))
 			fail("Script controller does not accept name");
 		if (view.controller.contains("host"))
-			view.controller.at("host").get<std::string>();
+			checkName(view.controller.at("host").get<std::string>(), "Host name");
+		if (view.controller.contains("widgets")) {
+			const auto& widgets = view.controller.at("widgets");
+			if (!widgets.is_object()) {
+				fail("controller.widgets must map widget names to function names");
+			}
+			for (const auto& [name, function] : widgets.items()) {
+				checkName(name, "Widget name");
+				checkName(function.get<std::string>(), "Widget function");
+			}
+		}
 		const auto exports = view.controller.value("properties", Json::object());
 		const auto commands = view.controller.value("commands", Json::object());
 		if (!exports.is_object() || !commands.is_object())
 			fail("Script properties/commands must be objects");
 		for (const auto& [name, p] : exports.items()) {
+			checkName(name, "Property name");
 			keys(p, { "type", "get", "set", "commit" });
 			ParseValueType(p.at("type").get<std::string>());
-			if (p.at("get").get<std::string>().empty())
-				fail("Property getter cannot be empty");
+			checkName(p.at("get").get<std::string>(), "Property getter");
+			for (const auto* field : { "set", "commit" }) {
+				const auto function = p.value(field, std::string());
+				if (!function.empty()) {
+					checkName(function, field);
+				}
+			}
 		}
 		for (const auto& [name, c] : commands.items()) {
+			checkName(name, "Command name");
 			keys(c, { "call", "args" });
-			if (c.at("call").get<std::string>().empty())
-				fail("Command function cannot be empty");
+			checkName(c.at("call").get<std::string>(), "Command function");
 		}
 	}
 	else

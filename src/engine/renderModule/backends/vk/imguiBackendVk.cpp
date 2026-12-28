@@ -42,7 +42,11 @@ public:
 			.maxSets = 1000,
 			.poolSizeCount = static_cast<uint32_t>(std::size(poolSizes)),
 			.pPoolSizes = poolSizes };
-		vkCreateDescriptorPool(*driverVk->mDevice, &poolInfo, nullptr, &driverVk->mImguiPool);
+		VkDescriptorPool pool = VK_NULL_HANDLE;
+		if (vkCreateDescriptorPool(*driverVk->mDevice, &poolInfo, nullptr, &pool) != VK_SUCCESS) {
+			return false;
+		}
+		driverVk->mImguiPool = pool;
 
 		ImGui_ImplVulkan_InitInfo initInfo = {};
 		initInfo.Instance = *driverVk->mInstance;
@@ -86,13 +90,19 @@ public:
 
 	void shutdown() override {
 		auto* driverVk = IKIGAI::RENDER::UtilityVk::GetDriver();
-		ImGui_ImplVulkan_Shutdown();
+		if (ImGui::GetCurrentContext() && ImGui::GetIO().BackendRendererUserData) {
+			ImGui_ImplVulkan_Shutdown();
+		}
 		if (driverVk && driverVk->mImguiPool) {
 			vkDestroyDescriptorPool(*driverVk->mDevice, driverVk->mImguiPool, nullptr);
 			driverVk->mImguiPool = VK_NULL_HANDLE;
 		}
-		ImGui_ImplSDL3_Shutdown();
-		ImGui::DestroyContext();
+		if (ImGui::GetCurrentContext()) {
+			if (ImGui::GetIO().BackendPlatformUserData) {
+				ImGui_ImplSDL3_Shutdown();
+			}
+			ImGui::DestroyContext();
+		}
 	}
 
 	void newFrame() override {

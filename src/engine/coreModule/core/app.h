@@ -6,6 +6,9 @@
 #include "mathModule/math.h"
 #include <utilsModule/ref.h>
 
+namespace IKIGAI::CHEATS {
+class CheatRender;
+}
 namespace IKIGAI {
 namespace CORE {
 	class App {
@@ -21,6 +24,10 @@ namespace CORE {
 		UTILS::Ref<Core> getCore();
 
 	protected:
+#if USE_CHEATS
+		// The view host in Core may retain callbacks into the registry until shutdown.
+		std::unique_ptr<CHEATS::CheatRender> mCheats {};
+#endif
 		Core core;
 		GameModule mGame {};
 		std::chrono::duration<double> m_fixedTimeAccumulator {};

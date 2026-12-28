@@ -1,6 +1,8 @@
+#include "scriptUi.h"
 #include "utilsModule/stringUtils.h"
 #include "view.h"
 #include <stdexcept>
+#include <string_view>
 #if USE_LUA
 #include <sol/sol.hpp>
 #endif
@@ -12,11 +14,73 @@
 namespace IKIGAI::UI {
 namespace {
 	class ScriptController : public Controller {
+		std::string path;
+		bool registering = false;
+		ScriptUi* drawing = nullptr;
+
+		static std::string identifier(const Json& value) {
+			auto name = value.get<std::string>();
+			if (name.empty() || name.find('\0') != std::string::npos || name.find("###") != std::string::npos) {
+				throw std::runtime_error("Expected a non-empty UI name without NUL or ###");
+			}
+			return name;
+		}
+
+		void exportWidget(const std::string& name, const std::string& function) {
+			requireFunction(function, true);
+			if (widgets.contains(name)) {
+				throw std::runtime_error("Duplicate widget '" + name + "'");
+			}
+			widgets.emplace(name, [this, function](const std::string& nodeId) {
+				if (drawing) {
+					throw std::runtime_error("Nested script widget invocation");
+				}
+				try {
+					ScriptUi ui(nodeId);
+					drawing = &ui;
+					struct Reset {
+						ScriptUi*& current;
+						~Reset() {
+							current = nullptr;
+						}
+					} reset { drawing };
+					run(function, {});
+					ui.finish();
+				} catch (const std::exception& error) {
+					throw std::runtime_error(path + ": " + function + ": " + error.what());
+				}
+			});
+		}
+
 	protected:
 		std::shared_ptr<Controller> host;
 		bool active = false;
-		virtual Json call(const std::string& name, const std::vector<Json>& args) = 0;
-		virtual void requireFunction(const std::string& name) = 0;
+		virtual Json run(const std::string& name, const std::vector<Json>& args) = 0;
+		Json call(const std::string& name, const std::vector<Json>& args) {
+			try {
+				return run(name, args);
+			} catch (const std::exception& error) {
+				throw std::runtime_error(path + ": " + name + ": " + error.what());
+			}
+		}
+		virtual void requireFunction(const std::string& name, bool drawing = false) = 0;
+		Json invokeUi(std::string_view name, const std::vector<Json>& args) {
+			if (name == "RegisterWindow" || name == "RegisterCheat") {
+				if (!registering || window) {
+					throw std::runtime_error("UI." + std::string(name) + " requires a standalone script with exactly one registration");
+				}
+				if (args.size() != 3 && args.size() != 4) {
+					throw std::runtime_error("UI." + std::string(name) + " expects id, title, draw function and optional host");
+				}
+				window = ScriptWindow { identifier(args[0]), identifier(args[1]), identifier(args[2]),
+					args.size() == 4 ? identifier(args[3]) : std::string {}, name == "RegisterCheat" };
+				return nullptr;
+			}
+			if (!drawing) {
+				throw std::runtime_error("UI." + std::string(name) + " is only available while drawing a widget");
+			}
+			return drawing->invoke(name, args);
+		}
 		Controller& native(bool mutate = false) {
 			if (!host)
 				throw std::runtime_error("This window has no native host");
@@ -26,12 +90,34 @@ namespace {
 		}
 
 	public:
-		explicit ScriptController(std::shared_ptr<Controller> api)
-			: host(std::move(api)) { }
+		ScriptController(const Json& descriptor, std::shared_ptr<Controller> api)
+			: path(descriptor.value("path", std::string()))
+			, registering(descriptor.value("direct", false))
+			, host(std::move(api)) { }
+		void bindHost(std::shared_ptr<Controller> api) override {
+			if (active || !window || window->host.empty() || !api || host) {
+				throw std::runtime_error("Invalid host binding for " + path);
+			}
+			host = std::move(api);
+		}
 		void activate() override {
 			active = true;
 		}
 		void exports(const Json& descriptor) {
+			if (registering) {
+				registering = false;
+				if (!window) {
+					throw std::runtime_error("Standalone script must call UI.RegisterWindow or UI.RegisterCheat");
+				}
+				exportWidget(window->draw, window->draw);
+			}
+			const auto drawFunctions = descriptor.value("widgets", Json::object());
+			if (!drawFunctions.is_object()) {
+				throw std::runtime_error("Controller widgets must be an object");
+			}
+			for (const auto& [name, function] : drawFunctions.items()) {
+				exportWidget(identifier(name), identifier(function));
+			}
 			const auto props = descriptor.value("properties", Json::object());
 			const auto cmds = descriptor.value("commands", Json::object());
 			if (!props.is_object() || !cmds.is_object())
@@ -113,12 +199,19 @@ namespace {
 				throw std::runtime_error("UI values must be scalar");
 			}
 		}
-		void requireFunction(const std::string& name) override {
+		void requireFunction(const std::string& name, bool drawing) override {
 			sol::object function = vm[name];
 			if (function.get_type() != sol::type::function)
 				throw std::runtime_error("Missing Lua function '" + name + "'");
+			if (drawing) {
+				lua_Debug info {};
+				function.push();
+				if (!lua_getinfo(vm.lua_state(), ">u", &info) || info.nparams != 0 || info.isvararg) {
+					throw std::runtime_error("Lua widget '" + name + "' must take no arguments");
+				}
+			}
 		}
-		Json call(const std::string& name, const std::vector<Json>& args) override {
+		Json run(const std::string& name, const std::vector<Json>& args) override {
 			sol::protected_function function = vm[name];
 			std::vector<sol::object> values;
 			for (const auto& arg : args)
@@ -126,7 +219,7 @@ namespace {
 			auto result = function(sol::as_args(values));
 			if (!result.valid()) {
 				sol::error error = result;
-				throw std::runtime_error(name + ": " + error.what());
+				throw std::runtime_error(error.what());
 			}
 			if (!result.return_count())
 				return nullptr;
@@ -134,9 +227,25 @@ namespace {
 		}
 
 	public:
-		LuaController(const std::string& source, std::shared_ptr<Controller> host)
-			: ScriptController(std::move(host)) {
+		LuaController(const Json& descriptor, const std::string& source, std::shared_ptr<Controller> host)
+			: ScriptController(descriptor, std::move(host)) {
 			vm.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table);
+			auto ui = vm.create_named_table("UI");
+			auto install = [&](std::string_view name) {
+				ui.set_function(std::string(name), [this, name](const sol::variadic_args& args) {
+					std::vector<Json> values;
+					values.reserve(args.size());
+					for (const auto& value : args) {
+						values.push_back(fromLua(value.get<sol::object>()));
+					}
+					return toLua(invokeUi(name, values));
+				});
+			};
+			for (const auto name : ScriptUi::functions()) {
+				install(name);
+			}
+			install("RegisterWindow");
+			install("RegisterCheat");
 			auto bridge = vm.create_named_table("Host");
 			bridge.set_function("Get", [this](const std::string& name) { return toLua(native().get(name)); });
 			bridge.set_function("Set", [this](const std::string& name, sol::object value) { native(true).set(name, fromLua(value)); });
@@ -149,7 +258,7 @@ namespace {
 				}
 				native(true).invoke(name, values);
 			});
-			auto result = vm.safe_script(UTILS::NormalizeTextInput(source), sol::script_pass_on_error);
+			auto result = vm.safe_script(UTILS::NormalizeTextInput(source), sol::script_pass_on_error, "@" + descriptor.value("path", std::string()));
 			if (!result.valid()) {
 				sol::error error = result;
 				throw std::runtime_error(error.what());
@@ -205,11 +314,22 @@ namespace {
 				throw std::runtime_error("Expected string");
 			return v->getString();
 		}
-		void requireFunction(const std::string& name) override {
-			if (!vm.getGlobalScope()->functions.contains(name))
+		void requireFunction(const std::string& name, bool drawing) override {
+			const auto& functions = vm.getGlobalScope()->functions;
+			const auto found = functions.find(name);
+			if (found == functions.end() || !found->second) {
 				throw std::runtime_error("Missing IkigaiScript function '" + name + "'");
+			}
+			if (drawing) {
+				const auto& function = *found->second;
+				const auto body = found->second->getBodyType();
+				if (!function.argNames.empty() || function.isCoro || function.isSuspending || !function.genericParams.empty()
+					|| (body != IkigaiScript::FunctionBodyType::Subexpressions && body != IkigaiScript::FunctionBodyType::Bytecode)) {
+					throw std::runtime_error("IkigaiScript widget '" + name + "' must be a synchronous script function with no arguments");
+				}
+			}
 		}
-		Json call(const std::string& name, const std::vector<Json>& args) override {
+		Json run(const std::string& name, const std::vector<Json>& args) override {
 			try {
 				IkigaiScript::List values;
 				for (const auto& arg : args)
@@ -219,13 +339,48 @@ namespace {
 					throw std::runtime_error(vm.__DEBUG_OUT__);
 				return fromIk(result);
 			} catch (const IkigaiScript::Exception& e) {
-				throw std::runtime_error(name + ": " + e.errStr);
+				throw std::runtime_error(e.errStr);
+			} catch (const IkigaiScript::YieldSignal&) {
+				throw std::runtime_error("A UI callback must complete synchronously");
 			}
 		}
 
 	public:
-		IkController(const std::string& path, const std::string& input, std::shared_ptr<Controller> host)
-			: ScriptController(std::move(host)) {
+		IkController(const Json& descriptor, const std::string& input, std::shared_ptr<Controller> host)
+			: ScriptController(descriptor, std::move(host)) {
+			auto ui = vm.newModule("UI", 0, {});
+			auto install = [&](std::string_view name) {
+				vm.newFunction(std::string(name), ui, IkigaiScript::Lambda([this, name](const IkigaiScript::List& args) {
+					try {
+						std::vector<Json> values;
+						values.reserve(args.size());
+						for (const auto& value : args) {
+							values.push_back(fromIk(value));
+						}
+						// IkigaiScript represents comparisons as Int(0/1).
+						const auto booleanIndex = name == "Checkbox" ? 1u : name == "Rect" ? 5u : values.size();
+						if (booleanIndex < values.size()) {
+							auto& value = values[booleanIndex];
+							if (value.is_number_integer() && (value == 0 || value == 1)) {
+								value = value == 1;
+							}
+						}
+						return toIk(invokeUi(name, values));
+					} catch (const IkigaiScript::Exception&) {
+						throw;
+					} catch (const std::exception& error) {
+						// The source parser catches native exceptions during top-level evaluation.
+						// Keep the diagnostic for loadIkigaiScript as well as the bytecode VM.
+						vm.__DEBUG_OUT__ = "UI." + std::string(name) + ": " + error.what();
+						throw IkigaiScript::Exception(vm.__DEBUG_OUT__);
+					}
+				}));
+			};
+			for (const auto name : ScriptUi::functions()) {
+				install(name);
+			}
+			install("RegisterWindow");
+			install("RegisterCheat");
 			auto bridge = vm.newModule("Host", 0, { });
 			vm.newFunction("Get", bridge, IkigaiScript::Lambda([this](const IkigaiScript::List& args) {
 				if (args.size() != 1)
@@ -253,10 +408,7 @@ namespace {
 				api.invoke(name, values);
 				return vm.makeValue();
 			}));
-			SCRIPTING::loadIkigaiScript(vm, path, input, source);
-		}
-		~IkController() override {
-			vm.clearState();
+			SCRIPTING::loadIkigaiScript(vm, descriptor.value("path", std::string()), input, source);
 		}
 	};
 #endif
@@ -266,21 +418,25 @@ std::shared_ptr<Controller> CreateScriptController(const Json& descriptor, const
 	std::shared_ptr<ScriptController> result;
 	if (backend == "lua") {
 #if USE_LUA
-		result = std::make_shared<LuaController>(source, std::move(host));
+		result = std::make_shared<LuaController>(descriptor, source, std::move(host));
 #else
 		throw std::runtime_error("Lua UI controller requested, but USE_LUA is disabled");
 #endif
 	}
 	else if (backend == "ikigai") {
 #if USE_IKIGAI_SCRIPT
-		result = std::make_shared<IkController>(descriptor.value("path", std::string()), source, std::move(host));
+		result = std::make_shared<IkController>(descriptor, source, std::move(host));
 #else
 		throw std::runtime_error("IkigaiScript UI controller requested, but USE_IKIGAI_SCRIPT is disabled");
 #endif
 	}
 	else
 		throw std::runtime_error("Unknown UI controller backend '" + backend + "'");
-	result->exports(descriptor);
+	try {
+		result->exports(descriptor);
+	} catch (const std::exception& error) {
+		throw std::runtime_error(descriptor.value("path", std::string()) + ": " + error.what());
+	}
 	return result;
 }
 }

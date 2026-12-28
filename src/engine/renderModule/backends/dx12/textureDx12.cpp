@@ -446,10 +446,15 @@ void TextureDx12::setPlaneZeroState(ID3D12GraphicsCommandList* cmdList, D3D12_RE
 }
 
 void* TextureDx12::getImguiId() {
-    // UI may reference the old graph textures during a resize. Keep their
-    // objects alive until ImGui records its draw and the GPU completes it.
-    if(auto texture=weak_from_this().lock())d3dUtil::GetDriver()->mImGuiTextures.push_back(std::move(texture));
+#if USE_IMGUI
+	// Keep textures referenced by ImGui alive across resize and GPU submission.
+	if (auto texture = weak_from_this().lock()) {
+		d3dUtil::GetDriver()->mImGuiTextures.push_back(std::move(texture));
+	}
 	return (void*)mGpuDescriptorHandle.ptr;
+#else
+	return nullptr;
+#endif
 }
 
 bool TextureDx12::adoptReloadedTexture(TextureInterface& texture) noexcept {

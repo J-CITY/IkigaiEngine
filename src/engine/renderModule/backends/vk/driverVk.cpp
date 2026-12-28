@@ -28,10 +28,9 @@
 #include <unordered_set>
 #include <vector>
 
-#ifndef OCULUS
-#include "backends/imgui_impl_vulkan.h"
-#endif
+#if USE_IMGUI
 #include "renderModule/backends/imgui/imguiBackend.h"
+#endif
 #include "renderModule/backends/interface/pixelFormatConversion.h"
 #include "renderModule/backends/interface/storageBufferInterface.h"
 #include "utilsModule/crashReport.h"
@@ -61,9 +60,6 @@
 #include "storageBufferVk.h"
 #include "textureVk.h"
 #include "uniformBufferVk.h"
-#ifndef OCULUS
-#include <../../3rd/imgui/imgui/imgui.h>
-#endif
 #include <assimp/postprocess.h>
 // #include "../../GUI.h"
 
@@ -3388,11 +3384,13 @@ void DriverVk::presentFrame() try {
 #ifdef OCULUS
 	end();
 #else
+#if USE_IMGUI
 	if (!mPresentationUIRendered) {
 		if (auto* imgui = IKIGAI::IMGUI::Get()) {
 			imgui->renderDrawData();
 		}
 	}
+#endif
 	end();
 	const auto& screenshot = IKIGAI::CAPTURE::ScreenshotService::Get();
 	auto& readback = screenshotReadback();

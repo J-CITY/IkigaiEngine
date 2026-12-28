@@ -44,6 +44,7 @@ namespace RENDER {
 		std::shared_ptr<InstanceBatch> instances = {};
 		MATH::Vector4f tint = { 1, 1, 1, 1 };
 		bool hairCards = false;
+		MATH::Vector4f lightmapScaleOffset {};
 	};
 
 	using DrawableAllocator = MEMORY::StlAllocator<std::pair<const float, Drawable>>;

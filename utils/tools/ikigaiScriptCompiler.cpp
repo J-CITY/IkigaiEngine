@@ -18,7 +18,7 @@ void compile(const std::filesystem::path& input, const std::filesystem::path& ou
 	// IKBC v5 distinguishes a module call from a method call at compile time.
 	// Only the namespaces are needed here. The host supplies the members at load time.
 	for (const char* name : { "Audio", "Debug", "FrustumBehaviour", "Host", "Inputs", "Key", "Math", "Matrix3", "Matrix4", "MouseButton",
-		 "ProjectionMode", "Quaternion", "Resources", "Scenes", "Vector3", "Window" }) {
+		 "ProjectionMode", "Quaternion", "Resources", "Scenes", "UI", "Vector3", "Window" }) {
 		compiler.newModule(name, 0, {});
 	}
 	const auto chunk = compiler.compileScript(source);

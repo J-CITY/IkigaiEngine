@@ -24,8 +24,10 @@ namespace IKIGAI::RENDER {
 		vk::raii::Sampler mSampler = nullptr;
 		[[nodiscard]] vk::Sampler samplerForDraw(unsigned anisotropy);
 
+#if USE_IMGUI
 		VkDescriptorSet mDescriptorSet = nullptr;
-		
+#endif
+
 		TextureVk() = default;
 #ifdef OCULUS
 		TextureVk(uint32_t width, uint32_t height, vk::Format format, vk::Image external, uint32_t layers, vk::SampleCountFlagBits samples);

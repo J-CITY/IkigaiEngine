@@ -36,6 +36,7 @@ private:
 		std::optional<std::string> mNativePath;
 		uint64_t mRegistration = 0;
 		bool mExists = false;
+		uint64_t mWriteVersion = 0;
 	};
 
 	struct Listener {
@@ -48,11 +49,18 @@ private:
 	struct PendingChange {
 		FileStatus status;
 		uint64_t registration;
+		std::shared_ptr<const std::string> expectedBytes {};
+	};
+
+	struct EditorWrite {
+		std::shared_ptr<const std::string> bytes;
+		std::chrono::steady_clock::time_point expires;
 	};
 
 	std::unordered_map<std::string, FileModificationInfo> m_filesLastModifications;
 	std::unordered_map<std::string, std::map<EVENT::Event<FileStatus>::ID, Listener>> m_filesCallbacks;
 	std::unordered_map<std::string, PendingChange> m_events;
+	std::unordered_map<std::string, EditorWrite> mEditorWrites;
 	uint64_t mNextRegistration = 0;
 
 	std::atomic_bool m_isRunning = true;
@@ -94,6 +102,9 @@ public:
 		std::weak_ptr<void> resource, const std::string& root = {});
 	static std::vector<std::string> resourceDependencies(const std::string& root);
 	void remove(const Path& path, EVENT::Event<FileStatus>::ID id);
+
+	// Match the next change by content before dispatching grouped resource reloads.
+	void expectEditorWrite(const std::string& path, const std::string& bytes);
 
 	void addDeferred(const Path& path, std::function<void(FileStatus)> cb, std::function<void(EVENT::Event<FileStatus>::ID)> retCb);
 	void removeDeferred(const Path& path, EVENT::Event<FileStatus>::ID id);

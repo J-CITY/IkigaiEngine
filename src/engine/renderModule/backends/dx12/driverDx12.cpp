@@ -21,7 +21,6 @@
 #include <cstring>
 
 #ifdef DX12_BACKEND
-#include "backends/imgui_impl_dx12.h"
 #include "d3dx12/DirectXHelpers.h"
 #include "deviceHealthDx12.h"
 #include "frameBufferDx12.h"
@@ -29,7 +28,9 @@
 #include "indexBufferDx12.h"
 #include "materialDx12.h"
 #include "modelDx12.h"
+#if USE_IMGUI
 #include "renderModule/backends/imgui/imguiBackend.h"
+#endif
 #include "renderModule/backends/interface/pixelFormatConversion.h"
 #include "renderModule/backends/interface/renderEnums.h"
 #include "renderModule/backends/interface/resourceStruct.h"
@@ -394,7 +395,9 @@ DriverDx12::~DriverDx12() {
 	mStreamlineQueueProxy.Reset();
 	mStreamlineDeviceProxy.Reset();
 #endif
+#if USE_IMGUI
 	mImGuiTextures.clear();
+#endif
 	mVertexBuffer.reset();
 	mBindlessFrameResources.clear();
 	mBindlessTables.clear();
@@ -636,11 +639,13 @@ void DriverDx12::createDescriptorHeaps() {
 	mDescriptorHeapCPUHandle = mDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 	mDescriptorHeapGPUHandle = mDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
 
+#if USE_IMGUI
 	mImGuiFreeSrv.clear();
 	mImGuiFreeSrv.reserve(ImGuiDescriptorCapacity);
 	for (UINT index = TransientDescriptorStart; index > LegacyDescriptorCapacity; --index) {
 		mImGuiFreeSrv.push_back(index - 1);
 	}
+#endif
 }
 
 UploadRingDx12& DriverDx12::getUploadRing() {
@@ -654,6 +659,7 @@ void DriverDx12::immediateSubmit(const std::function<void(ID3D12GraphicsCommandL
 	mImmediateSubmit->submit(record);
 }
 
+#if USE_IMGUI
 void DriverDx12::allocImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu) {
 	assert(outCpu && outGpu);
 	if (mImGuiFreeSrv.empty()) {
@@ -679,6 +685,7 @@ void DriverDx12::freeImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIP
 		mImGuiFreeSrv.push_back(index);
 	}
 }
+#endif
 
 void DriverDx12::executeRecordedCommands() {
 	mDeviceHealth->requireHealthy();
@@ -1258,6 +1265,7 @@ void DriverDx12::submit() {
 
 void DriverDx12::presentFrame() {
 	mDeviceHealth->requireHealthy();
+#if USE_IMGUI
 	// Defer transitions until after all graph passes, including RT/UAV writes.
 	// This list deliberately survives resize waits before the UI is submitted.
 	for (auto& texture : mImGuiTextures) {
@@ -1271,6 +1279,7 @@ void DriverDx12::presentFrame() {
 			imgui->renderDrawData();
 		}
 	}
+#endif
 
 	end();
 	const auto& screenshot = CAPTURE::ScreenshotService::Get();
@@ -1440,7 +1449,9 @@ void DriverDx12::end() {
 		slot.Objects.swap(mDestroyDeffered);
 		slot.Resources.swap(mDestroyDeferredResources);
 		slot.LegacyDescriptors.swap(mPendingLegacyDescriptors);
+#if USE_IMGUI
 		slot.ImGuiDescriptors.swap(mPendingImGuiSrv);
+#endif
 		mDeviceHealth->check(mCommandQueue->Signal(mFence.Get(), slot.FenceValue), "Signal pipelined frame fence");
 	}
 }
@@ -1649,8 +1660,10 @@ D3D12_GPU_DESCRIPTOR_HANDLE DriverDx12::legacyDescriptorGpu(uint32_t index) cons
 }
 
 void DriverDx12::clearForDestroy() {
+#if USE_IMGUI
 	mImGuiFreeSrv.insert(mImGuiFreeSrv.end(), mPendingImGuiSrv.begin(), mPendingImGuiSrv.end());
 	mPendingImGuiSrv.clear();
+#endif
 	for (const auto& [index, count] : mPendingLegacyDescriptors) {
 		mFreeLegacyDescriptors[count].push_back(index);
 	}
@@ -1796,8 +1809,10 @@ void DriverDx12::collectCompletedFrames() {
 			mFreeLegacyDescriptors[count].push_back(index);
 		}
 		slot.LegacyDescriptors.clear();
+#if USE_IMGUI
 		mImGuiFreeSrv.insert(mImGuiFreeSrv.end(), slot.ImGuiDescriptors.begin(), slot.ImGuiDescriptors.end());
 		slot.ImGuiDescriptors.clear();
+#endif
 	}
 }
 

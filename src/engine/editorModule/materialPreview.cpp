@@ -19,7 +19,9 @@
 #include "resourceModule/textureManager.h"
 #include "shaderGraph.h"
 #include "shaderGraphPreview.h"
+#include "shaderPreview.h"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstring>
@@ -212,6 +214,62 @@ namespace {
 				|| ((name.starts_with("engine_") || name.starts_with("Engine"))
 					&& std::ranges::find(environmentMaps, name) == std::end(environmentMaps))) {
 				throw std::runtime_error("Unsupported preview resource: " + name);
+			}
+		}
+	}
+
+	void validateMeshPreview(const ShaderInterface& shader) {
+		validateShader(shader);
+		const auto& stages = shader.mShaderPaths;
+		const auto& inputs = shader.getReflection().mInputParams;
+		if ((!stages.empty() && (stages.size() != 2 || !stages.contains(ShaderType::VERTEX) || !stages.contains(ShaderType::FRAGMENT)))
+			|| inputs.empty()) {
+			throw std::runtime_error("Mesh preview requires vertex and fragment stages with mesh inputs.");
+		}
+		constexpr std::array components { 3u, 2u, 3u, 3u, 3u, 4u, 4u };
+		for (const auto& input : inputs) {
+			const auto type = input.mLocation == 5 ? VertexScalarType::Int : VertexScalarType::Float;
+			if (input.mLocation >= components.size() || input.mBitWidth != 32 || input.mScalarType != type
+				|| input.mComponents != components[input.mLocation]) {
+				throw std::runtime_error("Unsupported mesh attribute: " + input.mName);
+			}
+		}
+		using Type = ShaderReflection::UniformType;
+		for (const auto& binding : shader.getReflection().mUniforms) {
+			if (binding.mType != Type::UNIFORM_BUFFER) {
+				continue;
+			}
+			const auto& name = binding.mName;
+			const auto checkSize = [&](size_t bytes) {
+				if (binding.mSize > bytes) {
+					throw std::runtime_error("Preview buffer too small for " + name);
+				}
+			};
+			if (name == "engine_UBO") {
+				checkSize(sizeof(EngineUBO));
+			}
+			else if (name == "engine_Frame") {
+				checkSize(sizeof(FrameData));
+			}
+			else if (name == "engine_Bones" || name == "engine_PreviousBones") {
+				checkSize(sizeof(BonesUBO));
+			}
+			else if (name == "engine_Surface") {
+				checkSize(sizeof(SurfaceGpu));
+			}
+			else if (name == "engine_Environment") {
+				checkSize(sizeof(ENVIRONMENT::GpuState));
+			}
+			else if (name == "engine_InstanceMeta") {
+				checkSize(sizeof(InstanceMetaGpu));
+			}
+			else if (!name.starts_with("engine_")) {
+				for (const auto& member : binding.mMembers) {
+					if (member.mArraySize || member.mType == Type::NONE || member.mOffset < 0 || member.mSize <= 0
+						|| size_t(member.mOffset) + size_t(member.mSize) > binding.mSize) {
+						throw std::runtime_error("Unsupported material binding: " + name + member.mName);
+					}
+				}
 			}
 		}
 	}
@@ -749,23 +807,99 @@ void MaterialEditor::drawPreview() {
 	ImGui::TextWrapped("Preview uses the draft. Apply to All updates shared users in memory. Save also writes the asset.");
 }
 
-struct ShaderGraphPreview::State {
-	std::unique_ptr<PreviewScene> scene;
-	// The current ImGui draw list may still reference the preceding frame's target.
-	std::unique_ptr<PreviewScene> retiringScene;
+namespace {
+	Material makePreviewMaterial(Renderer& renderer, const MaterialResource& settings, const std::shared_ptr<ShaderInterface>& shader) {
+		// Bootstrap only the backend object. The program being edited can be absent or invalid on disk.
+		auto descriptor = settings;
+		descriptor.path.clear();
+		descriptor.parentPath.clear();
+		descriptor.NeedFileWatch = false;
+		descriptor.ShaderPath = "/shaders/editor/materialPreview.shader";
+		descriptor.Uniforms.clear();
+		descriptor.PbrLayers = {};
+		auto material = renderer.createMaterial(descriptor);
+		if (!material) {
+			throw std::runtime_error("Could not create the preview material.");
+		}
+		material->setShader(shader);
+		return material;
+	}
+
+	void setPreviewInputs(MaterialInterface& material, const MaterialResource& settings, bool strict) {
+		auto& files = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
+		auto& textures = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>();
+		for (const auto& [name, value] : settings.Uniforms) {
+			const auto* reflected = material.findUniform(name);
+			if (!reflected) {
+				if (strict) {
+					throw std::runtime_error("Generated material binding missing in shader reflection: " + name);
+				}
+				continue;
+			}
+			std::visit(
+				[&](const auto& entry) {
+					using Value = std::decay_t<decltype(entry)>;
+					if constexpr (std::is_same_v<Value, std::string>) {
+						if (entry.empty()) {
+							return;
+						}
+						if (!std::holds_alternative<Texture>(*reflected) || !files.isFileExist(entry)) {
+							throw std::runtime_error("Invalid preview texture " + name + ": " + entry);
+						}
+						auto texture = entry.ends_with(".texture") ? textures.createFromResource(entry) : textures.createFromFile(entry, true);
+						if (!texture || texture->getPath().empty() || texture->getType() != TextureType::TEXTURE_2D) {
+							throw std::runtime_error("Expected a 2D preview texture: " + entry);
+						}
+						material.set(name, texture);
+					}
+					else {
+						if constexpr (std::is_same_v<Value, int>) {
+							if (std::holds_alternative<float>(*reflected)) {
+								material.set(name, static_cast<float>(entry));
+								return;
+							}
+						}
+						if constexpr (std::is_same_v<Value, bool>) {
+							if (std::holds_alternative<int>(*reflected)) {
+								material.set(name, entry ? 1 : 0);
+								return;
+							}
+						}
+						if (!std::holds_alternative<Value>(*reflected)) {
+							throw std::runtime_error("Incompatible preview uniform: " + name);
+						}
+						material.set(name, entry);
+					}
+				},
+				value);
+		}
+	}
+
+	struct PreviewControls {
+		std::unique_ptr<PreviewScene> scene {};
+		// The current ImGui draw list may still reference the preceding frame's target.
+		std::unique_ptr<PreviewScene> retiringScene {};
+		std::string error {};
+		bool requested = false;
+		bool attempted = false;
+		bool currentReady = false;
+		int shape = 0;
+		float yaw = .45f;
+		float pitch = .25f;
+		float zoom = 1.f;
+		bool animate = true;
+
+		void drawSurface(bool allowSelectedModel);
+		void renderSurface(Renderer& renderer, const MaterialResource& settings);
+		void invalidate();
+	};
+}
+
+struct ShaderGraphPreview::State : PreviewControls {
 	MaterialResource material;
 	nlohmann::json attemptedMaterial;
 	std::string attemptedVertex;
 	std::string attemptedFragment;
-	std::string error;
-	bool requested = false;
-	bool attempted = false;
-	bool currentReady = false;
-	int shape = 0;
-	float yaw = .45f;
-	float pitch = .25f;
-	float zoom = 1.f;
-	bool animate = true;
 };
 
 ShaderGraphPreview::ShaderGraphPreview()
@@ -783,9 +917,7 @@ void ShaderGraphPreview::beginFrame(bool visible) {
 }
 
 void ShaderGraphPreview::invalidate() {
-	mState->attempted = false;
-	mState->currentReady = false;
-	mState->error.clear();
+	mState->invalidate();
 }
 
 void ShaderGraphPreview::reset() {
@@ -832,45 +964,8 @@ void ShaderGraphPreview::render(Renderer& renderer, const SHADER_GRAPH::CompileR
 			if (!shader) {
 				throw std::runtime_error("Could not compile the generated shader on this backend.");
 			}
-			// Bootstrap a backend material, then replace the shader with the private compiled graph.
-			// This avoids registering the draft or writing its source to the shared resource tree.
-			auto descriptor = result.material;
-			descriptor.ShaderPath = "/shaders/editor/materialPreview.shader";
-			descriptor.Uniforms.clear();
-			auto material = renderer.createMaterial(descriptor);
-			if (!material) {
-				throw std::runtime_error("Could not create the graph preview material.");
-			}
-			material->setShader(shader);
-			auto& files = RESOURCES::ServiceManager::Get<RESOURCES::FileSystem>();
-			auto& textures = RESOURCES::ServiceManager::Get<RESOURCES::TextureLoader>();
-			for (const auto& [name, value] : result.material.Uniforms) {
-				const auto* reflected = material->findUniform(name);
-				if (!reflected) {
-					throw std::runtime_error("Generated material binding missing in shader reflection: " + name);
-				}
-				std::visit(
-					[&](const auto& entry) {
-						using Value = std::decay_t<decltype(entry)>;
-						if constexpr (std::is_same_v<Value, std::string>) {
-							if (!entry.empty()) {
-								if (!files.isFileExist(entry)) {
-									throw std::runtime_error("Missing graph texture " + name + ": " + entry);
-								}
-								auto texture
-									= entry.ends_with(".texture") ? textures.createFromResource(entry) : textures.createFromFile(entry, true);
-								if (!texture || texture->getPath().empty() || texture->getType() != TextureType::TEXTURE_2D) {
-									throw std::runtime_error("Graph texture could not be loaded as a 2D texture: " + entry);
-								}
-								material->set(name, texture);
-							}
-						}
-						else {
-							material->set(name, entry);
-						}
-					},
-					value);
-			}
+			auto material = makePreviewMaterial(renderer, result.material, shader);
+			setPreviewInputs(*material, result.material, true);
 			auto replacement = std::make_unique<PreviewScene>(renderer);
 			replacement->prepareMaterial(renderer, material);
 			replacement->renderMaterial(renderer, replacement->makeView(state.shape, state.pitch, state.yaw, state.zoom), result.material);
@@ -880,12 +975,8 @@ void ShaderGraphPreview::render(Renderer& renderer, const SHADER_GRAPH::CompileR
 			state.currentReady = true;
 			state.error.clear();
 		}
-		else if (state.currentReady && state.scene) {
-			if (state.animate) {
-				state.scene->time += ImGui::GetIO().DeltaTime;
-				++state.scene->frame;
-			}
-			state.scene->renderMaterial(renderer, state.scene->makeView(state.shape, state.pitch, state.yaw, state.zoom), state.material);
+		else {
+			state.renderSurface(renderer, state.material);
 		}
 	} catch (const std::exception& exception) {
 		state.currentReady = false;
@@ -893,10 +984,26 @@ void ShaderGraphPreview::render(Renderer& renderer, const SHADER_GRAPH::CompileR
 	}
 }
 
-void ShaderGraphPreview::draw() {
-	auto& state = *mState;
+void PreviewControls::invalidate() {
+	attempted = false;
+	currentReady = false;
+	error.clear();
+}
+
+void PreviewControls::renderSurface(Renderer& renderer, const MaterialResource& settings) {
+	if (currentReady && scene) {
+		if (animate) {
+			scene->time += ImGui::GetIO().DeltaTime;
+			++scene->frame;
+		}
+		scene->renderMaterial(renderer, scene->makeView(shape, pitch, yaw, zoom), settings);
+	}
+}
+
+void PreviewControls::drawSurface(bool allowSelectedModel) {
 	ImGui::SetNextItemWidth(-1);
-	if (ImGui::Combo("##GraphPreviewShape", &state.shape, "Sphere\0Plane\0Selected model\0") && !state.currentReady) {
+	const auto shapes = allowSelectedModel ? "Sphere\0Plane\0Selected model\0" : "Sphere\0Plane\0";
+	if (ImGui::Combo("##PreviewShape", &shape, shapes) && !currentReady) {
 		invalidate();
 	}
 	const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
@@ -904,37 +1011,171 @@ void ShaderGraphPreview::draw() {
 	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - size) * .5f);
 	const auto origin = ImGui::GetCursorScreenPos();
 	const ImVec2 end { origin.x + size, origin.y + size };
-	ImGui::InvisibleButton("##GraphPreviewOrbit", { size, size });
+	ImGui::InvisibleButton("##PreviewOrbit", { size, size });
 	if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
 		const auto delta = ImGui::GetIO().MouseDelta;
-		state.yaw -= delta.x * .012f;
-		state.pitch = std::clamp(state.pitch + delta.y * .012f, -1.55f, 1.55f);
+		yaw -= delta.x * .012f;
+		pitch = std::clamp(pitch + delta.y * .012f, -1.55f, 1.55f);
 	}
 	if (ImGui::IsItemHovered()) {
 		ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
-		state.zoom = std::clamp(state.zoom * std::pow(1.1f, ImGui::GetIO().MouseWheel), .4f, 3.f);
+		zoom = std::clamp(zoom * std::pow(1.1f, ImGui::GetIO().MouseWheel), .4f, 3.f);
 	}
-	state.requested = ImGui::IsItemVisible();
+	requested = ImGui::IsItemVisible();
 	auto* draw = ImGui::GetWindowDrawList();
-	if (state.scene && state.scene->ready) {
+	if (scene && scene->ready) {
 		const bool flip = bottomUp();
-		draw->AddImage(reinterpret_cast<ImTextureID>(state.scene->output->getImguiId()), origin, end, flip ? ImVec2 { 0, 1 } : ImVec2 { 0, 0 },
+		draw->AddImage(reinterpret_cast<ImTextureID>(scene->output->getImguiId()), origin, end, flip ? ImVec2 { 0, 1 } : ImVec2 { 0, 0 },
 			flip ? ImVec2 { 1, 0 } : ImVec2 { 1, 1 });
 	}
 	else {
 		draw->AddRectFilled(origin, end, ImGui::GetColorU32(ImGuiCol_ChildBg));
-		draw->AddText({ origin.x + 12, origin.y + 12 }, ImGui::GetColorU32(ImGuiCol_Text), "GPU preview unavailable");
+		draw->AddText({ origin.x + 12, origin.y + 12 }, ImGui::GetColorU32(ImGuiCol_Text),
+			error.empty() ? "Preparing GPU preview..." : "GPU preview unavailable");
 	}
 	if (ImGui::SmallButton("Refresh")) {
 		invalidate();
 	}
 	ImGui::SameLine();
-	ImGui::Checkbox("Animate", &state.animate);
+	ImGui::Checkbox("Animate", &animate);
+}
+
+void ShaderGraphPreview::draw() {
+	auto& state = *mState;
+	state.drawSurface(true);
 	if (!state.currentReady && state.scene) {
 		ImGui::TextDisabled("Last successful graph preview");
 	}
 	if (!state.error.empty()) {
 		ImGui::TextWrapped("%s", state.error.c_str());
+	}
+}
+
+struct ShaderPreview::State : PreviewControls {
+	std::shared_ptr<ShaderInterface> shader {};
+	MaterialResource settings {};
+	std::map<std::string, MaterialInterface::UniformData> prepared {};
+	bool usingDraft = false;
+	bool hasPreparedInputs = false;
+};
+
+ShaderPreview::ShaderPreview()
+	: mState(std::make_unique<State>()) { }
+
+ShaderPreview::~ShaderPreview() = default;
+
+void ShaderPreview::beginFrame() {
+	mState->requested = false;
+	mState->retiringScene.reset();
+}
+
+void ShaderPreview::reset() {
+	auto previous = std::move(mState);
+	mState = std::make_unique<State>();
+	mState->retiringScene = previous->scene ? std::move(previous->scene) : std::move(previous->retiringScene);
+}
+
+void ShaderPreview::setShader(std::shared_ptr<ShaderInterface> shader, const MaterialEditor& editor) {
+	auto& state = *mState;
+	if (state.scene) {
+		state.retiringScene = std::move(state.scene);
+	}
+	state.invalidate();
+	state.shader = std::move(shader);
+	state.settings = {};
+	state.prepared.clear();
+	state.usingDraft = false;
+	state.hasPreparedInputs = false;
+	if (!state.shader) {
+		return;
+	}
+	const auto& draft = editor.draft();
+	const auto& preview = editor.mPreview;
+	const bool matching = editor.mVisible && !editor.document().empty()
+		&& RESOURCES::FileSystem::normalizePath(draft.ShaderPath) == RESOURCES::FileSystem::normalizePath(state.shader->mPath)
+		&& draft.PbrLayers.Layers.size() == state.shader->compiledPbrLayerCount();
+	state.hasPreparedInputs = matching && preview && preview->material && preview->path == editor.document().path()
+		&& preview->snapshot == editor.document().current() && preview->material->getShader()->mPath == state.shader->mPath;
+	state.usingDraft = matching && (state.hasPreparedInputs || draft.PbrLayers.Layers.empty());
+	if (state.usingDraft) {
+		state.settings = draft;
+	}
+	if (state.hasPreparedInputs) {
+		// Copy generated layer bindings and texture references while the draft still matches.
+		const auto copy = [&](const std::string& name) {
+			if (const auto* value = preview->material->findUniform(name)) {
+				state.prepared.emplace(name, *value);
+			}
+		};
+		for (const auto& binding : state.shader->getReflection().mUniforms) {
+			if (binding.mType == ShaderReflection::UniformType::SAMPLER_2D) {
+				copy(binding.mName);
+			}
+			for (const auto& member : binding.mMembers) {
+				copy(binding.mName + member.mName);
+			}
+		}
+	}
+	else {
+		auto& inputs = state.settings.Uniforms;
+		inputs.try_emplace("data_UBOu_Albedo", MATH::Vector4f { .75f, .75f, .75f, 1.f });
+		inputs.try_emplace("data_UBOu_Roughness", .5f);
+		inputs.try_emplace("data_UBOu_TextureTiling", MATH::Vector2f { 1.f, 1.f });
+		if (state.shader->supportsPbrLayers()) {
+			inputs.try_emplace("pbr_LayersAlpha", MATH::Vector4f { .5f, 1.f, 0.f, 0.f });
+			inputs.try_emplace("pbr_LayersBase", MATH::Vector4f { 0.f, 0.f, 1.f, 1.f });
+		}
+	}
+}
+
+void ShaderPreview::draw() {
+	auto& state = *mState;
+	if (!state.shader) {
+		ImGui::TextDisabled("Compile a mesh shader for preview.");
+		return;
+	}
+	ImGui::TextDisabled("%s", state.usingDraft ? "Material draft at compilation" : "Neutral material");
+	state.drawSurface(false);
+	if (!state.error.empty()) {
+		ImGui::TextWrapped("%s", state.error.c_str());
+	}
+}
+
+void ShaderPreview::render(Renderer& renderer) {
+	auto& state = *mState;
+	if (!std::exchange(state.requested, false) || !state.shader) {
+		return;
+	}
+	try {
+		if (state.attempted) {
+			state.renderSurface(renderer, state.settings);
+			return;
+		}
+		state.attempted = true;
+		validateMeshPreview(*state.shader);
+		auto material = makePreviewMaterial(renderer, state.settings, state.shader);
+		for (const auto& [name, value] : state.prepared) {
+			const auto* input = material->findUniform(name);
+			if (!input || input->index() != value.index()) {
+				throw std::runtime_error("Incompatible preview uniform: " + name);
+			}
+			material->set(name, value);
+		}
+		if (!state.hasPreparedInputs) {
+			setPreviewInputs(*material, state.settings, false);
+		}
+		auto replacement = std::make_unique<PreviewScene>(renderer);
+		replacement->prepareMaterial(renderer, material);
+		replacement->renderMaterial(renderer, replacement->makeView(state.shape, state.pitch, state.yaw, state.zoom), state.settings);
+		if (state.scene) {
+			state.retiringScene = std::move(state.scene);
+		}
+		state.scene = std::move(replacement);
+		state.currentReady = true;
+		state.error.clear();
+	} catch (const std::exception& exception) {
+		state.currentReady = false;
+		state.error = exception.what();
 	}
 }
 }

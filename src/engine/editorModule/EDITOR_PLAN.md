@@ -2,6 +2,10 @@
 
 [План доработок Gizmos, материалов, шейдеров, анимации, частиц и Render Graph](EDITOR_TOOLS_PLAN.md)
 
+[Скриптовые виджеты, независимые читы, редактор GLSL и запекание освещения сцены](EDITOR_EXTENSIONS_PLAN.md)
+
+[Lighting Bake](LIGHTING_BAKE.md) открывается в Edit через **Window → Lighting Bake** или из **Environment**. Расчёт выполняет Blender Cycles. **Apply to scene** создаёт одну команду для Undo и Redo, после которой сцену можно сохранить.
+
 [Окно агента, подключение Codex, чтение сцены и подтверждение правок](AGENT_WINDOW_PLAN.md)
 
 [Общий план Terrain Editor и PCG](TERRAIN_PCG_PLAN.md)
@@ -79,6 +83,10 @@
 - Для шейдера с одним цветовым выходом виден результат фрагментного шейдера. Входы меша, матрица модели, камера, время, текстуры и параметры поступают через штатные привязки движка.
 - Для G-buffer движка используются четыре выхода и необязательный пятый для эмиссии. [Студийное освещение](../../../assets_packs/editor_ui/shaders/editor/materialPreview.frag.glsl) учитывает нормаль, цвет, металличность, шероховатость, затенение и свечение. **Light angle** и **Exposure** доступны для G-buffer и шейдеров со стандартным буфером света.
 - Предпросмотр использует нейтральное окружение. Тени игровой сцены, анимация скелета и постобработка сцены в нём отсутствуют. Шейдеры с собственным графом проходов, произвольными буферами, массивами дескрипторов или bindless-привязками требуют отдельной поддержки. При ошибке проверьте сообщение под изображением и исправьте ресурс.
+
+## Shader Editor
+
+[Редактор исходников GLSL](SHADER_EDITOR.md) открывается через **Window → Shader Editor**, из Asset Browser и кнопкой **Edit GLSL** в Material Editor. **Compile** использует текст открытых вкладок и обновляет отдельный предпросмотр. **Compile & Apply** проверяет все затронутые загруженные варианты и меняет их между кадрами с сохранением параметров материалов.
 
 ## Shader Graph Editor
 
@@ -182,7 +190,9 @@
 | [Particle Editor](../../../assets_packs/editor_ui/ui/windows/particle-editor.json) | [particle_editor](particleEditor.cpp), команды документа и Apply | Эмиттеры, модули, события, JSON и сравнение CPU с рендером |
 | [Spine Graph Editor](../../../assets_packs/editor_ui/ui/windows/spine-animation.json) | [spine_animation](spineAnimationEditor.cpp), команды документа, проверка и проигрывание | Тот же холст, Spine-анимации, условия, поза |
 
-[EditorRender::registerViews](editorRender.cpp) регистрирует контроллеры и виджеты. [ViewHost](../imguiViewsModule/viewHost.cpp) загружает и обновляет определения. Окна из таблицы зарегистрированы через `manageWindow`. Редактор сам задаёт порядок их отрисовки. F8 открывает список View и перезагрузку. **Editor Panels** управляет тремя панелями сцены, Редакторы ресурсов открываются отдельно.
+[EditorRender::registerViews](editorRender.cpp) регистрирует контроллеры и виджеты. [ViewHost](../imguiViewsModule/viewHost.cpp) загружает и обновляет определения. Окна из таблицы зарегистрированы через `manageWindow`. Редактор сам задаёт порядок их отрисовки. **Editor Panels** управляет тремя панелями сцены. Редакторы ресурсов открываются отдельно.
+
+[Скриптовые окна и виджеты](../imguiViewsModule/SCRIPT_WIDGETS.md) создаются на Lua и IkigaiScript через **Script Editor → New UI** или встраиваются в JSON через `controller.widgets`. Список окон и перезагрузка доступны по F8 в Edit и по F6 в Play и игре с читами.
 
 Для Procedural Content Graph и обоих графовых окон анимации требуется JSON View. Для панелей сцены, Material Editor, Shader Graph Editor и Animation Editor при выключенном `USE_JSON_VIEWS` или отсутствии определения редактор вызывает те же нативные виджеты внутри окна C++ с тем же ImGui ID. [Раскладка](editorLayout.cpp) привязана к этим ID. Вьюпорт Game по-прежнему рисуется в C++ и управляет вводом и размером цели рендера. Старый Component Manager удалён. Его редакторы `GetMembers` используются через [каталог](componentEditorCatalog.cpp) для компонентов без полей инспектора reflection.
 

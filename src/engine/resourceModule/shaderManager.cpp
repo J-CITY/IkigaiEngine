@@ -7,6 +7,7 @@
 #include "serviceManager.h"
 #include "shaderInclude.h"
 #include "utilsModule/assertion.h"
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <functional>
@@ -16,20 +17,37 @@
 #include <sstream>
 
 namespace {
-std::string readShaderSource(const std::string& input, std::set<std::string>& stack, std::unordered_set<std::string>* dependencies = nullptr) {
-	const auto path = std::filesystem::path(input).lexically_normal().generic_string();
+using IKIGAI::RESOURCES::ShaderSourceContext;
+std::string readShaderSource(const std::string& input, std::set<std::string>& stack, std::unordered_set<std::string>* dependencies = nullptr,
+	ShaderSourceContext* context = nullptr) {
+	auto path = std::filesystem::path(input).lexically_normal().generic_string();
+	if (context) {
+		path = IKIGAI::RESOURCES::FileSystem::normalizePath(path);
+	}
 	if (dependencies) {
 		dependencies->insert(path);
 	}
 	if (!stack.insert(path).second) {
 		throw std::runtime_error("Shader include cycle: " + path);
 	}
-	auto& fs = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::RESOURCES::FileSystem>();
-	auto file = fs.getFile(path);
-	if (!file || !file->isValid()) {
-		throw std::runtime_error("Missing shader source: " + path);
+	std::string source;
+	if (context && context->buffers.contains(path)) {
+		source = context->buffers.at(path);
 	}
-	std::string source = file->readStr();
+	else {
+		auto& fs = IKIGAI::RESOURCES::ServiceManager::Get<IKIGAI::RESOURCES::FileSystem>();
+		auto file = context ? fs.getLiveFile(path) : fs.getFile(path);
+		if (!file || !file->isValid()) {
+			throw std::runtime_error("Missing shader source: " + path);
+		}
+		source = file->readStr();
+		if (context) {
+			context->buffers.emplace(path, source);
+		}
+	}
+	if (source.starts_with("\xef\xbb\xbf")) {
+		source.erase(0, 3);
+	}
 	uint32_t magic = 0;
 	if (source.size() >= sizeof(magic)) {
 		std::memcpy(&magic, source.data(), sizeof(magic));
@@ -43,14 +61,23 @@ std::string readShaderSource(const std::string& input, std::set<std::string>& st
 	}
 	std::string result, line;
 	std::istringstream stream(source);
+	int number = 0;
 	while (std::getline(stream, line)) {
+		++number;
 		if (const auto child = IKIGAI::RESOURCES::ShaderInclude(path, line)) {
-			result += readShaderSource(*child, stack, dependencies);
+			if (context) {
+				context->reading = { path, number };
+			}
+			result += readShaderSource(*child, stack, dependencies, context);
 		}
 		else {
 			result += line;
 		}
 		result += '\n';
+		if (context) {
+			// Includes also leave one blank line in the expanded source.
+			context->lines.push_back({ path, number });
+		}
 	}
 	stack.erase(path);
 	return result;
@@ -93,6 +120,32 @@ void main() {
 }
 
 namespace IKIGAI::RESOURCES {
+std::string ShaderLoader::ResolveStage(
+	const RENDER::ShaderResource& resource, const std::string& path, std::unordered_set<std::string>& dependencies, ShaderSourceContext* context) {
+	if (context) {
+		context->lines.clear();
+		context->reading = { path, 1 };
+	}
+	std::set<std::string> stack;
+	auto source = readShaderSource(path, stack, &dependencies, context);
+	if (resource.supportsPbrLayers) {
+		const auto version = source.find("#version");
+		const auto end = source.find('\n', version);
+		if (version == std::string::npos || end == std::string::npos) {
+			if (context) {
+				context->reading = { path, 1 };
+			}
+			throw std::invalid_argument("Missing GLSL version in " + path);
+		}
+		if (context) {
+			const auto offset = std::count(source.begin(), source.begin() + end, '\n') + 1;
+			context->lines.insert(context->lines.begin() + offset, ShaderSourceContext::Location { path, static_cast<int>(offset) });
+		}
+		source.insert(end + 1, "#define IKIGAI_PBR_LAYER_COUNT " + std::to_string(resource.compiledPbrLayerCount) + "\n");
+	}
+	return source;
+}
+
 std::unordered_set<std::string> ShaderLoader::ResolveSources(RENDER::ShaderResource& resource) {
 	std::unordered_set<std::string> dependencies;
 	if (!resource.path.empty()) {
@@ -106,16 +159,7 @@ std::unordered_set<std::string> ShaderLoader::ResolveSources(RENDER::ShaderResou
 		if (resource.sources.contains(stage)) {
 			continue;
 		}
-		std::set<std::string> stack;
-		auto source = readShaderSource(path, stack, &dependencies);
-		if (resource.supportsPbrLayers) {
-			const auto version = source.find("#version");
-			const auto end = source.find('\n', version);
-			if (version == std::string::npos || end == std::string::npos) {
-				throw std::invalid_argument("Missing GLSL version in " + path);
-			}
-			source.insert(end + 1, "#define IKIGAI_PBR_LAYER_COUNT " + std::to_string(resource.compiledPbrLayerCount) + "\n");
-		}
+		auto source = ResolveStage(resource, path, dependencies);
 		resource.sources.emplace(stage, std::move(source));
 	}
 	return dependencies;
@@ -209,6 +253,9 @@ ResourcePtr<RENDER::ShaderInterface> ShaderLoader::createResource(const std::str
 	return nullptr;
 }
 
+static ResourcePtr<RENDER::ShaderInterface> BuildShaderResource(
+	const RENDER::ShaderResource& res, UTILS::IAllocator* allocator, RENDER::ShaderDeleter deleter);
+
 bool ShaderLoader::reloadResource(std::weak_ptr<RENDER::ShaderInterface> weakRes, const std::string& key) {
 	if (auto shader = weakRes.lock()) {
 		const auto sourcePath = shader->mPath;
@@ -218,7 +265,7 @@ bool ShaderLoader::reloadResource(std::weak_ptr<RENDER::ShaderInterface> weakRes
 		if (shader->supportsPbrLayers() && !config.supportsPbrLayers) {
 			throw std::runtime_error("Cannot remove layered PBR contract during shader reload: " + sourcePath);
 		}
-		auto replacement = CreateFromResource(config);
+		auto replacement = BuildShaderResource(config, nullptr, nullptr);
 		shader->prepareReloadedShader(replacement);
 		if (!commitResourceReload(key, shader, sourcePath, candidate, [&]() noexcept {
 				if (!shader->adoptReloadedShader(*replacement)) {
@@ -241,13 +288,56 @@ ResourcePtr<RENDER::ShaderInterface> ShaderLoader::Create(const std::string& _fi
 }
 
 ResourcePtr<RENDER::ShaderInterface> ShaderLoader::CreateFromResource(
+	const RENDER::ShaderResource& res, UTILS::IAllocator* allocator, RENDER::ShaderDeleter deleter) {
+	auto shader = BuildShaderResource(res, allocator, deleter);
+#ifdef USE_EDITOR
+	// Only track published programs. Temporary replacements may live in a backend retirement queue.
+	if (res.path.ends_with(".shader") && ServiceManager::Check<ShaderLoader>()) {
+		auto& instances = ServiceManager::Get<ShaderLoader>().mInstances;
+		std::erase_if(instances, [](const auto& weak) { return weak.expired(); });
+		instances.emplace_back(shader);
+	}
+#endif
+	return shader;
+}
+
+#ifdef USE_EDITOR
+std::vector<ResourcePtr<RENDER::ShaderInterface>> ShaderLoader::liveShaders() {
+	std::vector<ResourcePtr<RENDER::ShaderInterface>> result;
+	std::unordered_set<const RENDER::ShaderInterface*> seen;
+	const auto collect = [&](const auto& weak) {
+		if (auto shader = weak.lock(); shader && seen.insert(shader.get()).second) {
+			result.push_back(std::move(shader));
+		}
+	};
+	for (const auto& weak : mInstances) {
+		collect(weak);
+	}
+	for (const auto& [key, weak] : getResources()) {
+		collect(weak);
+	}
+	return result;
+}
+
+void ShaderLoader::refreshShaderWatches(const std::vector<const RENDER::ShaderInterface*>& changed) {
+#ifdef USE_FILE_WATCHER
+	for (const auto& [key, weak] : getResources()) {
+		if (auto shader = weak.lock(); shader && std::ranges::find(changed, shader.get()) != changed.end()) {
+			addFileWatchSubscribe(key, shader->mSourceDependencies, shader);
+		}
+	}
+#endif
+}
+#endif
+
+static ResourcePtr<RENDER::ShaderInterface> BuildShaderResource(
 	const RENDER::ShaderResource& res, UTILS::IAllocator* allocator, RENDER::ShaderDeleter deleter) try {
 	if (!res.Shaders.empty() || !res.Groups.empty()) {
 		throw std::invalid_argument("Named shader modules/groups require a Program pipeline step: " + res.path);
 	}
 	auto& render = ServiceManager::Get<RENDER::Renderer>();
 	auto resCopy = res;
-	auto dependencies = ResolveSources(resCopy);
+	auto dependencies = ShaderLoader::ResolveSources(resCopy);
 
 	auto shader = render.createShader(resCopy, allocator, deleter);
 	if (!shader) {

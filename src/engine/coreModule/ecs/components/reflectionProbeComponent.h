@@ -4,6 +4,7 @@
 #include "utilsModule/serialization/jsonAdapters.h"
 #include <memory>
 #include <serdepp/attribute/default.hpp>
+#include <utility>
 #include <vector>
 
 namespace IKIGAI::RENDER {
@@ -40,8 +41,18 @@ public:
 		return mSettings;
 	}
 	const std::shared_ptr<RENDER::TextureInterface>& atlas() const {
+#ifdef USE_EDITOR
+		if (mPreviewAtlas) {
+			return mPreviewAtlas;
+		}
+#endif
 		return mAtlas;
 	}
+#ifdef USE_EDITOR
+	void setLightingPreview(std::shared_ptr<RENDER::TextureInterface> atlas) noexcept {
+		mPreviewAtlas = std::move(atlas);
+	}
+#endif
 	void setAtlas(const std::string& path);
 	static auto GetMembers() {
 		return std::tuple {};
@@ -50,6 +61,9 @@ public:
 private:
 	Descriptor mSettings {};
 	std::shared_ptr<RENDER::TextureInterface> mAtlas {};
+#ifdef USE_EDITOR
+	std::shared_ptr<RENDER::TextureInterface> mPreviewAtlas {};
+#endif
 };
 template <> inline std::string GetType<ReflectionProbeComponent>() {
 	return "class IKIGAI::ECS::ReflectionProbeComponent";

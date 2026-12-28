@@ -63,6 +63,7 @@ namespace IKIGAI::RENDER {
 		}
 
 	private:
+		void prepareRetirement(const std::shared_ptr<ShaderInterface>& prepared) override;
 		std::map<ShaderType, id<MTLArgumentEncoder>> mArgumentEncoders;
 		id<MTLFunction> mComputeFunction = nil;
 		id<MTLFunction> mVertexFunction = nil;

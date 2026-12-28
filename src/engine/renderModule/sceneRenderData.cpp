@@ -45,6 +45,25 @@ struct BVHData {
 	std::weak_ptr<RENDER::MeshInterface> mesh;
 };
 
+#ifdef USE_EDITOR
+bool hasLightingPreview(Scene& scene) {
+	for (const auto& model : scene.getWorld().getComponentManager()->getComponentsArray<ECS::ModelRenderer>()) {
+		if (model.hasLightingPreview()) {
+			return true;
+		}
+	}
+	return false;
+}
+#endif
+
+// The baked atlas is static. Dynamic geometry uses the indirect pass's probe fallback.
+void assignLightmap(Drawable& drawable, const MATH::Vector4f& scaleOffset) {
+	if (scaleOffset.x != 0.f && !drawable.facialAnimation && !drawable.material->isBlendable()
+		&& drawable.material->deformation().Mode == DeformationMode::None && drawable.mesh->morphTargets().empty()) {
+		drawable.lightmapScaleOffset = scaleOffset;
+	}
+}
+
 // TODO: move to utils
 RENDER::BoundingSphere getGlobalBoundingSphere(const RENDER::BoundingSphere& boundingSphere, const ECS::Transform& transform) {
 	const auto& position = transform.getRenderPosition();
@@ -468,7 +487,14 @@ BoundingSphere BatchBounds(const BoundingSphere& local, const MATH::Matrix4f& wo
 
 void AppendBatches(
 	Scene& scene, ChunkContext& ctx, const MATH::Vector3f& cameraPosition, const Frustum* frustum, GpuSceneSnapshot* gpuScene = nullptr) {
-	for (auto& batch : scene.getWorld().getComponentManager()->getComponentsArray<ECS::BatchComponent>()) {
+	auto& batches = scene.getWorld().getComponentManager()->getComponentsArray<ECS::BatchComponent>();
+#ifdef USE_EDITOR
+	// Keep cached batch geometry independent of the one-frame preview models.
+	if (batches.getSize() && hasLightingPreview(scene)) {
+		return;
+	}
+#endif
+	for (auto& batch : batches) {
 		auto& owner = batch.obj.get();
 		if (!owner.isAlive() || !owner.getIsActive() || !owner.getIsVisible() || !owner.tryGetTransform()) {
 			continue;
@@ -670,6 +696,13 @@ void AppendSurfaceDrawables(Scene& scene, ChunkContext& ctx, const MATH::Vector3
 std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCulledBVHDrawables(Scene& scene, const MATH::Vector3f& cameraPosition,
 	const RENDER::Frustum& frustum, std::shared_ptr<RENDER::MaterialInterface> defaultMaterial,
 	std::shared_ptr<MEMORY::IAllocator> allocationDomain) {
+#ifdef USE_EDITOR
+	// Preview meshes are temporary. Leave the persistent BVH and its weak mesh handles intact.
+	if (hasLightingPreview(scene)) {
+		return findAndSortFrustumCulledDrawables(
+			scene, cameraPosition, frustum, defaultMaterial, FrustumCullMode::Automatic, std::move(allocationDomain));
+	}
+#endif
 	ChunkContext ctx(std::move(allocationDomain));
 	ctx.init(scene.getWorld());
 	AppendBatches(scene, ctx, cameraPosition, &frustum);
@@ -717,11 +750,15 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 				if (material) {
 					RENDER::Drawable element = { ctx.previousWorld(transform), transform.getRenderMatrix(), mesh, material, skeleton,
 						animationPlayable, animOffset, animLocalTransform, animGlobalTransform, static_cast<int>(owner->getID().getUniqueId()) };
+					const auto modelRenderer = owner->getComponent<ECS::ModelRenderer>();
 					if (auto facial = owner->getComponent<ECS::FacialAnimationComponent>()) {
-						if (auto modelRenderer = owner->getComponent<ECS::ModelRenderer>(); modelRenderer && modelRenderer->getModel()) {
+						if (modelRenderer && modelRenderer->getModel()) {
 							facial->bind(*modelRenderer->getModel());
 						}
 						element.facialAnimation = facial.get();
+					}
+					if (modelRenderer && !skeletonComp && !animComp) {
+						assignLightmap(element, modelRenderer->getLightmapScaleOffset());
 					}
 
 					if (material->isBlendable()) {
@@ -764,6 +801,7 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 		ECS::Transform& transform;
 		const ECS::MaterialRenderer& materialRenderer;
 		ECS::SkeletalComponent* skeletonComp = nullptr;
+		MATH::Vector4f lightmapScaleOffset {};
 		std::optional<std::size_t> queryIndex = std::nullopt;
 	};
 
@@ -806,6 +844,9 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 			if (auto facial = owner.getComponent<ECS::FacialAnimationComponent>()) {
 				facial->bind(*input.model);
 				element.facialAnimation = facial.get();
+			}
+			if (!skeletonComp && !animComp) {
+				assignLightmap(element, input.lightmapScaleOffset);
 			}
 
 			if (material->isBlendable()) {
@@ -896,7 +937,8 @@ std::vector<IKIGAI::RENDER::RenderChunk> SceneRenderData::findAndSortFrustumCull
 				continue;
 			}
 			auto skeleton = owner.getComponent<ECS::SkeletalComponent>();
-			ModelDrawInput input { std::move(model), owner, owner.getTransform()->getTransform(), *materials, skeleton ? skeleton.get() : nullptr };
+			ModelDrawInput input { std::move(model), owner, owner.getTransform()->getTransform(), *materials, skeleton ? skeleton.get() : nullptr,
+				renderer.getLightmapScaleOffset() };
 			const auto behavior = renderer.getFrustumBehaviour();
 			const bool bypass = behavior == ECS::EFrustumBehaviour::DISABLED || (skeleton && skeleton->finalPlayable(nullptr))
 				|| DeformationPadding(*materials) > 0;
@@ -1041,8 +1083,12 @@ std::vector<RENDER::RenderChunk> SceneRenderData::findAndSortDrawables(Scene& sc
 								facial->bind(*model);
 								element.facialAnimation = facial.get();
 							}
-							if (gpuObject && !element.facialAnimation && material == materials.at(mesh->getMaterialIndex())
-								&& IsOrdinaryGpuMesh(*mesh, *material)) {
+							if (!skeletonComp && !animComp) {
+								assignLightmap(element, modelRenderer.getLightmapScaleOffset());
+							}
+							// GPU instance records carry transforms and tint only.
+							if (gpuObject && element.lightmapScaleOffset.x == 0.f && !element.facialAnimation
+								&& material == materials.at(mesh->getMaterialIndex()) && IsOrdinaryGpuMesh(*mesh, *material)) {
 								RENDER::BoundingSphere modelBounds { {}, -1.f };
 								RENDER::BoundingSphere meshBounds { {}, -1.f };
 								if (behavior != ECS::EFrustumBehaviour::DISABLED || gpuScene->UseBvhBounds) {

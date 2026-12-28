@@ -110,8 +110,31 @@ bool InputManager::hasGameViewport() const {
 }
 
 InputManager::UiCapture InputManager::getUiCapture() const {
+#if USE_IMGUI
+	if (mOverlayCapture) {
+		return { true, true };
+	}
+#endif
 	return mUiCaptureProvider ? mUiCaptureProvider() : UiCapture {};
 }
+
+#if USE_IMGUI
+void InputManager::setOverlayCapture(bool active) {
+	mOverlayCapture = active;
+}
+
+bool InputManager::overlayCaptured() const {
+	return mOverlayCapture;
+}
+
+bool InputManager::isCapturedByUi(EKey key) const {
+	return getUiCapture().keyboard || mUiHeldKeys.contains(key);
+}
+
+bool InputManager::isCapturedByUi(EMouseButton button) const {
+	return getUiCapture().mouse || mUiHeldButtons.contains(button);
+}
+#endif
 
 bool InputManager::hasWindowFocus() const {
 	return mWindow.hasFocus();
@@ -304,10 +327,38 @@ const IKIGAI::INPUT::Gamepad* InputManager::getFirstGamepad() const {
 void InputManager::clearEvents() {
 	mKeyEvents.clear();
 	mMouseButtonEvents.clear();
+#if USE_IMGUI
+	mUiHeldKeys.clear();
+	mUiHeldButtons.clear();
+#endif
 	endFrame();
 }
 
 void InputManager::endFrame() {
+#if USE_IMGUI
+	// A held control must not start a new game action when focus returns from the UI.
+	for (auto key : mKeysReleasedThisFrame) {
+		mUiHeldKeys.erase(key);
+	}
+	for (auto button : mMouseReleasedThisFrame) {
+		mUiHeldButtons.erase(button);
+	}
+	const auto capture = getUiCapture();
+	if (capture.keyboard) {
+		for (const auto& [key, state] : mKeyEvents) {
+			if (state == EKeyState::KEY_DOWN) {
+				mUiHeldKeys.insert(key);
+			}
+		}
+	}
+	if (capture.mouse) {
+		for (const auto& [button, state] : mMouseButtonEvents) {
+			if (state == EMouseButtonState::MOUSE_DOWN) {
+				mUiHeldButtons.insert(button);
+			}
+		}
+	}
+#endif
 	mKeysPressedThisFrame.clear();
 	mKeysReleasedThisFrame.clear();
 	mMousePressedThisFrame.clear();
@@ -322,6 +373,11 @@ void InputManager::endFrame() {
 
 void InputManager::onKeyPressed(int p_key) {
 	const auto key = static_cast<EKey>(p_key);
+#if USE_IMGUI
+	if (wasKeyReleasedThisFrame(key)) {
+		mUiHeldKeys.erase(key);
+	}
+#endif
 	mKeyEvents[key] = EKeyState::KEY_DOWN;
 	mKeysPressedThisFrame.insert(key);
 	if (mTextInputEnabled) {
@@ -353,6 +409,11 @@ MATH::Vector2f InputManager::getMouseEventPosition() const {
 
 void InputManager::onMouseButtonPressed(int p_button) {
 	const auto button = static_cast<EMouseButton>(p_button);
+#if USE_IMGUI
+	if (wasMouseButtonReleasedThisFrame(button)) {
+		mUiHeldButtons.erase(button);
+	}
+#endif
 	mMouseButtonEvents[button] = EMouseButtonState::MOUSE_DOWN;
 	mMousePressedThisFrame.insert(button);
 	if (button == EMouseButton::MOUSE_BUTTON_LEFT) {

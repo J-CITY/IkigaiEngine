@@ -1,18 +1,18 @@
 #pragma once
-#ifdef USE_EDITOR
+#if USE_IMGUI
 #include <memory>
-#include <string>
 namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
 }
 namespace IKIGAI::ECS {
 class Object;
 }
-namespace IKIGAI::EDITOR {
+namespace IKIGAI::UI {
 void drawSpineBones(SCENE_SYSTEM::Scene& scene, ECS::Object& actor, bool names, bool bounds);
+#if USE_CHEATS
 class SpineInspector {
 public:
-	void menu();
+	[[nodiscard]] static bool available(SCENE_SYSTEM::Scene& scene);
 	void draw(SCENE_SYSTEM::Scene& scene);
 	bool open = false;
 
@@ -25,5 +25,6 @@ private:
 	int mPage = 0;
 	std::weak_ptr<ECS::Object> mActor;
 };
+#endif
 }
 #endif

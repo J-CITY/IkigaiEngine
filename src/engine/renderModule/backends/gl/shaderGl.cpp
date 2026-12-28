@@ -14,7 +14,6 @@
 #include "../interface/reflectionStructs.h"
 #include "resourceModule/jsonLoader.h"
 #include "spirv_reflect.h"
-#include "utilsModule/assertion.h"
 #include "utilsModule/log/loggerDefine.h"
 #include "utilsModule/stringUtils.h"
 #include <renderModule/backends/interface/resourceStruct.h>
@@ -22,19 +21,52 @@
 #include <resourceModule/serviceManager.h>
 
 namespace {
-std::map<IKIGAI::RENDER::ShaderType, uint32_t> ToGlEnum = {
-    {IKIGAI::RENDER::ShaderType::VERTEX, GL_VERTEX_SHADER},
-    {IKIGAI::RENDER::ShaderType::FRAGMENT, GL_FRAGMENT_SHADER},
-#ifndef USING_GLES
+const std::map<IKIGAI::RENDER::ShaderType, uint32_t> ToGlEnum = {
+	{ IKIGAI::RENDER::ShaderType::VERTEX, GL_VERTEX_SHADER },
+	{ IKIGAI::RENDER::ShaderType::FRAGMENT, GL_FRAGMENT_SHADER },
 #ifdef GL_COMPUTE_SHADER
-    {IKIGAI::RENDER::ShaderType::COMPUTE, GL_COMPUTE_SHADER},
+	{ IKIGAI::RENDER::ShaderType::COMPUTE, GL_COMPUTE_SHADER },
 #endif
-    {IKIGAI::RENDER::ShaderType::TESSELLATION_CONTROL, GL_TESS_CONTROL_SHADER},
-    {IKIGAI::RENDER::ShaderType::TESSELLATION_EVALUATION,
-     GL_TESS_EVALUATION_SHADER},
-    {IKIGAI::RENDER::ShaderType::GEOMETRY, GL_GEOMETRY_SHADER},
+#ifdef GL_TESS_CONTROL_SHADER
+	{ IKIGAI::RENDER::ShaderType::TESSELLATION_CONTROL, GL_TESS_CONTROL_SHADER },
+	{ IKIGAI::RENDER::ShaderType::TESSELLATION_EVALUATION, GL_TESS_EVALUATION_SHADER },
+#endif
+#ifdef GL_GEOMETRY_SHADER
+	{ IKIGAI::RENDER::ShaderType::GEOMETRY, GL_GEOMETRY_SHADER },
 #endif
 };
+
+std::string StageLabel(IKIGAI::RENDER::ShaderType type, const std::map<IKIGAI::RENDER::ShaderType, std::string>& paths) {
+	const auto name = IKIGAI::RENDER::ShaderResource::toStr.find(type);
+	auto label = name == IKIGAI::RENDER::ShaderResource::toStr.end() ? std::to_string(static_cast<int>(type)) : name->second;
+	if (const auto path = paths.find(type); path != paths.end() && !path->second.empty()) {
+		label += " " + path->second;
+	}
+	return label;
+}
+
+std::string DriverLog(GLuint object, bool program) {
+	GLint size = 0;
+	if (program) {
+		glGetProgramiv(object, GL_INFO_LOG_LENGTH, &size);
+	}
+	else {
+		glGetShaderiv(object, GL_INFO_LOG_LENGTH, &size);
+	}
+	if (size <= 1) {
+		return "No driver log";
+	}
+	std::string log(size, '\0');
+	GLsizei written = 0;
+	if (program) {
+		glGetProgramInfoLog(object, size, &written, log.data());
+	}
+	else {
+		glGetShaderInfoLog(object, size, &written, log.data());
+	}
+	log.resize(written);
+	return log;
+}
 
 // Конвертация vector<uint32_t> (SPIR-V) в hex-строку
 std::string SpirvToHex(const std::vector<uint32_t> &spirv) {
@@ -118,15 +150,16 @@ IKIGAI::RENDER::ShaderGl::Create(const ShaderResource &resource) {
   }
 
   // Load sources
-  for (const auto &[type, path] : resource.paths) {
-    if (!path.empty()) {
-      auto file = fs.getFile(path);
-      if (file && file->isOpened()) {
-        resource.sources[ShaderResource::toEnum[type]] = file->readStr();
-      } else {
-        LOG_ERROR << "Failed to load: " << path;
-      }
-    }
+  for (const auto& [type, path] : resource.paths) {
+	  if (!path.empty() && !resource.sources.contains(ShaderResource::toEnum.at(type))) {
+		  auto file = fs.getFile(path);
+		  if (file && file->isOpened()) {
+			  resource.sources[ShaderResource::toEnum.at(type)] = file->readStr();
+		  }
+		  else {
+			  throw std::runtime_error("Missing OpenGL shader source " + type + " " + path);
+		  }
+	  }
   }
 
   auto shader = IKIGAI::MEMORY::MakeShared<ShaderGl, IKIGAI::MEMORY::Category::Shader>(resource);
@@ -188,69 +221,69 @@ void IKIGAI::RENDER::ShaderGl::clear() const {
 #endif
 }
 
-void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
-    configureResourceInterface(res);
-    if (!res.sources.empty() && !res.useBinary) res.spirvSources.clear();
-  mReflection=ShaderReflection();
-  mPath = res.path;
-  mShaderPaths = res.getPaths();
+void IKIGAI::RENDER::ShaderGl::create(const ShaderResource& res) try {
+	configureResourceInterface(res);
+	if (!res.sources.empty() && !res.useBinary) {
+		res.spirvSources.clear();
+	}
+	mReflection = ShaderReflection();
+	mPath = res.path;
+	mShaderPaths = res.getPaths();
 #ifdef __EMSCRIPTEN__
-  std::cout << "[web] ShaderGl::create " << mPath << std::endl;
-  std::cout.flush();
+	std::cout << "[web] ShaderGl::create " << mPath << std::endl;
+	std::cout.flush();
 #endif
 
-  // TODO: add to resources
-  std::vector<std::string> defines;
+	// TODO: add to resources
+	std::vector<std::string> defines;
 
-  // SPIRV compilation
-  if (!res.spirvSources.empty()) {
-    for (auto &[type, spirv] : res.spirvSources) {
+	// SPIRV compilation
+	for (const auto& [type, source] : res.sources) {
+		if (res.spirvSources.contains(type)) {
+			continue;
+		}
+		if (source.empty()) {
+			throw std::runtime_error("Empty GLSL source for " + StageLabel(type, mShaderPaths));
+		}
+		try {
+			res.spirvSources.emplace(type, CompileGlslToSpirv(type, source, defines));
+		} catch (const std::exception& error) {
+			throw std::runtime_error("GLSL compilation failed for " + StageLabel(type, mShaderPaths) + ": " + error.what());
+		}
 #ifdef __EMSCRIPTEN__
-      std::cout << "[web] GetReflection begin stage=" << static_cast<int>(type)
-                << std::endl;
-      std::cout.flush();
+		std::cout << "[web] CompileGlslToSpirv ok stage=" << static_cast<int>(type) << std::endl;
+		std::cout.flush();
 #endif
-      GetReflection(mReflection, spirv, type);
+	}
+	for (const auto& [type, path] : mShaderPaths) {
+		if (!res.spirvSources.contains(type)) {
+			throw std::runtime_error("Missing OpenGL shader stage " + ShaderResource::toStr.at(type) + " " + path);
+		}
+	}
+	if (res.spirvSources.empty()) {
+		throw std::runtime_error("No OpenGL shader stages in " + mPath);
+	}
+	for (const auto& [type, spirv] : res.spirvSources) {
 #ifdef __EMSCRIPTEN__
-      std::cout << "[web] GetReflection ok stage=" << static_cast<int>(type)
-                << std::endl;
-      std::cout.flush();
+		std::cout << "[web] GetReflection begin stage=" << static_cast<int>(type) << std::endl;
+		std::cout.flush();
 #endif
-    }
-  } else {
-    for (auto &[type, source] : res.sources) {
-      if (source.empty()) {
-        IKIGAI_COUT("Shader source is empty: " << mPath << " stage " << static_cast<int>(type));
-        continue;
-      }
-      try {
-        res.spirvSources[type] = CompileGlslToSpirv(type, source, defines);
-      } catch (const std::exception& e) {
-        IKIGAI_COUT("Shader compile failed: " << mPath << " " << e.what());
-        continue;
-      }
+		try {
+			CaptureReflection(spirv, type);
+		} catch (const SpirvError& error) {
+			throw SpirvError("SPIR-V reflection failed for " + StageLabel(type, mShaderPaths) + ": " + error.what());
+		}
 #ifdef __EMSCRIPTEN__
-      std::cout << "[web] CompileGlslToSpirv ok stage=" << static_cast<int>(type)
-                << std::endl;
-      std::cout.flush();
-      std::cout << "[web] GetReflection begin stage=" << static_cast<int>(type)
-                << std::endl;
-      std::cout.flush();
+		std::cout << "[web] GetReflection ok stage=" << static_cast<int>(type) << std::endl;
+		std::cout.flush();
 #endif
-      GetReflection(mReflection, res.spirvSources[type], type);
-#ifdef __EMSCRIPTEN__
-      std::cout << "[web] GetReflection ok stage=" << static_cast<int>(type)
-                << std::endl;
-      std::cout.flush();
-#endif
-    }
-  }
+	}
 
-  // move it
-  bool es = false;
-  bool enable_420pack_extension = true;
-  bool force_flattened_io_blocks = true;
-  unsigned int version = 450;
+	// move it
+	bool es = false;
+	bool enable_420pack_extension = true;
+	bool force_flattened_io_blocks = true;
+	unsigned int version = 450;
 #if defined(IOS)
   es = true;
   version = 300;
@@ -305,11 +338,12 @@ void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
   }
 #endif
   std::map<ShaderType, std::string> sources;
-  for (auto &[type, source] : res.spirvSources) {
-    try { sources[type] =
-        CompileSpirvToGlsl(source, es, version, enable_420pack_extension,
-                           force_flattened_io_blocks);
-    } catch(const std::exception& e) { throw std::runtime_error("GL cross-compile " + mPath + ": " + e.what()); }
+  for (auto& [type, source] : res.spirvSources) {
+	  try {
+		  sources[type] = CompileSpirvToGlsl(source, es, version, enable_420pack_extension, force_flattened_io_blocks);
+	  } catch (const std::exception& error) {
+		  throw std::runtime_error("GL cross-compile failed for " + StageLabel(type, mShaderPaths) + ": " + error.what());
+	  }
 #ifdef __EMSCRIPTEN__
     std::cout << "[web] CompileSpirvToGlsl ok stage=" << static_cast<int>(type)
               << std::endl;
@@ -355,8 +389,15 @@ void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
 #ifdef GL_UNIFORM_BUFFER
   if (need_fix_uniform) {
     const auto program = static_cast<GLuint>(mId);
-    glUseProgram(program);
-    for (const auto &uniform : mReflection.mUniforms) {
+	struct RestoreProgram {
+		GLint previous = 0;
+		~RestoreProgram() {
+			glUseProgram(static_cast<GLuint>(previous));
+		}
+	} restore;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &restore.previous);
+	glUseProgram(program);
+	for (const auto &uniform : mReflection.mUniforms) {
 		using Type = ShaderReflection::UniformType;
 		if (uniform.mDescriptorCount == 1
 			&& (uniform.mType == Type::SAMPLER_2D || uniform.mType == Type::SAMPLER_CUBE || uniform.mType == Type::SAMPLER_3D
@@ -389,51 +430,70 @@ void IKIGAI::RENDER::ShaderGl::create(const ShaderResource &res) {
                               static_cast<GLuint>(uniform.mBind));
       }
     }
-    glUseProgram(0);
   }
 #endif
 #ifdef __EMSCRIPTEN__
   std::cout << "[web] ShaderGl::create done " << mPath << " id=" << mId << std::endl;
   std::cout.flush();
 #endif
+} catch (...) {
+	// The destructor does not run when creation fails in the constructor.
+	clear();
+	mId = 0;
+	throw;
 }
 
-void IKIGAI::RENDER::ShaderGl::compile(
-    const std::map<ShaderType, std::string> &source) {
-  mId = glCreateProgram();
-
-  // TODO: check if compute, then only compute
-  std::map<ShaderType, uint32_t> shaderIds;
-  for (auto &[type, src] : source) {
-    if (!ToGlEnum.contains(type)) {
-      // LOG_WARNING("");
-      continue;
-    }
-    const char *shaderCode = src.c_str();
-    auto id = glCreateShader(ToGlEnum.at(type));
-    glShaderSource(id, 1, &shaderCode, nullptr);
-    glCompileShader(id);
-    shaderIds[type] = id;
-    CheckCompileErrors(id, "Shader: " + mShaderPaths[type]);
-
-    glAttachShader(static_cast<unsigned>(mId), id);
-  }
-  glLinkProgram(static_cast<unsigned>(mId));
-  CheckCompileErrors(static_cast<unsigned>(mId), "PROGRAM");
-  for (auto& [type, id] : shaderIds) {
-	  glDeleteShader(id);
-  }
-  GLint linked = 0;
-  glGetProgramiv(static_cast<unsigned>(mId), GL_LINK_STATUS, &linked);
-  if(!linked) {
-    glDeleteProgram(static_cast<unsigned>(mId));mId=0;
-    throw std::runtime_error("OpenGL shader link failed: "+mPath);
-  }
-  IKIGAI_COUT("Shader link path=" << mPath << " program=" << mId
-            << " stages=" << shaderIds.size() << " ok=" << linked);
+void IKIGAI::RENDER::ShaderGl::compile(const std::map<ShaderType, std::string>& source) {
+	const GLuint program = glCreateProgram();
+	if (!program) {
+		throw std::runtime_error("Failed to create OpenGL program " + mPath);
+	}
+	mId = program;
+	struct Stages {
+		std::vector<GLuint> ids;
+		~Stages() {
+			for (const auto id : ids) {
+				glDeleteShader(id);
+			}
+		}
+	} stages;
+	stages.ids.reserve(source.size());
+	for (const auto& [type, src] : source) {
+		const auto label = StageLabel(type, mShaderPaths);
+		if (!ToGlEnum.contains(type)) {
+			throw std::runtime_error("Unsupported OpenGL stage " + label);
+		}
+		const auto id = glCreateShader(ToGlEnum.at(type));
+		if (!id) {
+			throw std::runtime_error("Failed to create OpenGL shader " + label);
+		}
+		stages.ids.push_back(id);
+		const char* shaderCode = src.c_str();
+		glShaderSource(id, 1, &shaderCode, nullptr);
+		glCompileShader(id);
+		GLint compiled = 0;
+		glGetShaderiv(id, GL_COMPILE_STATUS, &compiled);
+		if (!compiled) {
+			throw std::runtime_error("OpenGL compilation failed for " + label + ": " + DriverLog(id, false));
+		}
+		glAttachShader(program, id);
+	}
+	glLinkProgram(program);
+	GLint linked = 0;
+	glGetProgramiv(program, GL_LINK_STATUS, &linked);
+	if (!linked) {
+		std::string message = "OpenGL shader link failed: " + mPath;
+		for (const auto& stage : source) {
+			message += "\n" + StageLabel(stage.first, mShaderPaths);
+		}
+		throw std::runtime_error(message + "\n" + DriverLog(program, true));
+	}
+	for (const auto id : stages.ids) {
+		glDetachShader(program, id);
+	}
+	IKIGAI_COUT("Shader link path=" << mPath << " program=" << mId << " stages=" << stages.ids.size() << " ok=" << linked);
 #if IKIGAI_ENABLE_MEMORY_TRACKING
-  mGpuProgram = PROFILER::TrackGpuObject(PROFILER::GpuBackend::OpenGL, 0, mId,
-      PROFILER::GpuResourceKind::Shader, mPath.c_str());
+	mGpuProgram = PROFILER::TrackGpuObject(PROFILER::GpuBackend::OpenGL, 0, mId, PROFILER::GpuResourceKind::Shader, mPath.c_str());
 #endif
 }
 
@@ -601,25 +661,6 @@ int IKIGAI::RENDER::ShaderGl::getUniformLocation(
   }
   uniformLocationCache[name] = location;
   return location;
-}
-
-void IKIGAI::RENDER::ShaderGl::CheckCompileErrors(GLuint shader,
-                                                  const std::string &type) {
-  GLint success;
-  GLchar infoLog[1024];
-  if (type != "PROGRAM") {
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
-    if (!success) {
-      glGetShaderInfoLog(shader, 1024, NULL, infoLog);
-      IKIGAI_COUT("Shader compilation failed (" << type << "): " << infoLog);
-    }
-  } else {
-    glGetProgramiv(shader, GL_LINK_STATUS, &success);
-    if (!success) {
-      glGetProgramInfoLog(shader, 1024, NULL, infoLog);
-      IKIGAI_COUT("Shader link failed: " << infoLog);
-    }
-  }
 }
 
 #endif

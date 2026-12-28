@@ -96,7 +96,9 @@ public:
 	bool mShuttingDown = false;
 	DWORD mDebugCallbackCookie = 0;
 	std::vector<std::shared_ptr<void>> mRayFrameResources, mRayDeferred;
+#if USE_IMGUI
 	std::vector<std::shared_ptr<TextureDx12>> mImGuiTextures;
+#endif
 	std::map<std::string, std::weak_ptr<RayTracingProgram>> mRayPrograms;
 	RayTracingCapabilities rayTracingCapabilities() const override {
 		return mRayTracingCapabilities;
@@ -302,8 +304,10 @@ public:
 	// Executes everything recorded so far on the queue without waiting and continues recording into the same list.
 	// ImGui platform windows execute their own command lists immediately; this orders them after the frame's barriers.
 	void executeRecordedCommands();
+#if USE_IMGUI
 	void allocImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu);
 	void freeImGuiSrv(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu);
+#endif
 	// Transient upload memory for constant buffer snapshots and staging copies recorded in the current frame.
 	UploadRingDx12& getUploadRing();
 	// Records, submits and waits for a one-off command list on the reusable immediate queue.
@@ -322,8 +326,12 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mBindlessSamplerHeap;
 	// Pipeline reload and resize overlap new views with those retained by in-flight frames.
 	static constexpr uint32_t LegacyDescriptorCapacity = 4096;
+#if USE_IMGUI
 	static constexpr uint32_t ImGuiDescriptorCapacity = 64;
 	static constexpr uint32_t TransientDescriptorStart = LegacyDescriptorCapacity + ImGuiDescriptorCapacity;
+#else
+	static constexpr uint32_t TransientDescriptorStart = LegacyDescriptorCapacity;
+#endif
 	static constexpr uint32_t TransientDescriptorsPerFrame = 65536;
 	static constexpr uint32_t BindlessSamplerCapacity = 2048;
 	uint32_t mBindlessDescriptorCursor = TransientDescriptorStart;
@@ -385,8 +393,10 @@ private:
 	CD3DX12_CPU_DESCRIPTOR_HANDLE mDescriptorHeapCPUHandle {};
 	CD3DX12_GPU_DESCRIPTOR_HANDLE mDescriptorHeapGPUHandle {};
 	unsigned int mDescriptorIncSize = 0;
+#if USE_IMGUI
 	std::vector<UINT> mImGuiFreeSrv;
 	std::vector<UINT> mPendingImGuiSrv;
+#endif
 	uint32_t mLegacyDescriptorCursor = 0;
 	// Free slot runs by run length (index 1 and 2 are used), plus runs waiting for the next GPU wait.
 	std::array<std::vector<uint32_t>, 3> mFreeLegacyDescriptors;
@@ -426,7 +436,9 @@ private:
 		std::vector<Microsoft::WRL::ComPtr<ID3D12DeviceChild>> Objects;
 		std::vector<Dx12Resource> Resources;
 		std::vector<std::pair<uint32_t, uint32_t>> LegacyDescriptors;
+#if USE_IMGUI
 		std::vector<UINT> ImGuiDescriptors;
+#endif
 		std::array<Microsoft::WRL::ComPtr<ID3D12CommandAllocator>, 2> TransferAllocators;
 		std::vector<Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList>> TransferLists;
 	};

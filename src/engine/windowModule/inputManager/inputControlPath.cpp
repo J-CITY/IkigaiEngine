@@ -228,6 +228,14 @@ bool ResolveBinding(const InputBindingDesc& binding, ResolvedBinding& out) {
 
 ControlSample SampleResolvedPath(const InputManager& input, const ResolvedControlPath& path) {
 	ControlSample sample;
+#if USE_IMGUI
+	// Maps enabled by the asset remain active even when the UI owns a device.
+	if ((path.type == ControlSourceType::KeyboardKey && input.isCapturedByUi(path.key))
+		|| (path.type == ControlSourceType::MouseButton && input.isCapturedByUi(path.mouseButton))
+		|| ((path.type == ControlSourceType::MouseDelta || path.type == ControlSourceType::MousePosition) && input.getUiCapture().mouse)) {
+		return sample;
+	}
+#endif
 	auto setButton = [&](bool down, bool pressed, bool released) {
 		sample.down = down;
 		sample.pressedThisFrame = pressed;

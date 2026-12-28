@@ -16,14 +16,6 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
 
     set(quest_excluded
         "engine/resourceModule/fileSystem/sdlFileSystem.cpp"
-        # The Quest runtime has no ImGui view host.
-        "engine/renderModule/backends/vk/imguiBackendVk.cpp"
-        "engine/renderModule/backends/gl/imguiBackendGl.cpp"
-        "engine/renderModule/backends/imgui/imguiBackend.cpp"
-        "engine/renderModule/backends/imgui/imguiBackend.h"
-        "engine/renderModule/backends/imgui/imguiTheme.cpp"
-        "engine/renderModule/backends/imgui/imguiTheme.h"
-        "engine/imguiViewsModule/viewRenderer.cpp"
         "main.cpp")
 
     set(excluded)
@@ -52,7 +44,7 @@ function(ikigai_filter_platform_sources headers_var sources_var platform)
         list(APPEND excluded "engine/renderModule/gpuScene.cpp")
     endif()
     if(platform STREQUAL "quest")
-        list(APPEND excluded ${quest_excluded} ${IKIGAI_MANIFEST_editorModule})
+        list(APPEND excluded ${quest_excluded})
     endif()
     ikigai_exclude_sources(${headers_var} ${excluded})
     ikigai_exclude_sources(${sources_var} ${excluded})

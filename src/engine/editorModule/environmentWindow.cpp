@@ -36,6 +36,9 @@ void EnvironmentWindow::draw() {
 	ImGui::SetNextWindowPos(
 		{ viewport->WorkPos.x + std::max(0.0f, viewport->WorkSize.x - width - 12), viewport->WorkPos.y + 12 }, ImGuiCond_FirstUseEver);
 	if (ImGui::Begin("Environment", &mIsOpen)) {
+		if (openLightingBake && ImGui::Button("Lighting Bake...")) {
+			openLightingBake();
+		}
 		if (manager.isEditingLocked()) {
 			ImGui::TextWrapped("Waiting for the scene operation to finish...");
 		}
