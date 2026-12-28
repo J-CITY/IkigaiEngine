@@ -63,10 +63,5 @@ utils/tools/graphify.ps1
 /CMakeUserPresets.json
 /utils/tools/out
 
-# !!! move skills to new submodule
 .claude/
 skills-lock.json
-
-# !!! move docs/ to new submodule
-
-
