@@ -3,9 +3,8 @@
 #include "modelManager.h"
 #include "particleDefinition.h"
 #include "renderModule/backends/interface/materialInterface.h"
-#include "renderModule/backends/interface/meshInterface.h"
-#include "renderModule/backends/interface/modelInterface.h"
 #include "textureManager.h"
+#include <algorithm>
 
 namespace IKIGAI::RESOURCES {
 namespace {
@@ -13,22 +12,28 @@ namespace {
 		return r.material.empty() ? (r.mesh.empty() ? "/materials/render/portable/particles.mat" : "/materials/render/portable/particleMesh.mat")
 								  : r.material;
 	}
-	std::shared_ptr<RENDER::MeshInterface> selectMesh(const std::shared_ptr<RENDER::ModelInterface>& model, const PARTICLES::Renderer& r) {
+	std::shared_ptr<const ParticleMesh> selectMesh(ImportedModel&& model, const PARTICLES::Renderer& r) {
 		const auto path = r.mesh + "/MeshIndex/" + std::to_string(r.meshIndex);
-		if (!model || r.meshIndex >= model->getMeshes().size()) {
+		if (r.meshIndex >= model.Meshes.size()) {
 			throw std::runtime_error(path + ": mesh index does not exist");
 		}
-		if (model->getBoneCounter()) {
+		if (!model.Bones.empty()) {
 			throw std::runtime_error(path + ": mesh particles require static geometry");
 		}
-		auto mesh = model->getMeshes()[r.meshIndex];
-		if (!mesh || mesh->rayTracingVertices().empty() || mesh->rayTracingIndices().empty() || mesh->rayTracingIndices().size() % 3) {
+		auto& source = model.Meshes[r.meshIndex];
+		if (source.Vertices.empty() || source.Indices.empty() || source.Indices.size() % 3) {
 			throw std::runtime_error(path + ": canonical indexed triangle geometry is required");
 		}
-		for (auto index : mesh->rayTracingIndices()) {
-			if (index >= mesh->rayTracingVertices().size()) {
+		for (auto index : source.Indices) {
+			if (index >= source.Vertices.size()) {
 				throw std::runtime_error(path + ": geometry index is out of range");
 			}
+		}
+		auto mesh = std::make_shared<ParticleMesh>();
+		mesh->vertices = std::move(source.Vertices);
+		mesh->indices = std::move(source.Indices);
+		for (const auto& vertex : mesh->vertices) {
+			mesh->originRadius = std::max(mesh->originRadius, MATH::Vector3f::Length(vertex.position));
 		}
 		return mesh;
 	}
@@ -64,9 +69,7 @@ ResourcePtr<ParticleAsset> ParticleLoader::createInline(std::shared_ptr<const PA
 			}
 		}
 		if (!e.renderer.mesh.empty()) {
-			r.mesh = selectMesh(ServiceManager::Get<ModelLoader>().loadResource(
-									e.renderer.mesh, e.renderer.mesh.ends_with(".model") ? ELoadingType::RESOURCE : ELoadingType::FILE),
-				e.renderer);
+			r.mesh = selectMesh(ModelLoader::ImportGeometry(e.renderer.mesh), e.renderer);
 		}
 		asset->renderers.push_back(std::move(r));
 	}
@@ -127,10 +130,9 @@ COROUTINE::Task<ResourcePtr<ParticleAsset>> ParticleLoader::createResourceTask(
 			control->check();
 		}
 		if (!e.renderer.mesh.empty()) {
-			auto model = co_await ServiceManager::Get<ModelLoader>().loadResourceTask(
-				e.renderer.mesh, e.renderer.mesh.ends_with(".model") ? ELoadingType::RESOURCE : ELoadingType::FILE);
+			auto model = co_await ModelLoader::ImportGeometryTask(e.renderer.mesh, control);
 			control->check();
-			r.mesh = selectMesh(model, e.renderer);
+			r.mesh = selectMesh(std::move(model), e.renderer);
 		}
 		asset->renderers.push_back(std::move(r));
 		co_await COROUTINE::YieldIfBudgetExceeded();

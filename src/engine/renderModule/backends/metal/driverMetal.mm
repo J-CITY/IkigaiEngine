@@ -683,8 +683,9 @@ namespace IKIGAI::RENDER {
                     for (const auto& a : mVertexLayout->attributes) {
                         if (a.offset % 4) throw std::runtime_error("Metal custom attribute alignment unsupported");
                         auto attribute=vertex.attributes[a.location];
-                        attribute.format=NativeVertexFormat(a.format);attribute.offset=a.offset;
-                        attribute.bufferIndex=MetalVertexStreamIndex(a.binding);
+						attribute.format = ToMetalVertexFormat(a.format);
+						attribute.offset = a.offset;
+						attribute.bufferIndex=MetalVertexStreamIndex(a.binding);
                     }
                 } else {
 				const NSUInteger stride = sizeof(MetalMeshVertex);

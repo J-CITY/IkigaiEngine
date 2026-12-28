@@ -252,8 +252,7 @@ void ParticleRenderer::gather(
 				float radius = Vector3f::Length(instance.right) * (.5f + std::abs(r.pivot.x - .5f))
 					+ Vector3f::Length(instance.up) * (.5f + std::abs(r.pivot.y - .5f));
 				if (item.mesh) {
-					const auto& bounds = item.mesh->getBoundingSphere();
-					radius = (Vector3f::Length(bounds.position) + bounds.radius)
+					radius = item.mesh->originRadius
 						* (Vector3f::Length(instance.right) + Vector3f::Length(instance.up) + Vector3f::Length(instance.forward));
 				}
 				if (!world->frustum->sphereInFrustum(position.x, position.y, position.z, radius)) {
@@ -526,9 +525,9 @@ void ParticleRenderer::draw(std::vector<Item>& items, Renderer& renderer, const 
 			{ 6, 1, VertexFormat::Float2, offsetof(Instance, pivot) } };
 		data.streams = { VertexStreamData::From(0, corners), VertexStreamData::From(1, instances) };
 		if (first.mesh) {
-			const auto& vertices = first.mesh->rayTracingVertices();
+			const auto& vertices = first.mesh->vertices;
 			data.vertexCount = vertices.size();
-			data.indices = first.mesh->rayTracingIndices();
+			data.indices = first.mesh->indices;
 			data.layout.streams[0].stride = sizeof(Vertex);
 			data.layout.attributes[0] = { 0, 0, VertexFormat::Float3, offsetof(Vertex, position) };
 			data.layout.attributes.back() = { 7, 1, VertexFormat::Float3, offsetof(Instance, forward) };

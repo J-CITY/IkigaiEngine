@@ -1435,7 +1435,7 @@ vk::raii::Pipeline DriverVk::createState(const State& pipeline_state) {
 		}
 		for (const auto& attribute : mVertexLayout->attributes) {
 			vertex_input_attribute_descriptions.emplace_back(
-				attribute.location, attribute.binding, NativeVertexFormat(attribute.format), attribute.offset);
+				attribute.location, attribute.binding, ToVkVertexFormat(attribute.format), attribute.offset);
 		}
 	}
 	else {

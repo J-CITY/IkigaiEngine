@@ -15,33 +15,61 @@
 
 namespace IKIGAI::RESOURCES {
 
-COROUTINE::Task<ResourcePtr<RENDER::ModelInterface>> ModelLoader::createResourceTask(
-	std::string path, ELoadingType type, std::shared_ptr<ResourceLoadControl> control) {
-	UTILS::LoadTimer timing("model", mProfileLoading, path);
-	control->check();
-	if (auto ready = getResource(path)) {
-		co_return ready;
+namespace {
+	ModelParserFlags importFlags(const RENDER::ModelResource& config) {
+		auto flags = ModelParserFlags::NONE;
+		for (auto flag : config.flags) {
+			flags |= flag;
+		}
+		return flags;
 	}
+}
+
+ImportedModel ModelLoader::ImportGeometry(const std::string& path) {
+	auto source = NormalizePath(path);
+	auto flags = getDefaultFlag();
+	if (source.ends_with(".model")) {
+		const auto config = LoadConfig(source);
+		source = NormalizePath(config.pathModel);
+		if (const auto requested = importFlags(config); requested != ModelParserFlags::NONE) {
+			flags = requested;
+		}
+	}
+	auto file = ServiceManager::Get<FileSystem>().getFile(source, FileMode::READ);
+	if (!file || !file->isValid()) {
+		throw std::runtime_error("Missing model: " + source);
+	}
+	ImportedModel imported;
+	if (!AssimpParser::ImportModel(source, file->read(), flags, imported)) {
+		throw std::runtime_error("Cannot import model: " + source);
+	}
+	return imported;
+}
+
+COROUTINE::Task<ImportedModel> ModelLoader::ImportGeometryTask(std::string path, std::shared_ptr<ResourceLoadControl> control) {
+	path = NormalizePath(std::move(path));
+	ConfigCandidate descriptor;
+	co_return co_await ReadGeometryTask(path, control, path.ends_with(".model") ? &descriptor : nullptr);
+}
+
+COROUTINE::Task<ImportedModel> ModelLoader::ReadGeometryTask(
+	std::string path, std::shared_ptr<ResourceLoadControl> control, ConfigCandidate* candidate) {
+	control->check();
 	auto source = path;
 	auto flags = getDefaultFlag();
 	auto& fs = ServiceManager::Get<FileSystem>();
-	ConfigCandidate candidate;
-	if (path.ends_with(".model") && type == ELoadingType::RESOURCE) {
-		candidate = BeginConfigLoad(path);
-		if (!candidate.descriptor) {
+	if (candidate) {
+		if (!candidate->descriptor) {
 			auto file = fs.getFile(path, FileMode::READ);
 			if (!file || !file->isValid()) {
 				throw std::runtime_error("Missing model descriptor: " + path);
 			}
 			auto bytes = co_await file->readAllTask(control);
-			ParseConfigCandidate(candidate, std::string(bytes.begin(), bytes.end()), path);
+			ParseConfigCandidate(*candidate, std::string(bytes.begin(), bytes.end()), path);
 		}
-		const auto& config = *candidate.descriptor;
+		const auto& config = *candidate->descriptor;
 		source = config.pathModel;
-		flags = ModelParserFlags::NONE;
-		for (auto flag : config.flags) {
-			flags |= flag;
-		}
+		flags = importFlags(config);
 	}
 	auto file = fs.getFile(source, FileMode::READ);
 	if (!file || !file->isValid()) {
@@ -80,6 +108,19 @@ COROUTINE::Task<ResourcePtr<RENDER::ModelInterface>> ModelLoader::createResource
 		throw std::runtime_error("Cannot schedule model import for " + source + ": " + TASK::backgroundRejectionMessage(result.Rejection));
 	}
 #endif
+	co_return std::move(*imported);
+}
+
+COROUTINE::Task<ResourcePtr<RENDER::ModelInterface>> ModelLoader::createResourceTask(
+	std::string path, ELoadingType type, std::shared_ptr<ResourceLoadControl> control) {
+	UTILS::LoadTimer timing("model", mProfileLoading, path);
+	control->check();
+	if (auto ready = getResource(path)) {
+		co_return ready;
+	}
+	const bool fromDescriptor = path.ends_with(".model") && type == ELoadingType::RESOURCE;
+	auto candidate = fromDescriptor ? BeginConfigLoad(path) : ConfigCandidate {};
+	auto imported = co_await ReadGeometryTask(path, control, fromDescriptor ? &candidate : nullptr);
 	if (auto ready = getResource(path)) {
 		co_return ready;
 	}
@@ -88,14 +129,14 @@ COROUTINE::Task<ResourcePtr<RENDER::ModelInterface>> ModelLoader::createResource
 	if (!model) {
 		throw std::runtime_error("Cannot create model: " + path);
 	}
-	AssimpParser::CreateModelResources(std::move(*imported), *model);
+	AssimpParser::CreateModelResources(std::move(imported), *model);
 	model->computeBoundingSphere();
 	model->setPath(path);
 	if (candidate.descriptor && !PublishConfig(path, candidate)) {
 		throw ResourceLoadCancelled();
 	}
 	auto published = registerResource(path, std::move(model), control.get());
-	addFileWatchSubscribe(path, { path, source }, published);
+	addFileWatchSubscribe(path, { path, candidate.descriptor ? candidate.descriptor->pathModel : path }, published);
 	co_return published;
 }
 
@@ -134,13 +175,7 @@ ResourcePtr<IKIGAI::RENDER::ModelInterface> ModelLoader::CreateFromResource(
 
 ResourcePtr<IKIGAI::RENDER::ModelInterface> ModelLoader::CreateFromResource(
 	const RENDER::ModelResource& config, UTILS::IAllocator* allocator, RENDER::ModelDeleter deleter) {
-	ModelParserFlags parserFlags = ModelParserFlags::NONE;
-	for (auto e : config.flags) {
-		parserFlags |= e;
-	}
-	// Грузим сам файл модели
-	auto model = CreateFromFile(config.pathModel, parserFlags, allocator, deleter);
-	return model;
+	return CreateFromFile(config.pathModel, importFlags(config), allocator, deleter);
 }
 
 ResourcePtr<RENDER::ModelInterface> ModelLoader::Create(

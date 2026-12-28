@@ -43,6 +43,7 @@ src/engine/generated
 !/screenshots/readme/*.png
 !/screenshots/readme/*.jpg
 !/assets/engine/models/render-smoke/cube.obj
+!/assets/engine/particles/meshes/shard.obj
 !/assets/engine/textures/Debug/Editor/*-white.png
 
 .DS_Store

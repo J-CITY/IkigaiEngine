@@ -13,6 +13,7 @@ template <int D> class Runtime;
 }
 namespace IKIGAI::RESOURCES {
 struct ParticleAsset;
+struct ParticleMesh;
 }
 namespace IKIGAI::SCENE_SYSTEM {
 class Scene;
@@ -73,7 +74,7 @@ private:
 		ECS::GpuParticleSystem3DComponent* gpuComponent = nullptr;
 		std::shared_ptr<TextureInterface> texture;
 		std::shared_ptr<MaterialInterface> material;
-		std::shared_ptr<MeshInterface> mesh;
+		std::shared_ptr<const RESOURCES::ParticleMesh> mesh;
 		int layer = 0, order = 0;
 		float depth = 0;
 		float softDistance = 0;

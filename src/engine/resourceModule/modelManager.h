@@ -36,8 +36,15 @@ namespace RESOURCES {
 			std::vector<std::vector<Vertex>>& _globalVerticesPerMesh, std::vector<std::vector<uint32_t>>& _globalIndicesPerMesh);
 		static ModelParserFlags getDefaultFlag();
 
+		// Import through the VFS without creating a GPU model or depending on a backend's CPU copies.
+		static ImportedModel ImportGeometry(const std::string& path);
+		static COROUTINE::Task<ImportedModel> ImportGeometryTask(std::string path, std::shared_ptr<ResourceLoadControl> control);
+
 	private:
 		bool mProfileLoading = false;
+
+		static COROUTINE::Task<ImportedModel> ReadGeometryTask(
+			std::string path, std::shared_ptr<ResourceLoadControl> control, ConfigCandidate* candidate);
 
 		COROUTINE::Task<ResourcePtr<RENDER::ModelInterface>> createResourceTask(
 			std::string path, ELoadingType type, std::shared_ptr<ResourceLoadControl> control) override;
