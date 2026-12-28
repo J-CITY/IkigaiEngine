@@ -48,6 +48,10 @@ git clone https://github.com/J-CITY/IkigaiEngine.git
 cd IkigaiEngine
 ```
 
+To fetch the project documentation and shared agent skills at the revisions pinned by this checkout, run `git submodule update --init -- docs .agents`. Repeat this after pulling changes to either submodule.
+
+Codex reads skills from `.agents/skills/`. For Claude Code, run `python utils/link_claude_skills.py` (`python3` on Linux and macOS). The script creates local links in `.claude/skills/` and can be rerun to pick up new skills. It stops if an existing path points elsewhere.
+
 From the repository root, the following commands build the OpenGL version and open the startup cube.
 
 ```powershell

@@ -198,3 +198,9 @@
 [submodule "assets_packs"]
 	path = assets_packs
 	url = https://github.com/J-CITY/IkigaiEngine-Assets.git
+[submodule "docs"]
+	path = docs
+	url = https://github.com/J-CITY/IkigaiDocs.git
+[submodule ".agents"]
+	path = .agents
+	url = https://github.com/J-CITY/IkigaiSkills.git

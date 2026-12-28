@@ -65,10 +65,8 @@ utils/tools/graphify.ps1
 
 # !!! move skills to new submodule
 .claude/
-.agents/
 skills-lock.json
 
 # !!! move docs/ to new submodule
-docs/
 
 
