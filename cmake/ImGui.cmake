@@ -62,6 +62,11 @@ function(ikigai_select_ui_sources module files_var)
     set(pattern "^(.+)$")
     if(module STREQUAL "cheatModule")
         set(condition "${USE_CHEATS}")
+        # Xcode requires a fixed source list. Every cheat file guards its
+        # contents with #if USE_CHEATS, including the ImGui dependencies.
+        if(CMAKE_GENERATOR STREQUAL "Xcode" AND condition)
+            set(condition 1)
+        endif()
     elseif(module MATCHES "^render")
         set(pattern "^(.+/backends/[^/]+/imgui(Backend|Theme).*)$")
     elseif(NOT module STREQUAL "imguiViewsModule")

@@ -186,7 +186,7 @@ namespace {
 		}
 
 		UTILS::WeakPtr<Component> resolve(Scene& scene, bool undo) const {
-			auto component = target(scene)->getComponent<Component>();
+			auto component = target(scene)->template getComponent<Component>();
 			if (!component || !(undo ? after : before).matches(*component)) {
 				throw std::runtime_error("Lighting target changed: #" + std::to_string(id));
 			}
@@ -194,7 +194,7 @@ namespace {
 		}
 
 		void set(Scene& scene, bool undo) {
-			auto component = target(scene)->getComponent<Component>();
+			auto component = target(scene)->template getComponent<Component>();
 			if (!component) {
 				throw std::runtime_error("Missing lighting component");
 			}
