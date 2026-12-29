@@ -62,9 +62,10 @@ function(ikigai_select_ui_sources module files_var)
     set(pattern "^(.+)$")
     if(module STREQUAL "cheatModule")
         set(condition "${USE_CHEATS}")
-        # Xcode requires a fixed source list. Every cheat file guards its
-        # contents with #if USE_CHEATS, including the ImGui dependencies.
-        if(CMAKE_GENERATOR STREQUAL "Xcode" AND condition)
+        # Xcode requires a fixed source list. Visual Studio can link TARGET_OBJECTS
+        # across configurations even when a source is excluded from compilation.
+        # Every cheat file guards its contents and dependencies with #if USE_CHEATS.
+        if((CMAKE_GENERATOR STREQUAL "Xcode" OR CMAKE_GENERATOR MATCHES "^Visual Studio") AND condition)
             set(condition 1)
         endif()
     elseif(module MATCHES "^render")
